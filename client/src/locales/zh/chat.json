@@ -35,6 +35,8 @@
     "mutedChannelTitle": "已开启消息免打扰",
     "mentionsOnlyTitle": "仅接收 @提及通知",
     "draftBadge": "[草稿]",
+    "pinChat": "置顶会话",
+    "unpinChat": "取消置顶",
     "channelListAria": "会话列表"
   },
   "dnd": {
@@ -269,6 +271,7 @@
     "saveMessage": "无法收藏消息",
     "sendDing": "无法发送加急 DING",
     "pinMessage": "无法置顶或取消置顶消息",
+    "pinChat": "无法置顶或取消置顶会话",
     "recallMessage": "无法撤回消息",
     "ackDing": "无法确认收到加急消息",
     "approvalAction": "无法处理审批",

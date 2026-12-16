@@ -35,6 +35,8 @@
     "mutedChannelTitle": "Đang tắt thông báo kênh",
     "mentionsOnlyTitle": "Chỉ nhận thông báo khi được @nhắc",
     "draftBadge": "[Nháp]",
+    "pinChat": "Ghim hội thoại lên đầu",
+    "unpinChat": "Bỏ ghim hội thoại",
     "channelListAria": "Danh sách kênh"
   },
   "dnd": {
@@ -269,6 +271,7 @@
     "saveMessage": "Không thể lưu tin nhắn",
     "sendDing": "Không thể gửi DING khẩn cấp",
     "pinMessage": "Không thể ghim/bỏ ghim tin nhắn",
+    "pinChat": "Không thể ghim/bỏ ghim hội thoại",
     "recallMessage": "Không thể thu hồi tin nhắn",
     "ackDing": "Không thể xác nhận DING",
     "approvalAction": "Không thể xử lý phê duyệt",

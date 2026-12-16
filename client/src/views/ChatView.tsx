@@ -381,6 +381,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   // Search & filter in channel (FTS5 server-side)
   const [showInSearch, setShowInSearch] = useState(false);
+  const [pinningChannelId, setPinningChannelId] = useState<string | null>(null);
   const [inSearchQuery, setInSearchQuery] = useState('');
   const [inSearchSenderId, setInSearchSenderId] = useState('');
   const [inSearchDateFrom, setInSearchDateFrom] = useState('');
@@ -671,6 +672,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
   function showNotice(txt: string) {
     setToast(txt);
     window.setTimeout(() => setToast(null), 2400);
+  }
+
+  async function togglePinChat(ch: { id: string; pinned_chat?: boolean }) {
+    if (pinningChannelId) return;
+    setPinningChannelId(ch.id);
+    try {
+      await api.updateChannelMember(ch.id, currentUserId, { pinned_chat: !ch.pinned_chat });
+      await onRefreshChannels();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.pinChat'));
+    } finally {
+      setPinningChannelId(null);
+    }
   }
 
   const filteredChannels = useMemo(() => {
@@ -1200,15 +1214,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                 return (
                   <React.Fragment key={ch.id}>
+                    <div
+                      className={`w-full flex items-stretch rounded-xl transition ${
+                        active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
                     <button
                       onClick={() => {
                         onSelectChannel(ch.id);
                         setMobileShowStream(true);
                       }}
                       data-testid={`channel-${ch.id}`}
-                      className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left cursor-pointer transition ${
-                        active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
-                      }`}
+                      className="min-w-0 flex-1 flex items-center gap-3 px-2.5 py-2 text-left cursor-pointer"
                     >
                       {/* 40px Enterprise Tonal Avatar with Corner Unread / Lock / Online Status Badge */}
                       <div className="relative shrink-0">
@@ -1259,7 +1276,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 BOT
                               </span>
                             )}
-                            {ch.pinned_chat && <Pin className="w-3 h-3 text-[#0052FF] shrink-0" />}
                             {chNotifMode === 'mute' && (
                               <span title={t('sidebar.mutedChannelTitle')} className="inline-flex shrink-0">
                                 <BellOff className="w-3 h-3 opacity-45" />
@@ -1300,6 +1316,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         </div>
                       </div>
                     </button>
+                    <button
+                      type="button"
+                      data-testid={`channel-pin-${ch.id}`}
+                      title={ch.pinned_chat ? t('sidebar.unpinChat') : t('sidebar.pinChat')}
+                      aria-pressed={Boolean(ch.pinned_chat)}
+                      disabled={pinningChannelId === ch.id}
+                      onClick={() => void togglePinChat(ch)}
+                      className="shrink-0 px-2 cursor-pointer disabled:opacity-40"
+                    >
+                      <Pin className={`w-3.5 h-3.5 ${ch.pinned_chat ? 'text-[#0052FF]' : 'opacity-35'}`} />
+                    </button>
+                    </div>
 
                     {renderAdAfterThis && (
                       <ChatSponsoredCard

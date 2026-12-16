@@ -35,6 +35,8 @@
     "mutedChannelTitle": "Channel notifications muted",
     "mentionsOnlyTitle": "Notify only on @mentions",
     "draftBadge": "[Draft]",
+    "pinChat": "Pin chat to top",
+    "unpinChat": "Unpin chat",
     "channelListAria": "Chat list"
   },
   "dnd": {
@@ -275,6 +277,7 @@
     "saveMessage": "Could not save message",
     "sendDing": "Could not send urgent DING",
     "pinMessage": "Could not pin or unpin message",
+    "pinChat": "Could not pin or unpin this chat",
     "recallMessage": "Could not recall message",
     "ackDing": "Could not acknowledge DING",
     "approvalAction": "Could not process approval",
