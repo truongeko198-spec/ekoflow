@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFocusInbox } from './focusInbox.ts';
+import { buildFocusInbox, focusOpenTarget } from './focusInbox.ts';
 
 const NOW = new Date('2026-12-16T04:00:00.000Z'); // 11:00 Vietnam, 16 Dec
 const ME = 'u-me';
@@ -48,5 +48,24 @@ describe('buildFocusInbox', () => {
     );
     assert.equal(items.length, 1);
     assert.equal(items[0].reason, 'overdue');
+  });
+
+  it('opens the exact task, approval, or channel', () => {
+    assert.deepEqual(focusOpenTarget({ kind: 'task', source_id: 't1' }), {
+      target_tab: 'tasks',
+      target_type: 'task',
+      target_id: 't1',
+    });
+    assert.deepEqual(focusOpenTarget({ kind: 'approval', source_id: 'a1' }), {
+      target_tab: 'approvals',
+      target_type: 'approval',
+      target_id: 'a1',
+    });
+    assert.deepEqual(focusOpenTarget({ kind: 'mention', source_id: 'ch1' }), {
+      target_tab: 'chat',
+      target_type: 'message',
+      target_id: 'ch1',
+      channel_id: 'ch1',
+    });
   });
 });

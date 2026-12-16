@@ -54,5 +54,14 @@
     "select": "Chọn ngôn ngữ hiển thị",
     "updated": "Đã chuyển ngôn ngữ giao diện",
     "updateError": "Không thể lưu tuỳ chọn ngôn ngữ"
+  },
+  "focus": {
+    "title": "Cần xử lý",
+    "subtitle": "Quá hạn, duyệt và lời nhắc — xếp theo việc gấp",
+    "overdue": "Quá hạn",
+    "approval": "Chờ bạn duyệt",
+    "due_today": "Hạn hôm nay",
+    "mention": "Nhắc bạn",
+    "due_soon": "Sắp đến hạn"
   }
 }

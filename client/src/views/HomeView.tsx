@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Activity,
   AlertCircle,
@@ -23,7 +24,7 @@ import {
 } from 'lucide-react';
 import { api, formatBytes, formatTimeShort, formatVnd } from '../api';
 import { formatDate as fmtDate, formatTime as fmtTime } from '../utils/fmt';
-import { buildFocusInbox, type FocusItem } from '../utils/focusInbox';
+import { buildFocusInbox, focusOpenTarget, type FocusItem } from '../utils/focusInbox';
 import { PulseCommandHero } from '../components/home/PulseCommandHero';
 import { EmptyState, SectionCard, SegmentedTabs, StatusBadge } from '../components/ui';
 import type { StatusTone } from '../components/ui';
@@ -159,6 +160,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenSkill,
   onQuickCreate,
 }) => {
+  const { t } = useTranslation('common');
   const [vnDateStr, setVnDateStr] = useState(() => VN_DATE_FMT.format(new Date()));
   const [checkinMode, setCheckinMode] = useState<'onsite' | 'wfh' | 'remote'>('onsite');
   const [checkinBusy, setCheckinBusy] = useState(false);
@@ -326,18 +328,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     );
   }, [tasks, pendingApprovals, channels, currentUser?.id]);
 
-  const focusReasonLabel: Record<FocusItem['reason'], string> = {
-    overdue: 'Quá hạn',
-    approval: 'Chờ bạn duyệt',
-    due_today: 'Hạn hôm nay',
-    mention: 'Nhắc bạn',
-    due_soon: 'Sắp đến hạn',
-  };
-
   function openFocusItem(item: FocusItem) {
-    if (item.kind === 'mention') onOpenChannel(item.source_id);
-    else if (item.kind === 'approval') onNavigateTab('approvals');
-    else onNavigateTab('tasks');
+    window.dispatchEvent(new CustomEvent('ekoflow:open-notification', { detail: focusOpenTarget(item) }));
   }
 
   const resolvedReminders = useMemo(
@@ -759,7 +751,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </SectionCard>
 
             {focusItems.length > 0 && (
-              <SectionCard title="Cần xử lý" subtitle="Quá hạn, duyệt và lời nhắc — xếp theo việc gấp, không gọi AI">
+              <SectionCard title={t('focus.title')} subtitle={t('focus.subtitle')}>
                 <div className="space-y-1">
                   {focusItems.map((item) => (
                     <button
@@ -769,7 +761,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       className="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg hover:bg-[var(--bg-surface-hover)] text-left cursor-pointer transition"
                     >
                       <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">{item.title}</span>
-                      <span className="text-[11px] font-semibold shrink-0 text-[#F54A45]">{focusReasonLabel[item.reason]}</span>
+                      <span className="text-[11px] font-semibold shrink-0 text-[#F54A45]">{t(`focus.${item.reason}`)}</span>
                     </button>
                   ))}
                 </div>

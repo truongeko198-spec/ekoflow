@@ -54,5 +54,14 @@
     "select": "界面语言",
     "updated": "已切换界面语言",
     "updateError": "无法保存语言设置"
+  },
+  "focus": {
+    "title": "待处理",
+    "subtitle": "逾期、审批和提醒 — 按紧急程度排列",
+    "overdue": "已逾期",
+    "approval": "待你审批",
+    "due_today": "今天到期",
+    "mention": "提到了你",
+    "due_soon": "即将到期"
   }
 }

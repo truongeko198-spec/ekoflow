@@ -56,5 +56,14 @@
     "select": "Display language",
     "updated": "Display language updated",
     "updateError": "Could not save language preference"
+  },
+  "focus": {
+    "title": "Needs you",
+    "subtitle": "Overdue, approvals and mentions — most urgent first",
+    "overdue": "Overdue",
+    "approval": "Waiting on you",
+    "due_today": "Due today",
+    "mention": "Mentioned you",
+    "due_soon": "Due soon"
   }
 }

@@ -39,6 +39,29 @@ export type FocusItem = {
   reason: FocusReason;
 };
 
+export type FocusOpenTarget = {
+  target_tab: 'tasks' | 'approvals' | 'chat';
+  target_type: 'task' | 'approval' | 'message';
+  target_id: string;
+  channel_id?: string;
+};
+
+/** Payload for the existing ekoflow:open-notification listener. Opens the row, not just the tab. */
+export function focusOpenTarget(item: Pick<FocusItem, 'kind' | 'source_id'>): FocusOpenTarget {
+  if (item.kind === 'mention') {
+    return {
+      target_tab: 'chat',
+      target_type: 'message',
+      target_id: item.source_id,
+      channel_id: item.source_id,
+    };
+  }
+  if (item.kind === 'approval') {
+    return { target_tab: 'approvals', target_type: 'approval', target_id: item.source_id };
+  }
+  return { target_tab: 'tasks', target_type: 'task', target_id: item.source_id };
+}
+
 const CLOSED_TASK = new Set(['done', 'completed', 'cancelled', 'canceled']);
 const CLOSED_APPROVAL = new Set(['approved', 'rejected', 'withdrawn', 'cancelled', 'canceled']);
 
