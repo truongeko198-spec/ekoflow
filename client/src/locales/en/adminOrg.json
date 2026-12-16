@@ -50,7 +50,7 @@
       },
       "cancel": "Cancel",
       "submit": "Create account",
-      "createdNotice": "Created new member account (default password: 123456)",
+      "createdNotice": "Created new member account. Temporary password: {{password}} (copied to clipboard). They must change it at first sign-in.",
       "seatLimitExceeded": "Free plan limit of 15 seats reached. Please upgrade to add more members.",
       "createError": "Unable to create member"
     }

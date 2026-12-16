@@ -493,7 +493,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               onSubmit={async (e) => {
                 e.preventDefault();
                 try {
-                  await api.adminCreateUser({
+                  const createdUser: any = await api.adminCreateUser({
                     name: uName,
                     email: uEmail,
                     role: uRoleTitle,
@@ -505,7 +505,15 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                   setNewUserOpen(false);
                   await onReload();
                   onRefreshBootstrap();
-                  onNotice(t('members.createModal.createdNotice'));
+                  const tempPw = String(createdUser?.temp_password || '');
+                  if (tempPw) {
+                    try {
+                      await navigator.clipboard.writeText(tempPw);
+                    } catch {
+                      // clipboard may be blocked; the password is still shown in the notice
+                    }
+                  }
+                  onNotice(t('members.createModal.createdNotice', { password: tempPw }));
                 } catch (err: any) {
                   if (err?.status === 402 || err?.code === 'SEAT_LIMIT_EXCEEDED') {
                     setNewUserOpen(false);

@@ -50,7 +50,7 @@
       },
       "cancel": "Hủy",
       "submit": "Tạo tài khoản",
-      "createdNotice": "Đã tạo tài khoản nhân sự mới (mật khẩu mặc định: 123456)",
+      "createdNotice": "Đã tạo tài khoản nhân sự mới. Mật khẩu tạm: {{password}} (đã chép vào bộ nhớ tạm). Nhân sự sẽ phải đổi mật khẩu khi đăng nhập.",
       "seatLimitExceeded": "Đã đạt giới hạn 15 nhân sự miễn phí. Vui lòng thanh toán để mở rộng.",
       "createError": "Không thể tạo nhân sự"
     }

@@ -50,7 +50,7 @@
       },
       "cancel": "取消",
       "submit": "创建账号",
-      "createdNotice": "已创建新成员账号（默认密码：123456）",
+      "createdNotice": "已创建新成员账号。临时密码：{{password}}（已复制到剪贴板）。该成员首次登录时必须修改密码。",
       "seatLimitExceeded": "已达免费版 15 名成员上限，请升级套餐以扩容。",
       "createError": "无法创建成员"
     }
