@@ -1225,6 +1225,7 @@ ensureColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'has_password', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('oauth_states', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'app_challenge', 'TEXT');
+ensureColumn('auth_exchange_codes', 'totp_attempts', 'INTEGER DEFAULT 0');
 ensureColumn('organizations', 'default_locale', "TEXT DEFAULT 'vi'");
 ensureColumn('organizations', 'allowed_domains_json', "TEXT NOT NULL DEFAULT '[]'");
 ensureColumn('organizations', 'domain_join_mode', "TEXT NOT NULL DEFAULT 'approval'");

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { generateTotpCode } from './utils/totp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -550,6 +551,100 @@ async function main() {
       assert.equal(exDesk.status, 200);
       assert.equal(exDesk.data.user.active_org_id, null);
       assert.equal(exDesk.data.needs_onboarding, true);
+    });
+
+    await test('R33 2FA: Google login requires the TOTP code before an exchange code becomes a session', async () => {
+      function extractOAuthCookie(resp) {
+        const list = resp.headers.getSetCookie ? resp.headers.getSetCookie() : [resp.headers.get('set-cookie')].filter(Boolean);
+        for (const c of list) {
+          const m = String(c).match(/(ekoflow_oauth_state=[^;]+)/);
+          if (m) return m[1];
+        }
+        return '';
+      }
+      // Bật 2FA cho tài khoản fresh-otp@external.io (đã đăng nhập Google ở bài trước).
+      const twoFaUser = dbConn.prepare('SELECT id FROM users WHERE email = ?').get('fresh-otp@external.io');
+      assert.ok(twoFaUser?.id);
+      const loginStart = await fetch(`${BASE_MAIN}/api/auth/google/start?platform=web&return=/tasks`, { redirect: 'manual' });
+      const sA = new URL(loginStart.headers.get('location')).searchParams.get('state');
+      const cA = extractOAuthCookie(loginStart);
+      mocks.setMockCode('code-2fa-pre', { email: 'fresh-otp@external.io', name: 'Merged Google Name' });
+      const cbA = await fetch(`${BASE_MAIN}/api/auth/google/callback?state=${encodeURIComponent(sA)}&code=code-2fa-pre`, {
+        redirect: 'manual',
+        headers: { Cookie: cA },
+      });
+      const exA = await client.req('POST', '/api/auth/exchange-code', { code: cbA.headers.get('location').split('#auth_code=')[1] });
+      assert.equal(exA.status, 200);
+      const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${exA.data.token}` };
+      const setup = await fetch(`${BASE_MAIN}/api/auth/2fa/setup`, { method: 'POST', headers: authHeaders, body: '{}' });
+      assert.equal(setup.status, 200);
+      const { secret } = await setup.json();
+      const enable = await fetch(`${BASE_MAIN}/api/auth/2fa/verify`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ code: generateTotpCode(secret) }),
+      });
+      assert.equal(enable.status, 200);
+
+      // Đăng nhập Google lại: callback không được đặt cookie phiên.
+      const start2 = await fetch(`${BASE_MAIN}/api/auth/google/start?platform=web&return=/tasks`, { redirect: 'manual' });
+      const sB = new URL(start2.headers.get('location')).searchParams.get('state');
+      const cB = extractOAuthCookie(start2);
+      mocks.setMockCode('code-2fa-web', { email: 'fresh-otp@external.io', name: 'Merged Google Name' });
+      const cbB = await fetch(`${BASE_MAIN}/api/auth/google/callback?state=${encodeURIComponent(sB)}&code=code-2fa-web`, {
+        redirect: 'manual',
+        headers: { Cookie: cB },
+      });
+      assert.equal(cbB.status, 302);
+      const setCookies = cbB.headers.getSetCookie ? cbB.headers.getSetCookie() : [cbB.headers.get('set-cookie')].filter(Boolean);
+      const sessionSet = setCookies.filter((c) => !/=;|Max-Age=0|expires=Thu, 01 Jan 1970/i.test(c) && !/oauth/i.test(c.split('=')[0]));
+      assert.equal(sessionSet.length, 0, `callback must not set a session cookie for a 2FA user: ${setCookies.join(' | ')}`);
+      const code2fa = cbB.headers.get('location').split('#auth_code=')[1];
+
+      // Thiếu mã TOTP -> 400 TOTP_REQUIRED, mã một lần vẫn còn.
+      const exNoTotp = await client.req('POST', '/api/auth/exchange-code', { code: code2fa });
+      assert.equal(exNoTotp.status, 400);
+      assert.equal(exNoTotp.data.code, 'TOTP_REQUIRED');
+      assert.equal(exNoTotp.data.requires_2fa, true);
+      assert.ok(!exNoTotp.data.token);
+
+      // Sai mã -> 400 TOTP_INVALID, vẫn chưa có phiên.
+      const exBad = await client.req('POST', '/api/auth/exchange-code', { code: code2fa, totp_code: '000000' === generateTotpCode(secret) ? '111111' : '000000' });
+      assert.equal(exBad.status, 400);
+      assert.equal(exBad.data.code, 'TOTP_INVALID');
+      assert.ok(!exBad.data.token);
+
+      // Đúng mã -> có phiên, và mã một lần chỉ dùng được một lần.
+      const exGood = await client.req('POST', '/api/auth/exchange-code', { code: code2fa, totp_code: generateTotpCode(secret) });
+      assert.equal(exGood.status, 200);
+      assert.ok(exGood.data.token);
+      assert.equal(exGood.data.user.email, 'fresh-otp@external.io');
+      const exReuse = await client.req('POST', '/api/auth/exchange-code', { code: code2fa, totp_code: generateTotpCode(secret) });
+      assert.equal(exReuse.status, 401);
+
+      // Đoán sai 5 lần -> mã một lần bị hủy.
+      const start3 = await fetch(`${BASE_MAIN}/api/auth/google/start?platform=web&return=/tasks`, { redirect: 'manual' });
+      const sC = new URL(start3.headers.get('location')).searchParams.get('state');
+      const cC = extractOAuthCookie(start3);
+      mocks.setMockCode('code-2fa-burn', { email: 'fresh-otp@external.io', name: 'Merged Google Name' });
+      const cbC = await fetch(`${BASE_MAIN}/api/auth/google/callback?state=${encodeURIComponent(sC)}&code=code-2fa-burn`, {
+        redirect: 'manual',
+        headers: { Cookie: cC },
+      });
+      const codeBurn = cbC.headers.get('location').split('#auth_code=')[1];
+      const wrong = generateTotpCode(secret) === '123456' ? '654321' : '123456';
+      let last;
+      for (let i = 0; i < 5; i += 1) {
+        last = await client.req('POST', '/api/auth/exchange-code', { code: codeBurn, totp_code: wrong });
+      }
+      assert.equal(last.status, 401);
+      const afterBurn = await client.req('POST', '/api/auth/exchange-code', { code: codeBurn, totp_code: generateTotpCode(secret) });
+      assert.equal(afterBurn.status, 401);
+      const failAudit = dbConn.prepare("SELECT COUNT(*) AS c FROM audit_logs WHERE action = 'auth.oauth_2fa_failed'").get();
+      assert.ok(failAudit.c >= 4);
+
+      // Tắt 2FA lại để các bài sau không bị ảnh hưởng.
+      dbConn.prepare('UPDATE users SET totp_enabled = 0 WHERE email = ?').run('fresh-otp@external.io');
     });
 
     await test('P3.2 & P4: Self-register no org-ekotech + 4 entry paths + Free 5 GB quota & 413 enforcement', async () => {

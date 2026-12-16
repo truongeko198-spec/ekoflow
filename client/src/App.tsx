@@ -70,6 +70,7 @@ export default function App() {
 
 function MainWorkspaceApp() {
   const { t } = useTranslation('shell');
+  const { t: tAuth } = useTranslation('auth');
   const ws = useWorkspace();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
@@ -88,6 +89,27 @@ function MainWorkspaceApp() {
   const [callRoomExpanded, setCallRoomExpanded] = useState(false);
   const [globalBillingOpen, setGlobalBillingOpen] = useState(false);
   const [authExchangeError, setAuthExchangeError] = useState<string | null>(null);
+  // Đăng nhập Google cho tài khoản đã bật 2FA: giữ mã một lần (và app_verifier) để gửi lại kèm mã TOTP.
+  const [oauthTotp, setOauthTotp] = useState<{ code: string; verifier?: string } | null>(null);
+  const [oauthTotpCode, setOauthTotpCode] = useState('');
+  const [oauthTotpBusy, setOauthTotpBusy] = useState(false);
+  const runOAuthExchangeRef = useRef<(code: string, verifier?: string, totp?: string) => Promise<void>>(async () => {});
+  runOAuthExchangeRef.current = async (code: string, verifier?: string, totp?: string) => {
+    try {
+      const res = await api.exchangeAuthCode(code, verifier, totp);
+      setOauthTotp(null);
+      setOauthTotpCode('');
+      await ws.completeTokenLogin(res.token, res.user, Boolean(res.needs_onboarding));
+    } catch (err: any) {
+      if (err?.requires_2fa) {
+        setOauthTotp({ code, verifier });
+        if (totp) setAuthExchangeError(err?.message || null);
+        return;
+      }
+      setOauthTotp(null);
+      setAuthExchangeError(err?.message || 'OAuth exchange failed');
+    }
+  };
   const [pendingJumpMessage, setPendingJumpMessage] = useState<{ channelId: string; messageId: string } | null>(null);
   const [pendingOpenTaskId, setPendingOpenTaskId] = useState<string | null>(null);
   const [pendingOpenDocTarget, setPendingOpenDocTarget] = useState<{ docId: string; blockId?: string | null } | null>(null);
@@ -211,10 +233,7 @@ function MainWorkspaceApp() {
         if (payload.auth_code) {
           setAuthExchangeError(null);
           const verifier = consumeOAuthAppVerifier();
-          api
-            .exchangeAuthCode(payload.auth_code, verifier || undefined)
-            .then((res) => ws.completeTokenLogin(res.token, res.user, Boolean(res.needs_onboarding)))
-            .catch((err: any) => setAuthExchangeError(err?.message || 'OAuth exchange failed'));
+          void runOAuthExchangeRef.current(payload.auth_code, verifier || undefined);
         } else if (payload.error) {
           setAuthExchangeError(payload.error);
         }
@@ -244,10 +263,7 @@ function MainWorkspaceApp() {
         setAuthExchangeError(authError);
       } else if (authCode) {
         setAuthExchangeError(null);
-        api
-          .exchangeAuthCode(authCode)
-          .then((res) => ws.completeTokenLogin(res.token, res.user, Boolean(res.needs_onboarding)))
-          .catch((err: any) => setAuthExchangeError(err?.message || 'OAuth exchange failed'));
+        void runOAuthExchangeRef.current(authCode);
       }
     }
 
@@ -258,10 +274,7 @@ function MainWorkspaceApp() {
         if (payload.target_type === 'auth_code') {
           if (payload.auth_code) {
             const verifier = consumeOAuthAppVerifier();
-            api
-              .exchangeAuthCode(payload.auth_code, verifier || undefined)
-              .then((res) => ws.completeTokenLogin(res.token, res.user, Boolean(res.needs_onboarding)))
-              .catch((err: any) => setAuthExchangeError(err?.message || 'OAuth exchange failed'));
+            void runOAuthExchangeRef.current(payload.auth_code, verifier || undefined);
           } else if (payload.error) {
             setAuthExchangeError(payload.error);
           }
@@ -443,6 +456,61 @@ function MainWorkspaceApp() {
           onTokenLogin={ws.completeTokenLogin}
           initialAuthError={authExchangeError}
         />
+        {oauthTotp && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!oauthTotp || oauthTotpBusy) return;
+                setOauthTotpBusy(true);
+                setAuthExchangeError(null);
+                try {
+                  await runOAuthExchangeRef.current(oauthTotp.code, oauthTotp.verifier, oauthTotpCode.trim());
+                } finally {
+                  setOauthTotpBusy(false);
+                }
+              }}
+              className="studio-popover w-full max-w-sm rounded-2xl p-5 space-y-3"
+            >
+              <h3 className="text-sm font-bold">{tAuth('oauth2fa.title')}</h3>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                {tAuth('oauth2fa.description')}
+              </p>
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                maxLength={8}
+                value={oauthTotpCode}
+                onChange={(e) => setOauthTotpCode(e.target.value.replace(/\s+/g, ''))}
+                placeholder={tAuth('oauth2fa.placeholder')}
+                className="studio-input w-full rounded-lg px-3 py-2 text-xs tracking-widest"
+              />
+              {authExchangeError && <div className="text-xs text-[var(--status-danger-text)]">{authExchangeError}</div>}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOauthTotp(null);
+                    setOauthTotpCode('');
+                    setAuthExchangeError(null);
+                  }}
+                  className="studio-btn-secondary w-full py-2 rounded-lg text-xs cursor-pointer"
+                >
+                  {tAuth('oauth2fa.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={oauthTotpBusy}
+                  className="studio-btn-primary w-full py-2 rounded-lg text-xs cursor-pointer"
+                >
+                  {tAuth('oauth2fa.submit')}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
       </MotionConfig>
     );
   }
