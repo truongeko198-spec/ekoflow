@@ -325,10 +325,10 @@ export const api = {
     purpose?: 'reset_password';
     totp_code?: string;
   }) => request<any>('/api/auth/otp/verify', { method: 'POST', body: JSON.stringify(body) }),
-  exchangeAuthCode: (code: string, app_verifier?: string) =>
+  exchangeAuthCode: (code: string, app_verifier?: string, totp_code?: string) =>
     request<any>('/api/auth/exchange-code', {
       method: 'POST',
-      body: JSON.stringify({ code, ...(app_verifier ? { app_verifier } : {}) }),
+      body: JSON.stringify({ code, ...(app_verifier ? { app_verifier } : {}), ...(totp_code ? { totp_code } : {}) }),
     }),
   loginWithGoogle: (body: { id_token?: string; email?: string; name?: string }) =>
     request<any>('/api/auth/google', { method: 'POST', body: JSON.stringify(body) }),

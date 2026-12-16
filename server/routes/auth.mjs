@@ -1001,9 +1001,13 @@ export function createAuthRouter({ db }) {
         locale: stateRow.locale || 'vi',
       });
 
+      // Tài khoản đã bật 2FA: không tạo phiên ngay, người dùng phải nhập mã TOTP khi đổi mã một lần.
+      // Cho mã một lần sống 5 phút thay vì 60 giây để kịp mở ứng dụng xác thực.
+      const twoFactorRow = db.prepare('SELECT totp_enabled, totp_secret_enc FROM users WHERE id = ?').get(authResult.user.id);
+      const needsTotp = Boolean(twoFactorRow && Number(twoFactorRow.totp_enabled) === 1 && twoFactorRow.totp_secret_enc);
       const oneTimeCode = crypto.randomBytes(24).toString('base64url');
       const now = new Date();
-      const codeExpires = new Date(now.getTime() + 60_000).toISOString();
+      const codeExpires = new Date(now.getTime() + (needsTotp ? 5 * 60_000 : 60_000)).toISOString();
       db.prepare(
         `INSERT INTO auth_exchange_codes (code_hash, user_id, needs_onboarding, onboarding_state, app_challenge, expires_at, created_at)
          VALUES (?,?,?,?,?,?,?)`,
@@ -1035,11 +1039,13 @@ export function createAuthRouter({ db }) {
         return res.redirect(302, `ekoflow://auth?code=${encodeURIComponent(oneTimeCode)}`);
       }
 
-      const sessionToken = createSession(db, authResult.user.id, {
-        deviceInfo: req.headers['user-agent'] || 'Google OAuth Web',
-        ipAddress: getClientIp(req),
-      });
-      setSessionCookie(res, sessionToken);
+      if (!needsTotp) {
+        const sessionToken = createSession(db, authResult.user.id, {
+          deviceInfo: req.headers['user-agent'] || 'Google OAuth Web',
+          ipAddress: getClientIp(req),
+        });
+        setSessionCookie(res, sessionToken);
+      }
       const returnPath = resolveRelativeReturnUrl(stateRow.return_to);
       return res.redirect(302, `${returnPath}#auth_code=${encodeURIComponent(oneTimeCode)}`);
     } catch (err) {
@@ -1072,6 +1078,39 @@ export function createAuthRouter({ db }) {
     }
 
     const nowIso = new Date().toISOString();
+
+    // Đăng nhập Google cho tài khoản đã bật 2FA: phải kèm mã TOTP. Thiếu mã thì giữ nguyên mã một lần
+    // để gửi lại; sai 5 lần thì huỷ mã một lần.
+    const twoFactorUser = db.prepare('SELECT id, totp_enabled, totp_secret_enc FROM users WHERE id = ?').get(row.user_id);
+    if (twoFactorUser && Number(twoFactorUser.totp_enabled) === 1 && twoFactorUser.totp_secret_enc) {
+      const totpCode = String(req.body?.totp_code || '').trim();
+      if (!totpCode) {
+        return res.status(400).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true, code: 'TOTP_REQUIRED' });
+      }
+      const totpSecret = decryptSecret(twoFactorUser.totp_secret_enc, { db });
+      if (!totpSecret || !verifyTotpCode(totpSecret, totpCode)) {
+        const nextAttempts = Number(row.totp_attempts || 0) + 1;
+        const burned = nextAttempts >= 5;
+        db.prepare('UPDATE auth_exchange_codes SET totp_attempts = ?, used_at = ? WHERE code_hash = ?').run(
+          nextAttempts,
+          burned ? nowIso : null,
+          hashed,
+        );
+        writeAudit(db, {
+          actor_id: twoFactorUser.id,
+          action: 'auth.oauth_2fa_failed',
+          target_type: 'user',
+          target_id: twoFactorUser.id,
+          detail: { ip_address: getClientIp(req), burned },
+        });
+        return res.status(burned ? 401 : 400).json({
+          error: burned ? 'Sai quá 5 lần. Vui lòng đăng nhập Google lại.' : 'Mã xác thực 2FA không hợp lệ',
+          requires_2fa: !burned,
+          code: burned ? 'INVALID_EXCHANGE_CODE' : 'TOTP_INVALID',
+        });
+      }
+    }
+
     const claim = db
       .prepare('UPDATE auth_exchange_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL')
       .run(nowIso, hashed);
