@@ -124,6 +124,7 @@
     "send": "Gửi",
     "errorPatch": "Không lưu được việc.",
     "openWorkday": "Ngày làm việc",
+    "following": "Đang theo dõi",
     "statuses": {
       "todo": "Cần làm",
       "in_progress": "Đang làm",

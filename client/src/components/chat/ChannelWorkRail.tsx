@@ -26,6 +26,7 @@ export const ChannelWorkRail: React.FC<ChannelWorkRailProps> = ({
   const linkedTasks = tasks.filter((task) => task.source_channel_id === channelId && task.status !== 'done');
   const linkedApprovals = approvals.filter((item) => item.channel_id === channelId && item.status === 'pending');
   const total = linkedTasks.length + linkedApprovals.length;
+  if (total === 0) return null;
 
   return (
     <div className="border-b shrink-0" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-sidebar)' }}>

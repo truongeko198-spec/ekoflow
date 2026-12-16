@@ -76,9 +76,28 @@ export function placeTasks(tasks: WorkdayTask[], days: string[]) {
   return { cells, allDay, backlog };
 }
 
-export function slotPatch(slot: DaySlot): { due_date: string; due_time: string | null } {
+export function slotPatch(slot: DaySlot, keepTime?: string | null): { due_date: string; due_time: string | null } {
   if (slot.hour == null) return { due_date: slot.day, due_time: null };
-  return { due_date: slot.day, due_time: `${String(slot.hour).padStart(2, '0')}:00` };
+  const minutes = /^(\d{2}):(\d{2})/.exec(String(keepTime || ''))?.[2] || '00';
+  return { due_date: slot.day, due_time: `${String(slot.hour).padStart(2, '0')}:${minutes}` };
+}
+
+/** Hours on the 08:00–18:00 grid that an event occupies. 09:00–11:00 covers 9 and 10. */
+export function coveredHours(start?: string | null, end?: string | null): number[] {
+  const startMatch = /^(\d{2}):(\d{2})/.exec(String(start || ''));
+  if (!startMatch) return [];
+  const startHour = Number(startMatch[1]);
+  const endMatch = /^(\d{2}):(\d{2})/.exec(String(end || ''));
+  let endHour = endMatch ? Number(endMatch[1]) : startHour + 1;
+  const endMinute = endMatch ? Number(endMatch[2]) : 0;
+  if (endMinute === 0 && endHour > startHour) endHour -= 1;
+  if (endHour < startHour) endHour = startHour;
+  const from = Math.max(WORKDAY_START_HOUR, startHour);
+  const to = Math.min(WORKDAY_END_HOUR - 1, endHour);
+  if (to < from) return [];
+  const hours: number[] = [];
+  for (let hour = from; hour <= to; hour += 1) hours.push(hour);
+  return hours;
 }
 
 export const WORKDAY_HOURS = Array.from(

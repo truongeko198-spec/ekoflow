@@ -124,6 +124,7 @@
     "send": "发送",
     "errorPatch": "无法保存任务。",
     "openWorkday": "工作日",
+    "following": "正在关注",
     "statuses": {
       "todo": "待办",
       "in_progress": "进行中",

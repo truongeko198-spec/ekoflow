@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { hourFromTime, placeTasks, slotPatch, weekDays, weekStartMonday } from './model.ts';
+import { coveredHours, hourFromTime, placeTasks, slotPatch, weekDays, weekStartMonday } from './model.ts';
 
 describe('workday model', () => {
   it('starts the week on Monday, including when today is Sunday', () => {
@@ -42,8 +42,12 @@ describe('workday model', () => {
     assert.deepEqual(iso.cells.get('2026-12-16|9')?.map((t) => t.id), ['iso']);
   });
 
-  it('turns a drop slot into a task patch', () => {
+  it('keeps the minutes when a task moves to another hour, and spans an event until it ends', () => {
+    assert.deepEqual(slotPatch({ day: '2026-12-16', hour: 14 }, '09:30'), { due_date: '2026-12-16', due_time: '14:30' });
     assert.deepEqual(slotPatch({ day: '2026-12-16', hour: 8 }), { due_date: '2026-12-16', due_time: '08:00' });
-    assert.deepEqual(slotPatch({ day: '2026-12-16', hour: null }), { due_date: '2026-12-16', due_time: null });
+    assert.deepEqual(slotPatch({ day: '2026-12-16', hour: null }, '09:30'), { due_date: '2026-12-16', due_time: null });
+    assert.deepEqual(coveredHours('09:30', '11:00'), [9, 10]);
+    assert.deepEqual(coveredHours('09:00', '10:00'), [9]);
+    assert.deepEqual(coveredHours('07:30', '09:15'), [8, 9]);
   });
 });

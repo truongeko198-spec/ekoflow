@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import { api } from '../api';
 import { vnDayKey } from '../utils/vnCalendar';
 import {
+  coveredHours,
   placeTasks,
   slotPatch,
   weekDays,
@@ -38,7 +39,16 @@ const STATUSES: TaskItem['status'][] = ['todo', 'in_progress', 'review', 'done']
 const PRIORITIES: TaskItem['priority'][] = ['urgent', 'high', 'medium', 'low'];
 
 function mine(task: TaskItem, userId: string) {
-  return task.assignee_id === userId || (Array.isArray(task.assignee_ids) && task.assignee_ids.includes(userId));
+  return (
+    task.assignee_id === userId ||
+    (Array.isArray(task.assignee_ids) && task.assignee_ids.includes(userId)) ||
+    (Array.isArray(task.follower_ids) && task.follower_ids.includes(userId))
+  );
+}
+
+function onlyFollowing(task: TaskItem, userId: string) {
+  const assigned = task.assignee_id === userId || (Array.isArray(task.assignee_ids) && task.assignee_ids.includes(userId));
+  return !assigned && Array.isArray(task.follower_ids) && task.follower_ids.includes(userId);
 }
 
 function draftFrom(task: TaskItem): Draft {
@@ -69,7 +79,9 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Partial<TaskItem>>>({});
-  const [events, setEvents] = useState<{ id: string; title: string; event_date: string; start_time?: string | null; all_day?: boolean }[]>([]);
+  const [events, setEvents] = useState<
+    { id: string; title: string; event_date: string; start_time?: string | null; end_time?: string | null; all_day?: boolean }[]
+  >([]);
   const [comments, setComments] = useState<{ id: string; author_name?: string; content: string; created_at?: string }[]>([]);
   const [commentText, setCommentText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -169,7 +181,8 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
     event.preventDefault();
     const id = event.dataTransfer.getData('text/task-id') || event.dataTransfer.getData('text/plain');
     if (!id) return;
-    const body = slotPatch(slot);
+    const task = merged.find((item) => item.id === id);
+    const body = slotPatch(slot, task?.due_time);
     void patch(id, body);
     setSelectedId(id);
     setDraft((prev) =>
@@ -234,7 +247,13 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
           selectedId === task.id ? 'border-[#0052FF] bg-[#0052FF]/10' : 'border-transparent bg-[var(--bg-surface-1)]'
         }`}
       >
-        <div className={`font-medium text-[var(--text-primary)] truncate ${compact ? 'text-[11px]' : 'text-xs'}`}>{task.title}</div>
+        <div className={`font-medium text-[var(--text-primary)] truncate ${compact ? 'text-[11px]' : 'text-xs'}`}>
+          {compact && task.due_time ? <span className="tabular-nums text-[var(--text-muted)]">{task.due_time.slice(0, 5)} </span> : null}
+          {task.title}
+        </div>
+        {currentUser && onlyFollowing(task, currentUser.id) && (
+          <div className="text-[10px] text-[#0052FF]">{t('workday.following')}</div>
+        )}
         {!compact && task.due_date && (
           <div className="text-[10px] tabular-nums text-[var(--text-muted)]">
             {task.due_date}
@@ -385,7 +404,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                 >
                   {(placed.allDay.get(day) || []).map((task) => chip(task as TaskItem, true))}
                   {events
-                    .filter((ev) => ev.event_date === day && (ev.all_day || hourFrom(ev.start_time) == null))
+                    .filter((ev) => ev.event_date === day && (ev.all_day || coveredHours(ev.start_time, ev.end_time).length === 0))
                     .map((ev) => (
                       <button key={ev.id} type="button" onClick={() => onNavigateTab('calendar')} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
                         {ev.title}
@@ -399,9 +418,10 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                 <div className="text-[10px] tabular-nums text-[var(--text-muted)] px-1 py-2">{String(hour).padStart(2, '0')}:00</div>
                 {days.map((day) => {
                   const slotTasks = placed.cells.get(`${day}|${hour}`) || [];
-                  const slotEvents = events.filter(
-                    (ev) => ev.event_date === day && !ev.all_day && hourFrom(ev.start_time) === hour,
-                  );
+                  const slotEvents = events.filter((ev) => {
+                    if (ev.event_date !== day || ev.all_day) return false;
+                    return coveredHours(ev.start_time, ev.end_time).includes(hour);
+                  });
                   return (
                     <div
                       key={`${day}-${hour}`}
@@ -409,11 +429,26 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                       onDrop={(event) => onDropSlot(event, { day, hour })}
                       className={`min-h-16 p-1 space-y-1 border-l border-[var(--border-hairline)] ${day === today ? 'bg-[#0052FF]/5' : ''}`}
                     >
-                      {slotEvents.map((ev) => (
-                        <button key={ev.id} type="button" onClick={() => onNavigateTab('calendar')} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
-                          {ev.title}
-                        </button>
-                      ))}
+                      {slotEvents.map((ev) => {
+                        const span = coveredHours(ev.start_time, ev.end_time);
+                        const first = span[0] === hour;
+                        const range = `${(ev.start_time || '').slice(0, 5)}–${(ev.end_time || '').slice(0, 5)}`;
+                        return (
+                          <button
+                            key={`${ev.id}-${hour}`}
+                            type="button"
+                            title={`${range} ${ev.title}`}
+                            onClick={() => onNavigateTab('calendar')}
+                            className={`w-full text-left cursor-pointer ${
+                              first
+                                ? 'text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15'
+                                : 'h-1.5 rounded bg-amber-500/40'
+                            }`}
+                          >
+                            {first ? `${range} ${ev.title}` : null}
+                          </button>
+                        );
+                      })}
                       {slotTasks.map((task) => chip(task as TaskItem, true))}
                     </div>
                   );
@@ -544,10 +579,4 @@ function shift(dayKey: string, delta: number) {
   const mm = String(utc.getUTCMonth() + 1).padStart(2, '0');
   const dd = String(utc.getUTCDate()).padStart(2, '0');
   return `${utc.getUTCFullYear()}-${mm}-${dd}`;
-}
-
-function hourFrom(value?: string | null): number | null {
-  if (!value) return null;
-  const hour = Number(value.slice(0, 2));
-  return Number.isInteger(hour) ? hour : null;
 }

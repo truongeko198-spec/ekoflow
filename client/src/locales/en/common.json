@@ -126,6 +126,7 @@
     "send": "Send",
     "errorPatch": "Could not save the task.",
     "openWorkday": "Workday",
+    "following": "Following",
     "statuses": {
       "todo": "To do",
       "in_progress": "Doing",
