@@ -38,6 +38,9 @@
     "pinChat": "Ghim hội thoại lên đầu",
     "unpinChat": "Bỏ ghim hội thoại",
     "markRead": "Đánh dấu đã đọc",
+    "mentionsOnlyAction": "Chỉ nhận khi được nhắc",
+    "muteChat": "Tắt thông báo",
+    "unmuteChat": "Bật lại thông báo",
     "channelListAria": "Danh sách kênh"
   },
   "dnd": {
@@ -266,6 +269,7 @@
     "refreshTopicMessages": "Không thể làm mới danh sách tin theo chủ đề",
     "markAllRead": "Không thể đánh dấu tất cả là đã đọc",
     "markRead": "Không thể đánh dấu hội thoại này đã đọc",
+    "muteChat": "Không thể đổi thông báo hội thoại",
     "saveDnd": "Không thể lưu lịch Không làm phiền",
     "changeChannelMode": "Không thể đổi chế độ kênh",
     "pinTab": "Không thể ghim tab",

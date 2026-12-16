@@ -30,6 +30,7 @@ import {
   Users,
   AlertTriangle,
   CheckCheck,
+  Bell,
   BellOff,
   CheckCircle2,
   Circle,
@@ -383,6 +384,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [showInSearch, setShowInSearch] = useState(false);
   const [pinningChannelId, setPinningChannelId] = useState<string | null>(null);
   const [markingReadId, setMarkingReadId] = useState<string | null>(null);
+  const [mutingChannelId, setMutingChannelId] = useState<string | null>(null);
   const [inSearchQuery, setInSearchQuery] = useState('');
   const [inSearchSenderId, setInSearchSenderId] = useState('');
   const [inSearchDateFrom, setInSearchDateFrom] = useState('');
@@ -698,6 +700,22 @@ export const ChatView: React.FC<ChatViewProps> = ({
       showNotice(err instanceof Error ? err.message : t('errors.markRead'));
     } finally {
       setMarkingReadId(null);
+    }
+  }
+
+  async function cycleChatNotify(ch: { id: string; notification_mode?: string; muted?: boolean }) {
+    if (mutingChannelId) return;
+    const order = ['all', 'mentions', 'mute'] as const;
+    const current = (ch.notification_mode || (ch.muted ? 'mute' : 'all')) as (typeof order)[number];
+    const next = order[(Math.max(0, order.indexOf(current)) + 1) % order.length];
+    setMutingChannelId(ch.id);
+    try {
+      await api.updateChannelMember(ch.id, currentUserId, { notification_mode: next });
+      await onRefreshChannels();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.muteChat'));
+    } finally {
+      setMutingChannelId(null);
     }
   }
 
@@ -1290,16 +1308,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 BOT
                               </span>
                             )}
-                            {chNotifMode === 'mute' && (
-                              <span title={t('sidebar.mutedChannelTitle')} className="inline-flex shrink-0">
-                                <BellOff className="w-3 h-3 opacity-45" />
-                              </span>
-                            )}
-                            {chNotifMode === 'mentions' && (
-                              <span title={t('sidebar.mentionsOnlyTitle')} className="inline-flex shrink-0">
-                                <AtSign className="w-3 h-3 text-[#0052FF] opacity-75" />
-                              </span>
-                            )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             {mentionUnread && (
@@ -1352,6 +1360,28 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       className="shrink-0 px-2 cursor-pointer disabled:opacity-40"
                     >
                       <Pin className={`w-3.5 h-3.5 ${ch.pinned_chat ? 'text-[#0052FF]' : 'opacity-35'}`} />
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`channel-notify-${ch.id}`}
+                      title={
+                        chNotifMode === 'mute'
+                          ? t('sidebar.unmuteChat')
+                          : chNotifMode === 'mentions'
+                            ? t('sidebar.muteChat')
+                            : t('sidebar.mentionsOnlyAction')
+                      }
+                      disabled={mutingChannelId === ch.id}
+                      onClick={() => void cycleChatNotify(ch)}
+                      className="shrink-0 px-1.5 cursor-pointer disabled:opacity-40"
+                    >
+                      {chNotifMode === 'mute' ? (
+                        <BellOff className="w-3.5 h-3.5 opacity-70" />
+                      ) : chNotifMode === 'mentions' ? (
+                        <AtSign className="w-3.5 h-3.5 text-[#0052FF]" />
+                      ) : (
+                        <Bell className="w-3.5 h-3.5 opacity-35" />
+                      )}
                     </button>
                     </div>
 

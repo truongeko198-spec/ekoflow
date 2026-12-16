@@ -38,6 +38,9 @@
     "pinChat": "置顶会话",
     "unpinChat": "取消置顶",
     "markRead": "标为已读",
+    "mentionsOnlyAction": "仅接收提及",
+    "muteChat": "关闭通知",
+    "unmuteChat": "恢复通知",
     "channelListAria": "会话列表"
   },
   "dnd": {
@@ -266,6 +269,7 @@
     "refreshTopicMessages": "无法刷新话题消息列表",
     "markAllRead": "无法全部标为已读",
     "markRead": "无法将此会话标为已读",
+    "muteChat": "无法更改会话通知",
     "saveDnd": "无法保存免打扰设置",
     "changeChannelMode": "无法切换群聊模式",
     "pinTab": "无法固定标签页",

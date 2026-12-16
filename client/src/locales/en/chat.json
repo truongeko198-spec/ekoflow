@@ -38,6 +38,9 @@
     "pinChat": "Pin chat to top",
     "unpinChat": "Unpin chat",
     "markRead": "Mark as read",
+    "mentionsOnlyAction": "Mentions only",
+    "muteChat": "Mute",
+    "unmuteChat": "Unmute",
     "channelListAria": "Chat list"
   },
   "dnd": {
@@ -272,6 +275,7 @@
     "refreshTopicMessages": "Could not refresh topic messages",
     "markAllRead": "Could not mark all as read",
     "markRead": "Could not mark this chat as read",
+    "muteChat": "Could not change notification mode",
     "saveDnd": "Could not save Do Not Disturb schedule",
     "changeChannelMode": "Could not change channel mode",
     "pinTab": "Could not pin tab",
