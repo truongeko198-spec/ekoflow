@@ -93,5 +93,50 @@
     },
     "channelWork": "Work in this chat",
     "createChannelTask": "New task from chat"
+  },
+  "workday": {
+    "title": "Workday",
+    "subtitle": "08:00–18:00 for {{name}}. Drag a task onto an hour to schedule it.",
+    "today": "Today",
+    "prev": "Previous week",
+    "next": "Next week",
+    "overview": "Overview",
+    "backlog": "Unscheduled",
+    "backlogEmpty": "Every open task already has a day this week.",
+    "approvals": "Waiting approval",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectHint": "Reason",
+    "confirmReject": "Confirm reject",
+    "chats": "Chats to open",
+    "allDay": "All day",
+    "pick": "Select a task on the grid to edit it and comment.",
+    "fieldTitle": "Title",
+    "status": "Status",
+    "priority": "Priority",
+    "due": "Date",
+    "time": "Time",
+    "description": "Description",
+    "save": "Save",
+    "saving": "Saving",
+    "openChat": "Open chat",
+    "comments": "Comments",
+    "noComments": "No comments yet.",
+    "commentHint": "Write a comment",
+    "send": "Send",
+    "errorPatch": "Could not save the task.",
+    "openWorkday": "Workday",
+    "statuses": {
+      "todo": "To do",
+      "in_progress": "Doing",
+      "review": "Review",
+      "done": "Done"
+    },
+    "priorities": {
+      "urgent": "Urgent",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    }
   }
 }

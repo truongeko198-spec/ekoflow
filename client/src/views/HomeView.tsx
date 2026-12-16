@@ -83,6 +83,7 @@ interface HomeViewProps {
   onToggleReminder: (id: string, nextDone?: boolean) => Promise<void>;
   onOpenSkill: (skillKey: string) => void;
   onQuickCreate: (kind: 'mail' | 'sheet' | 'base' | 'doc' | 'task') => void;
+  onOpenWorkday?: () => void;
 }
 
 const PRIORITY_META: Record<TaskItem['priority'], { label: string; tone: StatusTone }> = {
@@ -160,6 +161,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onToggleReminder,
   onOpenSkill,
   onQuickCreate,
+  onOpenWorkday,
 }) => {
   const { t } = useTranslation('common');
   const [vnDateStr, setVnDateStr] = useState(() => VN_DATE_FMT.format(new Date()));
@@ -542,6 +544,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           >
             {t('focus.overview')}
           </button>
+          {onOpenWorkday && (
+            <button
+              type="button"
+              onClick={onOpenWorkday}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border border-[var(--border-hairline)] text-[var(--text-primary)]"
+            >
+              {t('workday.openWorkday')}
+            </button>
+          )}
         </div>
 
         {actionError && (

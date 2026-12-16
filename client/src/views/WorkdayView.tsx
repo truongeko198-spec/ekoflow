@@ -1,0 +1,545 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
+import { api } from '../api';
+import { vnDayKey } from '../utils/vnCalendar';
+import {
+  placeTasks,
+  slotPatch,
+  weekDays,
+  weekStartMonday,
+  WORKDAY_HOURS,
+  type DaySlot,
+} from '../workday/model';
+import type { ApprovalItem, Channel, TaskItem, User } from '../types';
+
+type WorkdayViewProps = {
+  currentUser: User | null;
+  tasks: TaskItem[];
+  approvals: ApprovalItem[];
+  channels: Channel[];
+  canDecideApproval: boolean;
+  onDecideApproval: (id: string, status: 'approved' | 'rejected', comment?: string) => Promise<void>;
+  onOpenChannel: (channelId: string) => void;
+  onNavigateTab: (tab: 'tasks' | 'calendar' | 'approvals' | 'chat') => void;
+  onShowOverview: () => void;
+};
+
+type Draft = {
+  title: string;
+  description: string;
+  status: TaskItem['status'];
+  priority: TaskItem['priority'];
+  due_date: string;
+  due_time: string;
+};
+
+const STATUSES: TaskItem['status'][] = ['todo', 'in_progress', 'review', 'done'];
+const PRIORITIES: TaskItem['priority'][] = ['urgent', 'high', 'medium', 'low'];
+
+function mine(task: TaskItem, userId: string) {
+  return task.assignee_id === userId || (Array.isArray(task.assignee_ids) && task.assignee_ids.includes(userId));
+}
+
+function draftFrom(task: TaskItem): Draft {
+  return {
+    title: task.title || '',
+    description: task.description || '',
+    status: task.status,
+    priority: task.priority,
+    due_date: task.due_date || '',
+    due_time: task.due_time || '',
+  };
+}
+
+export const WorkdayView: React.FC<WorkdayViewProps> = ({
+  currentUser,
+  tasks,
+  approvals,
+  channels,
+  canDecideApproval,
+  onDecideApproval,
+  onOpenChannel,
+  onNavigateTab,
+  onShowOverview,
+}) => {
+  const { t, i18n } = useTranslation('common');
+  const today = vnDayKey(new Date());
+  const [anchor, setAnchor] = useState(today);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [overrides, setOverrides] = useState<Record<string, Partial<TaskItem>>>({});
+  const [events, setEvents] = useState<{ id: string; title: string; event_date: string; start_time?: string | null }[]>([]);
+  const [comments, setComments] = useState<{ id: string; author_name?: string; content: string; created_at?: string }[]>([]);
+  const [commentText, setCommentText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [rejectId, setRejectId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+
+  const monday = weekStartMonday(anchor);
+  const days = useMemo(() => weekDays(monday), [monday]);
+
+  const merged = useMemo(
+    () => tasks.map((task) => (overrides[task.id] ? { ...task, ...overrides[task.id] } : task)),
+    [tasks, overrides],
+  );
+  const myTasks = useMemo(
+    () => (currentUser ? merged.filter((task) => mine(task, currentUser.id)) : []),
+    [merged, currentUser],
+  );
+  const placed = useMemo(() => placeTasks(myTasks, days), [myTasks, days]);
+  const selected = myTasks.find((task) => task.id === selectedId) || null;
+
+  const pending = useMemo(
+    () =>
+      approvals.filter(
+        (item) =>
+          item.status === 'pending' &&
+          (item.can_decide ?? (canDecideApproval && item.requester_id !== currentUser?.id)),
+      ),
+    [approvals, canDecideApproval, currentUser?.id],
+  );
+  const mentions = useMemo(
+    () => channels.filter((ch) => (ch.mention_count || 0) > 0 || (ch.unread_count || 0) > 0).slice(0, 8),
+    [channels],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getCalendar({ from: days[0], to: days[6] })
+      .then((res) => {
+        if (!cancelled) setEvents(Array.isArray(res?.events) ? res.events : []);
+      })
+      .catch(() => {
+        if (!cancelled) setEvents([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [days]);
+
+  useEffect(() => {
+    if (!selected) {
+      setDraft(null);
+      setComments([]);
+      return;
+    }
+    setDraft(draftFrom(selected));
+    let cancelled = false;
+    api
+      .getTaskDetails(selected.id)
+      .then((res) => {
+        if (cancelled) return;
+        const rows = Array.isArray(res?.comments) ? res.comments : [];
+        setComments(
+          rows.map((row: any) => ({
+            id: String(row.id),
+            author_name: row.author_name || row.user_name || '',
+            content: String(row.content || ''),
+            created_at: row.created_at,
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setComments([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selected?.id]);
+
+  async function patch(id: string, body: Partial<TaskItem>) {
+    setOverrides((prev) => ({ ...prev, [id]: { ...prev[id], ...body } }));
+    setError(null);
+    try {
+      await api.patchTask(id, body);
+    } catch (err: any) {
+      setOverrides((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      setError(err?.message || t('workday.errorPatch'));
+    }
+  }
+
+  function onDropSlot(event: React.DragEvent, slot: DaySlot) {
+    event.preventDefault();
+    const id = event.dataTransfer.getData('text/task-id');
+    if (!id) return;
+    const body = slotPatch(slot);
+    void patch(id, body);
+    setSelectedId(id);
+  }
+
+  async function saveDraft() {
+    if (!selected || !draft || busy) return;
+    setBusy(true);
+    try {
+      await patch(selected.id, {
+        title: draft.title.trim() || selected.title,
+        description: draft.description,
+        status: draft.status,
+        priority: draft.priority,
+        due_date: draft.due_date || null,
+        due_time: draft.due_time || null,
+      } as Partial<TaskItem>);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendComment() {
+    if (!selected || !commentText.trim() || busy) return;
+    setBusy(true);
+    try {
+      const res = await api.addTaskComment(selected.id, commentText.trim());
+      const row = res?.comment;
+      if (row) {
+        setComments((prev) => [
+          ...prev,
+          { id: String(row.id), author_name: row.author_name || currentUser?.name || '', content: row.content, created_at: row.created_at },
+        ]);
+      }
+      setCommentText('');
+    } catch (err: any) {
+      setError(err?.message || t('workday.errorPatch'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const weekday = new Intl.DateTimeFormat(i18n.language || 'vi', { weekday: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+
+  function chip(task: TaskItem, compact = false) {
+    return (
+      <button
+        key={task.id}
+        type="button"
+        draggable
+        onDragStart={(event) => {
+          event.dataTransfer.setData('text/task-id', task.id);
+          event.dataTransfer.effectAllowed = 'move';
+        }}
+        onClick={() => setSelectedId(task.id)}
+        className={`w-full text-left rounded-md px-1.5 py-1 cursor-grab border ${
+          selectedId === task.id ? 'border-[#0052FF] bg-[#0052FF]/10' : 'border-transparent bg-[var(--bg-surface-1)]'
+        }`}
+      >
+        <div className={`font-medium text-[var(--text-primary)] truncate ${compact ? 'text-[11px]' : 'text-xs'}`}>{task.title}</div>
+        {!compact && task.due_date && (
+          <div className="text-[10px] tabular-nums text-[var(--text-muted)]">
+            {task.due_date}
+            {task.due_time ? ` ${task.due_time.slice(0, 5)}` : ''}
+          </div>
+        )}
+      </button>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col bg-[var(--bg-workspace)] text-[var(--text-primary)]">
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-1)]">
+        <div>
+          <h1 className="text-base font-bold">{t('workday.title')}</h1>
+          <p className="text-[11px] text-[var(--text-muted)]">{t('workday.subtitle', { name: currentUser?.name || '' })}</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={() => setAnchor(today)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] cursor-pointer">
+            {t('workday.today')}
+          </button>
+          <button type="button" onClick={() => setAnchor(shift(monday, -7))} className="p-1.5 rounded-lg border border-[var(--border-hairline)] cursor-pointer" aria-label={t('workday.prev')}>
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => setAnchor(shift(monday, 7))} className="p-1.5 rounded-lg border border-[var(--border-hairline)] cursor-pointer" aria-label={t('workday.next')}>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <span className="text-xs tabular-nums px-1">{days[0]} → {days[6]}</span>
+          <button type="button" onClick={onShowOverview} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0052FF] cursor-pointer">
+            {t('workday.overview')}
+          </button>
+        </div>
+      </header>
+
+      {error && (
+        <div className="px-4 py-2 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]">{error}</div>
+      )}
+
+      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[240px_minmax(0,1fr)_320px]">
+        <aside className="border-r border-[var(--border-hairline)] overflow-y-auto p-3 space-y-4 bg-[var(--bg-surface-1)]">
+          <section>
+            <h2 className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)] mb-2">
+              {t('workday.backlog')} · {placed.backlog.length}
+            </h2>
+            <div
+              className="space-y-1 min-h-16 rounded-lg"
+              onDragOver={(event) => event.preventDefault()}
+            >
+              {placed.backlog.length === 0 ? (
+                <p className="text-[11px] text-[var(--text-muted)]">{t('workday.backlogEmpty')}</p>
+              ) : (
+                placed.backlog.map((task) => chip(task as TaskItem))
+              )}
+            </div>
+          </section>
+          <section>
+            <h2 className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)] mb-2">
+              {t('workday.approvals')} · {pending.length}
+            </h2>
+            <div className="space-y-2">
+              {pending.slice(0, 6).map((item) => (
+                <div key={item.id} className="rounded-lg border border-[var(--border-hairline)] p-2">
+                  <button type="button" onClick={() => onNavigateTab('approvals')} className="text-xs font-medium text-left hover:underline cursor-pointer">
+                    {item.title}
+                  </button>
+                  <div className="mt-1.5 flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void onDecideApproval(item.id, 'approved')}
+                      className="px-2 py-1 rounded-md bg-[#0052FF] text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      {t('workday.approve')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRejectId(item.id)}
+                      className="px-2 py-1 rounded-md border border-[var(--border-hairline)] text-[11px] font-semibold cursor-pointer"
+                    >
+                      {t('workday.reject')}
+                    </button>
+                  </div>
+                  {rejectId === item.id && (
+                    <div className="mt-1.5 space-y-1">
+                      <input
+                        value={rejectReason}
+                        onChange={(event) => setRejectReason(event.target.value)}
+                        placeholder={t('workday.rejectHint')}
+                        className="w-full rounded-md border border-[var(--border-hairline)] bg-transparent px-2 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void onDecideApproval(item.id, 'rejected', rejectReason);
+                          setRejectId(null);
+                          setRejectReason('');
+                        }}
+                        className="text-[11px] font-semibold text-[#F54A45] cursor-pointer"
+                      >
+                        {t('workday.confirmReject')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h2 className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)] mb-2">{t('workday.chats')}</h2>
+            <div className="space-y-1">
+              {mentions.map((ch) => (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => {
+                    onOpenChannel(ch.id);
+                    onNavigateTab('chat');
+                  }}
+                  className="w-full flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-[var(--bg-surface-hover)] text-left cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                  <span className="text-xs truncate flex-1">{ch.name}</span>
+                  <span className="text-[10px] tabular-nums text-[#F54A45]">{ch.unread_count || ch.mention_count}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </aside>
+
+        <div className="overflow-auto">
+          <div className="min-w-[760px]">
+            <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] sticky top-0 z-10 bg-[var(--bg-workspace)] border-b border-[var(--border-hairline)]">
+              <div />
+              {days.map((day) => (
+                <div key={day} className={`px-1 py-2 text-center ${day === today ? 'text-[#0052FF]' : ''}`}>
+                  <div className="text-[10px] uppercase">{weekday.format(new Date(`${day}T12:00:00+07:00`))}</div>
+                  <div className="text-sm font-bold tabular-nums">{day.slice(8)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-[var(--border-hairline)]">
+              <div className="text-[10px] text-[var(--text-muted)] px-1 py-2">{t('workday.allDay')}</div>
+              {days.map((day) => (
+                <div
+                  key={day}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => onDropSlot(event, { day, hour: null })}
+                  className="min-h-14 p-1 space-y-1 border-l border-[var(--border-hairline)]"
+                >
+                  {(placed.allDay.get(day) || []).map((task) => chip(task as TaskItem, true))}
+                  {events
+                    .filter((ev) => ev.event_date === day && !ev.start_time)
+                    .map((ev) => (
+                      <button key={ev.id} type="button" onClick={() => onNavigateTab('calendar')} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
+                        {ev.title}
+                      </button>
+                    ))}
+                </div>
+              ))}
+            </div>
+            {WORKDAY_HOURS.map((hour) => (
+              <div key={hour} className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-[var(--border-hairline)]">
+                <div className="text-[10px] tabular-nums text-[var(--text-muted)] px-1 py-2">{String(hour).padStart(2, '0')}:00</div>
+                {days.map((day) => {
+                  const slotTasks = placed.cells.get(`${day}|${hour}`) || [];
+                  const slotEvents = events.filter((ev) => ev.event_date === day && hourFrom(ev.start_time) === hour);
+                  return (
+                    <div
+                      key={`${day}-${hour}`}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => onDropSlot(event, { day, hour })}
+                      className={`min-h-16 p-1 space-y-1 border-l border-[var(--border-hairline)] ${day === today ? 'bg-[#0052FF]/5' : ''}`}
+                    >
+                      {slotEvents.map((ev) => (
+                        <button key={ev.id} type="button" onClick={() => onNavigateTab('calendar')} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
+                          {ev.title}
+                        </button>
+                      ))}
+                      {slotTasks.map((task) => chip(task as TaskItem, true))}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <aside className="border-l border-[var(--border-hairline)] overflow-y-auto p-3 bg-[var(--bg-surface-1)]">
+          {!selected || !draft ? (
+            <p className="text-xs text-[var(--text-muted)]">{t('workday.pick')}</p>
+          ) : (
+            <div className="space-y-3">
+              <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
+                {t('workday.fieldTitle')}
+                <input
+                  value={draft.title}
+                  onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                  className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-sm font-medium text-[var(--text-primary)]"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  {t('workday.status')}
+                  <select
+                    value={draft.status}
+                    onChange={(event) => setDraft({ ...draft, status: event.target.value as TaskItem['status'] })}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
+                  >
+                    {STATUSES.map((status) => (
+                      <option key={status} value={status}>{t(`workday.statuses.${status}`)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  {t('workday.priority')}
+                  <select
+                    value={draft.priority}
+                    onChange={(event) => setDraft({ ...draft, priority: event.target.value as TaskItem['priority'] })}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
+                  >
+                    {PRIORITIES.map((priority) => (
+                      <option key={priority} value={priority}>{t(`workday.priorities.${priority}`)}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  {t('workday.due')}
+                  <input
+                    type="date"
+                    value={draft.due_date}
+                    onChange={(event) => setDraft({ ...draft, due_date: event.target.value })}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="text-[11px] font-semibold text-[var(--text-muted)]">
+                  {t('workday.time')}
+                  <input
+                    type="time"
+                    value={draft.due_time?.slice(0, 5) || ''}
+                    onChange={(event) => setDraft({ ...draft, due_time: event.target.value })}
+                    className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
+                  />
+                </label>
+              </div>
+              <label className="block text-[11px] font-semibold text-[var(--text-muted)]">
+                {t('workday.description')}
+                <textarea
+                  value={draft.description}
+                  onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                  rows={5}
+                  className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
+                />
+              </label>
+              <div className="flex gap-2">
+                <button type="button" disabled={busy} onClick={() => void saveDraft()} className="px-3 py-1.5 rounded-lg bg-[#0052FF] text-white text-xs font-semibold cursor-pointer disabled:opacity-50">
+                  {busy ? t('workday.saving') : t('workday.save')}
+                </button>
+                {selected.source_channel_id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenChannel(selected.source_channel_id as string);
+                      onNavigateTab('chat');
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs font-semibold cursor-pointer"
+                  >
+                    {t('workday.openChat')}
+                  </button>
+                )}
+              </div>
+              <section>
+                <h3 className="text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">{t('workday.comments')}</h3>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                  {comments.length === 0 && <p className="text-[11px] text-[var(--text-muted)]">{t('workday.noComments')}</p>}
+                  {comments.map((row) => (
+                    <div key={row.id} className="text-xs">
+                      <span className="font-semibold">{row.author_name}</span> {row.content}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex gap-1">
+                  <input
+                    value={commentText}
+                    onChange={(event) => setCommentText(event.target.value)}
+                    placeholder={t('workday.commentHint')}
+                    className="flex-1 rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
+                  />
+                  <button type="button" disabled={busy} onClick={() => void sendComment()} className="px-2 rounded-lg bg-[var(--bg-surface-2)] text-xs font-semibold cursor-pointer">
+                    {t('workday.send')}
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+};
+
+function shift(dayKey: string, delta: number) {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d + delta));
+  const mm = String(utc.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(utc.getUTCDate()).padStart(2, '0');
+  return `${utc.getUTCFullYear()}-${mm}-${dd}`;
+}
+
+function hourFrom(value?: string | null): number | null {
+  if (!value) return null;
+  const hour = Number(value.slice(0, 2));
+  return Number.isInteger(hour) ? hour : null;
+}

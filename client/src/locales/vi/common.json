@@ -91,5 +91,50 @@
     },
     "channelWork": "Việc gắn kênh này",
     "createChannelTask": "Tạo việc từ kênh"
+  },
+  "workday": {
+    "title": "Ngày làm việc",
+    "subtitle": "Lịch 8 giờ–18 giờ của {{name}}. Kéo việc vào ô giờ để đặt hạn.",
+    "today": "Hôm nay",
+    "prev": "Tuần trước",
+    "next": "Tuần sau",
+    "overview": "Tổng quan",
+    "backlog": "Chưa xếp lịch",
+    "backlogEmpty": "Mọi việc đang mở đã có ngày trong tuần này.",
+    "approvals": "Chờ duyệt",
+    "approve": "Duyệt",
+    "reject": "Từ chối",
+    "rejectHint": "Lý do",
+    "confirmReject": "Xác nhận từ chối",
+    "chats": "Chat cần xem",
+    "allDay": "Cả ngày",
+    "pick": "Chọn một việc trên lịch để sửa nội dung, trạng thái và bình luận.",
+    "fieldTitle": "Tên việc",
+    "status": "Trạng thái",
+    "priority": "Mức",
+    "due": "Ngày",
+    "time": "Giờ",
+    "description": "Mô tả",
+    "save": "Lưu",
+    "saving": "Đang lưu",
+    "openChat": "Mở chat",
+    "comments": "Bình luận",
+    "noComments": "Chưa có bình luận.",
+    "commentHint": "Viết bình luận",
+    "send": "Gửi",
+    "errorPatch": "Không lưu được việc.",
+    "openWorkday": "Ngày làm việc",
+    "statuses": {
+      "todo": "Cần làm",
+      "in_progress": "Đang làm",
+      "review": "Chờ xem",
+      "done": "Xong"
+    },
+    "priorities": {
+      "urgent": "Khẩn",
+      "high": "Cao",
+      "medium": "Vừa",
+      "low": "Thấp"
+    }
   }
 }

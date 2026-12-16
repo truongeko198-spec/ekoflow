@@ -91,5 +91,50 @@
     },
     "channelWork": "此会话的工作",
     "createChannelTask": "从会话新建任务"
+  },
+  "workday": {
+    "title": "工作日",
+    "subtitle": "{{name}} 的 08:00–18:00。把任务拖到时间格即可排期。",
+    "today": "今天",
+    "prev": "上一周",
+    "next": "下一周",
+    "overview": "总览",
+    "backlog": "未排期",
+    "backlogEmpty": "本周的未完成任务都已有日期。",
+    "approvals": "待审批",
+    "approve": "同意",
+    "reject": "拒绝",
+    "rejectHint": "原因",
+    "confirmReject": "确认拒绝",
+    "chats": "待查看的会话",
+    "allDay": "全天",
+    "pick": "在日历上选择一项任务以编辑和评论。",
+    "fieldTitle": "标题",
+    "status": "状态",
+    "priority": "优先级",
+    "due": "日期",
+    "time": "时间",
+    "description": "描述",
+    "save": "保存",
+    "saving": "保存中",
+    "openChat": "打开会话",
+    "comments": "评论",
+    "noComments": "还没有评论。",
+    "commentHint": "写评论",
+    "send": "发送",
+    "errorPatch": "无法保存任务。",
+    "openWorkday": "工作日",
+    "statuses": {
+      "todo": "待办",
+      "in_progress": "进行中",
+      "review": "待审",
+      "done": "完成"
+    },
+    "priorities": {
+      "urgent": "紧急",
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    }
   }
 }
