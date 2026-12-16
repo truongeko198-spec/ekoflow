@@ -315,11 +315,31 @@ export function validateSessionToken(db, token) {
   };
 }
 
+const QUERY_TOKEN_PATHS = [
+  /^\/uploads\/[^/]+$/,
+  /^\/api\/cloud\/files\/[^/]+\/(content|raw)$/,
+  /^\/api\/mesh\/manifests\/[^/]+\/reconstruct$/,
+  /^\/api\/huddles\/recordings\/[^/]+\/stream$/,
+  /^\/api\/calendar\/export\.ics$/,
+  /^\/api\/admin\/audit-logs\/export$/,
+  /^\/api\/admin\/vault\/backups\/[^/]+\/download$/,
+];
+
+export function isQueryTokenAllowed(req) {
+  const method = String(req?.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return false;
+  const p = String(req?.originalUrl || req?.url || '').split('?')[0];
+  return QUERY_TOKEN_PATHS.some((re) => re.test(p));
+}
+
 export function attachUser(db) {
   return (req, _res, next) => {
     const authHeader = req.headers.authorization || '';
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
-    const queryToken = typeof req.query?.token === 'string' ? req.query.token : null;
+    // A token in the URL ends up in logs, history and caches, so it is only accepted for
+    // plain GET/HEAD reads of resources that <img>/<a>/<video> tags must load directly.
+    const queryToken =
+      typeof req.query?.token === 'string' && isQueryTokenAllowed(req) ? req.query.token : null;
     const cookieToken = parseCookies(req.headers.cookie).ekoflow_session || null;
     const token = bearer || queryToken || cookieToken;
 
@@ -410,11 +430,9 @@ export function requirePermission(db, perm) {
 
 export function getPlatformOpsKey() {
   const configured = String(process.env.EKOFLOW_PLATFORM_OPS_KEY || '').trim();
-  if (configured) return configured;
-  if (process.env.NODE_ENV !== 'production') {
-    return 'ekoflow-dev-platform-ops-key';
-  }
-  return '';
+  // No built-in fallback key: a public default would let any signed-in user act as a
+  // platform operator on any server started without NODE_ENV=production (e.g. desktop).
+  return configured;
 }
 
 export function hasPlatformOpsHeader(req) {

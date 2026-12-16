@@ -241,6 +241,8 @@ function startLocalServer(port) {
   const env = {
     ...process.env,
     ELECTRON_RUN_AS_NODE: '1',
+    // The embedded server is for this computer only; keep it off the local network.
+    EKOFLOW_HOST: process.env.EKOFLOW_HOST || '127.0.0.1',
     PORT: String(port),
   };
 

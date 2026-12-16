@@ -35,10 +35,15 @@ export function createAuthRouter({ db }) {
     return parseJson(org?.policies_json, {});
   }
 
+  const DUMMY_PASSWORD_HASH = hashPassword(crypto.randomBytes(16).toString('hex'));
+
   router.post('/login', loginLimiter.check, (req, res) => {
     const { email = '', password = '', totp_code = '' } = req.body || {};
     const user = db.prepare('SELECT * FROM users WHERE lower(email) = lower(?)').get(String(email).trim());
-    if (!user || !user.active || !verifyPassword(String(password), user.password_hash)) {
+    // Always run the password hash, even for unknown emails, so response time does not reveal
+    // which emails have an account.
+    const passwordOk = verifyPassword(String(password), user?.password_hash || DUMMY_PASSWORD_HASH);
+    if (!user || !user.active || !passwordOk) {
       loginLimiter.recordFailure(req);
       return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác' });
     }
@@ -247,7 +252,7 @@ export function createAuthRouter({ db }) {
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(row.user_id);
       if (user && user.active) {
         setSessionCookie(res, row.session_token);
-        db.prepare("UPDATE qr_login_challenges SET status = 'consumed' WHERE id = ?").run(row.id);
+        db.prepare("UPDATE qr_login_challenges SET status = 'consumed', session_token = NULL WHERE id = ?").run(row.id);
         return res.json({
           status: 'confirmed',
           token: row.session_token,
