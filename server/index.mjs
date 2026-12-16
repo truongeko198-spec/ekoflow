@@ -296,7 +296,28 @@ app.get('/uploads/:storedName', requireAuth, (req, res) => {
   const safeName = path.basename(req.params.storedName);
   const fullPath = path.join(UPLOADS_DIR, safeName);
   if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Không tìm thấy tệp' });
-  const fileRec = db.prepare('SELECT original_name, mime_type FROM files WHERE stored_name = ?').get(safeName);
+  const fileRec = db.prepare('SELECT original_name, mime_type, uploader_id, channel_id FROM files WHERE stored_name = ?').get(safeName);
+  // Keep uploads inside the company: the uploader must belong to the viewer's active org.
+  if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin) {
+    const orgId = getUserOrgId(req);
+    let sameOrg = false;
+    try {
+      sameOrg = Boolean(
+        orgId &&
+          db
+            .prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ? LIMIT 1')
+            .get(orgId, fileRec.uploader_id),
+      );
+      // Attachments stay visible in their channel even after the uploader leaves the company.
+      if (!sameOrg && orgId && fileRec.channel_id) {
+        const ch = db.prepare('SELECT org_id FROM channels WHERE id = ?').get(fileRec.channel_id);
+        sameOrg = Boolean(ch && (ch.org_id || 'org-ekotech') === orgId);
+      }
+    } catch {
+      sameOrg = true; // membership table not ready (very old DB): keep previous behaviour
+    }
+    if (!sameOrg) return res.status(404).json({ error: 'Không tìm thấy tệp' });
+  }
   if (fileRec?.mime_type) res.setHeader('Content-Type', fileRec.mime_type);
   // Uploaded files are user content served from the app's own origin. Only plain media and
   // PDF may open inline; anything else (HTML, SVG, JS...) is forced to download and sandboxed
