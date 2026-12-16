@@ -1,0 +1,209 @@
+{
+  "header": {
+    "title": "OKRs & Sales Pipeline",
+    "subtitle": "Align multi-level OKR trees, track measurable Key Results, automate weekly check-in reminders, and manage your CRM pipeline."
+  },
+  "actions": {
+    "newDeal": "Add Deal",
+    "newOkr": "Create OKR",
+    "checkin": "Check-in",
+    "checkinCount": "Check-in ({{count}})",
+    "edit": "Edit",
+    "editOkr": "Edit OKR",
+    "confirmDelete": "Confirm delete",
+    "cancel": "Cancel",
+    "deleteOkr": "Delete OKR",
+    "unlinkTask": "Unlink this task",
+    "saving": "Saving...",
+    "updateOkr": "Update Objective",
+    "saveOkr": "Save Objective"
+  },
+  "kpi": {
+    "avgProgress": "Average OKR Progress",
+    "showingObjectivesLabel": "{{count}} objectives shown · VN Cycle:",
+    "closedRevenue": "Closed-Won Revenue",
+    "weightedForecast": "Weighted forecast: {{amount}}",
+    "completedTasks": "Completed Tasks",
+    "urgentOpenTasks": "{{count}} urgent open tasks",
+    "pendingApprovals": "Pending Approvals",
+    "totalAmount": "Total value: {{amount}}"
+  },
+  "tabs": {
+    "okrs": "OKRs ({{count}})",
+    "deals": "Sales Pipeline ({{count}})",
+    "activity": "Activity Log ({{count}})"
+  },
+  "filters": {
+    "allCycles": "All cycles",
+    "currentCycle": "{{cycle}} (Current)"
+  },
+  "cycles": {
+    "fullYear": "Full Year {{year}}"
+  },
+  "views": {
+    "list": "List",
+    "tree": "Alignment Tree"
+  },
+  "reminders": {
+    "tooltip": "Send check-in reminders for OKRs not updated in over 7 days",
+    "button": "Weekly Reminders"
+  },
+  "empty": {
+    "okrsInCycle": "No OKRs found for this cycle yet.",
+    "activity": "No recent activity yet."
+  },
+  "status": {
+    "onTrack": "On track",
+    "atRisk": "At risk",
+    "offTrack": "Behind",
+    "done": "Completed"
+  },
+  "units": {
+    "percentSymbol": "%",
+    "number": "Number",
+    "currency": "VND",
+    "boolean": "Yes / No",
+    "achieved": "Achieved",
+    "notAchieved": "Not achieved"
+  },
+  "krUnits": {
+    "percent": "% Percentage",
+    "number": "Number",
+    "currency": "Currency (VND)",
+    "boolean": "Yes / No"
+  },
+  "confidence": {
+    "high": "High confidence",
+    "medium": "Medium",
+    "low": "Needs support"
+  },
+  "defaults": {
+    "executiveDept": "Executive",
+    "generalDept": "General"
+  },
+  "labels": {
+    "unassigned": "Unassigned",
+    "rolledUpFrom": "Rolled up from {{count}} child OKRs",
+    "weightMultiplier": "Weight ×{{weight}}",
+    "krCount": "{{count}} KRs",
+    "needsWeeklyCheckin": "Weekly check-in due",
+    "belongsToParent": "Parent: {{title}}",
+    "krTarget": "Target: {{target}}",
+    "krTasks": "Tasks: {{done}}/{{total}}",
+    "linkedTasks": "Linked tasks ({{count}}):",
+    "linkParentPlaceholder": "Align to parent OKR...",
+    "parentOption": "Parent: {{title}}",
+    "attachWholeOkr": "Link to: Entire OKR",
+    "krOption": "KR: {{title}}",
+    "linkTaskPlaceholder": "+ Link task..."
+  },
+  "dealStages": {
+    "lead": "New Lead",
+    "proposal": "Proposal Sent",
+    "negotiation": "Negotiation",
+    "won": "Closed Won"
+  },
+  "deals": {
+    "forecastHeading": "Probability-Weighted Revenue Forecast",
+    "forecastWeighted": "Forecast: {{amount}}",
+    "forecastRaw": "Raw pipeline: {{amount}}",
+    "forecastWon": "Closed won: {{amount}}",
+    "kocCount": "{{count}} KOCs",
+    "ownerFallback": "Owner",
+    "drawerTitleFallback": "Deal Details",
+    "dealValue": "Deal Value",
+    "deadlineAndKoc": "Target Date & KOCs",
+    "deadlineValue": "{{deadline}} · {{count}} KOCs",
+    "noDeadline": "Not set",
+    "logActivityHeading": "Log Follow-up Activity",
+    "activityTypes": {
+      "note": "Note",
+      "call": "Call",
+      "meeting": "Meeting",
+      "email": "Send Email"
+    },
+    "activityPlaceholder": "Summary of client discussion...",
+    "saveActivity": "Save Activity",
+    "activityHistory": "Activity History ({{count}})",
+    "nextActionDate": "Next follow-up: {{date}}"
+  },
+  "checkin": {
+    "drawerTitle": "OKR Progress Check-in",
+    "newUpdateHeading": "New Progress Update",
+    "keyResultLabel": "Key Result",
+    "currentValueLabel": "Current value ({{unit}} · Start {{start}} → Target {{target}})",
+    "booleanNotAchieved": "Not achieved (0%)",
+    "booleanAchieved": "Achieved (100%)",
+    "currentValuePlaceholder": "Enter measured value...",
+    "newProgressLabel": "New Progress (%)",
+    "confidenceLabel": "Confidence Level",
+    "noteLabel": "Results / Blockers Note",
+    "submit": "Submit Check-in",
+    "historyHeading": "Check-in History ({{count}})",
+    "recordedValue": "Recorded value: {{value}}"
+  },
+  "modal": {
+    "editTitle": "Edit OKR Objective",
+    "createTitle": "Create New OKR",
+    "objectiveLabel": "Objective *",
+    "objectivePlaceholder": "e.g. Exceed Q1 campaign KPI by 120%",
+    "ownerLabel": "Owner",
+    "ownerPlaceholder": "-- Select owner --",
+    "deptLabel": "Department",
+    "cycleLabel": "Cycle (VN time)",
+    "statusLabel": "Status",
+    "progressModeLabel": "Progress Calculation",
+    "progressModeManual": "By Key Results",
+    "progressModeAutoTasks": "Auto from linked tasks",
+    "weightLabel": "Weight (parent rollup)",
+    "parentOkrLabel": "Parent OKR",
+    "noParent": "None",
+    "keyResultsHeading": "Key Results ({{count}}/10)",
+    "addKr": "Add KR",
+    "krIndex": "KR #{{index}}",
+    "krTitlePlaceholder": "e.g. Reach 500M revenue or Sign 15 deals",
+    "removeKr": "Remove KR",
+    "krUnitLabel": "Unit",
+    "krStartLabel": "Start",
+    "krTargetLabel": "Target",
+    "krCurrentLabel": "Current",
+    "krWeightLabel": "Weight",
+    "krAutoFromTasks": "Auto-calculate KR % from completion rate of tasks linked to this KR"
+  },
+  "dealModal": {
+    "title": "Add New Deal Opportunity",
+    "brandLabel": "Brand / Client Name *",
+    "brandPlaceholder": "e.g. Samsung Vietnam",
+    "campaignLabel": "Campaign Title *",
+    "campaignPlaceholder": "e.g. Galaxy Launch Livestream Series",
+    "valueLabel": "Estimated Value (VND)"
+  },
+  "toast": {
+    "okrUpdated": "OKR objective updated",
+    "okrCreated": "New OKR objective created",
+    "okrDeleted": "OKR objective deleted",
+    "taskLinked": "Task linked to objective",
+    "taskUnlinked": "Task unlinked from OKR",
+    "remindersSent": "Sent weekly check-in reminders for {{count}} OKRs",
+    "dealCreated": "New deal opportunity added",
+    "dealStageUpdated": "Deal stage updated",
+    "parentUpdated": "Parent OKR alignment updated",
+    "checkinSaved": "Progress check-in recorded",
+    "dealActivityAdded": "Follow-up activity logged"
+  },
+  "errors": {
+    "loadFailed": "Failed to load OKR and revenue data",
+    "loadCheckinsFailed": "Failed to load check-in history",
+    "loadDealActivitiesFailed": "Failed to load client follow-up history",
+    "saveOkrFailed": "Failed to save OKR objective",
+    "deleteOkrForbidden": "You do not have permission to delete this OKR",
+    "linkTaskFailed": "Failed to link task",
+    "unlinkTaskFailed": "Failed to unlink task",
+    "remindersFailed": "Failed to send OKR check-in reminders",
+    "createDealFailed": "Failed to create new deal",
+    "updateDealStageFailed": "Failed to update deal stage",
+    "linkParentFailed": "Failed to link parent OKR",
+    "saveCheckinFailed": "Failed to record check-in",
+    "saveDealActivityFailed": "Failed to save follow-up activity"
+  }
+}

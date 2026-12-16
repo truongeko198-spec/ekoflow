@@ -1,0 +1,256 @@
+{
+  "header": {
+    "title": "Approval",
+    "searchPlaceholder": "Search requests...",
+    "exportCsv": "CSV",
+    "delegationBtn": "Delegation",
+    "newRequestBtn": "New Request"
+  },
+  "tabs": {
+    "pending": "Pending ({{count}})",
+    "mine": "My Requests ({{count}})",
+    "cc": "CC'd ({{count}})",
+    "done": "Processed ({{count}})",
+    "workflows": "Workflows ({{count}})"
+  },
+  "templates": {
+    "leave": "Leave Request",
+    "expense": "Advance / Expense",
+    "equipment": "Equipment Purchase",
+    "contract": "Contract"
+  },
+  "types": {
+    "leave": "Leave",
+    "expense": "Expense",
+    "equipment": "Equipment",
+    "purchase": "Purchase",
+    "contract": "Contract",
+    "attendance_correction": "Attendance Correction",
+    "ot": "Overtime",
+    "travel": "Business Travel"
+  },
+  "status": {
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "returned": "Returned",
+    "cancelPending": "Cancellation Pending",
+    "cancelled": "Cancelled",
+    "withdrawn": "Recalled",
+    "pending": "Pending"
+  },
+  "roles": {
+    "admin": "Admin",
+    "hr": "HR",
+    "manager": "Manager"
+  },
+  "workflows": {
+    "listTitle": "Approval Workflows ({{count}})",
+    "createBtn": "New Workflow",
+    "active": "Active",
+    "inactive": "Disabled",
+    "stepsCount": "{{count}} steps",
+    "designFlowBtn": "Design Flow",
+    "deleteTitle": "Delete workflow"
+  },
+  "list": {
+    "empty": "No approval requests found."
+  },
+  "detail": {
+    "discussBtn": "Discuss",
+    "printTitle": "Print approval voucher / PDF",
+    "printBtn": "Print",
+    "withdrawBtn": "Recall",
+    "requestCancelBtn": "Request Cancellation",
+    "requester": "Requester",
+    "typeOrWorkflow": "Type / Workflow",
+    "amount": "Amount",
+    "dateRange": "Period",
+    "reason": "Reason / Details",
+    "cc": "CC:",
+    "attachments": "Attachments:",
+    "emptySelection": "Select an approval request to view details"
+  },
+  "timeline": {
+    "title": "Approval Flow ({{summary}})",
+    "stepsCount": "{{count}} steps",
+    "singleLevel": "1-level",
+    "loading": "Loading...",
+    "consensusAnd": "Unanimous (AND)",
+    "addSignBadge": "Added Approver",
+    "adminOverrideBadge": "Admin Override",
+    "slaHours": "SLA {{hours}}h",
+    "slaOverdue": "Overdue",
+    "stepStatus": {
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "returned": "Returned",
+      "skipped": "Skipped",
+      "current": "In Progress",
+      "waiting": "Waiting"
+    },
+    "approverPrefix": "Approver:",
+    "overriddenBy": "(Overridden by {{name}})",
+    "singleLevelDesc": "Single-level manager approval",
+    "awaitingAction": "Pending"
+  },
+  "cancelModal": {
+    "title": "Request cancellation of approved item",
+    "placeholder": "Enter cancellation reason (required)...",
+    "closeBtn": "Close",
+    "submitBtn": "Submit Cancellation"
+  },
+  "actions": {
+    "notePlaceholder": "Approval comment (required when returning / rejecting)...",
+    "transferPlaceholder": "Select colleague to transfer to...",
+    "transferConfirmBtn": "Confirm Transfer",
+    "addSignTitle": "Add Approver (Add-Sign)",
+    "addSignUserPlaceholder": "Select approver...",
+    "addSignBefore": "Approve before me",
+    "addSignAfter": "Approve after me",
+    "addSignReasonPlaceholder": "Reason for adding approver (required)...",
+    "addSignConfirmBtn": "Confirm Add",
+    "addSignBtn": "Add Approver",
+    "transferBtn": "Transfer",
+    "returnBtn": "Return",
+    "rejectCancelBtn": "Reject Cancellation",
+    "rejectBtn": "Reject",
+    "approveCancelBtn": "Approve Cancellation",
+    "approveBtn": "Approve"
+  },
+  "override": {
+    "title": "Admin Override (act on current step)",
+    "openBtn": "Open Override",
+    "placeholder": "Enter required override reason (recorded in audit log)...",
+    "cancelBtn": "Cancel",
+    "rejectBtn": "Override Reject",
+    "approveBtn": "Override Approve"
+  },
+  "resubmit": {
+    "title": "Edit & Resubmit Request",
+    "titlePlaceholder": "Title...",
+    "amountPlaceholder": "Amount (VND)",
+    "dateRangePlaceholder": "Date range",
+    "reasonPlaceholder": "Reason...",
+    "cancelBtn": "Cancel",
+    "saveAndResubmitBtn": "Save & Resubmit",
+    "editContentBtn": "Edit Content",
+    "quickResubmitBtn": "Resubmit Now"
+  },
+  "comments": {
+    "title": "Comments ({{count}})",
+    "empty": "No comments yet.",
+    "placeholder": "Add a comment...",
+    "sendBtn": "Send"
+  },
+  "createModal": {
+    "title": "Create Approval Request",
+    "workflowLabel": "Workflow",
+    "quickSingleLevel": "Quick request (1-level)",
+    "workflowOption": "{{name}} ({{count}} steps)",
+    "titleLabel": "Title *",
+    "titlePlaceholder": "Enter request title...",
+    "formulaAuto": "{{label}} (Auto)",
+    "defaultTableCols": {
+      "item": "Item",
+      "quantity": "Quantity",
+      "total": "Total"
+    },
+    "addRowBtn": "+ Add row",
+    "selectPlaceholder": "Select...",
+    "selectUserPlaceholder": "Select member...",
+    "amountLabel": "Amount (VND)",
+    "dateRangeLabel": "Effective Date",
+    "reasonLabel": "Detailed Reason",
+    "reasonPlaceholder": "Request details...",
+    "ccPickerBtn": "+ CC colleagues ({{count}})",
+    "attachDriveBtn": "Attach from EkoDrive ({{count}})",
+    "emptyDrive": "No files in EkoDrive yet",
+    "livePreviewTitle": "Projected Flow ({{count}} steps)",
+    "matchedBranches": "Branch: {{branches}}",
+    "automations": "Auto actions: {{list}}",
+    "cancelBtn": "Cancel",
+    "submittingBtn": "Submitting...",
+    "submitBtn": "Submit Request"
+  },
+  "preview": {
+    "managerApprovalStep": "Manager Approval",
+    "managerOrAdmin": "Manager / Admin",
+    "adminApprovalStep": "Admin Approval",
+    "stepNumber": "Step {{number}}"
+  },
+  "delegation": {
+    "drawerTitle": "Approval Delegation",
+    "createTitle": "Create Delegation",
+    "targetLabel": "Delegate to *",
+    "targetPlaceholder": "Select colleague...",
+    "fromDateLabel": "From",
+    "toDateLabel": "To",
+    "noteLabel": "Note",
+    "notePlaceholder": "e.g. Business trip",
+    "activateBtn": "Activate Delegation",
+    "activeListTitle": "Active ({{count}})",
+    "empty": "No active delegations.",
+    "revokeAriaLabel": "Revoke delegation"
+  },
+  "print": {
+    "docTitle": "Approval Voucher - {{title}}",
+    "heading": "APPROVAL REQUEST & VOUCHER",
+    "voucherCode": "Voucher ID:",
+    "createdAt": "Created:",
+    "titleLabel": "Title:",
+    "typeLabel": "Type:",
+    "requesterLabel": "Requester:",
+    "statusLabel": "Status:",
+    "amountLabel": "Amount:",
+    "dateRangeLabel": "Period:",
+    "reasonLabel": "Reason:",
+    "processorLabel": "Handled by:",
+    "requesterSig": "Requester",
+    "approverSig": "Approver"
+  },
+  "defaults": {
+    "approvedComment": "Confirmed"
+  },
+  "toast": {
+    "requestSubmitted": "Approval request submitted",
+    "stepApproved": "Current step approved",
+    "stepReturned": "Returned for revision",
+    "stepRejected": "Request rejected",
+    "overrideApproved": "Admin overrode and approved step",
+    "overrideRejected": "Admin overrode and rejected step",
+    "addSignAdded": "Approver added to flow",
+    "cancelRequested": "Cancellation request sent to final approver",
+    "transferred": "Approval step transferred",
+    "withdrawn": "Request recalled",
+    "csvExported": "Approvals CSV exported",
+    "workflowDeleted": "Deleted workflow \"{{name}}\"",
+    "chatOpened": "Discussion group opened",
+    "resubmittedEdited": "Updated & resubmitted request",
+    "resubmittedQuick": "Resubmitted from step 1",
+    "workflowUpdated": "Mind-Map workflow updated",
+    "workflowCreated": "New Mind-Map workflow created",
+    "delegationSaved": "Delegation saved"
+  },
+  "errors": {
+    "loadWorkflows": "Failed to load approval workflows",
+    "loadDelegations": "Failed to load delegation rules",
+    "submitRequest": "Failed to submit request",
+    "decideStep": "Failed to process approval step",
+    "overrideReasonRequired": "Please enter a required override reason",
+    "adminOverride": "Failed to perform Admin Override",
+    "addSignUserRequired": "Please select an approver to add",
+    "addSignReasonRequired": "Please enter a reason for adding approver",
+    "addSign": "Failed to add approver",
+    "cancelReasonRequired": "Please enter a cancellation reason",
+    "cancelRequest": "Failed to submit cancellation request",
+    "transferTargetRequired": "Please select a recipient",
+    "transfer": "Failed to transfer step",
+    "withdraw": "Failed to recall request",
+    "addComment": "Failed to send comment",
+    "csvExport": "Failed to export CSV",
+    "openChat": "Failed to open discussion group",
+    "resubmit": "Failed to resubmit request",
+    "delegationUserRequired": "Please select a colleague to delegate to",
+    "createDelegation": "Failed to create delegation"
+  }
+}

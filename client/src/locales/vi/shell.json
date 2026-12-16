@@ -1,0 +1,218 @@
+{
+  "nav": {
+    "chat": { "label": "Messenger", "short": "Messenger" },
+    "mail": { "label": "Email", "short": "Email" },
+    "meetings": { "label": "Cuộc họp", "short": "Cuộc họp" },
+    "calendar": { "label": "Lịch", "short": "Lịch" },
+    "notes": { "label": "Docs", "short": "Docs" },
+    "base": { "label": "Base", "short": "Base" },
+    "workplace": { "label": "Nơi làm việc", "short": "Nơi làm việc" },
+    "contacts": { "label": "Danh bạ", "short": "Danh bạ" },
+    "moments": { "label": "Bảng tin Moments", "short": "Moments" },
+    "lingo": { "label": "Từ điển Lingo", "short": "Lingo" },
+    "tasks": { "label": "Nhiệm vụ", "short": "Nhiệm vụ" },
+    "sheets": { "label": "Trang tính", "short": "Trang tính" },
+    "cloud": { "label": "EkoDrive", "short": "EkoDrive" },
+    "home": { "label": "Hôm nay", "short": "Hôm nay" },
+    "approvals": { "label": "Phê duyệt", "short": "Phê duyệt" },
+    "attendance": { "label": "Chấm công", "short": "Chấm công" },
+    "goals": { "label": "Mục tiêu & OKR", "short": "OKR" },
+    "admin": { "label": "Quản trị", "short": "Quản trị" }
+  },
+  "sidebar": {
+    "quickCreateTooltip": "Tạo nhanh (+)",
+    "switchWorkspaceTooltip": "Chuyển / Tạo công ty",
+    "searchTooltip": "Tìm kiếm toàn bộ (Ctrl+K)",
+    "searchPlaceholder": "Tìm kiếm (Ctrl + K)",
+    "favoritesTooltip": "Mục đã lưu",
+    "notificationsTooltip": "Trung tâm Thông báo",
+    "activeMeetingTooltip": "Đang có cuộc họp trực tuyến",
+    "more": "Xem thêm",
+    "switchToDark": "Chuyển sang giao diện Tối",
+    "switchToLight": "Chuyển sang giao diện Sáng",
+    "themeLight": "Nền Sáng",
+    "themeDark": "Nền Tối",
+    "wsConnected": "Đã đồng bộ trực tuyến",
+    "wsReconnecting": "Đang kết nối lại",
+    "shortcutsTooltip": "Phím tắt (?)",
+    "shortcutsAriaLabel": "Phím tắt",
+    "collapse": "Thu gọn thanh bên",
+    "expand": "Mở rộng thanh bên"
+  },
+  "quickCreate": {
+    "call": "Bắt đầu cuộc họp video",
+    "mail": "Soạn Email mới",
+    "sheet": "Tạo bảng tính Sheet",
+    "base": "Tạo bảng Base mới",
+    "doc": "Tạo Ghi chú / Docs",
+    "task": "Giao công việc Kanban"
+  },
+  "mobile": {
+    "accountAriaLabel": "Tài khoản & Giao diện",
+    "searchAriaLabel": "Tìm kiếm",
+    "quickCreateAriaLabel": "Tạo nhanh",
+    "notificationsAriaLabel": "Thông báo",
+    "recentlyUsed": "Đã sử dụng gần đây",
+    "viewAll": "Tất cả",
+    "resetDefault": "Mặc định",
+    "done": "Xong",
+    "edit": "Chỉnh sửa",
+    "editBarHint": "Thanh điều hướng dưới ({{count}}/{{max}}) — chạm để gỡ hoặc thêm từ lưới"
+  },
+  "offline": {
+    "offlineCached": "Đang ngoại tuyến — hiển thị bộ nhớ đệm",
+    "offlineWithPending": "Đang ngoại tuyến — hiển thị bộ nhớ đệm · {{count}} tin chờ gửi",
+    "syncing": "Đang đồng bộ {{count}} mục chờ lên máy chủ..."
+  },
+  "notifications": {
+    "title": "Thông báo",
+    "titleWithCount": "Thông báo ({{count}})",
+    "markAllRead": "Đọc tất cả",
+    "tabs": {
+      "all": "Tất cả",
+      "unread": "Chưa đọc",
+      "mentions": "@Tôi"
+    },
+    "moduleFilterAriaLabel": "Lọc theo phân hệ",
+    "modules": {
+      "all": "Tất cả phân hệ",
+      "chat": "Tin nhắn",
+      "tasks": "Nhiệm vụ",
+      "docs": "Docs",
+      "approvals": "Phê duyệt",
+      "calendar": "Lịch",
+      "mail": "Mail",
+      "cloud": "EkoDrive"
+    },
+    "loading": "Đang tải thông báo...",
+    "empty": "Không có thông báo phù hợp bộ lọc.",
+    "markRead": "Đánh dấu đã đọc",
+    "markUnread": "Đánh dấu chưa đọc",
+    "snooze1hTooltip": "Hoãn 1 giờ",
+    "snoozeTomorrowTooltip": "Hoãn tới sáng mai 08:00",
+    "snoozeTomorrowLabel": "Sáng mai",
+    "loadMore": "Tải thêm thông báo",
+    "loadingMore": "Đang tải...",
+    "loadError": "Không tải được thông báo",
+    "toggleReadError": "Lỗi cập nhật trạng thái đọc",
+    "snoozeError": "Không thể hoãn thông báo"
+  },
+  "toast": {
+    "dismiss": "Đóng thông báo",
+    "badges": {
+      "chat": "Tin nhắn",
+      "taskOverdue": "Trễ hạn",
+      "task": "Công việc",
+      "call": "Cuộc gọi",
+      "mail": "Email",
+      "calendar": "Lịch họp",
+      "approval": "Phê duyệt",
+      "default": "Thông báo"
+    }
+  },
+  "search": {
+    "dialogAriaLabel": "Tìm kiếm nhanh toàn hệ thống",
+    "placeholder": "Tìm tin nhắn, công việc, tài liệu, phê duyệt, tệp hoặc đồng nghiệp...",
+    "clear": "Xóa",
+    "closeAriaLabel": "Đóng tìm kiếm",
+    "filterAriaLabel": "Lọc theo loại nội dung",
+    "searching": "Đang tìm kiếm trên toàn không gian làm việc...",
+    "error": "Không thể tải kết quả tìm kiếm. Vui lòng thử lại.",
+    "emptyTitle": "Không tìm thấy kết quả phù hợp",
+    "emptyDescription": "Thử từ khóa khác hoặc chuyển sang bộ lọc \"Tất cả\" cho \"{{query}}\".",
+    "recentTitle": "Tìm kiếm gần đây",
+    "quickActionsTitle": "Tác vụ điều phối nhanh",
+    "quickActions": {
+      "bundleLauncher": "Khởi tạo Dự án 5-trong-1 (Liên kết sẵn)",
+      "approvalBuilder": "Thiết kế Mind-Map Phê duyệt Non-Code"
+    },
+    "jumpToModuleTitle": "Đi tới phân hệ",
+    "hints": {
+      "navigate": "↑↓ Di chuyển",
+      "open": "↵ Mở",
+      "close": "Esc Đóng"
+    },
+    "legacySheetFallback": "Bảng tính",
+    "filters": {
+      "all": "Tất cả",
+      "message": "Tin nhắn",
+      "task": "Công việc",
+      "doc": "Tài liệu",
+      "email": "Email",
+      "event": "Lịch",
+      "approval": "Phê duyệt",
+      "okr": "OKR",
+      "file": "EkoDrive",
+      "sheet": "Trang tính",
+      "base": "EkoBase",
+      "moment": "Moments",
+      "lingo": "Lingo",
+      "person": "Nhân sự"
+    },
+    "shortcuts": {
+      "home": "Tổng quan hôm nay",
+      "chat": "Mở EkoChat",
+      "mail": "Mở EkoMail",
+      "tasks": "Mở Công việc",
+      "approvals": "Mở Phê duyệt",
+      "notes": "EkoDocs & SOP",
+      "sheets": "Mở EkoSheet",
+      "base": "Mở EkoBase",
+      "cloud": "Mở EkoDrive"
+    },
+    "groups": {
+      "message": "Tin nhắn",
+      "channel": "Kênh chat",
+      "task": "Công việc",
+      "doc": "Tài liệu & Ghi chú",
+      "approval": "Phê duyệt",
+      "event": "Lịch & Sự kiện",
+      "okr": "Mục tiêu & OKR",
+      "file": "EkoDrive",
+      "person": "Nhân sự & Danh bạ",
+      "email": "EkoMail",
+      "sheet": "EkoSheet",
+      "base": "EkoBase",
+      "baseTable": "EkoBase (Bảng)",
+      "baseRecord": "EkoBase (Bản ghi)",
+      "moment": "Moments",
+      "lingo": "Từ điển Lingo"
+    }
+  },
+  "confirm": {
+    "confirmLabel": "Xác nhận",
+    "cancelLabel": "Hủy",
+    "processing": "Đang xử lý...",
+    "defaultDescription": "Vui lòng xác nhận để tiếp tục thao tác này.",
+    "errorFallback": "Thao tác không thành công. Vui lòng thử lại."
+  },
+  "app": {
+    "loadingWorkspace": "Đang tải không gian làm việc...",
+    "booting": "Đang khởi động EkoFlow Studio..."
+  },
+  "quickCreateDefaults": {
+    "meetingTitle": "Cuộc họp nhanh",
+    "sheetTitle": "Bảng tính mới {{date}}",
+    "baseTitle": "Bảng Base {{time}}",
+    "docTitle": "Ghi chú mới",
+    "callWithUser": "Gọi với {{name}}"
+  },
+  "approvals": {
+    "defaultApproveComment": "Xác nhận phê duyệt"
+  },
+  "errors": {
+    "openMeetingFailed": "Không thể mở phòng họp. Vui lòng thử lại.",
+    "quickCreateFailed": "Không thể tạo nội dung mới. Vui lòng thử lại.",
+    "joinCallFailed": "Không tham gia được cuộc gọi",
+    "declineCallFailed": "Không từ chối được cuộc gọi",
+    "dismissAlert": "Đóng thông báo lỗi"
+  },
+  "forcePassword": {
+    "title": "Yêu cầu đổi mật khẩu lần đầu",
+    "description": "Quản trị viên yêu cầu bạn đổi mật khẩu trước khi tiếp tục sử dụng tài khoản.",
+    "currentPlaceholder": "Mật khẩu tạm thời hiện tại",
+    "newPlaceholder": "Mật khẩu mới (tối thiểu 6 ký tự)",
+    "submit": "Lưu mật khẩu & Tiếp tục",
+    "errorFallback": "Không thể đổi mật khẩu"
+  }
+}

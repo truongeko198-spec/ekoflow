@@ -1,0 +1,345 @@
+{
+  "header": {
+    "closeDesigner": "关闭审批流设计器",
+    "newWorkflow": "新建审批流程",
+    "previewAndSimulate": "预览与模拟测试",
+    "cancel": "取消",
+    "publish": "发布流程",
+    "publishing": "正在发布..."
+  },
+  "steps": {
+    "basic": "基础信息",
+    "form": "表单设计",
+    "process": "流程设计 (Mind-Map)",
+    "more": "高级设置"
+  },
+  "stepsMobile": {
+    "basic": "1. 基础",
+    "form": "2. 表单",
+    "process": "3. 流程图",
+    "more": "4. 高级"
+  },
+  "errors": {
+    "loadResources": "无法加载自动化资源",
+    "missingName": "请先在第 1 步填写流程名称",
+    "saveFailed": "无法保存审批流程"
+  },
+  "defaults": {
+    "blankWorkflowName": "新建审批流程",
+    "paymentMethodLabel": "付款方式",
+    "paymentBankTransfer": "对公银行转账",
+    "paymentPersonalAdvance": "个人备用金/预支",
+    "noteLabel": "详细说明",
+    "startLabel": "发起人",
+    "approverLabel": "直属主管审批"
+  },
+  "templateGallery": {
+    "title": "选择无代码流程模板快速创建",
+    "subtitle": "所有表单字段与思维导图流程图均可点选可视化编辑，无需编写代码。",
+    "startBlank": "从空白创建",
+    "fieldCount": "{{count}} 个表单字段",
+    "useTemplate": "使用此模板 →"
+  },
+  "presets": {
+    "preset-vat-expense": {
+      "name": "费用报销与增值税发票",
+      "badge": "热门",
+      "description": "按是否开具增值税发票自动分流财务或行政处理，推送消息卡片并自动记账。"
+    },
+    "preset-leave": {
+      "name": "请假与出差申请",
+      "badge": "人事",
+      "description": "长假（> 2 天）自动呈报高管审批并同步至考勤记录。"
+    },
+    "preset-purchase": {
+      "name": "设备采购与领用",
+      "badge": "运营",
+      "description": "包含设备明细表自动汇总金额，并在审批通过后自动创建 IT 交付任务。"
+    },
+    "preset-contract": {
+      "name": "客户合同审批",
+      "badge": "商务",
+      "description": "自动校验合同金额，流转法务与高管审批并归档至 EkoBase 多维表格。"
+    },
+    "preset-attendance": {
+      "name": "考勤补卡与漏签说明",
+      "badge": "考勤",
+      "description": "主管确认后自动更新有效工时记录。"
+    }
+  },
+  "groups": {
+    "finance": "财务",
+    "hr": "人事",
+    "operations": "运营",
+    "admin": "行政"
+  },
+  "icons": {
+    "receipt": "报销",
+    "plane": "请假",
+    "clock": "考勤",
+    "laptop": "设备",
+    "building": "行政"
+  },
+  "basic": {
+    "sectionTitle": "基础信息",
+    "switchTemplate": "切换预设模板",
+    "iconLabel": "流程图标",
+    "nameLabel": "流程名称 *",
+    "typeLabel": "业务类型",
+    "groupLabel": "所属分组",
+    "descriptionLabel": "发起人填写说明",
+    "descriptionPlaceholder": "填写发票附件规范、提交截止时间等说明...",
+    "types": {
+      "expense": "报销 / 预支申请",
+      "leave": "请假 / 出差",
+      "attendance_correction": "补卡说明",
+      "purchase": "采购 / 设备申领",
+      "contract": "合同签署"
+    }
+  },
+  "widgets": {
+    "groups": {
+      "text": "文本",
+      "number": "数字与金额",
+      "choice": "选项",
+      "time": "日期时间",
+      "business": "业务与关联"
+    },
+    "items": {
+      "text": "单行文本",
+      "textarea": "多行文本",
+      "description": "说明文字",
+      "number": "数字",
+      "amount": "金额 (VND)",
+      "formula": "自动计算公式",
+      "select": "单选",
+      "multi_select": "多选",
+      "date": "日期",
+      "date_range": "日期区间",
+      "table": "明细表格",
+      "attachment": "附件上传",
+      "department": "部门",
+      "user": "选择成员",
+      "phone": "手机号码",
+      "address": "地址"
+    }
+  },
+  "formDesigner": {
+    "libraryTitle": "控件库（点击添加）",
+    "previewTitleFallback": "审批表单",
+    "emptyPreview": "点击左侧控件添加到表单",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "duplicate": "复制控件",
+    "copySuffix": "{{label}} (副本)",
+    "deleteField": "删除控件",
+    "columnsPreview": "列：{{columns}}",
+    "directInputPreview": "在表单中直接填写",
+    "inspectorTitle": "控件属性设置",
+    "fieldLabel": "标题名称",
+    "placeholderLabel": "输入提示",
+    "placeholderHint": "例如：请输入发票号或备注...",
+    "optionsList": "选项列表",
+    "addOptionPlaceholder": "添加新选项...",
+    "addOptionBtn": "添加",
+    "defaultOption": "选项 {{index}}",
+    "tableColumnsLabel": "明细列名（用英文逗号分隔）",
+    "defaultColumns": {
+      "item": "项目",
+      "qty": "数量",
+      "amount": "金额"
+    },
+    "formulaOpLabel": "计算方式",
+    "formulaOps": {
+      "sum": "表单内所有数字字段求和",
+      "multiply": "表单内数字字段相乘"
+    },
+    "requiredLabel": "设为必填项",
+    "selectFieldPrompt": "请在中间预览区选择一个控件进行编辑"
+  },
+  "variables": {
+    "title": "标题",
+    "amount": "金额",
+    "requester": "发起人",
+    "branch": "命中分支"
+  },
+  "roles": {
+    "adminShort": "管理层",
+    "managerShort": "主管",
+    "memberShort": "专员",
+    "managerOption": "主管 (Manager)",
+    "adminOption": "管理层 (Admin)",
+    "memberOption": "专员 (Member)"
+  },
+  "canvas": {
+    "startTitle": "开始 (Start)",
+    "startSubtitleFallback": "员工发起审批",
+    "endTitle": "结束 (End)",
+    "endSubtitle": "归档结果并同步系统",
+    "addTriggerTitle": "添加节点或自动化动作",
+    "addConditionBranch": "添加条件分支",
+    "branchPriority": "优先级 {{priority}}",
+    "simMatched": "模拟已命中",
+    "addMenu": {
+      "approvalRouting": "审批与条件路由",
+      "automation": "无代码自动化连接",
+      "approver": { "label": "审批节点", "desc": "主管 / 负责人审批" },
+      "handler": { "label": "办理节点", "desc": "财务 / 行政执行办理" },
+      "conditionRouter": { "label": "条件分支", "desc": "按表单数据拆分审批路径" },
+      "cc": { "label": "抄送节点", "desc": "通知相关成员知悉进度" },
+      "actionChat": { "label": "发送消息卡片", "desc": "自动推送到 EkoChat 群聊" },
+      "actionTask": { "label": "自动创建任务 (EkoTask)", "desc": "发起或通过时自动指派任务" },
+      "actionBase": { "label": "写入 EkoBase 记录", "desc": "自动归档至多维表格数据表" },
+      "actionEmail": { "label": "发送通知邮件", "desc": "通过 EkoMail 自动发送确认邮件" },
+      "webhook": { "label": "触发外部 Webhook", "desc": "推送事件到外部 ERP / CRM 系统" }
+    }
+  },
+  "nodes": {
+    "defaultLabels": {
+      "conditionRouter": "条件分支",
+      "priorityBranch": "条件分支 {{index}}",
+      "conditionBranch": "条件分支 {{index}}",
+      "defaultBranch": "默认分支",
+      "directorApprover": "总监审批",
+      "actionChat": "发送消息到群聊频道",
+      "actionTask": "自动创建任务",
+      "actionBase": "写入 EkoBase 数据表",
+      "actionEmail": "自动发送通知邮件",
+      "webhook": "调用外部系统 Webhook",
+      "cc": "自动抄送通知",
+      "handler": "业务办理人",
+      "approver": "审批节点"
+    },
+    "defaultTemplates": {
+      "chatMessage": "审批单“{{title}}”（{{amount_vnd}} VND）已办结 · 发起人：{{requester}}",
+      "taskTitle": "跟进审批事项：{{title}}",
+      "emailSubject": "[EkoFlow] 审批结果通知：{{title}}",
+      "emailBody": "审批单“{{title}}”（金额 {{amount_vnd}} VND）状态已更新为：{{status}}。"
+    },
+    "badges": {
+      "approver": "审批人",
+      "handler": "办理人",
+      "cc": "抄送",
+      "actionChat": "自动消息",
+      "actionTask": "创建任务",
+      "actionBase": "写入多维表",
+      "actionEmail": "发送邮件",
+      "webhook": "Webhook"
+    },
+    "assignedUser": "指定成员",
+    "byRole": "按角色：{{role}}",
+    "byDepartment": "办理部门：{{role}}",
+    "ccRecipientsCount": "抄送 {{count}} 位成员",
+    "channelDesc": "频道：{{name}}",
+    "generalChannel": "公共频道",
+    "autoTaskDesc": "自动指派任务",
+    "tableDesc": "数据表：{{name}}",
+    "noTableSelected": "未选择数据表",
+    "emailNotifyDesc": "邮件通知",
+    "externalIntegration": "连接外部系统",
+    "internalEvent": "内部事件",
+    "thresholdAtLeast": "金额阈值 >= {{amount}}",
+    "triggerTiming": {
+      "onApprovedShort": "审批通过后触发",
+      "onSubmitShort": "提交时立即触发"
+    }
+  },
+  "simulator": {
+    "title": "流程模拟测试",
+    "description": "输入模拟数据，实时查看命中的思维导图分支路径及审批顺序。",
+    "amountLabel": "模拟申请金额 (VND)",
+    "selectPlaceholder": "-- 请选择 --",
+    "resultTitle": "预计流转路径",
+    "matchedBranches": "命中分支：",
+    "stepOrder": "第 {{order}} 步：",
+    "automationsCount": "+ 将触发 {{count}} 项自动化动作"
+  },
+  "inspector": {
+    "nodeTitle": "节点配置",
+    "stepLabel": "节点名称",
+    "executor": "处理人",
+    "byRoleOption": "按角色 ({{role}})",
+    "assignedUserOption": "指定：{{name}}",
+    "handlerRole": "处理角色",
+    "thresholdMinVnd": "最低触发金额阈值 (VND)",
+    "ccRecipients": "选择抄送人",
+    "triggerTiming": "触发时机",
+    "triggerTimings": {
+      "onSubmit": "提交申请后立即触发",
+      "onApproved": "全部审批通过后触发"
+    },
+    "chatChannel": "发送到 EkoChat 频道",
+    "messageTemplate": "消息模板（点击标签插入变量）",
+    "taskTitle": "任务标题 (EkoTask)",
+    "taskAssignee": "指派给成员",
+    "autoAssignRequester": "自动指派给发起人",
+    "priority": "优先级",
+    "priorities": {
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    },
+    "dueDays": "截止天数（天）",
+    "baseTable": "目标 EkoBase 数据表",
+    "selectBaseTable": "-- 选择 EkoBase 数据表 --",
+    "fieldMappingTitle": "字段映射关系",
+    "skipColumn": "（跳过此列）",
+    "mapFrom": "取值来源：{{label}}",
+    "emailRecipients": "收件人",
+    "emailSubject": "邮件主题",
+    "emailBody": "邮件正文",
+    "webhookEvent": "同步事件名称",
+    "webhookUrl": "Webhook 接收地址 (https://...)",
+    "webhookUrlPlaceholder": "https://erp.company.com/hooks/ekoflow",
+    "deleteNode": "从流程中删除此节点"
+  },
+  "branchInspector": {
+    "title": "分支条件设置",
+    "branchName": "分支名称",
+    "combineLogic": "条件组合逻辑",
+    "logicAnd": "满足全部条件 (且)",
+    "logicOr": "满足任一条件 (或)",
+    "conditionIndex": "条件 #{{index}}",
+    "deleteCondition": "删除",
+    "amountField": "申请金额",
+    "selectValuePlaceholder": "-- 选择匹配值 --",
+    "inputValuePlaceholder": "输入匹配值...",
+    "addCondition": "添加组合条件",
+    "deleteBranch": "删除此分支"
+  },
+  "operators": {
+    "eq": "等于",
+    "neq": "不等于",
+    "gt": "大于",
+    "gte": "大于等于",
+    "lt": "小于",
+    "lte": "小于等于",
+    "contains": "包含"
+  },
+  "conditionSummary": {
+    "defaultBranch": "其他情况（默认分支）",
+    "joinOr": " 或 ",
+    "joinAnd": " 且 ",
+    "unconfigured": "尚未配置条件",
+    "customRule": "自定义条件",
+    "fieldFallback": "表单字段",
+    "rule_gte": "{{field}} >= {{value}}",
+    "rule_lte": "{{field}} <= {{value}}",
+    "rule_gt": "{{field}} > {{value}}",
+    "rule_lt": "{{field}} < {{value}}",
+    "rule_neq": "{{field}} != {{value}}",
+    "rule_contains": "{{field}} 包含 {{value}}",
+    "rule_eq": "{{field}} = {{value}}"
+  },
+  "moreSettings": {
+    "title": "发起人权限与审批人自动去重",
+    "allowRevoke": "允许发起人撤回审批中的申请",
+    "quickCardApproval": "允许直接在 EkoChat 消息卡片上快捷审批",
+    "dedupTitle": "当同一审批人在流程中多次出现时",
+    "dedupOptions": {
+      "none": "不自动去重 — 需按流程逐步审批",
+      "consecutive": "仅连续出现时自动合并去重",
+      "all": "仅需审批一次，后续同审批人节点自动通过"
+    }
+  }
+}

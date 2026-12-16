@@ -1,0 +1,212 @@
+{
+  "errors": {
+    "loadTable": "Không tải được dữ liệu bảng Base",
+    "loadHistory": "Không tải được lịch sử bản ghi",
+    "loadTrash": "Không tải được thùng rác bản ghi",
+    "saveCell": "Không lưu được giá trị ô",
+    "duplicateRecord": "Không thể nhân bản bản ghi",
+    "importCsv": "Không thể nhập tệp CSV",
+    "deleteRecord": "Không thể xóa bản ghi",
+    "deleteSelected": "Không thể xóa các bản ghi đã chọn",
+    "saveFieldSchema": "Không thể lưu cấu trúc cột vào máy chủ",
+    "saveNewField": "Lỗi khi lưu cột mới",
+    "deleteField": "Không thể xóa trường",
+    "enableFieldAutomation": "Không thể bật tự động nhắc khi thay đổi",
+    "saveColumnWidth": "Không thể lưu độ rộng cột",
+    "createTable": "Không thể tạo bảng mới",
+    "shareToChat": "Không chia sẻ được vào Chat",
+    "submitForm": "Không gửi được biểu mẫu vào Base",
+    "addRecord": "Không thêm được bản ghi",
+    "createPublicForm": "Không tạo được link công khai",
+    "updatePublicForm": "Lỗi cập nhật biểu mẫu",
+    "deletePublicForm": "Lỗi xóa link",
+    "emptyTrash": "Lỗi dọn thùng rác",
+    "restoreRecord": "Không khôi phục được bản ghi",
+    "permanentDeleteRecord": "Lỗi xóa vĩnh viễn"
+  },
+  "toast": {
+    "recordDuplicated": "Đã nhân bản bản ghi",
+    "csvImported": "Đã nhập {{count}} bản ghi từ CSV",
+    "recordTrashed": "Đã chuyển bản ghi vào Thùng rác",
+    "recordsTrashed": "Đã chuyển {{count}} bản ghi vào Thùng rác",
+    "fieldAdded": "Đã thêm trường \"{{name}}\"",
+    "fieldUpdated": "Đã cập nhật trường \"{{name}}\"",
+    "fieldDuplicated": "Đã nhân bản trường \"{{name}}\"",
+    "minVisibleField": "Phải giữ ít nhất 1 trường hiển thị",
+    "fieldHidden": "Đã ẩn cột",
+    "fieldDeleted": "Đã xóa trường",
+    "columnsFrozen": "Đã đóng băng {{count}} cột đầu",
+    "columnsUnfrozen": "Đã bỏ đóng băng cột",
+    "fieldReminderEnabled": "Đã bật nhắc khi \"{{name}}\" thay đổi",
+    "sharedToChat": "Đã chia sẻ tóm tắt bảng EkoBase vào Chat",
+    "formSubmitted": "Đã ghi nhận bản ghi mới từ Form vào Base!",
+    "viewDeleted": "Đã xóa góc nhìn \"{{name}}\"",
+    "publicFormCreated": "Đã tạo link biểu mẫu công khai",
+    "publicFormCopied": "Đã sao chép link biểu mẫu công khai",
+    "trashEmptied": "Đã dọn sạch thùng rác Base",
+    "recordRestored": "Đã khôi phục bản ghi",
+    "recordPermanentlyDeleted": "Đã xóa vĩnh viễn bản ghi"
+  },
+  "sidebar": {
+    "createTableTitle": "Tạo bảng Base mới",
+    "collapseTitle": "Thu gọn danh sách bảng",
+    "expandTitle": "Mở danh sách bảng",
+    "searchPlaceholder": "Tìm kiếm bảng..."
+  },
+  "header": {
+    "share": "Chia sẻ",
+    "automations": "Tự động hóa",
+    "importCsvTitle": "Nhập bản ghi từ CSV",
+    "importCsv": "Nhập CSV",
+    "exportCsvTitle": "Xuất CSV"
+  },
+  "views": {
+    "allFallback": "Tất cả",
+    "deleteViewTitle": "Xóa góc nhìn này",
+    "addViewTitle": "Thêm góc nhìn (View)",
+    "createTitle": "Tạo góc nhìn mới",
+    "namePlaceholder": "Tên View (vd: Thư viện ảnh)",
+    "createBtn": "Tạo View",
+    "types": {
+      "grid": "Bảng dữ liệu (Grid)",
+      "kanban": "Bảng Kanban",
+      "gallery": "Thư viện thẻ (Gallery)",
+      "calendar": "Lịch (Calendar)",
+      "gantt": "Dòng thời gian (Gantt)",
+      "form": "Biểu mẫu nhập (Form)",
+      "dashboard": "Biểu đồ phân tích (Dashboard)"
+    }
+  },
+  "toolbar": {
+    "addRecord": "Thêm dòng",
+    "addFieldTitle": "Thêm trường dữ liệu (Cột mới)",
+    "addField": "Thêm cột",
+    "deleteSelected": "Xóa ({{count}})",
+    "fieldsTitle": "Trường hiển thị ({{visible}}/{{total}})",
+    "fields": "Trường ({{visible}}/{{total}})",
+    "filterTitle": "Lọc bản ghi",
+    "filter": "Lọc",
+    "groupTitle": "Nhóm bản ghi",
+    "group": "Nhóm",
+    "sortTitle": "Sắp xếp",
+    "sort": "Sắp xếp",
+    "rowHeightTitle": "Đổi chiều cao dòng",
+    "rowHeightCompact": "Thấp",
+    "rowHeightMedium": "Vừa",
+    "rowHeightTall": "Cao",
+    "colorTitle": "Tô màu có điều kiện",
+    "color": "Tô màu",
+    "undoTitle": "Hoàn tác",
+    "redoTitle": "Làm lại",
+    "trashTitle": "Thùng rác bản ghi",
+    "searchRecordsPlaceholder": "Tìm dòng..."
+  },
+  "fieldsPopover": {
+    "title": "Ẩn / Hiện cột",
+    "addNew": "Thêm trường mới"
+  },
+  "filterPopover": {
+    "title": "Điều kiện Lọc",
+    "addCondition": "+ Thêm điều kiện",
+    "empty": "Chưa có bộ lọc nào.",
+    "ops": {
+      "contains": "Chứa",
+      "equals": "Bằng",
+      "not_equals": "Khác",
+      "is_empty": "Trống"
+    },
+    "valuePlaceholder": "Giá trị..."
+  },
+  "groupPopover": {
+    "title": "Nhóm dòng theo cột",
+    "none": "Không nhóm",
+    "uncategorized": "Chưa phân loại"
+  },
+  "sortPopover": {
+    "title": "Sắp xếp theo",
+    "default": "Mặc định",
+    "asc": "Tăng dần (A→Z)",
+    "desc": "Giảm dần (Z→A)"
+  },
+  "colorRules": {
+    "title": "Tô màu dòng có điều kiện",
+    "addRule": "+ Thêm màu",
+    "valuePlaceholder": "Giá trị...",
+    "presets": {
+      "lightBlue": "Xanh nhạt",
+      "lightGreen": "Lục nhạt",
+      "lightAmber": "Vàng nhạt",
+      "lightRose": "Đỏ nhạt"
+    }
+  },
+  "kanban": {
+    "missingSingleSelect": "Bảng chưa có trường Chọn đơn (Single Select) để nhóm cột Kanban.",
+    "addRecord": "Thêm bản ghi"
+  },
+  "records": {
+    "defaultTitle": "Bản ghi mới",
+    "fallbackName": "Bản ghi",
+    "newCalendarEvent": "Sự kiện mới",
+    "fieldCopySuffix": "{{name}} (bản sao)"
+  },
+  "automation": {
+    "fieldChangedName": "Nhắc khi {{name}} thay đổi",
+    "fieldChangedTemplate": "🔔 Trường **{{fieldName}}** trong bảng **{{tableName}}** vừa thay đổi trên bản ghi {{record_title}}"
+  },
+  "shareChat": {
+    "summaryMessage": "📊 Chia sẻ bảng EkoBase: **{{tableName}}** ({{recordCount}} bản ghi, {{fieldCount}} trường dữ liệu)."
+  },
+  "publicForm": {
+    "heading": "Biểu mẫu công khai (Không cần đăng nhập)",
+    "subtitle": "Ai có liên kết đều gửi được dữ liệu trực tiếp vào bảng (có chống spam theo IP).",
+    "createLinkBtn": "+ Tạo link công khai",
+    "defaultTitle": "Biểu mẫu · {{tableName}}",
+    "enabled": "Đang bật",
+    "disabled": "Đã tắt",
+    "copyLink": "Chép link",
+    "deleteLinkTitle": "Xóa link công khai",
+    "formTitle": "Biểu mẫu nhập liệu · {{tableName}}",
+    "selectPlaceholder": "Chọn...",
+    "selectUserPlaceholder": "Chọn nhân sự...",
+    "submitBtn": "Gửi biểu mẫu vào Base",
+    "actorLabel": "Biểu mẫu công khai"
+  },
+  "drawer": {
+    "defaultTitle": "Chi tiết bản ghi",
+    "duplicateTitle": "Nhân bản bản ghi này",
+    "duplicate": "Nhân bản",
+    "unassigned": "-- Chưa phân công --",
+    "checked": "Đã chọn",
+    "unchecked": "Chưa chọn",
+    "urlTextPlaceholder": "Văn bản hiển thị",
+    "historyTitle": "Lịch sử chỉnh sửa ({{count}})",
+    "historyLoading": "Đang tải lịch sử...",
+    "historyEmpty": "Chưa có lịch sử chỉnh sửa nào.",
+    "actionLabel": "Thao tác: {{action}}",
+    "actions": {
+      "create": "Tạo mới",
+      "update": "Cập nhật",
+      "duplicate": "Nhân bản",
+      "trash": "Chuyển vào thùng rác",
+      "restore": "Khôi phục",
+      "public_form_submit": "Gửi từ Form công khai"
+    },
+    "deleteRecord": "Xóa bản ghi",
+    "close": "Đóng"
+  },
+  "trash": {
+    "title": "Thùng rác bản ghi · {{tableName}}",
+    "emptyBtn": "Dọn sạch",
+    "loading": "Đang tải thùng rác...",
+    "emptyState": "Thùng rác trống.",
+    "deletedAt": "Đã xóa: {{time}}",
+    "restoreBtn": "Khôi phục",
+    "permanentDeleteTitle": "Xóa vĩnh viễn"
+  },
+  "createTableModal": {
+    "title": "Tạo bảng EkoBase mới",
+    "namePlaceholder": "Tên bảng (vd: Theo dõi Hợp đồng B2B)...",
+    "cancel": "Hủy",
+    "submit": "Tạo bảng"
+  }
+}

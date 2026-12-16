@@ -1,0 +1,209 @@
+{
+  "tabs": {
+    "today": "Chấm công hôm nay",
+    "timesheet": "Bảng công tháng",
+    "requests": "Đơn từ & Phê duyệt ({{count}})",
+    "setup": "Thiết lập chấm công"
+  },
+  "header": {
+    "defaultShiftName": "Ca Hành chính (08:30 – 17:30)",
+    "annualLeaveRemaining": "Phép năm còn: {{remaining}}/{{total}} ngày",
+    "configureGroupsShifts": "Cấu hình nhóm & ca",
+    "correctionBtn": "+ Giải trình chấm công"
+  },
+  "errors": {
+    "loadLeaveBalance": "Không tải được quỹ phép năm",
+    "loadGroupConfig": "Không tải được cấu hình nhóm chấm công",
+    "loadShifts": "Không tải được thông tin ca làm việc"
+  },
+  "gps": {
+    "unsupported": "Thiết bị chưa hỗ trợ định vị GPS",
+    "permissionDenied": "Chưa cấp quyền vị trí GPS",
+    "unavailable": "Không lấy được tọa độ GPS hiện tại",
+    "inRange": "Trong phạm vi · cách {{distance}}m",
+    "outOfRange": "Ngoài phạm vi · cách {{distance}}m",
+    "pointsCount": "GPS ({{count}} điểm)",
+    "detecting": "Đang định vị...",
+    "refresh": "Cập nhật GPS",
+    "detect": "Định vị GPS",
+    "grantPermission": "{{error}} · Cấp quyền"
+  },
+  "wifi": {
+    "matched": "Khớp Wi-Fi: {{ssid}}",
+    "connected": "Wi-Fi: {{ssid}}",
+    "companyWifi": "Wi-Fi công ty"
+  },
+  "today": {
+    "title": "Chấm công hôm nay",
+    "workingDuration": "Đang làm: {{duration}}",
+    "streakDays": "{{count}} ngày",
+    "workMode": {
+      "onsite": "Tại văn phòng",
+      "wfh": "Làm tại nhà",
+      "remote": "Công tác ngoài"
+    },
+    "contextMode": {
+      "normal": "Ca làm bình thường",
+      "outOfOffice": "Ra ngoài gặp đối tác",
+      "businessTrip": "Đi công tác"
+    },
+    "shiftNotePlaceholder": "Ghi chú ca làm...",
+    "retakePhoto": "Chụp lại ảnh xác thực",
+    "capturePhotoRequired": "Chụp ảnh chấm công (Bắt buộc)",
+    "photoAlt": "Ảnh chấm công",
+    "checkInBtn": "Check-in ngay",
+    "checkOutBtn": "Check-out ca làm",
+    "checkInSuccess": "Đã Check-in ca làm thành công",
+    "checkOutSuccess": "Đã Check-out ca làm thành công",
+    "checkInError": "Không thể thực hiện chấm công"
+  },
+  "team": {
+    "title": "Trạng thái đội ngũ",
+    "workingCount": "{{active}}/{{total}} đang làm việc",
+    "openTimesheetLink": "Mở Bảng công tháng & Xuất CSV tính lương →"
+  },
+  "cards": {
+    "tasks": {
+      "title": "Việc cần xử lý",
+      "openKanban": "Mở Kanban",
+      "thisWeek": "Tuần này"
+    },
+    "approvals": {
+      "title": "Phê duyệt ({{count}})",
+      "manageBtn": "Quản lý đơn từ"
+    },
+    "reminders": {
+      "title": "Nhắc việc cá nhân",
+      "addBtn": "+ Nhắc việc"
+    }
+  },
+  "correction": {
+    "title": "Giải trình chấm công",
+    "quotaRemaining": "Còn {{remaining}}/{{limit}} lần tháng này",
+    "types": {
+      "forgotCheckout": "Quên check-out",
+      "forgotCheckin": "Quên check-in",
+      "both": "Sửa cả 2 giờ"
+    },
+    "workDate": "Ngày công",
+    "checkInTime": "Giờ vào",
+    "checkOutTime": "Giờ ra",
+    "previewTitle": "Dự kiến sau khi duyệt",
+    "recalculating": "Đang tính...",
+    "recalculate": "Tính lại",
+    "previewIn": "Vào:",
+    "previewOut": "Ra:",
+    "previewLate": "Muộn:",
+    "previewEarly": "Về sớm:",
+    "previewHours": "Giờ làm:",
+    "minutesShort": "{{count}}p",
+    "hoursShort": "{{count}}h",
+    "reasonLabel": "Lý do giải trình",
+    "reasonPlaceholder": "VD: Họp khách hàng bên ngoài nên quên bấm vào/ra ca...",
+    "previewing": "Đang xem trước...",
+    "previewBtn": "Xem trước công",
+    "cancel": "Hủy",
+    "submit": "Gửi giải trình",
+    "previewError": "Không xem trước được giải trình",
+    "submitSuccess": "Đã gửi phiếu giải trình chấm công",
+    "submitError": "Không gửi được giải trình"
+  },
+  "timesheet": {
+    "loadError": "Không tải được bảng công",
+    "scopeAll": "Xem toàn công ty ({{count}} nhân sự)",
+    "scopePersonal": "Chỉ xem bảng công cá nhân",
+    "legend": {
+      "ontime": "Đúng giờ",
+      "late": "Đi muộn",
+      "ot": "Tăng ca",
+      "leave": "Nghỉ phép",
+      "holiday": "Lễ",
+      "absent": "Vắng",
+      "missingCheckout": "Thiếu check-out"
+    },
+    "exportCsvBtn": "Xuất CSV tính lương",
+    "exportError": "Không xuất được bảng công CSV",
+    "retry": "Thử lại",
+    "loading": "Đang tổng hợp bảng công tháng {{month}}...",
+    "columns": {
+      "employee": "Nhân sự",
+      "workDays": "Công",
+      "lateDays": "Muộn",
+      "otMinutes": "OT(p)",
+      "leaveDays": "Phép",
+      "absentDays": "Vắng",
+      "missingCheckout": "Thiếu CO",
+      "totalHours": "Giờ"
+    },
+    "hoursShort": "{{count}}h",
+    "tooltip": {
+      "punchCount": "{{count}} lượt",
+      "late": "Muộn {{minutes}}p",
+      "ot": "OT {{minutes}}p",
+      "offsite": "Ngoài vùng"
+    }
+  },
+  "requests": {
+    "createTitle": "Tạo đơn nghỉ phép / OT / Chi phí",
+    "typesOption": {
+      "leave": "Đơn xin nghỉ phép (Tự động sync bảng công)",
+      "ot": "Đăng ký Tăng ca / OT (Tự động sync bảng công)",
+      "expense": "Đề xuất thanh toán / Chi phí"
+    },
+    "titlePlaceholder": "Tiêu đề đơn (VD: Xin nghỉ phép 27/11)",
+    "amountPlaceholder": "Số tiền VND",
+    "reasonPlaceholder": "Lý do chi tiết...",
+    "submitBtn": "Gửi yêu cầu phê duyệt",
+    "submitSuccess": "Đã gửi đơn phê duyệt thành công",
+    "submitError": "Không gửi được đơn phê duyệt",
+    "approvedSuccess": "Đã phê duyệt đơn",
+    "rejectedSuccess": "Đã từ chối đơn",
+    "decideError": "Không thể xử lý đơn phê duyệt",
+    "listTitle": "Danh sách đơn từ ({{count}})",
+    "filters": {
+      "all": "Tất cả",
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Từ chối"
+    },
+    "typeBadge": {
+      "leave": "Nghỉ phép",
+      "ot": "Tăng ca",
+      "expense": "Chi phí",
+      "purchase": "Mua sắm",
+      "attendance_correction": "Bổ sung công"
+    },
+    "requesterLabel": "Người gửi:",
+    "dateRangeLabel": "Ngày/Khoảng:"
+  },
+  "status": {
+    "approved": "Đã duyệt",
+    "rejected": "Từ chối",
+    "returned": "Cần bổ sung",
+    "pending": "Chờ duyệt"
+  },
+  "actions": {
+    "approve": "Duyệt",
+    "reject": "Từ chối",
+    "cancel": "Hủy",
+    "send": "Gửi",
+    "confirm": "Xác nhận",
+    "rejectReasonPlaceholder": "Lý do từ chối..."
+  },
+  "photoModal": {
+    "title": "Chụp ảnh xác thực chấm công",
+    "browserUnsupported": "Trình duyệt không hỗ trợ mở camera trực tiếp — hãy chọn ảnh từ máy.",
+    "permissionDenied": "Chưa cấp quyền Camera — hãy bấm Cài đặt quyền hoặc chọn tệp ảnh từ máy.",
+    "cameraNotFound": "Không tìm thấy camera gắn trên máy — hãy chọn tệp ảnh từ máy.",
+    "exportError": "Không thể xuất ảnh",
+    "capturedSuccess": "Đã chụp và đính kèm ảnh chấm công",
+    "uploadFailed": "Không tải lên được ảnh chấm công",
+    "uploadedSuccess": "Đã tải lên ảnh xác thực chấm công",
+    "uploadImageFailed": "Không tải lên được ảnh",
+    "startingCamera": "Đang khởi động Camera...",
+    "chooseFile": "Chọn ảnh từ máy",
+    "close": "Đóng",
+    "uploading": "Đang tải ảnh...",
+    "captureAndUse": "Chụp & Dùng ảnh này"
+  }
+}

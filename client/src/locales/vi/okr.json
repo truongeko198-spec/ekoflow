@@ -1,0 +1,209 @@
+{
+  "header": {
+    "title": "Mục tiêu OKR & Kinh doanh",
+    "subtitle": "Liên kết cây mục tiêu OKR nhiều cấp, đo lường Key Result theo chỉ số thực tế, nhắc check-in hằng tuần và phễu CRM."
+  },
+  "actions": {
+    "newDeal": "Thêm hợp đồng",
+    "newOkr": "Tạo mục tiêu OKR",
+    "checkin": "Check-in",
+    "checkinCount": "Check-in ({{count}})",
+    "edit": "Sửa",
+    "editOkr": "Sửa OKR",
+    "confirmDelete": "Xác nhận xóa",
+    "cancel": "Hủy",
+    "deleteOkr": "Xóa OKR",
+    "unlinkTask": "Gỡ liên kết việc này",
+    "saving": "Đang lưu...",
+    "updateOkr": "Cập nhật mục tiêu",
+    "saveOkr": "Lưu mục tiêu"
+  },
+  "kpi": {
+    "avgProgress": "Tiến độ OKR trung bình",
+    "showingObjectivesLabel": "{{count}} mục tiêu đang hiển thị · Chu kỳ VN:",
+    "closedRevenue": "Doanh thu đã chốt",
+    "weightedForecast": "Dự báo có trọng số: {{amount}}",
+    "completedTasks": "Công việc hoàn thành",
+    "urgentOpenTasks": "{{count}} việc khẩn cấp đang mở",
+    "pendingApprovals": "Đề xuất chờ duyệt",
+    "totalAmount": "Tổng giá trị: {{amount}}"
+  },
+  "tabs": {
+    "okrs": "Mục tiêu OKR ({{count}})",
+    "deals": "Phễu Kinh doanh ({{count}})",
+    "activity": "Nhật ký hoạt động ({{count}})"
+  },
+  "filters": {
+    "allCycles": "Tất cả chu kỳ",
+    "currentCycle": "{{cycle}} (Hiện tại)"
+  },
+  "cycles": {
+    "fullYear": "Cả năm {{year}}"
+  },
+  "views": {
+    "list": "Danh sách",
+    "tree": "Cây căn chỉnh"
+  },
+  "reminders": {
+    "tooltip": "Gửi nhắc check-in cho các OKR quá 7 ngày chưa cập nhật",
+    "button": "Nhắc check-in tuần"
+  },
+  "empty": {
+    "okrsInCycle": "Chưa có mục tiêu OKR nào trong chu kỳ này.",
+    "activity": "Chưa có hoạt động nào gần đây."
+  },
+  "status": {
+    "onTrack": "Đúng tiến độ",
+    "atRisk": "Có rủi ro",
+    "offTrack": "Chậm tiến độ",
+    "done": "Hoàn thành"
+  },
+  "units": {
+    "percentSymbol": "%",
+    "number": "Số lượng",
+    "currency": "VNĐ",
+    "boolean": "Có / Không",
+    "achieved": "Đạt",
+    "notAchieved": "Chưa đạt"
+  },
+  "krUnits": {
+    "percent": "% Phần trăm",
+    "number": "Số lượng",
+    "currency": "Tiền (VNĐ)",
+    "boolean": "Có / Không"
+  },
+  "confidence": {
+    "high": "Tự tin cao",
+    "medium": "Trung bình",
+    "low": "Cần hỗ trợ"
+  },
+  "defaults": {
+    "executiveDept": "Ban Điều hành",
+    "generalDept": "Chung"
+  },
+  "labels": {
+    "unassigned": "Chưa gán",
+    "rolledUpFrom": "Cuộn từ {{count}} OKR con",
+    "weightMultiplier": "Trọng số ×{{weight}}",
+    "krCount": "{{count}} KR",
+    "needsWeeklyCheckin": "Chưa check-in tuần",
+    "belongsToParent": "Thuộc: {{title}}",
+    "krTarget": "Chỉ tiêu: {{target}}",
+    "krTasks": "Task: {{done}}/{{total}}",
+    "linkedTasks": "Việc liên kết ({{count}}):",
+    "linkParentPlaceholder": "Liên kết mục tiêu cha...",
+    "parentOption": "Cấp trên: {{title}}",
+    "attachWholeOkr": "Gắn vào: Toàn OKR",
+    "krOption": "KR: {{title}}",
+    "linkTaskPlaceholder": "+ Gắn công việc..."
+  },
+  "dealStages": {
+    "lead": "Tiếp cận mới",
+    "proposal": "Gửi đề xuất",
+    "negotiation": "Đàm phán",
+    "won": "Đã chốt hợp đồng"
+  },
+  "deals": {
+    "forecastHeading": "Dự báo doanh thu có trọng số theo xác suất chốt",
+    "forecastWeighted": "Dự báo: {{amount}}",
+    "forecastRaw": "Tổng phễu thô: {{amount}}",
+    "forecastWon": "Đã chốt: {{amount}}",
+    "kocCount": "{{count}} KOC",
+    "ownerFallback": "Phụ trách",
+    "drawerTitleFallback": "Chi tiết Hợp đồng",
+    "dealValue": "Giá trị hợp đồng",
+    "deadlineAndKoc": "Hạn dự kiến & KOC",
+    "deadlineValue": "{{deadline}} · {{count}} KOC",
+    "noDeadline": "Chưa đặt",
+    "logActivityHeading": "Ghi nhận hoạt động chăm sóc",
+    "activityTypes": {
+      "note": "Ghi chú",
+      "call": "Cuộc gọi",
+      "meeting": "Cuộc họp",
+      "email": "Gửi Email"
+    },
+    "activityPlaceholder": "Nội dung trao đổi với nhãn hàng...",
+    "saveActivity": "Lưu hoạt động",
+    "activityHistory": "Lịch sử tương tác ({{count}})",
+    "nextActionDate": "Hẹn tiếp theo: {{date}}"
+  },
+  "checkin": {
+    "drawerTitle": "Check-in tiến độ OKR",
+    "newUpdateHeading": "Cập nhật tiến độ mới",
+    "keyResultLabel": "Kết quả then chốt",
+    "currentValueLabel": "Giá trị hiện tại ({{unit}} · Bắt đầu {{start}} → Mục tiêu {{target}})",
+    "booleanNotAchieved": "Chưa đạt (0%)",
+    "booleanAchieved": "Đã đạt (100%)",
+    "currentValuePlaceholder": "Nhập giá trị đo được...",
+    "newProgressLabel": "Tiến độ mới (%)",
+    "confidenceLabel": "Mức độ tự tin",
+    "noteLabel": "Ghi chú kết quả / điểm nghẽn",
+    "submit": "Lưu Check-in",
+    "historyHeading": "Lịch sử Check-in ({{count}})",
+    "recordedValue": "Giá trị ghi nhận: {{value}}"
+  },
+  "modal": {
+    "editTitle": "Chỉnh sửa mục tiêu OKR",
+    "createTitle": "Tạo mục tiêu OKR mới",
+    "objectiveLabel": "Mục tiêu trọng tâm *",
+    "objectivePlaceholder": "VD: Hoàn thành chiến dịch Tết 2027 vượt 120% KPI",
+    "ownerLabel": "Người phụ trách",
+    "ownerPlaceholder": "-- Chọn phụ trách --",
+    "deptLabel": "Bộ phận phụ trách",
+    "cycleLabel": "Chu kỳ (giờ VN)",
+    "statusLabel": "Trạng thái",
+    "progressModeLabel": "Cách tính tiến độ",
+    "progressModeManual": "Theo Key Results",
+    "progressModeAutoTasks": "Tự động từ công việc",
+    "weightLabel": "Trọng số (cuộn cha)",
+    "parentOkrLabel": "OKR cấp trên",
+    "noParent": "Không có",
+    "keyResultsHeading": "Kết quả then chốt ({{count}}/10)",
+    "addKr": "Thêm KR",
+    "krIndex": "KR #{{index}}",
+    "krTitlePlaceholder": "VD: Đạt doanh thu 500 triệu hoặc Ký 15 hợp đồng",
+    "removeKr": "Xóa KR",
+    "krUnitLabel": "Đơn vị",
+    "krStartLabel": "Bắt đầu",
+    "krTargetLabel": "Mục tiêu",
+    "krCurrentLabel": "Hiện tại",
+    "krWeightLabel": "Trọng số",
+    "krAutoFromTasks": "Tự động tính % KR theo tỷ lệ hoàn thành các task gắn vào KR này"
+  },
+  "dealModal": {
+    "title": "Thêm cơ hội hợp đồng mới",
+    "brandLabel": "Tên thương hiệu / Khách hàng *",
+    "brandPlaceholder": "VD: Samsung Vietnam",
+    "campaignLabel": "Tên chiến dịch *",
+    "campaignPlaceholder": "VD: Chuỗi Livestream Ra mắt Galaxy",
+    "valueLabel": "Giá trị dự kiến (VNĐ)"
+  },
+  "toast": {
+    "okrUpdated": "Đã cập nhật mục tiêu OKR",
+    "okrCreated": "Đã tạo mục tiêu OKR mới",
+    "okrDeleted": "Đã xóa mục tiêu OKR",
+    "taskLinked": "Đã liên kết công việc vào mục tiêu",
+    "taskUnlinked": "Đã gỡ liên kết công việc khỏi OKR",
+    "remindersSent": "Đã gửi nhắc nhở check-in tuần cho {{count}} OKR",
+    "dealCreated": "Đã thêm cơ hội kinh doanh mới",
+    "dealStageUpdated": "Đã cập nhật giai đoạn hợp đồng",
+    "parentUpdated": "Đã cập nhật liên kết mục tiêu cấp trên",
+    "checkinSaved": "Đã ghi nhận check-in tiến độ",
+    "dealActivityAdded": "Đã thêm nhật ký chăm sóc"
+  },
+  "errors": {
+    "loadFailed": "Không tải được dữ liệu OKR và doanh thu",
+    "loadCheckinsFailed": "Không tải được lịch sử check-in",
+    "loadDealActivitiesFailed": "Không tải được lịch sử chăm sóc khách hàng",
+    "saveOkrFailed": "Không lưu được mục tiêu OKR",
+    "deleteOkrForbidden": "Không có quyền xóa mục tiêu OKR",
+    "linkTaskFailed": "Không liên kết được công việc",
+    "unlinkTaskFailed": "Không gỡ được liên kết công việc",
+    "remindersFailed": "Không gửi được nhắc nhở check-in OKR",
+    "createDealFailed": "Không tạo được hợp đồng mới",
+    "updateDealStageFailed": "Không cập nhật được giai đoạn hợp đồng",
+    "linkParentFailed": "Không liên kết được",
+    "saveCheckinFailed": "Không ghi nhận được check-in",
+    "saveDealActivityFailed": "Không lưu được hoạt động chăm sóc"
+  }
+}

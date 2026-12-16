@@ -1,0 +1,238 @@
+{
+  "header": {
+    "title": "Calendar & Meetings",
+    "prevPeriod": "Previous period",
+    "nextPeriod": "Next period",
+    "today": "Today",
+    "monthYear": "{{month}} {{year}}",
+    "dateRange": "{{from}} → {{to}}",
+    "roomsTitle": "View meeting room schedules & manage rooms",
+    "roomsCount": "Rooms ({{count}})",
+    "importIcsTitle": "Import events from .ics file",
+    "importIcs": "Import .ics",
+    "subscribeIcsTitle": "Get secret personal calendar subscription link (.ics)",
+    "subscribeIcs": "Subscribe",
+    "exportIcsTitle": "Export calendar to Google Calendar or Outlook (.ics)",
+    "exportIcs": "Export .ics",
+    "createEvent": "New Event"
+  },
+  "views": {
+    "month": "Month",
+    "week": "Week",
+    "day": "Day",
+    "agenda": "Agenda"
+  },
+  "filters": {
+    "meetings": "Meetings ({{count}})",
+    "deadlines": "Deadlines ({{count}})",
+    "leaves": "Leave ({{count}})"
+  },
+  "overlay": {
+    "label": "Calendars:",
+    "allTeam": "All team",
+    "myCalendar": "My calendar"
+  },
+  "status": {
+    "loading": "Loading..."
+  },
+  "actions": {
+    "retry": "Retry",
+    "edit": "Edit"
+  },
+  "grid": {
+    "addTaskTitle": "Create task for this day",
+    "createTaskTitle": "Create task",
+    "addTaskShort": "+ Task",
+    "leaveLabel": "Leave: {{name}}"
+  },
+  "week": {
+    "emptyHint": "Empty · Double-click to add task"
+  },
+  "day": {
+    "createAtTime": "+ New event at {{time}}"
+  },
+  "agenda": {
+    "empty": "No events in this period."
+  },
+  "sidebar": {
+    "dayAgenda": "Day Agenda",
+    "addTaskTitle": "Add task to this day",
+    "addTask": "Task",
+    "addEventTitle": "Add event to this day",
+    "addEvent": "Event",
+    "eventsCount": "Events & Meetings ({{count}})",
+    "noEvents": "No meetings scheduled.",
+    "editEventTitle": "Edit event",
+    "deleteEventTitle": "Delete event",
+    "huddleTitle": "Meeting: {{title}}",
+    "openHuddle": "Start Huddle",
+    "meetingMinutes": "Meeting Notes",
+    "checkin": "Check in",
+    "meetingChat": "Meeting Chat",
+    "taskDeadlinesCount": "Task Deadlines ({{count}})",
+    "addTaskLink": "+ Add task",
+    "noTasks": "No tasks due on this day.",
+    "markUndone": "Mark as incomplete",
+    "markDone": "Complete task",
+    "assignee": "Assignee: {{name}}",
+    "teamFallback": "Team",
+    "leavesCount": "Team on Leave ({{count}})",
+    "leaveFallback": "On leave"
+  },
+  "event": {
+    "allDay": "All day",
+    "allDayRange": "All day ({{from}} → {{to}})",
+    "busyPrivate": "Busy (Private event)",
+    "recurringBadge": "Recurring"
+  },
+  "eventTypes": {
+    "meeting": "Team Meeting",
+    "client": "Client",
+    "review": "Review",
+    "hr": "HR",
+    "milestone": "Milestone"
+  },
+  "visibility": {
+    "public": "Public",
+    "busyOnly": "Busy only",
+    "private": "Private"
+  },
+  "rsvp": {
+    "actions": {
+      "accepted": "Accept",
+      "tentative": "Maybe",
+      "declined": "Decline"
+    },
+    "status": {
+      "accepted": "Going",
+      "declined": "Declined",
+      "tentative": "Maybe",
+      "pending": "Pending"
+    }
+  },
+  "modal": {
+    "createTitle": "Create New Event / Meeting",
+    "editTitle": "Edit Event / Meeting",
+    "titlePlaceholder": "Event title...",
+    "allDayLabel": "All-day event (VN time)",
+    "startDate": "Start date",
+    "startTime": "Start time",
+    "endDate": "End date",
+    "endTime": "End time",
+    "noRoomOption": "No room / Custom location",
+    "roomCapacityOption": "{{name}} ({{capacity}} seats)",
+    "roomOrLinkPlaceholder": "Room / Meeting link",
+    "descriptionPlaceholder": "Agenda / notes...",
+    "saving": "Saving...",
+    "saveUpdate": "Save Changes",
+    "saveCreate": "Save Event"
+  },
+  "recurrence": {
+    "label": "Repeat",
+    "freq": {
+      "none": "Does not repeat",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "every": "Every",
+    "unit": {
+      "day": "day(s)",
+      "week": "week(s)",
+      "month": "month(s)",
+      "year": "year(s)"
+    },
+    "monthlyMode": {
+      "monthday": "By day of month",
+      "nthday": "By day of week"
+    },
+    "endLabel": "Ends:",
+    "endMode": {
+      "never": "Never",
+      "count": "After occurrences",
+      "until": "On date"
+    }
+  },
+  "reminders": {
+    "label": "Reminders:",
+    "m5": "5 min",
+    "m15": "15 min",
+    "m30": "30 min",
+    "h1": "1 hour",
+    "d1": "1 day"
+  },
+  "attendees": {
+    "label": "Attendees ({{count}})",
+    "findingSlots": "Searching...",
+    "findFreeSlots": "Find free time",
+    "onLeaveNotice": "Note: {{names}} on leave on this day.",
+    "freeSlotsTitle": "Common free slots (60 min):",
+    "noFreeSlots": "No common free slots available on this day."
+  },
+  "scopeModal": {
+    "deleteTitle": "Delete recurring event",
+    "editTitle": "Edit recurring event",
+    "prompt": "The event <strong>{{title}}</strong> is a recurring series. Which occurrences would you like to update?",
+    "single": "This event only",
+    "following": "This and following events",
+    "all": "All events in the series"
+  },
+  "roomsModal": {
+    "title": "Meeting Rooms & Schedule",
+    "capacity": "{{count}} seats",
+    "bookingsRange": "Booked schedule ({{from}} → {{to}})",
+    "loading": "Loading room schedule...",
+    "empty": "This room is completely available during this period.",
+    "newNamePlaceholder": "New room name...",
+    "newLocationPlaceholder": "Location (Floor...)",
+    "addRoom": "+ Add Room"
+  },
+  "subscribeModal": {
+    "title": "Subscribe to Personal Calendar (.ics)",
+    "description": "Use this private link for one-way sync of your personal calendar to Google Calendar, Apple Calendar, or Outlook:",
+    "loading": "Generating secret link...",
+    "copy": "Copy",
+    "rotate": "Revoke & generate new link"
+  },
+  "notices": {
+    "privateBusyOnly": "Private event: Busy status only",
+    "eventUpdated": "Event updated",
+    "eventCreated": "Event created and invites sent",
+    "eventDeleted": "Event deleted",
+    "icsImported": "Imported {{count}} event(s) from {{fileName}}",
+    "rsvpSent": "Responded \"{{status}}\"",
+    "minutesCreated": "Meeting notes created in EkoDocs!",
+    "minutesReady": "Meeting notes are ready",
+    "checkedIn": "Checked in ({{count}} present)",
+    "chatCreated": "Meeting chat group opened",
+    "taskCompleted": "Completed \"{{title}}\"",
+    "taskReopened": "Reopened \"{{title}}\"",
+    "roomAdded": "Added room \"{{name}}\"",
+    "subscribeCopied": "Copied .ics link",
+    "subscribeRotated": "Generated new secret token (old link revoked)",
+    "taskCreated": "Added task \"{{title}}\" to calendar"
+  },
+  "errors": {
+    "loadRooms": "Failed to load meeting rooms",
+    "loadCalendar": "Failed to load calendar data",
+    "noTaskPermission": "You don't have permission to create tasks",
+    "checkAvailability": "Unable to check availability",
+    "loadRoomSchedule": "Failed to load room schedule",
+    "saveEvent": "Failed to save event",
+    "titleRequired": "Please enter an event title",
+    "endDateBeforeStart": "End date must be on or after start date",
+    "endTimeBeforeStart": "End time must be after start time",
+    "deleteEvent": "Failed to delete event",
+    "importIcs": "Failed to import .ics file",
+    "loadSubscribeLink": "Failed to get calendar subscription link",
+    "sendRsvp": "Failed to send RSVP",
+    "createMinutes": "Failed to create meeting notes",
+    "checkin": "Failed to check in",
+    "createChat": "Failed to open meeting chat",
+    "updateTaskStatus": "Failed to update task status",
+    "addRoom": "Failed to add meeting room",
+    "copySubscribeLink": "Copy failed, please copy manually",
+    "rotateSubscribeLink": "Failed to rotate link"
+  }
+}

@@ -1,0 +1,571 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
+import { vnTodayIso } from '../../utils/vnDate';
+import type { TaskRecurrenceConfig } from '../../types';
+
+export interface TaskScheduleValue {
+  start_date: string;
+  start_time: string;
+  due_date: string;
+  due_time: string;
+  include_time: boolean;
+  reminder_rule: string;
+  recurrence_rule: string;
+  recurrence_config: TaskRecurrenceConfig;
+}
+
+export const REMINDER_OPTIONS: { value: string; label: string; short: string; requiresTime?: boolean }[] = [
+  { value: 'none', label: 'Không nhắc', short: '' },
+  { value: 'on_due_1800', label: 'Vào ngày đến hạn lúc 18:00', short: '18:00 ngày hạn' },
+  { value: 'at_due', label: 'Đúng hạn chót đã đặt', short: 'Đúng hạn' },
+  { value: '15m_before', label: '15 phút trước giờ hạn', short: 'Trước 15p', requiresTime: true },
+  { value: '1h_before', label: '1 giờ trước giờ hạn', short: 'Trước 1h', requiresTime: true },
+  { value: '1d_before_0900', label: '1 ngày trước 9:00 SA', short: 'Trước 1 ngày' },
+  { value: '2d_before_0900', label: '2 ngày trước 9:00 SA', short: 'Trước 2 ngày' },
+  { value: '1w_before_0900', label: '1 tuần trước 9:00 SA', short: 'Trước 1 tuần' },
+];
+
+export const RECURRENCE_OPTIONS: { value: string; label: string; short: string }[] = [
+  { value: 'none', label: 'Không lặp lại', short: '' },
+  { value: 'daily', label: 'Hàng ngày', short: 'Hàng ngày' },
+  { value: 'weekdays', label: 'Mỗi ngày làm việc (T2–T6)', short: 'T2–T6' },
+  { value: 'weekly', label: 'Hàng tuần', short: 'Hàng tuần' },
+  { value: 'monthly', label: 'Hàng tháng', short: 'Hàng tháng' },
+  { value: 'yearly', label: 'Hàng năm', short: 'Hàng năm' },
+  { value: 'custom', label: 'Tùy chỉnh chu kỳ...', short: 'Tùy chỉnh' },
+];
+
+const WEEKDAY_CHIPS: { day: number; label: string }[] = [
+  { day: 1, label: 'T2' },
+  { day: 2, label: 'T3' },
+  { day: 3, label: 'T4' },
+  { day: 4, label: 'T5' },
+  { day: 5, label: 'T6' },
+  { day: 6, label: 'T7' },
+  { day: 0, label: 'CN' },
+];
+
+export function formatReminderShort(rule?: string | null): string {
+  if (!rule || rule === 'none') return '';
+  return REMINDER_OPTIONS.find((r) => r.value === rule)?.short || 'Có nhắc';
+}
+
+export function formatRecurrenceShort(rule?: string | null, cfg?: TaskRecurrenceConfig | null): string {
+  if (!rule || rule === 'none') return '';
+  if (rule === 'weekly' && Array.isArray(cfg?.weekdays) && cfg.weekdays.length > 0) {
+    const labels = WEEKDAY_CHIPS.filter((c) => cfg.weekdays!.includes(c.day)).map((c) => c.label);
+    return `Hàng tuần (${labels.join(',')})`;
+  }
+  if (rule === 'custom') {
+    const unitMap: Record<string, string> = { day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' };
+    return `Mỗi ${cfg?.interval || 1} ${unitMap[cfg?.unit || 'day'] || 'ngày'}`;
+  }
+  return RECURRENCE_OPTIONS.find((r) => r.value === rule)?.short || rule;
+}
+
+export function formatScheduleBadge(v: { due_date?: string | null; due_time?: string | null }): string {
+  if (!v.due_date) return 'Chưa đặt hạn';
+  const [, m, d] = v.due_date.split('-');
+  const base = d && m ? `${d}/${m}` : v.due_date;
+  return v.due_time ? `${base} ${v.due_time}` : base;
+}
+
+function buildCalendarCells(year: number, monthZero: number): { iso: string; day: number; inMonth: boolean }[] {
+  const firstDow = new Date(Date.UTC(year, monthZero, 1)).getUTCDay(); // 0=CN..6=T7
+  const startOffset = -firstDow;
+  const cells: { iso: string; day: number; inMonth: boolean }[] = [];
+  for (let i = 0; i < 42; i += 1) {
+    const dt = new Date(Date.UTC(year, monthZero, 1 + startOffset + i));
+    cells.push({
+      iso: dt.toISOString().slice(0, 10),
+      day: dt.getUTCDate(),
+      inMonth: dt.getUTCMonth() === monthZero,
+    });
+  }
+  return cells;
+}
+
+interface TaskSchedulePopoverProps {
+  open: boolean;
+  onClose: () => void;
+  value: TaskScheduleValue;
+  onChange: (next: TaskScheduleValue) => void;
+  align?: 'left' | 'right';
+  compactSubtask?: boolean;
+}
+
+export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
+  open,
+  onClose,
+  value,
+  onChange,
+  align = 'left',
+  compactSubtask = false,
+}) => {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const initialRefDate = value.due_date && /^\d{4}-\d{2}-\d{2}$/.test(value.due_date) ? value.due_date : vnTodayIso(0);
+  const [viewYear, setViewYear] = useState(() => Number(initialRefDate.slice(0, 4)));
+  const [viewMonthZero, setViewMonthZero] = useState(() => Number(initialRefDate.slice(5, 7)) - 1);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [recurrenceOpen, setRecurrenceOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const base = value.due_date && /^\d{4}-\d{2}-\d{2}$/.test(value.due_date) ? value.due_date : vnTodayIso(0);
+    setViewYear(Number(base.slice(0, 4)));
+    setViewMonthZero(Number(base.slice(5, 7)) - 1);
+    setReminderOpen(false);
+    setRecurrenceOpen(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleDown = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('mousedown', handleDown);
+    window.addEventListener('keydown', handleKey, true);
+    return () => {
+      document.removeEventListener('mousedown', handleDown);
+      window.removeEventListener('keydown', handleKey, true);
+    };
+  }, [open, onClose]);
+
+  const cells = useMemo(() => buildCalendarCells(viewYear, viewMonthZero), [viewYear, viewMonthZero]);
+  const todayIso = useMemo(
+    () =>
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date()),
+    [open],
+  );
+
+  if (!open) return null;
+
+  const shiftMonth = (delta: number) => {
+    const dt = new Date(Date.UTC(viewYear, viewMonthZero + delta, 1));
+    setViewYear(dt.getUTCFullYear());
+    setViewMonthZero(dt.getUTCMonth());
+  };
+
+  const patch = (partial: Partial<TaskScheduleValue>) => onChange({ ...value, ...partial });
+
+  const toggleWeekday = (day: number) => {
+    const existing = Array.isArray(value.recurrence_config?.weekdays) ? value.recurrence_config.weekdays : [];
+    const next = existing.includes(day) ? existing.filter((d) => d !== day) : [...existing, day];
+    patch({
+      recurrence_rule: 'weekly',
+      recurrence_config: { ...value.recurrence_config, weekdays: next },
+    });
+  };
+
+  return (
+    <div
+      ref={boxRef}
+      data-testid="task-schedule-popover"
+      onClick={(e) => e.stopPropagation()}
+      className={`absolute top-full mt-1.5 ${align === 'right' ? 'right-0' : 'left-0'} z-[85] w-[300px] rounded-xl border shadow-2xl overflow-hidden text-xs`}
+      style={{
+        background: 'var(--bg-surface-1)',
+        borderColor: 'var(--border-hairline)',
+        color: 'var(--text-primary)',
+      }}
+    >
+      {/* Calendar Header */}
+      <div className="px-3.5 pt-3 pb-2">
+        <div className="flex items-center justify-between mb-2">
+          <span className="font-bold text-[13px]">
+            Tháng {viewMonthZero + 1} năm {viewYear}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => shiftMonth(-1)}
+              className="p-1 rounded-md hover:bg-[var(--bg-hover)] cursor-pointer"
+              aria-label="Tháng trước"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => shiftMonth(1)}
+              className="p-1 rounded-md hover:bg-[var(--bg-hover)] cursor-pointer"
+              aria-label="Tháng sau"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 text-center text-[10.5px] font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
+          {['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map((d) => (
+            <div key={d} className="py-0.5">
+              {d}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7 gap-y-0.5 text-center">
+          {cells.map((c) => {
+            const isSelected = c.iso === value.due_date;
+            const isStart = Boolean(value.start_date && c.iso === value.start_date);
+            const inRange = Boolean(value.start_date && value.due_date && c.iso > value.start_date && c.iso < value.due_date);
+            const isToday = c.iso === todayIso;
+            return (
+              <button
+                key={c.iso}
+                type="button"
+                onClick={() => patch({ due_date: c.iso })}
+                className={`h-7 w-7 mx-auto rounded-full flex items-center justify-center text-[11px] font-num transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#0052FF] text-white font-bold shadow-xs'
+                    : isStart
+                    ? 'bg-[#0B1F5C] text-white font-bold'
+                    : inRange
+                    ? 'bg-[#0052FF]/12 text-[#0052FF] font-semibold'
+                    : isToday
+                    ? 'ring-1 ring-[#0052FF] font-bold text-[#0052FF]'
+                    : 'hover:bg-[var(--bg-hover)]'
+                }`}
+                style={!isSelected && !isStart && !c.inMonth ? { color: 'var(--text-muted)', opacity: 0.45 } : undefined}
+              >
+                {c.day}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Start & Due Date/Time Controls */}
+      <div className="px-3.5 py-2 border-t space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
+        {!compactSubtask && (
+          <div>
+            <label className="block text-[10px] font-semibold mb-0.5" style={{ color: 'var(--text-muted)' }}>
+              Ngày bắt đầu (không bắt buộc)
+            </label>
+            <input
+              type="date"
+              value={value.start_date}
+              onChange={(e) => patch({ start_date: e.target.value })}
+              className="studio-input w-full rounded-lg px-2.5 py-1 text-xs font-num"
+            />
+          </div>
+        )}
+
+        <div>
+          <label className="block text-[10px] font-semibold mb-0.5" style={{ color: 'var(--text-muted)' }}>
+            Ngày đến hạn
+          </label>
+          <input
+            type="date"
+            data-testid="schedule-due-date-input"
+            value={value.due_date}
+            onChange={(e) => patch({ due_date: e.target.value })}
+            className="studio-input w-full rounded-lg px-2.5 py-1 text-xs font-num border-[#0052FF]/50"
+          />
+        </div>
+
+        <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+          <input
+            type="checkbox"
+            data-testid="schedule-include-time-toggle"
+            checked={value.include_time}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              patch({
+                include_time: checked,
+                start_time: checked ? value.start_time || '09:00' : '',
+                due_time: checked ? value.due_time || '18:00' : '',
+              });
+            }}
+            className="accent-[#0052FF] cursor-pointer"
+          />
+          <span className="font-medium text-xs">Thêm thời gian</span>
+        </label>
+
+        {value.include_time && (
+          <div className="grid grid-cols-2 gap-2">
+            {!compactSubtask && (
+              <div>
+                <label className="block text-[10px] mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                  Giờ bắt đầu
+                </label>
+                <input
+                  type="time"
+                  value={value.start_time || '09:00'}
+                  onChange={(e) => patch({ start_time: e.target.value })}
+                  className="studio-input w-full rounded-lg px-2 py-1 text-xs font-num"
+                />
+              </div>
+            )}
+            <div className={compactSubtask ? 'col-span-2' : ''}>
+              <label className="block text-[10px] mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                Giờ đến hạn
+              </label>
+              <input
+                type="time"
+                data-testid="schedule-due-time-input"
+                value={value.due_time || '18:00'}
+                onChange={(e) => patch({ due_time: e.target.value })}
+                className="studio-input w-full rounded-lg px-2 py-1 text-xs font-num"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Reminder & Recurrence Accordions (Main Task) */}
+      {!compactSubtask && (
+        <div className="border-t divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+          {/* Thông báo / Nhắc việc */}
+          <div>
+            <button
+              type="button"
+              data-testid="schedule-reminder-toggle"
+              onClick={() => {
+                setReminderOpen((v) => !v);
+                setRecurrenceOpen(false);
+              }}
+              className="w-full px-3.5 py-2 flex items-center justify-between hover:bg-[var(--bg-hover)] cursor-pointer transition"
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <Bell className="w-3.5 h-3.5 text-[#0052FF]" />
+                <span>
+                  {value.reminder_rule && value.reminder_rule !== 'none'
+                    ? REMINDER_OPTIONS.find((r) => r.value === value.reminder_rule)?.label || 'Thông báo'
+                    : 'Thông báo'}
+                </span>
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${reminderOpen ? 'rotate-180' : ''}`} style={{ color: 'var(--text-muted)' }} />
+            </button>
+
+            {reminderOpen && (
+              <div className="px-2 pb-2 max-h-40 overflow-y-auto space-y-0.5" style={{ background: 'var(--bg-surface-2)' }}>
+                {REMINDER_OPTIONS.map((opt) => {
+                  const disabled = opt.requiresTime && !value.include_time;
+                  const active = value.reminder_rule === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={disabled}
+                      data-testid={`reminder-opt-${opt.value}`}
+                      onClick={() => {
+                        patch({ reminder_rule: opt.value });
+                        setReminderOpen(false);
+                      }}
+                      className={`w-full px-2.5 py-1.5 rounded-lg text-left text-[11px] flex items-center justify-between transition ${
+                        disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:bg-[var(--bg-hover)]'
+                      } ${active ? 'bg-[#0052FF]/12 text-[#0052FF] font-bold' : ''}`}
+                    >
+                      <span>{opt.label}</span>
+                      {active && <span className="text-[10px]">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Lặp lại + Xóa tất cả */}
+          <div>
+            <div className="px-3.5 py-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                data-testid="schedule-recurrence-toggle"
+                onClick={() => {
+                  setRecurrenceOpen((v) => !v);
+                  setReminderOpen(false);
+                }}
+                className="flex items-center gap-2 font-medium hover:text-[#0052FF] cursor-pointer text-left flex-1 min-w-0"
+              >
+                <Repeat className="w-3.5 h-3.5 shrink-0 text-[#0F9D76]" />
+                <span className="truncate">
+                  {value.recurrence_rule && value.recurrence_rule !== 'none'
+                    ? formatRecurrenceShort(value.recurrence_rule, value.recurrence_config)
+                    : 'Thiết lập lặp lại'}
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="schedule-clear-all-btn"
+                onClick={() => {
+                  onChange({
+                    start_date: '',
+                    start_time: '',
+                    due_date: '',
+                    due_time: '',
+                    include_time: false,
+                    reminder_rule: 'none',
+                    recurrence_rule: 'none',
+                    recurrence_config: {},
+                  });
+                  setReminderOpen(false);
+                  setRecurrenceOpen(false);
+                }}
+                className="text-[11px] font-semibold hover:text-[#DC2626] cursor-pointer shrink-0"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Xóa tất cả
+              </button>
+            </div>
+
+            {recurrenceOpen && (
+              <div className="px-3 pb-3 pt-1 space-y-2 border-t" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-2)' }}>
+                <select
+                  data-testid="recurrence-rule-select"
+                  value={value.recurrence_rule || 'none'}
+                  onChange={(e) => {
+                    const r = e.target.value;
+                    patch({
+                      recurrence_rule: r,
+                      recurrence_config:
+                        r === 'weekly' && !value.recurrence_config?.weekdays?.length
+                          ? { ...value.recurrence_config, weekdays: [new Date(`${value.due_date || todayIso}T00:00:00Z`).getUTCDay()] }
+                          : value.recurrence_config,
+                    });
+                  }}
+                  className="studio-input w-full rounded-lg px-2 py-1 text-xs font-semibold"
+                >
+                  {RECURRENCE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+
+                {value.recurrence_rule === 'weekly' && (
+                  <div>
+                    <div className="text-[10px] font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Lặp vào các thứ:
+                    </div>
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {WEEKDAY_CHIPS.map((w) => {
+                        const active = (value.recurrence_config?.weekdays || []).includes(w.day);
+                        return (
+                          <button
+                            key={w.day}
+                            type="button"
+                            onClick={() => toggleWeekday(w.day)}
+                            className={`px-1.5 py-0.5 rounded text-[10.5px] font-bold border cursor-pointer transition ${
+                              active ? 'bg-[#0052FF] border-[#0052FF] text-white' : 'bg-[var(--bg-surface-1)] border-[var(--border-hairline)]'
+                            }`}
+                          >
+                            {w.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {value.recurrence_rule === 'custom' && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px]">Mỗi</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={value.recurrence_config?.interval || 1}
+                      onChange={(e) =>
+                        patch({
+                          recurrence_config: { ...value.recurrence_config, interval: Math.max(1, Number(e.target.value) || 1) },
+                        })
+                      }
+                      className="studio-input w-14 rounded px-2 py-1 text-xs font-num"
+                    />
+                    <select
+                      value={value.recurrence_config?.unit || 'day'}
+                      onChange={(e) =>
+                        patch({
+                          recurrence_config: { ...value.recurrence_config, unit: e.target.value as 'day' | 'week' | 'month' | 'year' },
+                        })
+                      }
+                      className="studio-input flex-1 rounded px-2 py-1 text-xs"
+                    >
+                      <option value="day">ngày</option>
+                      <option value="week">tuần</option>
+                      <option value="month">tháng</option>
+                      <option value="year">năm</option>
+                    </select>
+                  </div>
+                )}
+
+                {value.recurrence_rule !== 'none' && (
+                  <div className="pt-1 space-y-1">
+                    <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                      Kết thúc vòng lặp:
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={value.recurrence_config?.end_type || 'never'}
+                        onChange={(e) =>
+                          patch({
+                            recurrence_config: { ...value.recurrence_config, end_type: e.target.value as 'never' | 'date' | 'count' },
+                          })
+                        }
+                        className="studio-input flex-1 rounded px-2 py-1 text-[11px]"
+                      >
+                        <option value="never">Không bao giờ</option>
+                        <option value="date">Đến ngày</option>
+                        <option value="count">Sau số lần</option>
+                      </select>
+                      {value.recurrence_config?.end_type === 'date' && (
+                        <input
+                          type="date"
+                          value={value.recurrence_config?.end_date || ''}
+                          onChange={(e) =>
+                            patch({
+                              recurrence_config: { ...value.recurrence_config, end_date: e.target.value },
+                            })
+                          }
+                          className="studio-input w-28 rounded px-1.5 py-1 text-[11px] font-num"
+                        />
+                      )}
+                      {value.recurrence_config?.end_type === 'count' && (
+                        <input
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={value.recurrence_config?.max_count || 5}
+                          onChange={(e) =>
+                            patch({
+                              recurrence_config: { ...value.recurrence_config, max_count: Math.max(1, Number(e.target.value) || 1) },
+                            })
+                          }
+                          className="studio-input w-16 rounded px-2 py-1 text-[11px] font-num"
+                          title="Số kỳ lặp tối đa"
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="px-3.5 py-2 border-t flex justify-end" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-2)' }}>
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-3 py-1 rounded-lg bg-[#0052FF] text-white text-[11px] font-bold hover:opacity-90 cursor-pointer"
+        >
+          Xong
+        </button>
+      </div>
+    </div>
+  );
+};

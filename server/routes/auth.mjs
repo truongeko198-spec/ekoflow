@@ -1,0 +1,1145 @@
+import crypto from 'node:crypto';
+import express from 'express';
+import { v4 as uuid } from 'uuid';
+import {
+  clearSessionCookie,
+  createSession,
+  getRolePermissions,
+  hashPassword,
+  hashSessionToken,
+  hasPermission,
+  requireAuth,
+  resolveEffectiveUserLocale,
+  sanitizeUser,
+  setSessionCookie,
+  VALID_LOCALES,
+  verifyPassword,
+  writeAudit,
+} from '../auth.mjs';
+import { createLoginRateLimiter } from '../middleware/rateLimit.mjs';
+import { decryptSecret, encryptSecret, ensureOrgDek } from '../cryptoVault.mjs';
+import { parseJson, provisionStartupStarterKit } from '../db.mjs';
+import { buildOtpAuthUri, generateTotpSecret, verifyTotpCode } from '../utils/totp.mjs';
+import { getPlanStorageQuotaBytes } from '../utils/planConfig.mjs';
+import { getPilotMailDriverStatus, sendPilotOtpMail } from '../utils/pilotMailer.mjs';
+import { getClientIp, isLoopbackIp } from '../utils/clientIp.mjs';
+import { hashOtpCode } from '../utils/otpSecret.mjs';
+import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
+
+export function createAuthRouter({ db }) {
+  const router = express.Router();
+  const loginLimiter = createLoginRateLimiter({ windowMs: 10 * 60 * 1000, maxFailures: 8 });
+
+  function getOrgPolicies(orgId = 'org-ekotech') {
+    const org = db.prepare('SELECT policies_json FROM organizations WHERE id = ?').get(orgId || 'org-ekotech');
+    return parseJson(org?.policies_json, {});
+  }
+
+  router.post('/login', loginLimiter.check, (req, res) => {
+    const { email = '', password = '', totp_code = '' } = req.body || {};
+    const user = db.prepare('SELECT * FROM users WHERE lower(email) = lower(?)').get(String(email).trim());
+    if (!user || !user.active || !verifyPassword(String(password), user.password_hash)) {
+      loginLimiter.recordFailure(req);
+      return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác' });
+    }
+    if (Number(user.totp_enabled) === 1 && user.totp_secret_enc) {
+      const secret = decryptSecret(user.totp_secret_enc, { db });
+      const code = String(totp_code || '').trim();
+      if (!code) {
+        return res.status(401).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true });
+      }
+      if (!secret || !verifyTotpCode(secret, code)) {
+        loginLimiter.recordFailure(req);
+        return res.status(401).json({ error: 'Mã xác thực 2FA không hợp lệ', requires_2fa: true });
+      }
+    }
+    loginLimiter.clearFailures(req);
+    const token = createSession(db, user.id, {
+      deviceInfo: req.headers['user-agent'] || 'Web Browser',
+      ipAddress: getClientIp(req),
+    });
+    setSessionCookie(res, token);
+    const safe = sanitizeUser(user, resolveEffectiveUserLocale(db, user));
+    const permissions = getRolePermissions(db, user.role_key);
+    writeAudit(db, {
+      actor_id: user.id,
+      org_id: user.active_org_id || 'org-ekotech',
+      action: 'auth.login',
+      target_type: 'user',
+      target_id: user.id,
+      detail: { ip_address: getClientIp(req) },
+    });
+    res.json({ token, user: safe, permissions });
+  });
+
+  function isLoopbackRequest(req) {
+    if (!isLoopbackIp(req.socket?.remoteAddress || req.ip)) return false;
+    const xff = req.headers?.['x-forwarded-for'];
+    if (xff) {
+      const first = String(Array.isArray(xff) ? xff[0] : xff).split(',')[0].trim();
+      if (!isLoopbackIp(first)) return false;
+    }
+    return true;
+  }
+
+  router.post('/demo-switch', (req, res) => {
+    if (process.env.EKOFLOW_DEMO !== '1' || process.env.DISABLE_DEMO_SWITCH === '1' || !isLoopbackRequest(req)) {
+      return res.status(403).json({ error: 'Chuyển nhanh tài khoản demo đã bị tắt theo chính sách bảo mật' });
+    }
+    const { user_id } = req.body || {};
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(user_id);
+    if (!user || !user.active) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
+    if (user.role_key === 'admin' || Number(user.is_platform_admin) === 1 || hasPermission(db, user, '*')) {
+      return res.status(403).json({ error: 'Không được phép chuyển nhanh sang tài khoản quản trị viên' });
+    }
+    const token = createSession(db, user.id, {
+      deviceInfo: req.headers['user-agent'] || 'Demo Switch',
+      ipAddress: getClientIp(req),
+    });
+    setSessionCookie(res, token);
+    const safe = sanitizeUser(user, resolveEffectiveUserLocale(db, user));
+    const permissions = getRolePermissions(db, user.role_key);
+    writeAudit(db, {
+      actor_id: user.id,
+      org_id: user.active_org_id || 'org-ekotech',
+      action: 'auth.demo_switch',
+      target_type: 'user',
+      target_id: user.id,
+      detail: { ip_address: getClientIp(req) },
+    });
+    res.json({ token, user: safe, permissions });
+  });
+
+  router.get('/me', requireAuth, (req, res) => {
+    res.json({ user: req.user, permissions: req.userPermissions });
+  });
+
+  router.post('/logout', (req, res) => {
+    if (req.authToken) {
+      db.prepare('DELETE FROM sessions WHERE token = ? OR token = ?').run(hashSessionToken(req.authToken), req.authToken);
+    }
+    clearSessionCookie(res);
+    res.json({ ok: true });
+  });
+
+  router.post('/change-password', requireAuth, (req, res) => {
+    const { current_password = '', new_password = '' } = req.body || {};
+    const policies = getOrgPolicies(req.user?.active_org_id || 'org-ekotech');
+    const minLen = Number(policies.min_password_length || 6);
+    if (String(new_password).length < minLen) {
+      return res.status(400).json({ error: `Mật khẩu mới phải có ít nhất ${minLen} ký tự` });
+    }
+    const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    if (!userRow) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
+    const hasPw = userRow.has_password === undefined ? true : Boolean(userRow.has_password);
+    if (hasPw && !verifyPassword(String(current_password), userRow.password_hash)) {
+      return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng' });
+    }
+    db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0, has_password = 1 WHERE id = ?').run(
+      hashPassword(String(new_password)),
+      req.user.id,
+    );
+    writeAudit(db, { actor_id: req.user.id, org_id: req.user?.active_org_id || null, action: 'auth.change_password', target_type: 'user', target_id: req.user.id });
+    res.json({ ok: true });
+  });
+
+  router.get('/sessions', requireAuth, (req, res) => {
+    const nowIso = new Date().toISOString();
+    const rows = db
+      .prepare('SELECT token, token_prefix, device_info, ip_address, created_at, last_active_at, expires_at FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC')
+      .all(req.user.id, nowIso);
+    res.json(
+      rows.map((s) => ({
+        token_prefix: s.token_prefix || s.token.slice(0, 12),
+        device_info: s.device_info,
+        ip_address: s.ip_address,
+        created_at: s.created_at,
+        last_active_at: s.last_active_at || s.created_at,
+        expires_at: s.expires_at,
+        is_current: s.token === req.session?.token || s.token === req.authToken,
+      })),
+    );
+  });
+
+  router.delete('/sessions/:prefix', requireAuth, (req, res) => {
+    const prefix = String(req.params.prefix || '').trim();
+    if (prefix.length < 6) return res.status(400).json({ error: 'Mã phiên không hợp lệ' });
+    const result = db
+      .prepare("DELETE FROM sessions WHERE user_id = ? AND (substr(COALESCE(token_prefix, ''), 1, ?) = ? OR substr(token, 1, ?) = ?)")
+      .run(req.user.id, prefix.length, prefix, prefix.length, prefix);
+    if (result.changes > 0) {
+      writeAudit(db, { actor_id: req.user.id, action: 'auth.session_revoke', target_type: 'session', target_id: prefix });
+    }
+    res.json({ ok: true, deleted: result.changes });
+  });
+
+  router.post('/2fa/setup', requireAuth, (req, res) => {
+    const secret = generateTotpSecret(20);
+    const enc = encryptSecret(secret, { db });
+    db.prepare('UPDATE users SET totp_secret_enc = ?, totp_enabled = 0 WHERE id = ?').run(enc, req.user.id);
+    const otpauth_uri = buildOtpAuthUri({
+      secret,
+      email: req.user.email,
+      issuer: req.user.is_platform_admin ? 'EkoTech Platform Ops' : 'EkoFlow Workspace',
+    });
+    res.json({ secret, otpauth_uri });
+  });
+
+  router.post('/2fa/verify', requireAuth, (req, res) => {
+    const code = String(req.body?.code || '').trim();
+    const row = db.prepare('SELECT totp_secret_enc FROM users WHERE id = ?').get(req.user.id);
+    if (!row?.totp_secret_enc) {
+      return res.status(400).json({ error: 'Chưa khởi tạo khóa 2FA. Hãy bấm Tạo mã bí mật trước.' });
+    }
+    const secret = decryptSecret(row.totp_secret_enc, { db });
+    if (!secret || !verifyTotpCode(secret, code)) {
+      return res.status(400).json({ error: 'Mã 6 chữ số không đúng hoặc đã hết hạn' });
+    }
+    db.prepare('UPDATE users SET totp_enabled = 1 WHERE id = ?').run(req.user.id);
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: req.user.active_org_id || 'org-ekotech',
+      action: 'auth.2fa_enabled',
+      target_type: 'user',
+      target_id: req.user.id,
+    });
+    res.json({ ok: true, totp_enabled: true });
+  });
+
+  router.post('/2fa/disable', requireAuth, (req, res) => {
+    const code = String(req.body?.code || '').trim();
+    const row = db.prepare('SELECT totp_secret_enc, totp_enabled FROM users WHERE id = ?').get(req.user.id);
+    if (!row || Number(row.totp_enabled) !== 1 || !row.totp_secret_enc) {
+      return res.status(400).json({ error: 'Tài khoản chưa kích hoạt 2FA' });
+    }
+    const secret = decryptSecret(row.totp_secret_enc, { db });
+    if (!secret || !verifyTotpCode(secret, code)) {
+      return res.status(400).json({ error: 'Mã 2FA không chính xác, không thể tắt bảo vệ' });
+    }
+    db.prepare("UPDATE users SET totp_enabled = 0, totp_secret_enc = '' WHERE id = ?").run(req.user.id);
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: req.user.active_org_id || 'org-ekotech',
+      action: 'auth.2fa_disabled',
+      target_type: 'user',
+      target_id: req.user.id,
+    });
+    res.json({ ok: true, totp_enabled: false });
+  });
+
+  router.post('/qr-init', (_req, res) => {
+    const id = `qr-${uuid().slice(0, 12)}`;
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 3 * 60 * 1000).toISOString();
+    db.prepare('INSERT INTO qr_login_challenges (id,status,user_id,session_token,expires_at,created_at) VALUES (?,?,?,?,?,?)')
+      .run(id, 'pending', null, null, expiresAt, now.toISOString());
+    res.status(201).json({ challenge_id: id, expires_at: expiresAt });
+  });
+
+  router.get('/qr-status/:id', (req, res) => {
+    const row = db.prepare('SELECT * FROM qr_login_challenges WHERE id = ?').get(req.params.id);
+    if (!row) return res.status(404).json({ error: 'Không tìm thấy mã QR' });
+    if (row.status === 'pending' && new Date(row.expires_at).getTime() <= Date.now()) {
+      db.prepare("UPDATE qr_login_challenges SET status = 'expired' WHERE id = ?").run(row.id);
+      return res.json({ status: 'expired' });
+    }
+    if (row.status === 'confirmed' && row.session_token && row.user_id) {
+      const user = db.prepare('SELECT * FROM users WHERE id = ?').get(row.user_id);
+      if (user && user.active) {
+        setSessionCookie(res, row.session_token);
+        db.prepare("UPDATE qr_login_challenges SET status = 'consumed' WHERE id = ?").run(row.id);
+        return res.json({
+          status: 'confirmed',
+          token: row.session_token,
+          user: sanitizeUser(user, resolveEffectiveUserLocale(db, user)),
+          permissions: getRolePermissions(db, user.role_key),
+        });
+      }
+    }
+    return res.json({ status: row.status });
+  });
+
+  router.post('/qr-confirm/:id', requireAuth, (req, res) => {
+    const row = db.prepare('SELECT * FROM qr_login_challenges WHERE id = ?').get(req.params.id);
+    if (!row) return res.status(404).json({ error: 'Không tìm thấy mã QR' });
+    if (row.status !== 'pending' || new Date(row.expires_at).getTime() <= Date.now()) {
+      return res.status(400).json({ error: 'Mã QR đã hết hạn hoặc đã được sử dụng' });
+    }
+    const token = createSession(db, req.user.id, {
+      deviceInfo: req.headers['user-agent'] || 'QR Login Client',
+      ipAddress: getClientIp(req),
+    });
+    db.prepare("UPDATE qr_login_challenges SET status = 'confirmed', user_id = ?, session_token = ? WHERE id = ?")
+      .run(req.user.id, token, row.id);
+    writeAudit(db, {
+      actor_id: req.user.id,
+      action: 'auth.qr_confirm',
+      target_type: 'user',
+      target_id: req.user.id,
+      detail: { ip_address: getClientIp(req) },
+    });
+    res.json({ ok: true });
+  });
+
+  const BLOCKED_DISPOSABLE_DOMAINS = new Set([
+    'mailinator.com',
+    'tempmail.com',
+    'guerrillamail.com',
+    '10minutemail.com',
+    'yopmail.com',
+    'sharklasers.com',
+    'trashmail.com',
+  ]);
+
+  const OAUTH_STATE_COOKIE = 'ekoflow_oauth_state';
+
+  function readCookie(req, name) {
+    const header = String(req?.headers?.cookie || '');
+    if (!header) return '';
+    for (const part of header.split(';')) {
+      const idx = part.indexOf('=');
+      if (idx === -1) continue;
+      const k = part.slice(0, idx).trim();
+      if (k === name) {
+        try {
+          return decodeURIComponent(part.slice(idx + 1).trim());
+        } catch {
+          return part.slice(idx + 1).trim();
+        }
+      }
+    }
+    return '';
+  }
+
+  function isHttpsRequest(req) {
+    const pubBase = String(process.env.PUBLIC_BASE_URL || '').trim().toLowerCase();
+    if (pubBase.startsWith('https://')) return true;
+    if (req?.secure) return true;
+    const xfp = String(req?.headers?.['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    return xfp === 'https';
+  }
+
+  function appendSetCookieHeader(res, cookieStr) {
+    const prev = res.getHeader('Set-Cookie');
+    if (!prev) {
+      res.setHeader('Set-Cookie', [cookieStr]);
+    } else if (Array.isArray(prev)) {
+      res.setHeader('Set-Cookie', [...prev, cookieStr]);
+    } else {
+      res.setHeader('Set-Cookie', [String(prev), cookieStr]);
+    }
+  }
+
+  function setOAuthStateCookie(req, res, stateVal) {
+    const parts = [
+      `${OAUTH_STATE_COOKIE}=${encodeURIComponent(stateVal)}`,
+      'HttpOnly',
+      'SameSite=Lax',
+      'Path=/api/auth/google',
+      'Max-Age=600',
+    ];
+    if (isHttpsRequest(req)) parts.push('Secure');
+    appendSetCookieHeader(res, parts.join('; '));
+  }
+
+  function clearOAuthStateCookie(req, res) {
+    const parts = [
+      `${OAUTH_STATE_COOKIE}=`,
+      'HttpOnly',
+      'SameSite=Lax',
+      'Path=/api/auth/google',
+      'Max-Age=0',
+    ];
+    if (isHttpsRequest(req)) parts.push('Secure');
+    appendSetCookieHeader(res, parts.join('; '));
+  }
+
+  function hashOpaqueToken(raw) {
+    return crypto.createHash('sha256').update(String(raw || '')).digest('hex');
+  }
+
+  function resolveRelativeReturnUrl(raw) {
+    const val = String(raw || '/').trim();
+    if (!val.startsWith('/') || val.startsWith('//') || val.startsWith('/\\')) {
+      return '/';
+    }
+    return val;
+  }
+
+  function resolveGoogleRedirectUri(req) {
+    const explicit = String(process.env.GOOGLE_REDIRECT_URI || '').trim();
+    if (explicit) return explicit;
+    const pubBase = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+    if (pubBase) return `${pubBase}/api/auth/google/callback`;
+    const proto = req.headers['x-forwarded-proto'] ? String(req.headers['x-forwarded-proto']).split(',')[0].trim() : req.protocol || 'http';
+    const host = req.get('host') || 'localhost:3840';
+    return `${proto}://${host}/api/auth/google/callback`;
+  }
+
+  async function verifyGoogleIdToken(idToken, googleClientId) {
+    const parts = String(idToken || '').split('.');
+    if (parts.length !== 3) {
+      const e = new Error('Google id_token không đúng định dạng JWT');
+      e.status = 401;
+      throw e;
+    }
+    let header;
+    let payload;
+    try {
+      header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    } catch {
+      const e = new Error('Không giải mã được Google id_token');
+      e.status = 401;
+      throw e;
+    }
+
+    if (payload.aud !== googleClientId) {
+      const e = new Error('Google token không khớp Client ID ứng dụng');
+      e.status = 401;
+      throw e;
+    }
+    if (payload.iss !== 'https://accounts.google.com' && payload.iss !== 'accounts.google.com') {
+      const e = new Error('Google token có issuer không hợp lệ');
+      e.status = 401;
+      throw e;
+    }
+    if (!payload.exp || Number(payload.exp) <= Math.floor(Date.now() / 1000)) {
+      const e = new Error('Google id_token đã hết hạn');
+      e.status = 401;
+      throw e;
+    }
+    if (payload.email_verified !== true && payload.email_verified !== 'true') {
+      const e = new Error('Email tài khoản Google chưa được xác minh');
+      e.status = 401;
+      throw e;
+    }
+
+    const jwksUrl = String(process.env.GOOGLE_JWKS_URL || 'https://www.googleapis.com/oauth2/v3/certs').trim();
+    const jwksResp = await fetch(jwksUrl, { signal: AbortSignal.timeout(8000) });
+    if (!jwksResp.ok) {
+      const e = new Error('Không tải được Google JWKS công khai');
+      e.status = 502;
+      throw e;
+    }
+    const jwks = await jwksResp.json();
+    const keys = Array.isArray(jwks?.keys) ? jwks.keys : [];
+    const matchingKey = keys.find((k) => (!header.kid || k.kid === header.kid) && k.kty);
+    if (!matchingKey) {
+      const e = new Error('Không tìm thấy khoá công khai khớp Google token');
+      e.status = 401;
+      throw e;
+    }
+    const pubKey = crypto.createPublicKey({ key: matchingKey, format: 'jwk' });
+    const alg = header.alg === 'ES256' ? 'SHA256' : 'RSA-SHA256';
+    const sigOk = crypto.verify(alg, Buffer.from(`${parts[0]}.${parts[1]}`), pubKey, Buffer.from(parts[2], 'base64url'));
+    if (!sigOk) {
+      const e = new Error('Chữ ký Google id_token không hợp lệ');
+      e.status = 401;
+      throw e;
+    }
+    return payload;
+  }
+
+  function createProvisionedOrgForUser({ companyName, founderUserId, plan = 'Startup Free', locale = 'vi' }) {
+    const orgId = `org-${uuid().slice(0, 8)}`;
+    const orgCode = `EKO-${Math.floor(1000 + Math.random() * 9000)}-VN`;
+    const now = new Date().toISOString();
+    const quotaBytes = getPlanStorageQuotaBytes(plan);
+    const cleanLocale = VALID_LOCALES.has(locale) ? locale : 'vi';
+    db.prepare(
+      `INSERT INTO organizations (id, name, org_code, plan, max_users, founder_user_id, storage_quota_bytes, api_quota_monthly, api_usage_count, default_locale, policies_json, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ).run(
+      orgId,
+      companyName,
+      orgCode,
+      String(plan),
+      FREE_SEAT_LIMIT,
+      founderUserId,
+      quotaBytes,
+      25000,
+      0,
+      cleanLocale,
+      JSON.stringify({
+        allow_demo_switch: false,
+        min_password_length: 6,
+        session_ttl_days: 14,
+        watermark_enabled: false,
+        dlp_block_guest_download: false,
+        dlp_require_share_password: false,
+        dlp_external_share_disabled: false,
+        default_locale: cleanLocale,
+      }),
+      now,
+    );
+    db.prepare('INSERT OR IGNORE INTO organization_members (org_id, user_id, role_key, joined_at) VALUES (?,?,?,?)').run(
+      orgId,
+      founderUserId,
+      'admin',
+      now,
+    );
+    ensureOrgDek(db, orgId);
+    provisionStartupStarterKit(db, { orgId, orgName: companyName, founderUserId });
+    return { orgId, roleKey: 'admin' };
+  }
+
+  function resolveVerifiedUserOrganization({ user, companyName = '', inviteCode = '' }) {
+    const now = new Date().toISOString();
+    const cleanEmail = String(user.email || '').trim().toLowerCase();
+    const emailDomain = cleanEmail.split('@')[1] || '';
+
+    // Path (a): User provides a company name to create a new Free org
+    const cleanCompany = String(companyName || '').trim();
+    if (cleanCompany.length >= 2) {
+      const created = createProvisionedOrgForUser({
+        companyName: cleanCompany,
+        founderUserId: user.id,
+        plan: 'Startup Free',
+        locale: user.locale || 'vi',
+      });
+      db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(created.orgId, created.roleKey, user.id);
+      return { orgId: created.orgId, roleKey: created.roleKey, onboardingState: 'ready' };
+    }
+
+    // Path (b): Explicit invite link/code OR email-targeted org_invite
+    const cleanCode = String(inviteCode || '').trim().toUpperCase();
+    let inviteRow = cleanCode
+      ? db.prepare('SELECT * FROM org_invites WHERE upper(code) = ? LIMIT 1').get(cleanCode)
+      : null;
+    if (!inviteRow && cleanEmail) {
+      inviteRow = db
+        .prepare("SELECT * FROM org_invites WHERE lower(email) = ? AND revoked_at IS NULL AND uses_count < max_uses ORDER BY created_at DESC LIMIT 1")
+        .get(cleanEmail);
+    }
+    if (inviteRow) {
+      const notRevoked = !inviteRow.revoked_at;
+      const notExpired = !inviteRow.expires_at || new Date(inviteRow.expires_at).getTime() > Date.now();
+      const hasUses = Number(inviteRow.uses_count || 0) < Number(inviteRow.max_uses || 1);
+      const emailOk = !inviteRow.email || inviteRow.email.toLowerCase() === cleanEmail;
+      if (notRevoked && notExpired && hasUses && emailOk) {
+        const existingMem = db
+          .prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?')
+          .get(inviteRow.org_id, user.id);
+        const roleKey = existingMem?.role_key || inviteRow.role_key || 'member';
+        if (!existingMem) {
+          db.prepare('INSERT OR IGNORE INTO organization_members (org_id, user_id, role_key, joined_at) VALUES (?,?,?,?)').run(
+            inviteRow.org_id,
+            user.id,
+            roleKey,
+            now,
+          );
+          db.prepare('UPDATE org_invites SET uses_count = uses_count + 1 WHERE id = ?').run(inviteRow.id);
+        }
+        db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(inviteRow.org_id, roleKey, user.id);
+        return { orgId: inviteRow.org_id, roleKey, onboardingState: 'ready' };
+      }
+    }
+
+    // Path (c): Admin pre-added user / existing organization membership
+    if (user.active_org_id) {
+      const activeMem = db
+        .prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ? LIMIT 1')
+        .get(user.active_org_id, user.id);
+      if (activeMem) {
+        return { orgId: user.active_org_id, roleKey: activeMem.role_key || user.role_key || 'member', onboardingState: 'ready' };
+      }
+    }
+    const existingMems = db
+      .prepare('SELECT org_id, role_key FROM organization_members WHERE user_id = ? ORDER BY joined_at ASC LIMIT 1')
+      .all(user.id);
+    if (existingMems.length > 0) {
+      const first = existingMems[0];
+      db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(first.org_id, first.role_key || 'member', user.id);
+      return { orgId: first.org_id, roleKey: first.role_key || 'member', onboardingState: 'ready' };
+    }
+
+    // Path (d): Allowed corporate email domain matching any organization
+    if (emailDomain) {
+      const allOrgs = db.prepare("SELECT id, allowed_domains_json, domain_join_mode, max_users FROM organizations WHERE COALESCE(status, 'active') = 'active'").all();
+      for (const o of allOrgs) {
+        const domains = parseJson(o.allowed_domains_json, []).map((d) => String(d || '').toLowerCase());
+        if (!domains.includes(emailDomain)) continue;
+        if (o.domain_join_mode === 'auto') {
+          const curUsers = countOrgActiveUsers(db, o.id);
+          if (curUsers < Number(o.max_users || FREE_SEAT_LIMIT)) {
+            db.prepare('INSERT OR IGNORE INTO organization_members (org_id, user_id, role_key, joined_at) VALUES (?,?,?,?)').run(
+              o.id,
+              user.id,
+              'member',
+              now,
+            );
+            db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(o.id, 'member', user.id);
+            return { orgId: o.id, roleKey: 'member', onboardingState: 'ready' };
+          }
+        }
+        // domain_join_mode === 'approval' -> queue join request idempotently
+        const pending = db
+          .prepare("SELECT id FROM org_join_requests WHERE org_id = ? AND user_id = ? AND status = 'pending'")
+          .get(o.id, user.id);
+        if (!pending) {
+          db.prepare(
+            `INSERT INTO org_join_requests (id, org_id, user_id, email, name, message, status, created_at)
+             VALUES (?,?,?,?,?,?,?,?)`,
+          ).run(`req-${uuid().slice(0, 8)}`, o.id, user.id, cleanEmail, user.name || cleanEmail, `Domain auto-match (@${emailDomain})`, 'pending', now);
+        }
+        return { orgId: null, roleKey: 'member', onboardingState: 'pending_approval' };
+      }
+    }
+
+    const pendingAny = db
+      .prepare("SELECT id FROM org_join_requests WHERE user_id = ? AND status = 'pending' LIMIT 1")
+      .get(user.id);
+    return {
+      orgId: null,
+      roleKey: 'member',
+      onboardingState: pendingAny ? 'pending_approval' : 'uninvited',
+    };
+  }
+
+  function completeVerifiedEmailLogin({ email, name = '', provider = 'otp', inviteCode = '', companyName = '', locale = 'vi' }) {
+    const resolvedEmail = String(email || '').trim().toLowerCase();
+    const resolvedName = String(name || resolvedEmail.split('@')[0] || 'User').trim();
+    const now = new Date().toISOString();
+    let user = db.prepare('SELECT * FROM users WHERE lower(email) = lower(?)').get(resolvedEmail);
+
+    if (user && !user.active) {
+      const e = new Error('Tài khoản đã bị khóa bởi quản trị viên');
+      e.status = 403;
+      throw e;
+    }
+
+    if (!user) {
+      const id = `u-${provider === 'google' ? 'gg' : 'otp'}-${uuid().slice(0, 8)}`;
+      const initials =
+        resolvedName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() || '')
+          .join('') || 'EK';
+      const cleanLocale = VALID_LOCALES.has(locale) ? locale : 'vi';
+      db.prepare(
+        `INSERT INTO users (id, email, password_hash, role_key, name, role, department, avatar_initials, avatar_color, vibe_emoji, vibe_text, status, xp, active, active_org_id, auth_provider, email_verified, has_password, locale)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ).run(
+        id,
+        resolvedEmail,
+        hashPassword(uuid()),
+        'member',
+        resolvedName,
+        'Thành viên',
+        'Chưa phân phòng',
+        initials,
+        '#3370FF',
+        provider === 'google' ? '⚡' : '✉️',
+        provider === 'google' ? 'Đăng nhập qua Google' : 'Đăng nhập qua OTP Email',
+        'online',
+        100,
+        1,
+        null,
+        provider,
+        1,
+        0,
+        cleanLocale,
+      );
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+    } else {
+      db.prepare('UPDATE users SET email_verified = 1, auth_provider = ? WHERE id = ?').run(provider, user.id);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+
+    const resolvedOrg = resolveVerifiedUserOrganization({ user, companyName, inviteCode });
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    const hydrated = { ...user, active_org_id: resolvedOrg.orgId, role_key: resolvedOrg.roleKey };
+    const safe = sanitizeUser(hydrated, resolveEffectiveUserLocale(db, hydrated));
+    const permissions = resolvedOrg.orgId ? getRolePermissions(db, resolvedOrg.roleKey, resolvedOrg.orgId) : [];
+
+    return {
+      user: safe,
+      permissions,
+      needs_onboarding: !resolvedOrg.orgId,
+      onboarding_state: resolvedOrg.onboardingState,
+    };
+  }
+
+  router.get('/providers', (_req, res) => {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+    const mailStatus = getPilotMailDriverStatus();
+    res.json({
+      google_configured: Boolean(googleClientId && googleClientSecret),
+      google_client_id: googleClientId || null,
+      otp_configured: mailStatus.configured,
+      otp_driver: mailStatus.driver,
+      default_server_url: process.env.PUBLIC_BASE_URL || null,
+      local_google_sandbox: false,
+      clean_mode: process.env.EKOFLOW_CLEAN_START === '1',
+    });
+  });
+
+  // ================= A2: EMAIL OTP AUTHENTICATION =================
+  router.post('/otp/request', async (req, res) => {
+    try {
+      const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+      const rawLocale = String(req.body?.locale || req.headers['accept-language'] || 'vi').trim().toLowerCase();
+      const locale = rawLocale.startsWith('zh') ? 'zh' : rawLocale.startsWith('en') ? 'en' : 'vi';
+
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({ error: 'Địa chỉ email không hợp lệ', code: 'INVALID_EMAIL' });
+      }
+      const emailDomain = cleanEmail.split('@')[1] || '';
+      if (BLOCKED_DISPOSABLE_DOMAINS.has(emailDomain)) {
+        return res.status(400).json({ error: 'Không chấp nhận email dùng một lần', code: 'DISPOSABLE_EMAIL' });
+      }
+      if (!getPilotMailDriverStatus().configured) {
+        return res.status(503).json({ error: 'Chưa cấu hình gửi mail', code: 'MAIL_NOT_CONFIGURED' });
+      }
+
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const ip = getClientIp(req);
+
+      // 60-second resend cooldown per email
+      const latestForEmail = db
+        .prepare('SELECT created_at FROM email_otps WHERE email = ? ORDER BY created_at DESC LIMIT 1')
+        .get(cleanEmail);
+      if (latestForEmail && nowMs - new Date(latestForEmail.created_at).getTime() < 60_000) {
+        return res.status(429).json({ error: 'Vui lòng đợi 60 giây trước khi yêu cầu gửi lại mã mới', code: 'OTP_COOLDOWN' });
+      }
+
+      // Hourly per-email limit & 10-min per-IP limit
+      const maxPerHour = Math.max(1, Number(process.env.EKOFLOW_OTP_EMAIL_LIMIT || 6));
+      const maxPerIp = Math.max(1, Number(process.env.EKOFLOW_OTP_IP_LIMIT || 10));
+      const oneHourAgo = new Date(nowMs - 3600_000).toISOString();
+      const tenMinAgo = new Date(nowMs - 600_000).toISOString();
+      const emailCount =
+        db.prepare('SELECT COUNT(*) as c FROM email_otps WHERE email = ? AND created_at > ?').get(cleanEmail, oneHourAgo)?.c || 0;
+      if (emailCount >= maxPerHour) {
+        return res.status(429).json({ error: 'Bạn đã gửi quá nhiều yêu cầu OTP. Vui lòng thử lại sau.', code: 'OTP_RATE_LIMITED' });
+      }
+      const ipCount =
+        db.prepare('SELECT COUNT(*) as c FROM email_otps WHERE ip_address = ? AND created_at > ?').get(ip, tenMinAgo)?.c || 0;
+      if (ipCount >= maxPerIp) {
+        return res.status(429).json({ error: 'Quá nhiều yêu cầu từ địa chỉ mạng này. Vui lòng thử lại sau.', code: 'OTP_RATE_LIMITED' });
+      }
+
+      const code = String(crypto.randomInt(100000, 1000000));
+      const id = `otp-${uuid().slice(0, 10)}`;
+      const expiresAt = new Date(nowMs + 10 * 60_000).toISOString();
+
+      // Invalidate previous active OTPs for this email
+      db.prepare('UPDATE email_otps SET used_at = ? WHERE email = ? AND used_at IS NULL').run(nowIso, cleanEmail);
+      db.prepare(
+        `INSERT INTO email_otps (id, email, code_hash, purpose, locale, attempts, max_attempts, expires_at, ip_address, created_at)
+         VALUES (?,?,?,?,?,0,5,?,?,?)`,
+      ).run(id, cleanEmail, hashOtpCode(cleanEmail, code), 'auth', locale, expiresAt, ip, nowIso);
+
+      await sendPilotOtpMail({ to: cleanEmail, code, locale });
+
+      // Always return the exact same neutral message so email existence cannot be enumerated
+      return res.json({
+        ok: true,
+        cooldown_sec: 60,
+        expires_in_sec: 600,
+        message: 'Nếu địa chỉ email hợp lệ, mã xác nhận 6 chữ số đã được gửi.',
+      });
+    } catch (err) {
+      return res.status(err?.status || 500).json({
+        error: err?.message || 'Không thể gửi mã OTP lúc này',
+        code: err?.code || 'OTP_REQUEST_FAILED',
+      });
+    }
+  });
+
+  router.post('/otp/verify', (req, res) => {
+    try {
+      const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+      const rawCode = String(req.body?.code || '').trim();
+      const { name = '', company_name = '', invite_code = '', locale = 'vi' } = req.body || {};
+
+      if (!cleanEmail || !/^\d{6}$/.test(rawCode)) {
+        return res.status(400).json({ error: 'Vui lòng nhập email và mã OTP gồm 6 chữ số', code: 'OTP_INVALID_INPUT' });
+      }
+
+      const otpRow = db
+        .prepare('SELECT * FROM email_otps WHERE email = ? ORDER BY created_at DESC, rowid DESC LIMIT 1')
+        .get(cleanEmail);
+      if (!otpRow || otpRow.used_at) {
+        return res.status(400).json({ error: 'Mã OTP không hợp lệ hoặc đã được sử dụng', code: 'OTP_INVALID' });
+      }
+      if (new Date(otpRow.expires_at).getTime() <= Date.now()) {
+        return res.status(400).json({ error: 'Mã OTP đã hết hạn', code: 'OTP_EXPIRED' });
+      }
+      if (Number(otpRow.attempts || 0) >= Number(otpRow.max_attempts || 5)) {
+        return res.status(400).json({ error: 'Đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.', code: 'OTP_MAX_ATTEMPTS' });
+      }
+
+      const expectedHash = Buffer.from(otpRow.code_hash, 'hex');
+      const actualHash = Buffer.from(hashOtpCode(cleanEmail, rawCode), 'hex');
+      const matched = expectedHash.length === actualHash.length && crypto.timingSafeEqual(expectedHash, actualHash);
+
+      const nowIso = new Date().toISOString();
+      if (!matched) {
+        const nextAttempts = Number(otpRow.attempts || 0) + 1;
+        if (nextAttempts >= Number(otpRow.max_attempts || 5)) {
+          db.prepare('UPDATE email_otps SET attempts = ?, used_at = ? WHERE id = ?').run(nextAttempts, nowIso, otpRow.id);
+          return res.status(400).json({ error: 'Sai mã OTP 5 lần, mã đã bị huỷ. Vui lòng yêu cầu mã mới.', code: 'OTP_MAX_ATTEMPTS' });
+        }
+        db.prepare('UPDATE email_otps SET attempts = ? WHERE id = ?').run(nextAttempts, otpRow.id);
+        return res.status(400).json({ error: 'Mã OTP không chính xác', code: 'OTP_INVALID' });
+      }
+
+      db.prepare('UPDATE email_otps SET used_at = ? WHERE id = ?').run(nowIso, otpRow.id);
+
+      const authResult = completeVerifiedEmailLogin({
+        email: cleanEmail,
+        name,
+        provider: 'otp',
+        inviteCode: invite_code,
+        companyName: company_name,
+        locale: VALID_LOCALES.has(locale) ? locale : otpRow.locale || 'vi',
+      });
+
+      const token = createSession(db, authResult.user.id, {
+        deviceInfo: req.headers['user-agent'] || 'Email OTP Client',
+        ipAddress: getClientIp(req),
+      });
+      setSessionCookie(res, token);
+      writeAudit(db, {
+        actor_id: authResult.user.id,
+        org_id: authResult.user.active_org_id || null,
+        action: 'auth.otp_login',
+        target_type: 'user',
+        target_id: authResult.user.id,
+        detail: { email: cleanEmail, onboarding_state: authResult.onboarding_state, ip_address: getClientIp(req) },
+      });
+
+      return res.json({ token, ...authResult });
+    } catch (err) {
+      return res.status(err?.status || 500).json({ error: err?.message || 'Lỗi xác thực OTP' });
+    }
+  });
+
+  // ================= A3: GOOGLE OAUTH 2.0 CODE + PKCE =================
+  router.get('/google/start', (req, res) => {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+    if (!googleClientId || !googleClientSecret) {
+      return res.status(503).json({ error: 'Chưa cấu hình Google OAuth', code: 'GOOGLE_NOT_CONFIGURED' });
+    }
+    const rawPlatform = String(req.query?.platform || 'web').trim().toLowerCase();
+    const platform = ['web', 'desktop', 'android'].includes(rawPlatform) ? rawPlatform : 'web';
+    const returnTo = resolveRelativeReturnUrl(req.query?.return);
+    const inviteCode = String(req.query?.invite || '').trim();
+    const locale = VALID_LOCALES.has(String(req.query?.locale || '')) ? String(req.query.locale) : 'vi';
+    const appChallenge = String(req.query?.app_challenge || '').trim();
+    if (platform === 'desktop' || platform === 'android') {
+      if (!/^[A-Za-z0-9_-]{32,128}$/.test(appChallenge)) {
+        return res.status(400).json({ error: 'Thiếu app_challenge hợp lệ cho deep link', code: 'OAUTH_MISSING_APP_CHALLENGE' });
+      }
+    }
+    const redirectUri = resolveGoogleRedirectUri(req);
+
+    const state = crypto.randomBytes(24).toString('base64url');
+    const codeVerifier = crypto.randomBytes(32).toString('base64url');
+    const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 10 * 60_000).toISOString();
+
+    db.prepare(
+      `INSERT INTO oauth_states (state, code_verifier, platform, return_to, redirect_uri, invite_code, locale, app_challenge, expires_at, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    ).run(state, codeVerifier, platform, returnTo, redirectUri, inviteCode || null, locale, appChallenge || null, expiresAt, now.toISOString());
+
+    if (platform === 'web') {
+      setOAuthStateCookie(req, res, state);
+    }
+
+    const authBase = String(process.env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth').trim();
+    const params = new URLSearchParams({
+      client_id: googleClientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+      access_type: 'online',
+      prompt: 'select_account',
+    });
+    return res.redirect(302, `${authBase}?${params.toString()}`);
+  });
+
+  router.get('/google/callback', async (req, res) => {
+    try {
+      const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+      const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+      if (!googleClientId || !googleClientSecret) {
+        return res.status(503).json({ error: 'Chưa cấu hình Google OAuth', code: 'GOOGLE_NOT_CONFIGURED' });
+      }
+      const state = String(req.query?.state || '').trim();
+      const authCode = String(req.query?.code || '').trim();
+      if (!state || !authCode) {
+        clearOAuthStateCookie(req, res);
+        return res.status(400).json({ error: 'Thiếu tham số state hoặc code từ Google', code: 'OAUTH_INVALID_CALLBACK' });
+      }
+
+      const stateRow = db.prepare('SELECT * FROM oauth_states WHERE state = ?').get(state);
+      if (stateRow) db.prepare('DELETE FROM oauth_states WHERE state = ?').run(state);
+      const cookieState = readCookie(req, OAUTH_STATE_COOKIE);
+      clearOAuthStateCookie(req, res);
+
+      if (!stateRow || new Date(stateRow.expires_at).getTime() <= Date.now()) {
+        return res.status(400).json({ error: 'Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ', code: 'OAUTH_INVALID_STATE' });
+      }
+
+      if (stateRow.platform === 'web') {
+        const expectedBuf = Buffer.from(state);
+        const cookieBuf = Buffer.from(cookieState);
+        if (!cookieState || cookieBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(cookieBuf, expectedBuf)) {
+          return res.status(400).json({ error: 'Cookie trạng thái OAuth không khớp hoặc bị thiếu', code: 'OAUTH_INVALID_STATE' });
+        }
+      }
+
+      const tokenEndpoint = String(process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token').trim();
+      const tokenResp = await fetch(tokenEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code: authCode,
+          client_id: googleClientId,
+          client_secret: googleClientSecret,
+          redirect_uri: stateRow.redirect_uri || resolveGoogleRedirectUri(req),
+          code_verifier: stateRow.code_verifier,
+        }).toString(),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!tokenResp.ok) {
+        return res.status(401).json({ error: 'Không đổi được mã Google OAuth lấy token', code: 'OAUTH_TOKEN_EXCHANGE_FAILED' });
+      }
+      const tokenPayload = await tokenResp.json();
+      const claims = await verifyGoogleIdToken(tokenPayload?.id_token, googleClientId);
+      const resolvedEmail = String(claims.email || '').trim().toLowerCase();
+      if (!resolvedEmail || !resolvedEmail.includes('@')) {
+        return res.status(400).json({ error: 'Thiếu địa chỉ email Google hợp lệ' });
+      }
+
+      const authResult = completeVerifiedEmailLogin({
+        email: resolvedEmail,
+        name: String(claims.name || '').trim(),
+        provider: 'google',
+        inviteCode: stateRow.invite_code || '',
+        locale: stateRow.locale || 'vi',
+      });
+
+      const oneTimeCode = crypto.randomBytes(24).toString('base64url');
+      const now = new Date();
+      const codeExpires = new Date(now.getTime() + 60_000).toISOString();
+      db.prepare(
+        `INSERT INTO auth_exchange_codes (code_hash, user_id, needs_onboarding, onboarding_state, app_challenge, expires_at, created_at)
+         VALUES (?,?,?,?,?,?,?)`,
+      ).run(
+        hashOpaqueToken(oneTimeCode),
+        authResult.user.id,
+        authResult.needs_onboarding ? 1 : 0,
+        authResult.onboarding_state || 'ready',
+        stateRow.app_challenge || null,
+        codeExpires,
+        now.toISOString(),
+      );
+
+      writeAudit(db, {
+        actor_id: authResult.user.id,
+        org_id: authResult.user.active_org_id || null,
+        action: 'auth.google_login',
+        target_type: 'user',
+        target_id: authResult.user.id,
+        detail: {
+          email: resolvedEmail,
+          platform: stateRow.platform,
+          onboarding_state: authResult.onboarding_state,
+          ip_address: getClientIp(req),
+        },
+      });
+
+      if (stateRow.platform === 'desktop' || stateRow.platform === 'android') {
+        return res.redirect(302, `ekoflow://auth?code=${encodeURIComponent(oneTimeCode)}`);
+      }
+
+      const sessionToken = createSession(db, authResult.user.id, {
+        deviceInfo: req.headers['user-agent'] || 'Google OAuth Web',
+        ipAddress: getClientIp(req),
+      });
+      setSessionCookie(res, sessionToken);
+      const returnPath = resolveRelativeReturnUrl(stateRow.return_to);
+      return res.redirect(302, `${returnPath}#auth_code=${encodeURIComponent(oneTimeCode)}`);
+    } catch (err) {
+      return res.status(err?.status || 500).json({
+        error: err?.message || 'Lỗi xác thực Google',
+        code: err?.code || 'OAUTH_FAILED',
+      });
+    }
+  });
+
+  router.post('/exchange-code', (req, res) => {
+    const rawCode = String(req.body?.code || '').trim();
+    const appVerifier = String(req.body?.app_verifier || '').trim();
+    if (!rawCode) {
+      return res.status(400).json({ error: 'Thiếu mã đăng nhập một lần', code: 'MISSING_EXCHANGE_CODE' });
+    }
+    const hashed = hashOpaqueToken(rawCode);
+    const row = db.prepare('SELECT * FROM auth_exchange_codes WHERE code_hash = ?').get(hashed);
+    if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) {
+      return res.status(401).json({ error: 'Mã đăng nhập không hợp lệ hoặc đã hết hạn', code: 'INVALID_EXCHANGE_CODE' });
+    }
+
+    if (row.app_challenge) {
+      const computed = appVerifier ? crypto.createHash('sha256').update(appVerifier).digest('base64url') : '';
+      const expBuf = Buffer.from(String(row.app_challenge));
+      const gotBuf = Buffer.from(computed);
+      if (!appVerifier || expBuf.length !== gotBuf.length || !crypto.timingSafeEqual(gotBuf, expBuf)) {
+        return res.status(401).json({ error: 'Mã xác thực ứng dụng không hợp lệ', code: 'INVALID_APP_VERIFIER' });
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const claim = db
+      .prepare('UPDATE auth_exchange_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL')
+      .run(nowIso, hashed);
+    if (!claim.changes) {
+      return res.status(401).json({ error: 'Mã đăng nhập đã được sử dụng', code: 'INVALID_EXCHANGE_CODE' });
+    }
+
+    const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(row.user_id);
+    if (!userRow || !userRow.active) {
+      return res.status(403).json({ error: 'Tài khoản không khả dụng hoặc đã bị khóa' });
+    }
+    const token = createSession(db, userRow.id, {
+      deviceInfo: req.headers['user-agent'] || 'OAuth Deep Link Client',
+      ipAddress: getClientIp(req),
+    });
+    setSessionCookie(res, token);
+
+    const activeOrgId = userRow.active_org_id || null;
+    let effectiveRoleKey = userRow.role_key || 'member';
+    if (activeOrgId) {
+      const mem = db
+        .prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?')
+        .get(activeOrgId, userRow.id);
+      if (mem?.role_key) effectiveRoleKey = mem.role_key;
+    }
+    const hydrated = { ...userRow, active_org_id: activeOrgId, role_key: effectiveRoleKey };
+    const safe = sanitizeUser(hydrated, resolveEffectiveUserLocale(db, hydrated));
+    const permissions = activeOrgId ? getRolePermissions(db, effectiveRoleKey, activeOrgId) : [];
+    return res.json({
+      token,
+      user: safe,
+      permissions,
+      needs_onboarding: !activeOrgId,
+      onboarding_state: row.onboarding_state || (!activeOrgId ? 'uninvited' : 'ready'),
+    });
+  });
+
+  // Legacy POST /api/auth/google disabled in favor of OAuth Code + PKCE flow
+  router.post('/google', (_req, res) => {
+    return res.status(400).json({
+      error: 'Vui lòng sử dụng luồng Google OAuth qua /api/auth/google/start',
+      code: 'GOOGLE_USE_OAUTH_CODE_FLOW',
+    });
+  });
+
+  router.post('/register', (req, res) => {
+    const {
+      name = '',
+      email = '',
+      password = '',
+      company_name = '',
+      org_name = '',
+      invite_code = '',
+    } = req.body || {};
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanName = String(name).trim();
+    if (!cleanName || !cleanEmail.includes('@') || String(password).length < 6) {
+      return res.status(400).json({ error: 'Vui lòng nhập họ tên, email hợp lệ và mật khẩu từ 6 ký tự' });
+    }
+    const emailDomain = cleanEmail.split('@')[1] || '';
+    if (BLOCKED_DISPOSABLE_DOMAINS.has(emailDomain)) {
+      return res.status(400).json({ error: 'Hệ thống không chấp nhận email dùng một lần (disposable email) để chống spam' });
+    }
+    const exists = db.prepare('SELECT id FROM users WHERE lower(email) = lower(?)').get(cleanEmail);
+    if (exists) {
+      return res.status(409).json({ error: 'Email này đã được đăng ký' });
+    }
+
+    const userId = `u-${uuid().slice(0, 8)}`;
+    const initials = cleanName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'EK';
+
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, role_key, name, role, department, avatar_initials, avatar_color, vibe_emoji, vibe_text, status, xp, active, active_org_id, auth_provider, email_verified, has_password)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ).run(
+      userId,
+      cleanEmail,
+      hashPassword(String(password)),
+      'member',
+      cleanName,
+      'Thành viên',
+      'Chưa phân phòng',
+      initials,
+      '#3370FF',
+      '🚀',
+      'Thành viên mới',
+      'online',
+      100,
+      1,
+      null,
+      'local',
+      0,
+      1,
+    );
+
+    const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    const cleanCompany = String(company_name || org_name || '').trim();
+    const resolvedOrg = resolveVerifiedUserOrganization({
+      user: userRow,
+      companyName: cleanCompany,
+      inviteCode: invite_code,
+    });
+    if (resolvedOrg.roleKey === 'admin') {
+      db.prepare("UPDATE users SET role = 'Founder / Admin', department = 'Ban Điều hành' WHERE id = ?").run(userId);
+    }
+
+    const token = createSession(db, userId, {
+      deviceInfo: req.headers['user-agent'] || 'Self Signup',
+      ipAddress: getClientIp(req),
+    });
+    setSessionCookie(res, token);
+    const regRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    const createdUser = sanitizeUser(regRow, resolveEffectiveUserLocale(db, regRow));
+    const permissions = resolvedOrg.orgId ? getRolePermissions(db, resolvedOrg.roleKey, resolvedOrg.orgId) : [];
+    writeAudit(db, {
+      actor_id: userId,
+      org_id: resolvedOrg.orgId || null,
+      action: 'auth.register',
+      target_type: 'user',
+      target_id: userId,
+      detail: { company_name: cleanCompany || null, onboarding_state: resolvedOrg.onboardingState, ip_address: getClientIp(req) },
+    });
+    res.status(201).json({
+      token,
+      user: createdUser,
+      permissions,
+      needs_onboarding: !resolvedOrg.orgId,
+      onboarding_state: resolvedOrg.onboardingState,
+    });
+  });
+
+  return router;
+}

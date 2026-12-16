@@ -1,0 +1,360 @@
+{
+  "header": {
+    "title": "Mail",
+    "settingsTooltip": "Rules, Signatures & Templates"
+  },
+  "folders": {
+    "inbox": "Inbox",
+    "starred": "Flagged",
+    "snoozed": "Snoozed",
+    "outbox": "Outbox",
+    "drafts": "Drafts",
+    "scheduled": "Scheduled",
+    "sent": "Sent",
+    "archive": "Archive",
+    "attachments": "Attachments",
+    "trash": "Trash",
+    "spam": "Spam"
+  },
+  "filters": {
+    "all": "All mail",
+    "unread": "Unread",
+    "flagged": "Flagged",
+    "high": "High priority",
+    "attachments": "Has attachments"
+  },
+  "search": {
+    "placeholder": "Search keywords or from: / has:attachment...",
+    "operatorsTooltip": "Advanced search operators"
+  },
+  "actions": {
+    "compose": "Compose",
+    "composeNew": "Compose new email",
+    "composeAria": "Compose email",
+    "composeNewTooltip": "Compose new mail",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "archive": "Archive",
+    "delete": "Delete",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "flag": "Flag",
+    "unflag": "Unflag",
+    "spam": "Spam",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "snooze": "Snooze",
+    "labels": "Labels",
+    "resumeDraft": "Continue editing draft",
+    "undoSend": "Undo send",
+    "sendNow": "Send now",
+    "replyAll": "Reply all",
+    "forward": "Forward",
+    "bookmark": "Bookmark",
+    "printPdf": "Print / PDF",
+    "printTooltip": "Print / Export Email as PDF",
+    "shareToChat": "Share to Messenger",
+    "createTask": "Create Task",
+    "retrySend": "Retry send",
+    "retrying": "Retrying..."
+  },
+  "accounts": {
+    "sectionTitle": "Mail Accounts",
+    "addTooltip": "Add Gmail / Outlook / Lark account...",
+    "allAccounts": "All mailboxes",
+    "internalMailbox": "Internal mailbox",
+    "reauthRequired": "Reconnect",
+    "syncNowTooltip": "Sync mailbox now",
+    "settingsTooltip": "Account settings"
+  },
+  "customFolders": {
+    "sectionTitle": "Folders",
+    "fallbackName": "Folder",
+    "createTooltip": "Create new folder",
+    "namePlaceholder": "Folder name...",
+    "deleteTooltip": "Delete folder",
+    "empty": "No custom folders yet",
+    "movePlaceholder": "Folder..."
+  },
+  "labels": {
+    "sectionTitle": "Labels",
+    "activeFilterTitle": "Label: {{name}}",
+    "createTooltip": "Create new label",
+    "namePlaceholder": "Label name...",
+    "editTooltip": "Edit label",
+    "deleteTooltip": "Delete label",
+    "empty": "No labels yet",
+    "assignTitle": "Assign / remove labels",
+    "assignEmpty": "No labels yet. Create one in the left sidebar."
+  },
+  "undo": {
+    "sendingCountdown": "Sending mail ({{seconds}}s)",
+    "undoAction": "Undo",
+    "sendNowAction": "Send now"
+  },
+  "list": {
+    "openFoldersAria": "Open mail folders",
+    "selectAllTooltip": "Select all",
+    "refreshTooltip": "Refresh",
+    "threadGroupTooltip": "Group conversation threads",
+    "threadLabel": "Threads",
+    "filterTooltip": "Filter mail",
+    "loading": "Loading mailbox...",
+    "toRecipient": "To: {{recipient}}",
+    "outboxSendingAt": "Queued at {{time}} · {{snippet}}",
+    "snoozedUntil": "Snoozed until {{date}} {{time}} · {{snippet}}",
+    "scheduledAt": "Scheduled for {{date}} {{time}} · {{snippet}}",
+    "noContent": "(No content)"
+  },
+  "bulk": {
+    "selectedCount": "{{count}} selected",
+    "markRead": "Mark read",
+    "archive": "Archive",
+    "delete": "Delete"
+  },
+  "empty": {
+    "noAccountsTitle": "No mailbox connected yet",
+    "noEmailsTitle": "No emails in this folder.",
+    "noAccountsDesc": "Connect Gmail, Microsoft Outlook, Lark Mail, or custom IMAP/SMTP to send and receive emails directly in EkoFlow.",
+    "noEmailsDesc": "All caught up. Click Refresh or Compose a new email to get started.",
+    "connectAccountBtn": "Connect mailbox now",
+    "readingGreeting": "Enjoy your journey in EkoMail"
+  },
+  "reading": {
+    "markUnreadShort": "Unread",
+    "markReadShort": "Read",
+    "attachmentsCount": "Attachments ({{count}})"
+  },
+  "snooze": {
+    "title": "Snooze until",
+    "todayAfternoon": "Today 14:00 (or tomorrow 08:00)",
+    "tomorrowMorning": "Tomorrow morning 08:00",
+    "unsnooze": "Unsnooze"
+  },
+  "badges": {
+    "highPriority": "High priority",
+    "separateSend": "Send individually",
+    "inboundExternal": "External mail",
+    "sentExternal": "Sent externally",
+    "scheduled": "Scheduled",
+    "sending": "Sending",
+    "externalFailed": "External delivery failed"
+  },
+  "ics": {
+    "inviteTitle": "Event invitation (.ics)",
+    "organizer": "Organizer: {{name}}",
+    "addToCalendar": "Add to Calendar",
+    "addedToCalendar": "Added to Calendar",
+    "rsvpLabel": "RSVP:",
+    "rsvp": {
+      "accepted": "Accept",
+      "tentative": "Maybe",
+      "declined": "Decline"
+    }
+  },
+  "thread": {
+    "folderTagDraft": "Draft",
+    "folderTagScheduled": "Scheduled"
+  },
+  "attachments": {
+    "loading": "Loading attachments...",
+    "empty": "No attachments in your mailbox yet.",
+    "downloadTooltip": "Download file"
+  },
+  "reply": {
+    "quickReplyTo": "Quick reply to {{email}}",
+    "placeholder": "Write your reply...",
+    "sendButton": "Send reply"
+  },
+  "composer": {
+    "subjectRequired": "Please enter an email subject",
+    "invalidFromEmail": "Invalid sender (From) email address",
+    "noSubject": "(No subject)",
+    "originalMessageHeader": "--- Original message from {{name}} ---",
+    "quotedFrom": "From {{name}}:",
+    "forwardedHeader": "--- Forwarded message ---",
+    "forwardedSubject": "Subject: {{subject}}"
+  },
+  "share": {
+    "modalTitle": "Share Email to Messenger Channel",
+    "sendButton": "Send →"
+  },
+  "print": {
+    "from": "From:",
+    "to": "To:",
+    "time": "Time:"
+  },
+  "settings": {
+    "title": "EkoMail Settings",
+    "subtitle": "Auto-filter rules, default signatures, and quick email templates",
+    "tabs": {
+      "rules": "Rules",
+      "signatures": "Signatures",
+      "templates": "Templates",
+      "ooo": "Out of Office"
+    },
+    "undo": {
+      "title": "Undo Send",
+      "description": "Hold outgoing mail in Outbox briefly so you can cancel after clicking Send.",
+      "off": "Off (send immediately)",
+      "secondsOption": "{{count}} seconds"
+    },
+    "rules": {
+      "defaultLabelValue": "Important",
+      "createTitle": "Create automatic mail rule (server-side)",
+      "namePlaceholder": "Rule name (e.g., Label Invoices)",
+      "fields": {
+        "subject": "Subject contains",
+        "sender": "Sender contains",
+        "to": "Recipient contains",
+        "body": "Body contains"
+      },
+      "valuePlaceholder": "Keyword...",
+      "actions": {
+        "label": "Apply label",
+        "archive": "Archive immediately",
+        "star": "Star",
+        "pin": "Pin to top",
+        "markRead": "Mark as read",
+        "spam": "Move to Spam",
+        "folder": "Move to folder"
+      },
+      "selectFolderPlaceholder": "Select folder...",
+      "labelNamePlaceholder": "Label name...",
+      "saveButton": "Save rule",
+      "applyNowButton": "Apply rules to mailbox now (Server)",
+      "fieldShort": {
+        "sender": "sender",
+        "subject": "subject"
+      },
+      "actionSummary": {
+        "archive": "Auto-archive",
+        "label": "Apply label \"{{value}}\""
+      },
+      "summary": "If {{field}} contains “{{value}}” → {{action}}",
+      "empty": "No rules yet."
+    },
+    "signatures": {
+      "createTitle": "Add new email signature",
+      "namePlaceholder": "Signature name (e.g., Official signature)",
+      "allAccountsOption": "Account: All / Internal default",
+      "accountOnlyOption": "Only for: {{email}}",
+      "contentPlaceholder": "Best regards,\nAlex Nguyen — Sales Department",
+      "defaultCheckbox": "Set as default for selected account",
+      "applyReplyCheckbox": "Insert on reply",
+      "applyForwardCheckbox": "Insert on forward",
+      "saveButton": "Save signature",
+      "defaultBadge": "· Default"
+    },
+    "templates": {
+      "categoryPersonal": "Personal",
+      "categoryGeneral": "General",
+      "createTitle": "Create reusable email template",
+      "namePlaceholder": "Template name (e.g., Quote confirmation)",
+      "subjectPlaceholder": "Email subject...",
+      "bodyPlaceholder": "Template body...",
+      "saveButton": "Save template"
+    },
+    "ooo": {
+      "defaultSubject": "Auto-reply: Out of Office",
+      "title": "Out of Office Auto-Reply (OOO)",
+      "description": "Automatically send a reply when colleagues email you internally while you are away.",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "subjectLabel": "Auto-reply subject",
+      "subjectPlaceholder": "Auto-reply: Out of Office",
+      "messageLabel": "Auto-reply message",
+      "messagePlaceholder": "Hello, I am currently out of the office and will respond upon my return...",
+      "saveButton": "Save Out of Office settings"
+    }
+  },
+  "errors": {
+    "openSelectedFailed": "Could not open the selected email",
+    "loadExtrasFailed": "Could not load EkoMail settings",
+    "sendFailed": "Could not send email",
+    "sendExternalFailed": "Could not send email externally",
+    "replyExternalFailed": "External reply delivery failed",
+    "replyFailed": "Could not send reply",
+    "retryOutboxFailed": "Retry delivery was unsuccessful",
+    "retryOutboxError": "Error retrying email delivery",
+    "loadOooFailed": "Could not load Out of Office settings",
+    "imapSyncFailed": "Could not sync IMAP mailbox",
+    "saveLabelFailed": "Could not save label",
+    "deleteLabelFailed": "Could not delete label",
+    "undoFailed": "Email already sent and cannot be undone",
+    "undoThisFailed": "Could not undo sending this email",
+    "sendNowFailed": "Could not send email now",
+    "sendOutboxNowFailed": "Could not push email for delivery",
+    "pinFailed": "Could not pin email",
+    "snoozeFailed": "Could not snooze email",
+    "snoozeInvalidTime": "Invalid snooze time",
+    "unsnoozeFailed": "Could not unsnooze email",
+    "updateLabelsFailed": "Could not update labels",
+    "icsAddFailed": "Could not add event to calendar",
+    "icsRsvpFailed": "Could not send RSVP response",
+    "saveUndoFailed": "Could not save undo-send preference",
+    "createRuleFailed": "Could not create rule",
+    "applyRulesFailed": "Could not apply rules",
+    "saveSignatureFailed": "Could not save signature"
+  },
+  "toasts": {
+    "scheduled": "Email scheduled for delivery",
+    "sentExternal": "Email sent successfully (including external recipients)!",
+    "sent": "Email sent successfully!",
+    "savedDraft": "Saved to Drafts!",
+    "repliedTo": "Replied to {{name}}",
+    "retryOutboxSuccess": "External email resent successfully!",
+    "bulkMarkedRead_one": "Marked {{count}} email as read",
+    "bulkMarkedRead_other": "Marked {{count}} emails as read",
+    "bulkArchived_one": "Archived {{count}} email",
+    "bulkArchived_other": "Archived {{count}} emails",
+    "bulkMovedToSpam_one": "Moved {{count}} email to Spam",
+    "bulkMovedToSpam_other": "Moved {{count}} emails to Spam",
+    "bulkDeleted_one": "Deleted {{count}} email",
+    "bulkDeleted_other": "Deleted {{count}} emails",
+    "folderCreated": "Created folder \"{{name}}\"",
+    "folderDeleted": "Deleted folder \"{{name}}\"",
+    "accountSynced_one": "Synced {{count}} new email from {{email}}",
+    "accountSynced_other": "Synced {{count}} new emails from {{email}}",
+    "syncCompleted": "Sync completed",
+    "labelUpdated": "Updated label \"{{name}}\"",
+    "labelCreated": "Created label \"{{name}}\"",
+    "labelDeleted": "Deleted label \"{{name}}\"",
+    "undoSuccess": "Send undone; moved back to Drafts",
+    "undoOutboxSuccess": "Send undone; moved back to Drafts",
+    "sentNow": "Email sent immediately",
+    "sentOutboxNow": "Email sent immediately",
+    "sentScheduledNow": "Email sent immediately",
+    "synced": "Mailbox refreshed",
+    "archived": "Email archived",
+    "deleted": "Email deleted",
+    "movedToSpam": "Moved to Spam",
+    "pinned": "Email pinned to top",
+    "unpinned": "Email unpinned",
+    "snoozedPreset": "Email snoozed until 14:00 / 08:00",
+    "snoozedTomorrow": "Email snoozed until tomorrow 08:00",
+    "snoozed": "Email snoozed",
+    "unsnoozed": "Unsnoozed and moved back to Inbox",
+    "movedToFolder": "Moved to folder",
+    "removedFromFolder": "Removed from folder",
+    "savedToFavorites": "Saved email to Bookmarks",
+    "convertedToTask": "Converted email into a Kanban task!",
+    "icsAdded": "Event added to EkoCalendar!",
+    "icsAlreadyExists": "This event is already on your calendar",
+    "icsRsvpSent": "Responded \"{{status}}\" to meeting invitation",
+    "templateSaved": "Saved content as an email template",
+    "draftDiscarded": "Draft discarded",
+    "accountDisconnected": "Mail account disconnected",
+    "sharedToChat": "Shared email card to #{{channel}}",
+    "undoDelayUpdated": "Undo-send delay set to {{seconds}} seconds",
+    "undoDelayDisabled": "Undo send disabled",
+    "ruleCreated": "Mail rule created",
+    "rulesApplied": "Applied rules to {{updated}}/{{scanned}} emails",
+    "rulesAlreadyMatched": "All current emails already match your rules",
+    "signatureSaved": "Saved signature \"{{name}}\"",
+    "templateCreated": "Quick template created",
+    "oooEnabled": "Out of Office auto-reply enabled",
+    "oooDisabled": "Out of Office auto-reply disabled"
+  }
+}

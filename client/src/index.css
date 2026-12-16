@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: max(16px, 1em);
+    }
+  }
+}
+
+body {
+  font-family: "Be Vietnam Pro", "Inter", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  background: var(--eko-shell);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.font-num,
+.tabular-nums {
+  font-family: "Inter", "Be Vietnam Pro", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.eko-focus:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.studio-surface {
+  background: var(--eko-shell);
+  color: var(--text-primary);
+}
+
+.eko-sidebar {
+  background: var(--eko-shell);
+  color: #E5E7EB;
+}
+
+.tactile-stage {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  border-color: var(--border-hairline);
+  box-shadow: var(--shadow-stage);
+}
+
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+.studio-sidebar {
+  background: var(--bg-sidebar);
+  border-color: var(--border-hairline);
+}
+
+.studio-rail {
+  background: var(--eko-shell);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.studio-card {
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-bento);
+}
+
+.bento-tile {
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  box-shadow: var(--shadow-bento);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bento-tile:hover {
+  border-color: var(--border-strong);
+}
+
+.studio-popover {
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-popover);
+}
+
+.studio-btn-primary {
+  background: var(--accent);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 82, 255, 0.16);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.studio-btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.studio-btn-primary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.pill-btn-ink {
+  background: var(--accent);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.pill-btn-ink:hover {
+  background: var(--accent-hover);
+}
+
+.studio-input {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.studio-input:focus,
+.studio-input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.mobile-pill-dock {
+  background: var(--mobile-pill-bg);
+  box-shadow: 0 14px 36px -6px rgba(17, 19, 24, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(143, 149, 158, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 82, 255, 0.55);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pulseBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.eq-bar {
+  animation: pulseBar 0.9s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

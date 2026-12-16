@@ -1,0 +1,56 @@
+{
+  "name": "EkoFlow — EkoTech Enterprise Workspace",
+  "short_name": "EkoFlow",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B1F5C",
+  "theme_color": "#0052FF",
+  "description": "EkoFlow: Nền tảng cộng tác đa nền tảng — Chat, Mail, Cuộc họp, Chấm công, Phê duyệt & EkoDrive.",
+  "icons": [
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/ekotech-appicon-blue.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tin nhắn Messenger",
+      "short_name": "Chat",
+      "url": "/?tab=chat",
+      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Chấm công hôm nay",
+      "short_name": "Chấm công",
+      "url": "/?tab=attendance",
+      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Lịch & Cuộc họp",
+      "short_name": "Lịch họp",
+      "url": "/?tab=calendar",
+      "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

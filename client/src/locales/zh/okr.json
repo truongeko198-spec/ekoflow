@@ -1,0 +1,209 @@
+{
+  "header": {
+    "title": "目标 OKR 与商机管理",
+    "subtitle": "关联多级目标 OKR 树，按实际指标追踪关键结果 KR，开启每周进度更新提醒与 CRM 销售漏斗。"
+  },
+  "actions": {
+    "newDeal": "新建商机",
+    "newOkr": "创建目标 OKR",
+    "checkin": "进度更新",
+    "checkinCount": "进度更新 ({{count}})",
+    "edit": "编辑",
+    "editOkr": "编辑 OKR",
+    "confirmDelete": "确认删除",
+    "cancel": "取消",
+    "deleteOkr": "删除 OKR",
+    "unlinkTask": "取消关联此任务",
+    "saving": "保存中...",
+    "updateOkr": "更新目标",
+    "saveOkr": "保存目标"
+  },
+  "kpi": {
+    "avgProgress": "OKR 平均进度",
+    "showingObjectivesLabel": "当前显示 {{count}} 个目标 · 越南周期：",
+    "closedRevenue": "已成交金额",
+    "weightedForecast": "加权预测：{{amount}}",
+    "completedTasks": "已完成任务",
+    "urgentOpenTasks": "{{count}} 项紧急任务待处理",
+    "pendingApprovals": "待审批申请",
+    "totalAmount": "总金额：{{amount}}"
+  },
+  "tabs": {
+    "okrs": "目标 OKR ({{count}})",
+    "deals": "销售漏斗 ({{count}})",
+    "activity": "动态日志 ({{count}})"
+  },
+  "filters": {
+    "allCycles": "全部周期",
+    "currentCycle": "{{cycle}}（当前）"
+  },
+  "cycles": {
+    "fullYear": "{{year}} 全年"
+  },
+  "views": {
+    "list": "列表视图",
+    "tree": "对齐视图"
+  },
+  "reminders": {
+    "tooltip": "向超过 7 天未更新进度的 OKR 发送提醒",
+    "button": "每周打卡提醒"
+  },
+  "empty": {
+    "okrsInCycle": "当前周期暂无目标 OKR。",
+    "activity": "暂无近期动态。"
+  },
+  "status": {
+    "onTrack": "正常",
+    "atRisk": "有风险",
+    "offTrack": "已延期",
+    "done": "已完成"
+  },
+  "units": {
+    "percentSymbol": "%",
+    "number": "数值",
+    "currency": "VND",
+    "boolean": "是 / 否",
+    "achieved": "已达成",
+    "notAchieved": "未达成"
+  },
+  "krUnits": {
+    "percent": "% 百分比",
+    "number": "数值",
+    "currency": "金额 (VND)",
+    "boolean": "是 / 否"
+  },
+  "confidence": {
+    "high": "很有把握",
+    "medium": "把握一般",
+    "low": "存在困难"
+  },
+  "defaults": {
+    "executiveDept": "管理层",
+    "generalDept": "通用"
+  },
+  "labels": {
+    "unassigned": "未分配",
+    "rolledUpFrom": "汇总自 {{count}} 个子 OKR",
+    "weightMultiplier": "权重 ×{{weight}}",
+    "krCount": "{{count}} 个 KR",
+    "needsWeeklyCheckin": "本周未更新进度",
+    "belongsToParent": "父目标：{{title}}",
+    "krTarget": "目标值：{{target}}",
+    "krTasks": "任务：{{done}}/{{total}}",
+    "linkedTasks": "关联任务 ({{count}})：",
+    "linkParentPlaceholder": "关联父级目标...",
+    "parentOption": "父目标：{{title}}",
+    "attachWholeOkr": "关联至：整个 OKR",
+    "krOption": "KR：{{title}}",
+    "linkTaskPlaceholder": "+ 关联任务..."
+  },
+  "dealStages": {
+    "lead": "新线索",
+    "proposal": "已发方案",
+    "negotiation": "商务谈判",
+    "won": "已签约"
+  },
+  "deals": {
+    "forecastHeading": "按成交概率加权的营收预测",
+    "forecastWeighted": "加权预测：{{amount}}",
+    "forecastRaw": "漏斗总额：{{amount}}",
+    "forecastWon": "已成交：{{amount}}",
+    "kocCount": "{{count}} 位达人",
+    "ownerFallback": "负责人",
+    "drawerTitleFallback": "商机详情",
+    "dealValue": "合同金额",
+    "deadlineAndKoc": "预计截止与达人数",
+    "deadlineValue": "{{deadline}} · {{count}} 位达人",
+    "noDeadline": "未设置",
+    "logActivityHeading": "记录客户跟进",
+    "activityTypes": {
+      "note": "备注",
+      "call": "电话",
+      "meeting": "会议",
+      "email": "发送邮件"
+    },
+    "activityPlaceholder": "与品牌方的沟通内容...",
+    "saveActivity": "保存记录",
+    "activityHistory": "跟进记录 ({{count}})",
+    "nextActionDate": "下次跟进：{{date}}"
+  },
+  "checkin": {
+    "drawerTitle": "OKR 进度更新",
+    "newUpdateHeading": "提交新进度",
+    "keyResultLabel": "关键结果 KR",
+    "currentValueLabel": "当前值（{{unit}} · 起始 {{start}} → 目标 {{target}}）",
+    "booleanNotAchieved": "未达成 (0%)",
+    "booleanAchieved": "已达成 (100%)",
+    "currentValuePlaceholder": "输入当前测量值...",
+    "newProgressLabel": "最新进度 (%)",
+    "confidenceLabel": "信心指数",
+    "noteLabel": "进展说明 / 风险阻塞",
+    "submit": "提交进度更新",
+    "historyHeading": "更新记录 ({{count}})",
+    "recordedValue": "记录数值：{{value}}"
+  },
+  "modal": {
+    "editTitle": "编辑目标 OKR",
+    "createTitle": "创建新目标 OKR",
+    "objectiveLabel": "核心目标 *",
+    "objectivePlaceholder": "例如：超额 120% 完成 2027 新春营销战役 KPI",
+    "ownerLabel": "负责人",
+    "ownerPlaceholder": "-- 选择负责人 --",
+    "deptLabel": "所属部门",
+    "cycleLabel": "周期（越南时间）",
+    "statusLabel": "状态",
+    "progressModeLabel": "进度计算方式",
+    "progressModeManual": "按关键结果 KR 计算",
+    "progressModeAutoTasks": "根据关联任务自动计算",
+    "weightLabel": "权重（向上汇总）",
+    "parentOkrLabel": "父级目标 OKR",
+    "noParent": "无",
+    "keyResultsHeading": "关键结果 KR ({{count}}/10)",
+    "addKr": "添加 KR",
+    "krIndex": "KR #{{index}}",
+    "krTitlePlaceholder": "例如：实现营收 5 亿或签约 15 份合同",
+    "removeKr": "删除 KR",
+    "krUnitLabel": "单位",
+    "krStartLabel": "起始值",
+    "krTargetLabel": "目标值",
+    "krCurrentLabel": "当前值",
+    "krWeightLabel": "权重",
+    "krAutoFromTasks": "根据关联到此 KR 的任务完成率自动计算 KR 进度 %"
+  },
+  "dealModal": {
+    "title": "新建商机",
+    "brandLabel": "品牌 / 客户名称 *",
+    "brandPlaceholder": "例如：Samsung Vietnam",
+    "campaignLabel": "项目 / 活动名称 *",
+    "campaignPlaceholder": "例如：Galaxy 新品发布直播系列",
+    "valueLabel": "预计金额 (VND)"
+  },
+  "toast": {
+    "okrUpdated": "目标 OKR 已更新",
+    "okrCreated": "新目标 OKR 已创建",
+    "okrDeleted": "目标 OKR 已删除",
+    "taskLinked": "任务已关联至目标",
+    "taskUnlinked": "已取消任务与 OKR 的关联",
+    "remindersSent": "已向 {{count}} 个 OKR 发送每周进度更新提醒",
+    "dealCreated": "已添加新商机",
+    "dealStageUpdated": "商机阶段已更新",
+    "parentUpdated": "父级目标关联已更新",
+    "checkinSaved": "进度更新已记录",
+    "dealActivityAdded": "已添加跟进记录"
+  },
+  "errors": {
+    "loadFailed": "无法加载 OKR 与营收数据",
+    "loadCheckinsFailed": "无法加载进度更新历史",
+    "loadDealActivitiesFailed": "无法加载客户跟进记录",
+    "saveOkrFailed": "保存目标 OKR 失败",
+    "deleteOkrForbidden": "无权删除该目标 OKR",
+    "linkTaskFailed": "关联任务失败",
+    "unlinkTaskFailed": "取消关联任务失败",
+    "remindersFailed": "发送 OKR 进度更新提醒失败",
+    "createDealFailed": "创建商机失败",
+    "updateDealStageFailed": "更新商机阶段失败",
+    "linkParentFailed": "关联父级目标失败",
+    "saveCheckinFailed": "记录进度更新失败",
+    "saveDealActivityFailed": "保存跟进记录失败"
+  }
+}

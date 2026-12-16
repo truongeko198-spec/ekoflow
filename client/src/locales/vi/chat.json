@@ -1,0 +1,277 @@
+{
+  "urlPreview": {
+    "chromeWebStoreDesc": "Tiện ích mở rộng và công cụ tăng hiệu suất cho trình duyệt doanh nghiệp.",
+    "githubDesc": "Kho mã nguồn và theo dõi issue nội bộ.",
+    "externalLinkDesc": "Liên kết ngoài được chia sẻ trong EkoChat · {{url}}"
+  },
+  "mentions": {
+    "allLabel": "all (Thông báo cả nhóm)",
+    "botLabel": "bot (EkoBot Trợ lý)"
+  },
+  "sidebar": {
+    "title": "Trò chuyện",
+    "tabs": {
+      "all": "Tất cả trò chuyện",
+      "unread": "Chưa đọc",
+      "groups": "Nhóm làm việc",
+      "dm": "Tin nhắn 1-1",
+      "saved": "Đã lưu"
+    },
+    "mobileTabs": {
+      "all": "Tất cả",
+      "unread": "Chưa đọc",
+      "groups": "Nhóm",
+      "dm": "1-1",
+      "saved": "Đã lưu"
+    },
+    "newChatTitle": "Tạo nhóm hoặc nhắn tin 1-1",
+    "newChatBtn": "Mới",
+    "markAllReadTitle": "Đánh dấu tất cả là đã đọc",
+    "markAllReadSuccess": "Đã đánh dấu đã đọc toàn bộ kênh",
+    "searchPlaceholder": "Tìm nhóm hoặc đồng đội...",
+    "savedEmpty": "Chưa có tin nhắn đã lưu. Bấm biểu tượng Bookmark trên bất kỳ tin nhắn nào để lưu nhanh.",
+    "privateGroupTitle": "Nhóm riêng tư",
+    "onlineTitle": "Đang trực tuyến",
+    "mutedChannelTitle": "Đang tắt thông báo kênh",
+    "mentionsOnlyTitle": "Chỉ nhận thông báo khi được @nhắc",
+    "draftBadge": "[Nháp]",
+    "channelListAria": "Danh sách kênh"
+  },
+  "dnd": {
+    "title": "Không làm phiền (DND)",
+    "tooltipDefault": "Lịch Không làm phiền (DND)",
+    "tooltipActive": "Không làm phiền ({{start}}–{{end}})",
+    "startLabel": "Bắt đầu (GMT+7)",
+    "endLabel": "Kết thúc (GMT+7)",
+    "save": "Lưu lịch DND",
+    "saving": "Đang lưu...",
+    "enabledNotice": "Đã bật Không làm phiền ({{start}}–{{end}})",
+    "disabledNotice": "Đã tắt lịch Không làm phiền"
+  },
+  "folders": {
+    "all": "Tất cả",
+    "createTitle": "Tạo thư mục lọc kênh",
+    "namePlaceholder": "Tên thư mục nhóm...",
+    "save": "Lưu",
+    "createdNotice": "Đã tạo nhóm lọc \"{{name}}\" chứa #{{channel}}"
+  },
+  "header": {
+    "privateBadge": "Nhóm kín",
+    "guestBadge": "CTV/Guest",
+    "modeSelectTitle": "Chế độ kênh trò chuyện",
+    "modes": {
+      "standard": "Tiêu chuẩn",
+      "forum": "Diễn đàn chủ đề",
+      "announcement": "Chỉ thông báo"
+    },
+    "modeChangedNotice": "Đã đổi chế độ kênh",
+    "searchInGroupAria": "Tìm trong nhóm",
+    "startHuddleTitle": "Bắt đầu Huddle",
+    "huddleTitle": "Huddle · {{name}}",
+    "announcementTitle": "Thông báo nhóm",
+    "mediaVaultTitle": "Kho Media, Tệp, Links & Voice",
+    "membersSettingsTitle": "Thành viên & Cài đặt nhóm"
+  },
+  "tabs": {
+    "chat": "Trò chuyện",
+    "files": "Tệp",
+    "pinned": "Ghim",
+    "docs": "Docs",
+    "removeTabTitle": "Gỡ tab",
+    "pinTabTitle": "Ghim Tab tài nguyên lên kênh",
+    "addTabBtn": "Tab",
+    "tabTitlePlaceholder": "Tên tab (VD: Quy trình Q4)",
+    "typeDoc": "Tài liệu",
+    "typeSheet": "Trang tính",
+    "typeBase": "Base",
+    "typeLink": "Liên kết",
+    "pinTabSubmit": "Ghim Tab",
+    "cancel": "Hủy",
+    "pinnedNotice": "Đã ghim tab \"{{title}}\" lên kênh"
+  },
+  "announcement": {
+    "placeholder": "Nhập thông báo quan trọng cho toàn nhóm (để trống để gỡ)...",
+    "publish": "Đăng thông báo",
+    "bannerLabel": "Thông báo nhóm:",
+    "edit": "Sửa",
+    "updatedNotice": "Đã cập nhật Thông báo nhóm",
+    "clearedNotice": "Đã gỡ Thông báo nhóm"
+  },
+  "topics": {
+    "allCount": "Tất cả ({{count}})",
+    "newPlaceholder": "Tên chủ đề mới...",
+    "create": "Tạo",
+    "cancel": "Hủy",
+    "addBtn": "Chủ đề",
+    "createdNotice": "Đã tạo chủ đề \"{{title}}\""
+  },
+  "pinned": {
+    "label": "Ghim:",
+    "labelCount": "Ghim ({{current}}/{{total}}):",
+    "attachmentFallback": "[Tệp đính kèm]",
+    "jumpTo": "Đi tới",
+    "viewAll": "Xem tất cả"
+  },
+  "search": {
+    "placeholder": "Tìm tin nhắn bằng FTS5 tiếng Việt...",
+    "allSenders": "Tất cả người gửi",
+    "types": {
+      "all": "Mọi loại",
+      "file": "Tệp đính kèm",
+      "image": "Hình ảnh",
+      "link": "Liên kết"
+    },
+    "dateFromTitle": "Từ ngày",
+    "dateToTitle": "Đến ngày",
+    "filters": {
+      "all": "Tất cả",
+      "pinned": "Đã ghim",
+      "urgent": "Khẩn cấp",
+      "files": "Có tệp"
+    },
+    "searching": "Đang tìm kiếm...",
+    "resultsCount": "{{count}} kết quả tìm thấy",
+    "clearFilters": "Xóa bộ lọc",
+    "noResults": "Không tìm thấy tin nhắn phù hợp.",
+    "loadMore": "Tải thêm kết quả..."
+  },
+  "stream": {
+    "dropToSend": "Thả tệp hoặc ảnh vào đây để gửi & lưu vào EkoDrive",
+    "loadingOlder": "Đang tải tin nhắn cũ...",
+    "loadOlder": "Tải tin nhắn cũ hơn",
+    "typing": "Đang nhập...",
+    "uploading": "Đang gửi tệp... {{percent}}%",
+    "cancel": "Hủy",
+    "stagedCount": "Đính kèm: {{count}} tệp",
+    "compressFast": "Nén nhanh",
+    "sendOriginalHd": "Gửi gốc HD",
+    "removeStaged": "Xóa",
+    "replyingTo": "Trả lời {{name}}: {{content}}"
+  },
+  "message": {
+    "memberFallback": "Thành viên",
+    "pendingSync": "Chờ đồng bộ",
+    "dingUrgentBadge": "DING KHẨN CẤP",
+    "buzzUrgentBadge": "KHẨN CẤP (BUZZ)",
+    "dingAckCount": "Đã xác nhận: {{count}}",
+    "forwardedFrom": "Chuyển tiếp từ #{{channel}} · {{sender}}",
+    "recalled": "Tin nhắn đã được thu hồi",
+    "editedLabel": "(đã sửa)",
+    "viewEditHistoryTitle": "Xem lịch sử chỉnh sửa",
+    "dingAckBtn": "Xác nhận đã xem",
+    "dingAckSuccess": "Đã xác nhận nhận DING",
+    "threadReplies": "{{count}} phản hồi →",
+    "threadUnread": "+{{count}} mới",
+    "readReceiptsTitle": "Xem chi tiết đã xem",
+    "savedFallbackTitle": "Tin nhắn đã lưu",
+    "saveEdit": "Lưu",
+    "cancelEdit": "Hủy"
+  },
+  "actions": {
+    "react": "Cảm xúc",
+    "reply": "Trả lời",
+    "openThread": "Mở Thread",
+    "openThreadMenu": "Mở Thread bình luận",
+    "selectMulti": "Chọn nhiều (Gộp tin)",
+    "forward": "Chuyển tiếp",
+    "saveToFavorites": "Lưu vào Mục yêu thích",
+    "savedSuccess": "Đã lưu tin nhắn vào Mục đã lưu",
+    "unsavedSuccess": "Đã bỏ lưu tin nhắn",
+    "createTask": "Tạo tác vụ",
+    "dingUrgent": "DING khẩn cấp",
+    "dingSent": "Đã gửi DING khẩn cấp tới thành viên kênh",
+    "pin": "Ghim",
+    "pinToTop": "Ghim lên đầu",
+    "unpin": "Bỏ ghim tin",
+    "copyContent": "Sao chép nội dung",
+    "copiedSuccess": "Đã sao chép nội dung tin nhắn",
+    "edit": "Sửa",
+    "editMessage": "Sửa tin nhắn",
+    "recall": "Thu hồi",
+    "recallMessage": "Thu hồi tin nhắn",
+    "recalledSuccess": "Đã thu hồi tin nhắn",
+    "forwardedCount": "Đã chuyển tiếp tới {{count}} kênh",
+    "approvedViaChatCard": "Duyệt qua thẻ chat",
+    "approvalApproved": "Đã phê duyệt phiếu",
+    "approvalRejected": "Đã từ chối phiếu",
+    "taskFromChatDefault": "Tác vụ từ trò chuyện",
+    "taskCreated": "Đã tạo tác vụ mới kèm liên kết tin nhắn gốc"
+  },
+  "mergeForward": {
+    "selectedCount": "Đã chọn <num>{{count}}</num> tin nhắn",
+    "cancel": "Hủy",
+    "submit": "Gộp & Chuyển tiếp",
+    "modalTitle": "Gộp {{count}} tin nhắn tới kênh",
+    "defaultNote": "Gộp từ {{channel}}",
+    "chatFallback": "Chat",
+    "success": "Đã gộp & chuyển tiếp tới {{name}}",
+    "mergeArrow": "Gộp →"
+  },
+  "docsPicker": {
+    "title": "Chia sẻ tài liệu EkoDocs vào chat",
+    "sharedNotice": "Đã chia sẻ tài liệu \"{{title}}\"",
+    "sendArrow": "Gửi →"
+  },
+  "eventModal": {
+    "defaultRoom": "Phòng họp A1 / EkoMeet",
+    "title": "Tạo & gửi Sự kiện EkoCalendar",
+    "titlePlaceholder": "Tên cuộc họp / sự kiện...",
+    "roomPlaceholder": "Phòng họp hoặc link EkoMeet...",
+    "submit": "Tạo lịch & Gửi vào chat",
+    "cardContent": "📅 Sự kiện: {{title}} ({{date}} {{time}})",
+    "createdNotice": "Đã tạo sự kiện EkoCalendar & gửi thẻ lịch vào chat!"
+  },
+  "contactPicker": {
+    "title": "Gửi Thẻ liên hệ đồng đội",
+    "cardContent": "📇 Thẻ liên hệ: {{name}}",
+    "sentNotice": "Đã gửi thẻ liên hệ {{name}}",
+    "send": "Gửi"
+  },
+  "shortcuts": {
+    "title": "Ứng dụng phím tắt EkoFlow",
+    "approval": "Phê duyệt nhanh",
+    "poll": "Tạo Bình chọn",
+    "task": "Giao Tác vụ",
+    "standup": "Báo cáo Standup",
+    "kudos": "Tặng Kudos",
+    "base": "Mở EkoBase CRM",
+    "baseDesc": "Cơ sở dữ liệu",
+    "sheets": "Mở EkoSheet",
+    "sheetsDesc": "Bảng tính",
+    "cloud": "EkoDrive Cloud",
+    "cloudDesc": "Lưu trữ tệp"
+  },
+  "editHistory": {
+    "title": "Lịch sử chỉnh sửa tin nhắn",
+    "currentVersion": "Phiên bản hiện tại",
+    "loading": "Đang tải lịch sử...",
+    "empty": "Chưa có bản lưu trước đó."
+  },
+  "lingo": {
+    "openDictionary": "Mở Từ điển EkoLingo →"
+  },
+  "errors": {
+    "syncDraft": "Không thể đồng bộ bản nháp tin nhắn",
+    "searchChannel": "Không thể tìm kiếm tin nhắn trong kênh",
+    "loadTopicMessages": "Không thể tải tin nhắn theo chủ đề",
+    "loadMessageContext": "Không thể tải ngữ cảnh tin nhắn",
+    "loadEditHistory": "Không thể tải lịch sử chỉnh sửa",
+    "loadSavedMessages": "Không thể tải danh sách tin nhắn đã lưu",
+    "uploadFileFailed": "Tải tệp thất bại",
+    "sendMessage": "Không thể gửi tin nhắn",
+    "refreshTopicMessages": "Không thể làm mới danh sách tin theo chủ đề",
+    "markAllRead": "Không thể đánh dấu tất cả là đã đọc",
+    "saveDnd": "Không thể lưu lịch Không làm phiền",
+    "changeChannelMode": "Không thể đổi chế độ kênh",
+    "pinTab": "Không thể ghim tab",
+    "createTopic": "Không thể tạo chủ đề",
+    "saveMessage": "Không thể lưu tin nhắn",
+    "sendDing": "Không thể gửi DING khẩn cấp",
+    "pinMessage": "Không thể ghim/bỏ ghim tin nhắn",
+    "recallMessage": "Không thể thu hồi tin nhắn",
+    "ackDing": "Không thể xác nhận DING",
+    "approvalAction": "Không thể xử lý phê duyệt",
+    "clipboardUnsupported": "Trình duyệt không hỗ trợ sao chép tự động",
+    "copyFailed": "Không thể sao chép nội dung"
+  }
+}

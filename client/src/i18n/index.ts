@@ -1,0 +1,167 @@
+import i18next from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import {
+  applyDocumentLang,
+  detectInitialLocale,
+  getAppLocale,
+  normalizeLocale,
+  persistLocaleStorage,
+  setActiveLocaleMemory,
+  SUPPORTED_LOCALES,
+  type AppLocale,
+} from './localeState';
+
+import viCommon from '../locales/vi/common.json';
+import viAuth from '../locales/vi/auth.json';
+import viShell from '../locales/vi/shell.json';
+import viSettings from '../locales/vi/settings.json';
+import viMail from '../locales/vi/mail.json';
+import viChat from '../locales/vi/chat.json';
+import viTasks from '../locales/vi/tasks.json';
+import viApprovals from '../locales/vi/approvals.json';
+import viSheets from '../locales/vi/sheets.json';
+import viDocs from '../locales/vi/docs.json';
+import viCalendar from '../locales/vi/calendar.json';
+import viOkr from '../locales/vi/okr.json';
+import viBase from '../locales/vi/base.json';
+import viAttendance from '../locales/vi/attendance.json';
+import viAdminWorkflow from '../locales/vi/adminWorkflow.json';
+import viAdminAttendanceWizard from '../locales/vi/adminAttendanceWizard.json';
+import viAdminPlatformOps from '../locales/vi/adminPlatformOps.json';
+import viAdminOrg from '../locales/vi/adminOrg.json';
+
+import enCommon from '../locales/en/common.json';
+import enAuth from '../locales/en/auth.json';
+import enShell from '../locales/en/shell.json';
+import enSettings from '../locales/en/settings.json';
+import enMail from '../locales/en/mail.json';
+import enChat from '../locales/en/chat.json';
+import enTasks from '../locales/en/tasks.json';
+import enApprovals from '../locales/en/approvals.json';
+import enSheets from '../locales/en/sheets.json';
+import enDocs from '../locales/en/docs.json';
+import enCalendar from '../locales/en/calendar.json';
+import enOkr from '../locales/en/okr.json';
+import enBase from '../locales/en/base.json';
+import enAttendance from '../locales/en/attendance.json';
+import enAdminWorkflow from '../locales/en/adminWorkflow.json';
+import enAdminAttendanceWizard from '../locales/en/adminAttendanceWizard.json';
+import enAdminPlatformOps from '../locales/en/adminPlatformOps.json';
+import enAdminOrg from '../locales/en/adminOrg.json';
+
+import zhCommon from '../locales/zh/common.json';
+import zhAuth from '../locales/zh/auth.json';
+import zhShell from '../locales/zh/shell.json';
+import zhSettings from '../locales/zh/settings.json';
+import zhMail from '../locales/zh/mail.json';
+import zhChat from '../locales/zh/chat.json';
+import zhTasks from '../locales/zh/tasks.json';
+import zhApprovals from '../locales/zh/approvals.json';
+import zhSheets from '../locales/zh/sheets.json';
+import zhDocs from '../locales/zh/docs.json';
+import zhCalendar from '../locales/zh/calendar.json';
+import zhOkr from '../locales/zh/okr.json';
+import zhBase from '../locales/zh/base.json';
+import zhAttendance from '../locales/zh/attendance.json';
+import zhAdminWorkflow from '../locales/zh/adminWorkflow.json';
+import zhAdminAttendanceWizard from '../locales/zh/adminAttendanceWizard.json';
+import zhAdminPlatformOps from '../locales/zh/adminPlatformOps.json';
+import zhAdminOrg from '../locales/zh/adminOrg.json';
+
+export const resources = {
+  vi: {
+    common: viCommon,
+    auth: viAuth,
+    shell: viShell,
+    settings: viSettings,
+    mail: viMail,
+    chat: viChat,
+    tasks: viTasks,
+    approvals: viApprovals,
+    sheets: viSheets,
+    docs: viDocs,
+    calendar: viCalendar,
+    okr: viOkr,
+    base: viBase,
+    attendance: viAttendance,
+    adminWorkflow: viAdminWorkflow,
+    adminAttendanceWizard: viAdminAttendanceWizard,
+    adminPlatformOps: viAdminPlatformOps,
+    adminOrg: viAdminOrg,
+  },
+  en: {
+    common: enCommon,
+    auth: enAuth,
+    shell: enShell,
+    settings: enSettings,
+    mail: enMail,
+    chat: enChat,
+    tasks: enTasks,
+    approvals: enApprovals,
+    sheets: enSheets,
+    docs: enDocs,
+    calendar: enCalendar,
+    okr: enOkr,
+    base: enBase,
+    attendance: enAttendance,
+    adminWorkflow: enAdminWorkflow,
+    adminAttendanceWizard: enAdminAttendanceWizard,
+    adminPlatformOps: enAdminPlatformOps,
+    adminOrg: enAdminOrg,
+  },
+  zh: {
+    common: zhCommon,
+    auth: zhAuth,
+    shell: zhShell,
+    settings: zhSettings,
+    mail: zhMail,
+    chat: zhChat,
+    tasks: zhTasks,
+    approvals: zhApprovals,
+    sheets: zhSheets,
+    docs: zhDocs,
+    calendar: zhCalendar,
+    okr: zhOkr,
+    base: zhBase,
+    attendance: zhAttendance,
+    adminWorkflow: zhAdminWorkflow,
+    adminAttendanceWizard: zhAdminAttendanceWizard,
+    adminPlatformOps: zhAdminPlatformOps,
+    adminOrg: zhAdminOrg,
+  },
+} as const;
+
+const initialLocale = detectInitialLocale();
+setActiveLocaleMemory(initialLocale);
+applyDocumentLang(initialLocale);
+
+if (!i18next.isInitialized) {
+  void i18next.use(initReactI18next).init({
+    resources: resources as any,
+    lng: initialLocale,
+    fallbackLng: 'vi',
+    supportedLngs: ['vi', 'en', 'zh'],
+    defaultNS: 'common',
+    fallbackNS: 'common',
+    interpolation: {
+      escapeValue: false,
+    },
+    react: {
+      useSuspense: false,
+    },
+  });
+}
+
+export function setAppLocale(raw: string | AppLocale): AppLocale {
+  const next: AppLocale = normalizeLocale(raw) || 'vi';
+  setActiveLocaleMemory(next);
+  persistLocaleStorage(next);
+  applyDocumentLang(next);
+  if (i18next.language !== next) {
+    void i18next.changeLanguage(next);
+  }
+  return next;
+}
+
+export { getAppLocale, normalizeLocale, SUPPORTED_LOCALES, type AppLocale };
+export default i18next;

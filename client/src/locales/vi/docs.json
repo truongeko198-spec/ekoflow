@@ -1,0 +1,247 @@
+{
+  "slash": {
+    "sections": {
+      "basic": "Cơ bản",
+      "common": "Thông thường"
+    },
+    "common": {
+      "todo": "Việc cần làm",
+      "image": "Hình ảnh",
+      "file": "Video hoặc tập tin",
+      "table": "Bảng",
+      "columns": "Cột (2 cột)",
+      "callout": "Khung chú thích",
+      "embedBase": "Nhúng EkoBase",
+      "button": "Nút hành động"
+    }
+  },
+  "embeddedBase": {
+    "empty": "Chưa có bảng EkoBase nào để nhúng."
+  },
+  "editor": {
+    "untitled": "Tài liệu không có tiêu đề",
+    "untitledShort": "Tài liệu",
+    "titlePlaceholder": "Nhập tiêu đề tại đây",
+    "memberFallback": "Thành viên",
+    "header": {
+      "backToHubTitle": "Về Trang chủ Docs",
+      "home": "Trang chủ",
+      "permissionsTitle": "Quyền truy cập tài liệu",
+      "permissions": "Quyền truy cập",
+      "discussionTitle": "Bình luận & Liên kết chéo",
+      "discussion": "Thảo luận",
+      "tocTitle": "Mục lục tự động theo tiêu đề",
+      "toc": "Mục lục",
+      "share": "Chia sẻ"
+    },
+    "sync": {
+      "disconnected": "Mất kết nối",
+      "retry": "Thử lại",
+      "saveError": "Lỗi lưu",
+      "saving": "Đang lưu...",
+      "savedVersion": "Đã lưu · v{{version}}"
+    },
+    "status": {
+      "selectTitle": "Trạng thái phê duyệt tài liệu",
+      "draft": "Nháp",
+      "inReview": "Chờ duyệt",
+      "published": "Đã xuất bản",
+      "archived": "Lưu trữ",
+      "updated": "Đã cập nhật trạng thái tài liệu"
+    },
+    "collab": {
+      "liveEditingTitle": "Đang cùng chỉnh sửa trực tiếp",
+      "peerEditing": "{{name}} đang chỉnh sửa"
+    },
+    "menu": {
+      "readOnly": "Chỉ đọc",
+      "editing": "Chỉnh sửa",
+      "enableEditing": "Bật chế độ chỉnh sửa",
+      "switchToReadOnly": "Chuyển sang Chỉ đọc",
+      "versionHistory": "Lịch sử phiên bản",
+      "attachEkoDrive": "Đính kèm EkoDrive",
+      "unstar": "Bỏ ưa thích",
+      "star": "Đánh dấu ưa thích",
+      "unpin": "Bỏ ghim",
+      "pin": "Ghim tài liệu",
+      "exportMd": "Xuất Markdown (.md)",
+      "exportDocx": "Xuất Word (.docx)",
+      "importDocx": "Nhập từ Word (.docx)",
+      "printPdf": "In / Lưu PDF",
+      "standardWidth": "Thu gọn khổ giấy chuẩn",
+      "fullWidth": "Mở rộng toàn chiều rộng",
+      "hideCover": "Ẩn ảnh bìa",
+      "showCover": "Hiện ảnh bìa",
+      "createSubPage": "Tạo trang con",
+      "deleteDoc": "Xóa tài liệu"
+    },
+    "print": {
+      "defaultAuthor": "Thành viên EkoTech"
+    },
+    "meta": {
+      "modifiedAt": "Đã sửa đổi {{date}}"
+    },
+    "stats": {
+      "summary": "{{words}} từ · ~{{minutes}} phút đọc"
+    },
+    "toc": {
+      "title": "Mục lục tài liệu",
+      "emptyHint": "Thêm tiêu đề H1/H2/H3 bằng lệnh / để tự tạo mục lục."
+    },
+    "upload": {
+      "changeNote": "Đính kèm từ EkoDocs ({{title}})",
+      "savedAndInserted": "Đã lưu \"{{name}}\" lên EkoDrive & chèn vào tài liệu",
+      "progress": "Đang tải \"{{name}}\" lên EkoDrive... {{percent}}%",
+      "insertedFromDrive": "Đã chèn \"{{name}}\" từ EkoDrive",
+      "attachedFromDrive": "Đã đính kèm tệp EkoDrive"
+    },
+    "export": {
+      "mdSuccess": "Đã xuất tệp Markdown (.md)",
+      "docxSuccess": "Đã xuất tệp Word (.docx)"
+    },
+    "import": {
+      "docxSuccess": "Đã nhập nội dung từ \"{{name}}\""
+    },
+    "toasts": {
+      "docSaved": "Đã lưu tài liệu"
+    },
+    "blocks": {
+      "insertTitle": "Chèn block (+ hoặc gõ /)",
+      "deleteBlock": "Xóa khối",
+      "pickFromEkoDrive": "Chọn từ EkoDrive",
+      "placeholder": {
+        "h1": "Tiêu đề H1",
+        "h2": "Tiêu đề H2",
+        "slashHint": "Nhập '/' cho các lệnh",
+        "body": "Viết nội dung..."
+      },
+      "table": {
+        "column": "Cột {{index}}"
+      },
+      "columns": {
+        "leftPlaceholder": "Nội dung cột trái...",
+        "rightPlaceholder": "Nội dung cột phải..."
+      },
+      "button": {
+        "defaultLabel": "Thực hiện hành động",
+        "fallbackActionName": "Hành động",
+        "triggered": "Đã kích hoạt nút \"{{label}}\""
+      },
+      "image": {
+        "altFallback": "Hình ảnh tài liệu",
+        "replaceLocal": "Đổi ảnh từ máy",
+        "captionPlaceholder": "Thêm chú thích ảnh...",
+        "pickLocal": "Chọn ảnh từ máy tính",
+        "urlPlaceholder": "Hoặc dán đường dẫn ảnh trực tiếp (https://...)"
+      },
+      "file": {
+        "attachmentFallback": "Tệp đính kèm",
+        "downloadTitle": "Tải xuống",
+        "pickLocal": "Chọn Video hoặc Tập tin từ máy tính"
+      },
+      "toggle": {
+        "titlePlaceholder": "Tiêu đề mục thu gọn...",
+        "bodyPlaceholder": "Nội dung chi tiết bên trong..."
+      },
+      "todo": {
+        "pushedToKanban": "Đã đẩy sang Kanban",
+        "pushTaskLabel": "Task"
+      }
+    },
+    "mentions": {
+      "membersHeading": "Nhắc thành viên",
+      "mentionedToast": "Đã nhắc {{name}}",
+      "docsHeading": "Liên kết tài liệu"
+    },
+    "templates": {
+      "starterHeading": "Khởi tạo nhanh từ mẫu có sẵn",
+      "moreTemplates": "Thêm mẫu",
+      "modalTitle": "Chọn mẫu áp dụng cho tài liệu",
+      "applied": "Đã áp dụng mẫu \"{{label}}\""
+    },
+    "revisions": {
+      "titleCount": "Lịch sử phiên bản ({{count}})",
+      "restored": "Đã khôi phục phiên bản v{{version}}",
+      "restoreBtn": "Khôi phục bản này"
+    },
+    "acl": {
+      "modalTitle": "Quyền truy cập & Chia sẻ tài liệu",
+      "defaultVisibility": "Phạm vi truy cập mặc định",
+      "visibilityOrg": "Toàn tổ chức",
+      "visibilityRestricted": "Chỉ định cụ thể",
+      "visibilityPrivate": "Chỉ mình tôi",
+      "grantSectionTitle": "Cấp quyền cho nhân sự / phòng ban",
+      "subjectUser": "Nhân sự",
+      "subjectDepartment": "Phòng ban",
+      "selectTarget": "-- Chọn đối tượng --",
+      "levelView": "Xem",
+      "levelComment": "Bình luận",
+      "levelEdit": "Chỉnh sửa",
+      "levelViewOnly": "Chỉ xem",
+      "addEntry": "+ Thêm vào danh sách",
+      "entriesCount": "Danh sách quyền riêng ({{count}})",
+      "noEntries": "Chưa có quyền riêng nào được thêm.",
+      "cancel": "Hủy",
+      "updated": "Đã cập nhật quyền truy cập tài liệu",
+      "saving": "Đang lưu...",
+      "save": "Lưu quyền"
+    },
+    "collabDrawer": {
+      "title": "Thảo luận & Liên kết tài liệu",
+      "tabComments": "Bình luận",
+      "tabLinks": "Liên kết"
+    },
+    "comments": {
+      "commentSelection": "Bình luận đoạn “{{text}}”",
+      "commentBlockTitle": "Bình luận đoạn này",
+      "sent": "Đã gửi bình luận",
+      "attachedTarget": "Gắn đoạn: {{target}}",
+      "replyingBanner": "Đang trả lời bình luận",
+      "inputPlaceholder": "Viết góp ý hoặc trao đổi cho đoạn đã chọn...",
+      "mentionSelectPlaceholder": "@ Nhắc đồng nghiệp...",
+      "submit": "Gửi bình luận",
+      "listHeading": "Danh sách bình luận",
+      "filterOpen": "Chưa xong",
+      "filterAll": "Tất cả",
+      "blockRef": "Đoạn #{{id}}",
+      "resolved": "Đã giải quyết",
+      "markResolved": "Đánh dấu đã xong",
+      "reply": "Trả lời",
+      "deleteTitle": "Xóa bình luận",
+      "empty": "Không có bình luận nào trong mục này."
+    },
+    "links": {
+      "created": "Đã tạo liên kết tài liệu",
+      "formTitle": "Liên kết tới Công việc hoặc Tài liệu khác",
+      "typeTask": "Công việc",
+      "typeDoc": "Tài liệu",
+      "selectItem": "-- Chọn mục --",
+      "notePlaceholder": "Ghi chú liên kết (tùy chọn)",
+      "submit": "Liên kết",
+      "outgoingCount": "Liên kết đi ({{count}})",
+      "noOutgoing": "Chưa có liên kết đi.",
+      "backlinksCount": "Được nhắc đến từ ({{count}})",
+      "noBacklinks": "Chưa có mục nào trỏ tới tài liệu này."
+    },
+    "errors": {
+      "saveTitleFailed": "Không thể lưu tiêu đề tài liệu",
+      "loadCollabFailed": "Không tải được bình luận và liên kết tài liệu",
+      "loadPermissionsFailed": "Không tải được cấu hình quyền truy cập",
+      "yjsSyncFailed": "Không đồng bộ được chỉnh sửa lên Yjs",
+      "missingCloudFileId": "Không nhận được mã tệp từ EkoDrive",
+      "uploadFailed": "Tải tệp thất bại",
+      "applyTemplateFailed": "Không áp dụng được mẫu tài liệu",
+      "updateStatusFailed": "Không thể đổi trạng thái",
+      "exportDocxFailed": "Không xuất được tệp Word (.docx)",
+      "createTaskFailed": "Không tạo được task",
+      "mentionNotifyFailed": "Không gửi được thông báo nhắc tên",
+      "restoreRevisionFailed": "Không khôi phục được phiên bản",
+      "importDocxFailed": "Không nhập được tệp Word (.docx)",
+      "savePermissionsFailed": "Không thể lưu quyền truy cập",
+      "postCommentFailed": "Không thể gửi bình luận",
+      "updateCommentStatusFailed": "Không cập nhật được trạng thái bình luận",
+      "deleteCommentFailed": "Không xóa được bình luận",
+      "createLinkFailed": "Không thể liên kết"
+    }
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "header": {
+    "title": "Email",
+    "settingsTooltip": "Quy tắc lọc, Chữ ký & Mẫu thư"
+  },
+  "folders": {
+    "inbox": "Hộp thư đến",
+    "starred": "Đã gắn cờ",
+    "snoozed": "Đã hoãn",
+    "outbox": "Đang chờ gửi",
+    "drafts": "Bản nháp",
+    "scheduled": "Hẹn giờ gửi",
+    "sent": "Đã gửi",
+    "archive": "Lưu trữ",
+    "attachments": "Tệp đính kèm",
+    "trash": "Thùng rác",
+    "spam": "Thư rác"
+  },
+  "filters": {
+    "all": "Tất cả thư",
+    "unread": "Chưa đọc",
+    "flagged": "Đã gắn cờ",
+    "high": "Ưu tiên cao",
+    "attachments": "Có tệp đính kèm"
+  },
+  "search": {
+    "placeholder": "Tìm từ khoá hoặc from: / has:attachment...",
+    "operatorsTooltip": "Toán tử tìm kiếm nâng cao"
+  },
+  "actions": {
+    "compose": "Soạn",
+    "composeNew": "Soạn email mới",
+    "composeAria": "Soạn email",
+    "composeNewTooltip": "Soạn thư mới",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "confirm": "Xác nhận",
+    "archive": "Lưu trữ",
+    "delete": "Xóa",
+    "markRead": "Đánh dấu đã đọc",
+    "markUnread": "Đánh dấu chưa đọc",
+    "flag": "Gắn cờ",
+    "unflag": "Bỏ gắn cờ",
+    "spam": "Thư rác",
+    "pin": "Ghim",
+    "unpin": "Bỏ ghim",
+    "snooze": "Hoãn",
+    "labels": "Nhãn",
+    "resumeDraft": "Tiếp tục soạn nháp",
+    "undoSend": "Hoàn tác gửi",
+    "sendNow": "Gửi ngay",
+    "replyAll": "Trả lời tất cả",
+    "forward": "Chuyển tiếp",
+    "bookmark": "Lưu",
+    "printPdf": "In / PDF",
+    "printTooltip": "In / Xuất PDF Email",
+    "shareToChat": "Chia sẻ vào Chat",
+    "createTask": "Tạo Task",
+    "retrySend": "Thử gửi lại",
+    "retrying": "Đang thử..."
+  },
+  "accounts": {
+    "sectionTitle": "Tài khoản Email",
+    "addTooltip": "Thêm tài khoản Gmail / Outlook / Lark...",
+    "allAccounts": "Tất cả hộp thư",
+    "internalMailbox": "Hộp thư nội bộ",
+    "reauthRequired": "Kết nối lại",
+    "syncNowTooltip": "Đồng bộ hộp thư ngay",
+    "settingsTooltip": "Cài đặt tài khoản"
+  },
+  "customFolders": {
+    "sectionTitle": "Thư mục",
+    "fallbackName": "Thư mục",
+    "createTooltip": "Tạo thư mục mới",
+    "namePlaceholder": "Tên thư mục...",
+    "deleteTooltip": "Xóa thư mục",
+    "empty": "Chưa có thư mục riêng",
+    "movePlaceholder": "Thư mục..."
+  },
+  "labels": {
+    "sectionTitle": "Nhãn",
+    "activeFilterTitle": "Nhãn: {{name}}",
+    "createTooltip": "Tạo nhãn mới",
+    "namePlaceholder": "Tên nhãn...",
+    "editTooltip": "Sửa nhãn",
+    "deleteTooltip": "Xóa nhãn",
+    "empty": "Chưa có nhãn nào",
+    "assignTitle": "Gắn / gỡ nhãn",
+    "assignEmpty": "Chưa có nhãn nào. Hãy tạo nhãn ở thanh bên trái."
+  },
+  "undo": {
+    "sendingCountdown": "Đang đẩy thư ({{seconds}}s)",
+    "undoAction": "Hoàn tác",
+    "sendNowAction": "Gửi ngay"
+  },
+  "list": {
+    "openFoldersAria": "Mở thư mục mail",
+    "selectAllTooltip": "Chọn tất cả",
+    "refreshTooltip": "Làm mới",
+    "threadGroupTooltip": "Gom chuỗi hội thoại",
+    "threadLabel": "Chuỗi",
+    "filterTooltip": "Lọc thư",
+    "loading": "Đang tải hộp thư...",
+    "toRecipient": "Đến: {{recipient}}",
+    "outboxSendingAt": "Đang chờ gửi lúc {{time}} · {{snippet}}",
+    "snoozedUntil": "Hoãn đến {{date}} {{time}} · {{snippet}}",
+    "scheduledAt": "Hẹn gửi lúc {{date}} {{time}} · {{snippet}}",
+    "noContent": "(Không có nội dung)"
+  },
+  "bulk": {
+    "selectedCount": "{{count}} đã chọn",
+    "markRead": "Đã đọc",
+    "archive": "Lưu trữ",
+    "delete": "Xóa"
+  },
+  "empty": {
+    "noAccountsTitle": "Chưa có hộp thư nào được kết nối",
+    "noEmailsTitle": "Không có email nào trong mục này.",
+    "noAccountsDesc": "Kết nối hộp thư Gmail, Microsoft Outlook, Lark Mail hoặc IMAP/SMTP riêng để nhận và gửi thư trực tiếp trên EkoFlow.",
+    "noEmailsDesc": "Hộp thư đang sạch sẽ. Nhấn Đồng bộ hoặc Soạn thư mới để bắt đầu làm việc.",
+    "connectAccountBtn": "Kết nối hộp thư ngay",
+    "readingGreeting": "Hãy tận hưởng hành trình của bạn trong EkoMail"
+  },
+  "reading": {
+    "markUnreadShort": "Chưa đọc",
+    "markReadShort": "Đã đọc",
+    "attachmentsCount": "Tệp đính kèm ({{count}})"
+  },
+  "snooze": {
+    "title": "Hoãn thư tới thời điểm",
+    "todayAfternoon": "Chiều nay 14:00 (hoặc 08:00 mai)",
+    "tomorrowMorning": "Sáng mai 08:00",
+    "unsnooze": "Bỏ hoãn"
+  },
+  "badges": {
+    "highPriority": "Ưu tiên cao",
+    "separateSend": "Gửi riêng từng người",
+    "inboundExternal": "Thư bên ngoài",
+    "sentExternal": "Đã gửi ra ngoài",
+    "scheduled": "Hẹn giờ gửi",
+    "sending": "Đang gửi",
+    "externalFailed": "Gửi ngoài thất bại"
+  },
+  "ics": {
+    "inviteTitle": "Lời mời sự kiện (.ics)",
+    "organizer": "Người tổ chức: {{name}}",
+    "addToCalendar": "Thêm vào lịch",
+    "addedToCalendar": "Đã thêm vào lịch",
+    "rsvpLabel": "Phản hồi:",
+    "rsvp": {
+      "accepted": "Tham gia",
+      "tentative": "Có thể",
+      "declined": "Từ chối"
+    }
+  },
+  "thread": {
+    "folderTagDraft": "Nháp",
+    "folderTagScheduled": "Hẹn giờ"
+  },
+  "attachments": {
+    "loading": "Đang tải tệp đính kèm...",
+    "empty": "Chưa có tệp đính kèm nào trong hộp thư.",
+    "downloadTooltip": "Tải tệp về"
+  },
+  "reply": {
+    "quickReplyTo": "Trả lời nhanh tới {{email}}",
+    "placeholder": "Nhập nội dung phản hồi...",
+    "sendButton": "Gửi phản hồi"
+  },
+  "composer": {
+    "subjectRequired": "Vui lòng nhập tiêu đề email",
+    "invalidFromEmail": "Địa chỉ email người gửi (Từ) không hợp lệ",
+    "noSubject": "(Chưa có tiêu đề)",
+    "originalMessageHeader": "--- Thư gốc từ {{name}} ---",
+    "quotedFrom": "Từ {{name}}:",
+    "forwardedHeader": "--- Thư chuyển tiếp ---",
+    "forwardedSubject": "Tiêu đề: {{subject}}"
+  },
+  "share": {
+    "modalTitle": "Chia sẻ Email vào kênh Chat",
+    "sendButton": "Gửi →"
+  },
+  "print": {
+    "from": "Từ:",
+    "to": "Đến:",
+    "time": "Thời gian:"
+  },
+  "settings": {
+    "title": "Tùy chỉnh EkoMail",
+    "subtitle": "Quy tắc lọc tự động, chữ ký mặc định và mẫu email dùng nhanh",
+    "tabs": {
+      "rules": "Bộ lọc",
+      "signatures": "Chữ ký",
+      "templates": "Mẫu thư",
+      "ooo": "Vắng mặt"
+    },
+    "undo": {
+      "title": "Hoàn tác gửi (Undo Send)",
+      "description": "Giữ thư ở Hộp chờ gửi để cho phép hủy sau khi bấm Gửi.",
+      "off": "Tắt (gửi ngay)",
+      "secondsOption": "{{count}} giây"
+    },
+    "rules": {
+      "defaultLabelValue": "Quan trọng",
+      "createTitle": "Tạo quy tắc phân loại tự động (chạy trên Server)",
+      "namePlaceholder": "Tên quy tắc (vd: Gắn nhãn Hóa đơn)",
+      "fields": {
+        "subject": "Tiêu đề chứa",
+        "sender": "Người gửi chứa",
+        "to": "Người nhận chứa",
+        "body": "Nội dung chứa"
+      },
+      "valuePlaceholder": "Từ khóa...",
+      "actions": {
+        "label": "Gắn nhãn",
+        "archive": "Lưu trữ ngay",
+        "star": "Gắn sao",
+        "pin": "Ghim lên đầu",
+        "markRead": "Đánh dấu đã đọc",
+        "spam": "Chuyển vào Spam",
+        "folder": "Vào thư mục"
+      },
+      "selectFolderPlaceholder": "Chọn thư mục...",
+      "labelNamePlaceholder": "Tên nhãn...",
+      "saveButton": "Lưu quy tắc",
+      "applyNowButton": "Áp dụng quy tắc ngay lên hộp thư (Server)",
+      "fieldShort": {
+        "sender": "người gửi",
+        "subject": "tiêu đề"
+      },
+      "actionSummary": {
+        "archive": "Lưu trữ tự động",
+        "label": "Gắn nhãn \"{{value}}\""
+      },
+      "summary": "Nếu {{field}} chứa “{{value}}” → {{action}}",
+      "empty": "Chưa có quy tắc nào."
+    },
+    "signatures": {
+      "createTitle": "Thêm chữ ký Email mới",
+      "namePlaceholder": "Tên chữ ký (vd: Chữ ký chính thức)",
+      "allAccountsOption": "Tài khoản: Tất cả / Mặc định nội bộ",
+      "accountOnlyOption": "Chỉ dùng cho: {{email}}",
+      "contentPlaceholder": "Trân trọng,\nNguyễn Văn A — Phòng Kinh doanh",
+      "defaultCheckbox": "Đặt làm mặc định cho tài khoản đã chọn",
+      "applyReplyCheckbox": "Chèn khi trả lời",
+      "applyForwardCheckbox": "Chèn khi chuyển tiếp",
+      "saveButton": "Lưu chữ ký",
+      "defaultBadge": "· Mặc định"
+    },
+    "templates": {
+      "categoryPersonal": "Cá nhân",
+      "categoryGeneral": "Chung",
+      "createTitle": "Tạo mẫu Email dùng lại",
+      "namePlaceholder": "Tên mẫu (vd: Xác nhận báo giá)",
+      "subjectPlaceholder": "Tiêu đề thư...",
+      "bodyPlaceholder": "Nội dung mẫu...",
+      "saveButton": "Lưu mẫu thư"
+    },
+    "ooo": {
+      "defaultSubject": "Phản hồi tự động: Hiện tôi đang vắng mặt",
+      "title": "Tự động trả lời khi vắng mặt (OOO)",
+      "description": "Tự động gửi thư phản hồi khi đồng nghiệp gửi Email nội bộ trong thời gian bạn nghỉ phép.",
+      "startDate": "Từ ngày",
+      "endDate": "Đến ngày",
+      "subjectLabel": "Tiêu đề tự động",
+      "subjectPlaceholder": "Phản hồi tự động: Hiện tôi đang vắng mặt",
+      "messageLabel": "Nội dung phản hồi",
+      "messagePlaceholder": "Xin chào, hiện tôi đang nghỉ phép và sẽ phản hồi khi quay lại...",
+      "saveButton": "Lưu cài đặt vắng mặt"
+    }
+  },
+  "errors": {
+    "openSelectedFailed": "Không mở được thư được chọn",
+    "loadExtrasFailed": "Không tải được tùy chỉnh EkoMail",
+    "sendFailed": "Không thể gửi email",
+    "sendExternalFailed": "Không thể gửi email ra bên ngoài",
+    "replyExternalFailed": "Gửi phản hồi ra bên ngoài thất bại",
+    "replyFailed": "Không thể gửi phản hồi",
+    "retryOutboxFailed": "Thử gửi lại chưa thành công",
+    "retryOutboxError": "Lỗi khi thử gửi lại email",
+    "loadOooFailed": "Không tải được cài đặt tự động trả lời",
+    "imapSyncFailed": "Chưa đồng bộ được IMAP",
+    "saveLabelFailed": "Không thể lưu nhãn",
+    "deleteLabelFailed": "Không thể xóa nhãn",
+    "undoFailed": "Thư đã được gửi, không thể hoàn tác",
+    "undoThisFailed": "Không thể hoàn tác thư này",
+    "sendNowFailed": "Lỗi đẩy thư",
+    "sendOutboxNowFailed": "Không thể đẩy thư",
+    "pinFailed": "Không thể ghim email",
+    "snoozeFailed": "Không thể hoãn thư",
+    "snoozeInvalidTime": "Thời gian hoãn không hợp lệ",
+    "unsnoozeFailed": "Không thể bỏ hoãn",
+    "updateLabelsFailed": "Không thể cập nhật nhãn",
+    "icsAddFailed": "Không thể thêm vào lịch",
+    "icsRsvpFailed": "Không thể gửi phản hồi RSVP",
+    "saveUndoFailed": "Không thể lưu tùy chọn hoàn tác gửi",
+    "createRuleFailed": "Không thể tạo quy tắc",
+    "applyRulesFailed": "Không thể áp dụng quy tắc",
+    "saveSignatureFailed": "Không thể lưu chữ ký"
+  },
+  "toasts": {
+    "scheduled": "Đã đặt lịch hẹn giờ gửi email",
+    "sentExternal": "Đã gửi email thành công (kèm người nhận bên ngoài)!",
+    "sent": "Đã gửi email thành công!",
+    "savedDraft": "Đã lưu vào Bản nháp!",
+    "repliedTo": "Đã trả lời {{name}}",
+    "retryOutboxSuccess": "Đã gửi lại email ra ngoài thành công!",
+    "bulkMarkedRead": "Đã đánh dấu đã đọc {{count}} thư",
+    "bulkArchived": "Đã lưu trữ {{count}} thư",
+    "bulkMovedToSpam": "Đã chuyển {{count}} thư sang Thư rác",
+    "bulkDeleted": "Đã xóa {{count}} thư",
+    "folderCreated": "Đã tạo thư mục \"{{name}}\"",
+    "folderDeleted": "Đã xóa thư mục \"{{name}}\"",
+    "accountSynced": "Đã đồng bộ {{count}} thư mới từ {{email}}",
+    "syncCompleted": "Đồng bộ hoàn tất",
+    "labelUpdated": "Đã cập nhật nhãn \"{{name}}\"",
+    "labelCreated": "Đã tạo nhãn \"{{name}}\"",
+    "labelDeleted": "Đã xóa nhãn \"{{name}}\"",
+    "undoSuccess": "Đã hoàn tác gửi thư, chuyển về Bản nháp",
+    "undoOutboxSuccess": "Đã hoàn tác gửi, chuyển về Bản nháp",
+    "sentNow": "Đã đẩy thư gửi đi ngay",
+    "sentOutboxNow": "Đã gửi thư đi ngay lập tức",
+    "sentScheduledNow": "Đã gửi email ngay lập tức",
+    "synced": "Đã đồng bộ hộp thư",
+    "archived": "Đã lưu trữ email",
+    "deleted": "Đã xóa email",
+    "movedToSpam": "Đã chuyển vào Thư rác",
+    "pinned": "Đã ghim email lên đầu",
+    "unpinned": "Đã bỏ ghim email",
+    "snoozedPreset": "Đã hoãn thư tới 14:00 / 08:00",
+    "snoozedTomorrow": "Đã hoãn thư tới sáng mai 08:00",
+    "snoozed": "Đã hoãn thư",
+    "unsnoozed": "Đã bỏ hoãn, đưa về Hộp thư đến",
+    "movedToFolder": "Đã phân loại vào thư mục",
+    "removedFromFolder": "Đã gỡ khỏi thư mục",
+    "savedToFavorites": "Đã lưu Email vào Mục đã lưu",
+    "convertedToTask": "Đã chuyển Email thành Task trên Kanban!",
+    "icsAdded": "Đã thêm sự kiện vào EkoCalendar!",
+    "icsAlreadyExists": "Sự kiện này đã nằm trong lịch của bạn",
+    "icsRsvpSent": "Đã phản hồi \"{{status}}\" cho lời mời họp",
+    "templateSaved": "Đã lưu nội dung thành Mẫu thư",
+    "draftDiscarded": "Đã hủy thư đang soạn",
+    "accountDisconnected": "Đã ngắt kết nối tài khoản Email",
+    "sharedToChat": "Đã gửi thẻ Email vào #{{channel}}",
+    "undoDelayUpdated": "Đã đặt thời gian hoàn tác gửi: {{seconds}} giây",
+    "undoDelayDisabled": "Đã tắt hoàn tác gửi",
+    "ruleCreated": "Đã tạo quy tắc lọc email",
+    "rulesApplied": "Đã áp dụng quy tắc lên {{updated}}/{{scanned}} thư",
+    "rulesAlreadyMatched": "Tất cả thư hiện tại đã khớp quy tắc",
+    "signatureSaved": "Đã lưu chữ ký \"{{name}}\"",
+    "templateCreated": "Đã tạo mẫu thư nhanh",
+    "oooEnabled": "Đã bật tự động phản hồi khi vắng mặt",
+    "oooDisabled": "Đã tắt tự động phản hồi khi vắng mặt"
+  }
+}

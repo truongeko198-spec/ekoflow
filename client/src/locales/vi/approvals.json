@@ -1,0 +1,256 @@
+{
+  "header": {
+    "title": "Phê duyệt",
+    "searchPlaceholder": "Tìm phiếu duyệt...",
+    "exportCsv": "CSV",
+    "delegationBtn": "Ủy quyền",
+    "newRequestBtn": "Tạo đề xuất"
+  },
+  "tabs": {
+    "pending": "Chờ duyệt ({{count}})",
+    "mine": "Tôi gửi ({{count}})",
+    "cc": "CC cho tôi ({{count}})",
+    "done": "Đã xử lý ({{count}})",
+    "workflows": "Quy trình mẫu ({{count}})"
+  },
+  "templates": {
+    "leave": "Xin nghỉ phép",
+    "expense": "Tạm ứng / Thanh toán",
+    "equipment": "Mua sắm thiết bị",
+    "contract": "Hợp đồng"
+  },
+  "types": {
+    "leave": "Nghỉ phép",
+    "expense": "Thanh toán",
+    "equipment": "Thiết bị",
+    "purchase": "Mua sắm",
+    "contract": "Hợp đồng",
+    "attendance_correction": "Bổ sung công",
+    "ot": "Tăng ca",
+    "travel": "Công tác"
+  },
+  "status": {
+    "approved": "Đã duyệt",
+    "rejected": "Từ chối",
+    "returned": "Cần bổ sung",
+    "cancelPending": "Chờ duyệt hủy",
+    "cancelled": "Đã hủy",
+    "withdrawn": "Đã thu hồi",
+    "pending": "Chờ duyệt"
+  },
+  "roles": {
+    "admin": "Quản trị viên",
+    "hr": "Nhân sự (HR)",
+    "manager": "Quản lý"
+  },
+  "workflows": {
+    "listTitle": "Danh sách quy trình phê duyệt ({{count}})",
+    "createBtn": "Tạo quy trình",
+    "active": "Đang bật",
+    "inactive": "Tạm tắt",
+    "stepsCount": "{{count}} bước",
+    "designFlowBtn": "Thiết kế luồng",
+    "deleteTitle": "Xóa quy trình"
+  },
+  "list": {
+    "empty": "Không có phiếu đề xuất nào."
+  },
+  "detail": {
+    "discussBtn": "Thảo luận",
+    "printTitle": "In phiếu phê duyệt / PDF",
+    "printBtn": "In phiếu",
+    "withdrawBtn": "Thu hồi",
+    "requestCancelBtn": "Yêu cầu hủy đơn",
+    "requester": "Người đề xuất",
+    "typeOrWorkflow": "Loại / Quy trình",
+    "amount": "Số tiền",
+    "dateRange": "Thời gian",
+    "reason": "Lý do / Diễn giải",
+    "cc": "CC:",
+    "attachments": "Đính kèm:",
+    "emptySelection": "Chọn một phiếu đề xuất để xem chi tiết"
+  },
+  "timeline": {
+    "title": "Tiến trình duyệt ({{summary}})",
+    "stepsCount": "{{count}} bước",
+    "singleLevel": "1 cấp",
+    "loading": "Đang tải...",
+    "consensusAnd": "Đồng thuận (AND)",
+    "addSignBadge": "Thêm người duyệt",
+    "adminOverrideBadge": "Admin Override",
+    "slaHours": "SLA {{hours}}h",
+    "slaOverdue": "Quá hạn",
+    "stepStatus": {
+      "approved": "Đã duyệt",
+      "rejected": "Từ chối",
+      "returned": "Yêu cầu bổ sung",
+      "skipped": "Bỏ qua",
+      "current": "Đang xử lý",
+      "waiting": "Chờ lượt"
+    },
+    "approverPrefix": "Người duyệt:",
+    "overriddenBy": "(Duyệt thay bởi {{name}})",
+    "singleLevelDesc": "Trình quản lý phê duyệt 1 cấp",
+    "awaitingAction": "Chờ xử lý"
+  },
+  "cancelModal": {
+    "title": "Yêu cầu hủy đơn đã duyệt",
+    "placeholder": "Nhập lý do hủy đơn (bắt buộc)...",
+    "closeBtn": "Đóng",
+    "submitBtn": "Gửi yêu cầu hủy"
+  },
+  "actions": {
+    "notePlaceholder": "Ghi chú phê duyệt (bắt buộc khi trả lại / từ chối)...",
+    "transferPlaceholder": "Chọn đồng nghiệp nhận duyệt...",
+    "transferConfirmBtn": "Xác nhận chuyển",
+    "addSignTitle": "Thêm người duyệt (Add-Sign)",
+    "addSignUserPlaceholder": "Chọn người duyệt...",
+    "addSignBefore": "Duyệt trước tôi",
+    "addSignAfter": "Duyệt sau tôi",
+    "addSignReasonPlaceholder": "Lý do thêm người duyệt (bắt buộc)...",
+    "addSignConfirmBtn": "Xác nhận thêm",
+    "addSignBtn": "Thêm người duyệt",
+    "transferBtn": "Chuyển tiếp",
+    "returnBtn": "Bổ sung",
+    "rejectCancelBtn": "Từ chối hủy",
+    "rejectBtn": "Từ chối",
+    "approveCancelBtn": "Duyệt hủy đơn",
+    "approveBtn": "Phê duyệt"
+  },
+  "override": {
+    "title": "Quyền Admin Override (xử lý thay bước hiện tại)",
+    "openBtn": "Mở xử lý thay",
+    "placeholder": "Nhập lý do ghi đè bắt buộc (được lưu audit log)...",
+    "cancelBtn": "Hủy",
+    "rejectBtn": "Override Từ chối",
+    "approveBtn": "Override Duyệt"
+  },
+  "resubmit": {
+    "title": "Chỉnh sửa & Gửi lại đề xuất",
+    "titlePlaceholder": "Tiêu đề...",
+    "amountPlaceholder": "Số tiền (VND)",
+    "dateRangePlaceholder": "Khoảng thời gian",
+    "reasonPlaceholder": "Lý do...",
+    "cancelBtn": "Hủy",
+    "saveAndResubmitBtn": "Lưu & Gửi lại",
+    "editContentBtn": "Chỉnh sửa nội dung",
+    "quickResubmitBtn": "Gửi lại ngay"
+  },
+  "comments": {
+    "title": "Trao đổi ({{count}})",
+    "empty": "Chưa có trao đổi nào.",
+    "placeholder": "Thêm bình luận...",
+    "sendBtn": "Gửi"
+  },
+  "createModal": {
+    "title": "Tạo đề xuất phê duyệt",
+    "workflowLabel": "Quy trình áp dụng",
+    "quickSingleLevel": "Đề xuất nhanh (1 cấp)",
+    "workflowOption": "{{name}} ({{count}} bước)",
+    "titleLabel": "Tiêu đề *",
+    "titlePlaceholder": "Nhập tiêu đề đề xuất...",
+    "formulaAuto": "{{label}} (Tự tính)",
+    "defaultTableCols": {
+      "item": "Hạng mục",
+      "quantity": "Số lượng",
+      "total": "Thành tiền"
+    },
+    "addRowBtn": "+ Thêm dòng",
+    "selectPlaceholder": "Chọn...",
+    "selectUserPlaceholder": "Chọn nhân sự...",
+    "amountLabel": "Số tiền (VNĐ)",
+    "dateRangeLabel": "Ngày áp dụng",
+    "reasonLabel": "Lý do chi tiết",
+    "reasonPlaceholder": "Nội dung đề xuất...",
+    "ccPickerBtn": "+ CC đồng nghiệp ({{count}})",
+    "attachDriveBtn": "Đính kèm EkoDrive ({{count}})",
+    "emptyDrive": "Chưa có tệp trong EkoDrive",
+    "livePreviewTitle": "Luồng duyệt dự kiến ({{count}} bước)",
+    "matchedBranches": "Nhánh: {{branches}}",
+    "automations": "Tự động kèm theo: {{list}}",
+    "cancelBtn": "Hủy",
+    "submittingBtn": "Đang gửi...",
+    "submitBtn": "Gửi phê duyệt"
+  },
+  "preview": {
+    "managerApprovalStep": "Quản lý phê duyệt",
+    "managerOrAdmin": "Quản lý / Quản trị",
+    "adminApprovalStep": "Quản trị viên phê duyệt",
+    "stepNumber": "Bước {{number}}"
+  },
+  "delegation": {
+    "drawerTitle": "Ủy quyền phê duyệt",
+    "createTitle": "Tạo ủy quyền",
+    "targetLabel": "Người nhận ủy quyền *",
+    "targetPlaceholder": "Chọn đồng nghiệp...",
+    "fromDateLabel": "Từ ngày",
+    "toDateLabel": "Đến ngày",
+    "noteLabel": "Ghi chú",
+    "notePlaceholder": "VD: Công tác",
+    "activateBtn": "Kích hoạt ủy quyền",
+    "activeListTitle": "Đang hoạt động ({{count}})",
+    "empty": "Chưa có ủy quyền nào.",
+    "revokeAriaLabel": "Hủy ủy quyền"
+  },
+  "print": {
+    "docTitle": "Phiếu Phê Duyệt - {{title}}",
+    "heading": "PHIẾU ĐỀ XUẤT & PHÊ DUYỆT",
+    "voucherCode": "Mã phiếu:",
+    "createdAt": "Ngày tạo:",
+    "titleLabel": "Tiêu đề:",
+    "typeLabel": "Loại đề xuất:",
+    "requesterLabel": "Người gửi:",
+    "statusLabel": "Trạng thái:",
+    "amountLabel": "Số tiền:",
+    "dateRangeLabel": "Thời gian:",
+    "reasonLabel": "Lý do:",
+    "processorLabel": "Người xử lý:",
+    "requesterSig": "Người đề xuất",
+    "approverSig": "Người phê duyệt"
+  },
+  "defaults": {
+    "approvedComment": "Đã xác nhận"
+  },
+  "toast": {
+    "requestSubmitted": "Đã gửi đề xuất phê duyệt",
+    "stepApproved": "Đã duyệt bước hiện tại",
+    "stepReturned": "Đã yêu cầu bổ sung",
+    "stepRejected": "Đã từ chối",
+    "overrideApproved": "Admin đã duyệt thay bước hiện tại",
+    "overrideRejected": "Admin đã từ chối thay bước hiện tại",
+    "addSignAdded": "Đã thêm người duyệt vào luồng",
+    "cancelRequested": "Đã gửi yêu cầu hủy đơn tới người duyệt cuối",
+    "transferred": "Đã chuyển tiếp bước duyệt",
+    "withdrawn": "Đã thu hồi đề xuất",
+    "csvExported": "Đã xuất CSV phê duyệt",
+    "workflowDeleted": "Đã xóa quy trình \"{{name}}\"",
+    "chatOpened": "Đã mở nhóm thảo luận",
+    "resubmittedEdited": "Đã cập nhật & gửi lại đề xuất",
+    "resubmittedQuick": "Đã gửi lại từ bước 1",
+    "workflowUpdated": "Đã cập nhật quy trình Mind-Map",
+    "workflowCreated": "Đã tạo quy trình Mind-Map mới",
+    "delegationSaved": "Đã lưu ủy quyền"
+  },
+  "errors": {
+    "loadWorkflows": "Không tải được quy trình phê duyệt",
+    "loadDelegations": "Không tải được danh sách ủy quyền",
+    "submitRequest": "Không gửi được đề xuất",
+    "decideStep": "Không thể xử lý bước duyệt",
+    "overrideReasonRequired": "Vui lòng nhập lý do ghi đè bắt buộc",
+    "adminOverride": "Không thể thực hiện Admin Override",
+    "addSignUserRequired": "Vui lòng chọn người duyệt cần thêm",
+    "addSignReasonRequired": "Vui lòng nhập lý do thêm người duyệt",
+    "addSign": "Không thể thêm người duyệt",
+    "cancelReasonRequired": "Vui lòng nhập lý do hủy đơn",
+    "cancelRequest": "Không thể gửi yêu cầu hủy đơn",
+    "transferTargetRequired": "Vui lòng chọn người nhận",
+    "transfer": "Không thể chuyển tiếp",
+    "withdraw": "Không thể thu hồi phiếu",
+    "addComment": "Không gửi được bình luận",
+    "csvExport": "Không xuất được CSV",
+    "openChat": "Không thể mở nhóm thảo luận",
+    "resubmit": "Không thể gửi lại đề xuất",
+    "delegationUserRequired": "Vui lòng chọn đồng nghiệp nhận ủy quyền",
+    "createDelegation": "Không thể tạo ủy quyền"
+  }
+}

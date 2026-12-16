@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "file": "utils/vietnameseFold.ts",
+      "reason": "Regex and character map for Vietnamese diacritic folding in search"
+    },
+    {
+      "file": "utils/commandSearch.ts",
+      "reason": "Regex/helper for Vietnamese accent folding in client command search"
+    },
+    {
+      "file": "utils/sheetFormula.ts",
+      "reason": "Vietnamese spreadsheet function/day-of-week matching & locale test fixtures"
+    },
+    {
+      "file": "views/AttendanceView.tsx",
+      "pattern": "leave_category:\\s*'Phép năm'",
+      "reason": "Canonical backend leave_category API enum value preserved for R24/R25 compatibility"
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "members": {
+    "title": "成员与部门",
+    "subtitle": "管理部门架构、RBAC 权限分配及账号密码重置。",
+    "seatCounter": "{{used}} / {{max}} 个席位",
+    "upgradePlan": "升级套餐",
+    "addMember": "添加成员",
+    "departmentsTitle": "部门架构 ({{count}})",
+    "allMembers": "全部成员",
+    "deleteDepartmentTitle": "删除部门",
+    "departmentDeleted": "已删除部门“{{name}}”",
+    "departmentDeleteError": "无法删除部门",
+    "departmentAdded": "已添加新部门",
+    "departmentAddError": "无法添加部门",
+    "newDepartmentPlaceholder": "新部门名称...",
+    "addDepartmentBtn": "添加",
+    "searchPlaceholder": "按姓名、邮箱或职位搜索...",
+    "table": {
+      "member": "成员",
+      "email": "邮箱",
+      "rbacRole": "RBAC 角色",
+      "status": "状态",
+      "security": "安全"
+    },
+    "roleUpdated": "已将 {{name}} 的角色更改为 {{role}}",
+    "roleUpdateError": "无法更新角色",
+    "statusActive": "正常",
+    "statusLocked": "已停用",
+    "statusUpdateError": "无法更新成员状态",
+    "passwordReset": "已将 {{name}} 的密码重置为 123456",
+    "passwordResetError": "无法重置密码",
+    "resetPasswordTitle": "重置为默认密码 (123456)",
+    "resetPasswordBtn": "重置密码",
+    "seatsUnlockedNotice": "已为企业解锁更多成员席位",
+    "defaults": {
+      "roleTitle": "专员",
+      "department": "运营部"
+    },
+    "createModal": {
+      "title": "添加成员账号",
+      "fullNamePlaceholder": "姓名",
+      "emailPlaceholder": "企业邮箱",
+      "roleTitlePlaceholder": "职位",
+      "departmentPlaceholder": "部门",
+      "roleOptions": {
+        "member": "Member（普通成员）",
+        "manager": "Manager（团队主管）",
+        "guest": "Guest（外部协作者）",
+        "admin": "Admin（管理员）"
+      },
+      "cancel": "取消",
+      "submit": "创建账号",
+      "createdNotice": "已创建新成员账号（默认密码：123456）",
+      "seatLimitExceeded": "已达免费版 15 名成员上限，请升级套餐以扩容。",
+      "createError": "无法创建成员"
+    }
+  },
+  "groups": {
+    "title": "用户组",
+    "subtitle": "按项目分组管理成员或快速分配权限。",
+    "newNamePlaceholder": "新用户组名称...",
+    "newDescPlaceholder": "描述...",
+    "createBtn": "+ 创建用户组",
+    "createdNotice": "已创建新用户组",
+    "createError": "无法创建用户组",
+    "deleteError": "无法删除用户组",
+    "membersUpdateError": "无法更新用户组成员",
+    "defaultDescription": "内部用户组"
+  },
+  "rbac": {
+    "title": "RBAC 权限矩阵",
+    "subtitle": "管理企业内各角色组的操作权限范围。",
+    "newRoleKeyPlaceholder": "角色标识（如 auditor）",
+    "newRoleLabelPlaceholder": "显示名称（如 审计员）",
+    "noCloneOption": "不复制权限",
+    "cloneFromOption": "复制自：{{role}}",
+    "createRoleBtn": "+ 创建角色",
+    "roleCreated": "已创建新自定义角色",
+    "roleCreateError": "无法创建角色",
+    "roleDeleted": "已删除角色 {{role}}",
+    "roleDeleteError": "无法删除角色",
+    "deleteRoleTitle": "删除自定义角色",
+    "systemPermissionsHeader": "系统权限",
+    "permissionUpdated": "已更新 {{role}} 的权限 {{perm}}",
+    "permissionUpdateError": "无法更新权限",
+    "permissions": {
+      "chatWrite": "发送消息",
+      "channelCreate": "创建新群组",
+      "cloudRead": "查看本地云盘",
+      "cloudUpload": "上传与新建文件",
+      "cloudEdit": "编辑与恢复版本",
+      "cloudDelete": "删除云盘文件",
+      "cloudShare": "创建分享链接",
+      "taskWrite": "创建与编辑任务",
+      "taskDelete": "删除任务",
+      "attendanceViewAll": "查看全团队考勤表",
+      "approvalDecide": "审批申请单",
+      "notesWrite": "编写云文档与 SOP",
+      "auditRead": "查看审计日志"
+    }
+  },
+  "security": {
+    "title": "安全、登录会话与审计日志",
+    "subtitle": "管理组织访问策略、远程注销会话并审计操作日志。",
+    "toggleOn": "已开启",
+    "toggleOff": "已关闭",
+    "policyUpdateError": "无法更新安全策略",
+    "demoSwitch": {
+      "title": "允许体验账号快速切换 (Demo Quick-Switch)",
+      "desc": "正式上线时请关闭此项，以强制使用邮箱和密码登录验证。",
+      "updatedNotice": "已更新 Demo Quick-Switch 策略"
+    },
+    "minPassword": {
+      "title": "密码最小长度",
+      "desc": "适用于修改密码或创建新成员账号。",
+      "updatedNotice": "已更新密码最小长度策略",
+      "charsOption": "{{count}} 位字符"
+    },
+    "dlp": {
+      "header": "数据防泄漏 (DLP 与文档保护)",
+      "enabledNotice": "已开启：{{name}}",
+      "disabledNotice": "已关闭：{{name}}",
+      "items": {
+        "watermark_enabled": {
+          "title": "在文档中显示成员姓名水印",
+          "desc": "在 EkoDocs 与管理后台中叠加访问者身份水印。"
+        },
+        "dlp_block_guest_download": {
+          "title": "禁止访客账号从 EkoDrive 下载文件",
+          "desc": "访客仅可在线预览，无法下载文件至个人设备。"
+        },
+        "dlp_require_share_password": {
+          "title": "创建外部分享链接时必须设置访问密码",
+          "desc": "未设置密码保护时禁止生成公开分享链接。"
+        },
+        "dlp_external_share_disabled": {
+          "title": "关闭所有对外链接分享功能",
+          "desc": "严格禁止向外部人员发布公开下载链接。"
+        }
+      }
+    },
+    "sessions": {
+      "title": "当前活跃会话 ({{count}})",
+      "revokeBtn": "注销",
+      "revokedNotice": "已注销设备会话",
+      "revokeError": "无法注销设备会话"
+    },
+    "audit": {
+      "title": "审计日志 ({{count}})",
+      "filterPlaceholder": "筛选操作 / 详情...",
+      "exportCsvBtn": "CSV",
+      "downloadAllBtn": "下载全部"
+    }
+  },
+  "orgSettings": {
+    "title": "组织信息设置",
+    "subtitle": "显示在登录页、个人资料及导出单据中。",
+    "defaultOrgName": "您的组织",
+    "orgNameLabel": "组织名称",
+    "orgPlanLabel": "组织服务套餐",
+    "defaultLocaleLabel": "组织默认语言",
+    "defaultLocaleDesc": "适用于尚未单独选择个人界面语言的组织成员。",
+    "allowedDomainsLabel": "允许加入的企业邮箱域名",
+    "allowedDomainsPlaceholder": "例如：company.cn, sub.com（用逗号分隔）",
+    "allowedDomainsDesc": "通过这些邮箱域名验证的用户可自动加入或快速提交加入申请。",
+    "domainJoinModeLabel": "企业域名加入策略",
+    "domainJoinModeApproval": "需要管理员审批",
+    "domainJoinModeAuto": "自动立即加入",
+    "storageCardTitle": "企业存储空间使用情况",
+    "storageCardUsage": "{{used}} / {{quota}} ({{pct}}%)",
+    "saveBtn": "保存更改",
+    "savingBtn": "保存中...",
+    "savedNotice": "已保存组织信息",
+    "saveError": "无法保存组织信息",
+    "support": {
+      "noticePrefix": "来自 EkoTech Support 的通知：",
+      "title": "EkoTech 技术支持（临时授权）",
+      "desc": "企业数据完全独立隔离。仅当您开启 2 小时临时授权时，EkoTech 技术人员才可进行远程诊断。",
+      "accessActiveBtn": "已开启授权 · 点击收回",
+      "accessGrantBtn": "允许 EkoTech 支持（2 小时）",
+      "accessGrantedNotice": "已开启 2 小时 EkoTech 支持授权",
+      "accessRevokedNotice": "已收回 EkoTech 支持权限",
+      "accessError": "无法更新 EkoTech 支持权限",
+      "loadError": "无法加载支持工单列表",
+      "categories": {
+        "general": "常规运维",
+        "mail": "邮箱 / OAuth2 故障",
+        "attendance": "考勤 / 班次",
+        "mesh": "设备存储同步",
+        "account": "账号解锁 / 密码"
+      },
+      "titlePlaceholder": "简要描述需要支持的问题...",
+      "descPlaceholder": "补充详情（仅附带系统健康指标，不发送聊天或文档内容）...",
+      "autoGrantLabel": "自动开启 2 小时 EkoTech 诊断授权",
+      "submitBtn": "提交支持工单",
+      "submittingBtn": "提交中...",
+      "ticketSubmittedNotice": "已向 EkoTech 提交支持请求",
+      "ticketSubmitError": "无法提交支持请求",
+      "historyTitle": "支持工单记录 ({{count}})",
+      "resolutionNote": "回复：{{note}}",
+      "status": {
+        "resolved": "已处理",
+        "inProgress": "处理中",
+        "pending": "待处理"
+      }
+    }
+  },
+  "invites": {
+    "title": "邀请链接与加入申请",
+    "subtitle": "生成带有效期和预设角色的邀请码，或审批申请加入企业的用户。",
+    "roleLabel": "预设角色",
+    "emailLabel": "限定邮箱（选填）",
+    "emailPlaceholder": "member@company.cn",
+    "maxUsesLabel": "最大使用次数",
+    "expiresLabel": "有效期（小时）",
+    "createBtn": "创建邀请码",
+    "creatingBtn": "创建中...",
+    "createdNotice": "已创建邀请码 {{code}}",
+    "revokedNotice": "已撤销邀请码",
+    "copiedLink": "已复制链接",
+    "copyLink": "复制邀请链接",
+    "revokeBtn": "撤销",
+    "emptyInvites": "暂无有效邀请码。",
+    "usageCount": "已使用 {{used}}/{{max}}",
+    "pendingRequestsTitle": "待审批加入申请 ({{count}})",
+    "emptyRequests": "暂无待审批申请。",
+    "approveBtn": "批准",
+    "rejectBtn": "拒绝",
+    "approvedNotice": "已批准新成员加入",
+    "rejectedNotice": "已拒绝加入申请",
+    "actionError": "无法处理请求"
+  },
+  "storage": {
+    "title": "企业内部存储空间 ({{quota}})",
+    "subtitle": "您的企业当前拥有 {{quota}} 存储配额，包含云盘文件、聊天附件及会议录制文件。",
+    "quotaTitle": "当前存储配额：{{quota}}",
+    "quotaSubtitle": "包含云盘文件、聊天附件和会议录制",
+    "totalFilesLabel": "当前存储文件总数",
+    "fileCount": "{{count}} 个文件",
+    "usedSpaceLabel": "已用空间",
+    "freeSpaceLabel": "剩余可用"
+  }
+}

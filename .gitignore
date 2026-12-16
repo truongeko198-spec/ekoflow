@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Build & packaging outputs
+client/dist/
+ops-dist/
+release/
+desktop-tauri/src-tauri/target/
+*.tsbuildinfo
+
+# Runtime data, uploads, CAS chunks, and SQLite databases
+server/data/
+server/backups/
+server/uploads/
+server/cloud-store/
+*.db
+*.db-wal
+*.db-shm
+*.ekobak
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+!deploy/pilot/*.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+server/vault-master.key
+otp-hmac.key
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

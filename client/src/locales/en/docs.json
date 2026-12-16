@@ -1,0 +1,247 @@
+{
+  "slash": {
+    "sections": {
+      "basic": "Basic",
+      "common": "Common"
+    },
+    "common": {
+      "todo": "To-do list",
+      "image": "Image",
+      "file": "Video or file",
+      "table": "Table",
+      "columns": "Columns (2 columns)",
+      "callout": "Callout",
+      "embedBase": "Embed EkoBase",
+      "button": "Action button"
+    }
+  },
+  "embeddedBase": {
+    "empty": "No EkoBase tables available to embed."
+  },
+  "editor": {
+    "untitled": "Untitled document",
+    "untitledShort": "Document",
+    "titlePlaceholder": "Enter title here",
+    "memberFallback": "Member",
+    "header": {
+      "backToHubTitle": "Back to Docs Home",
+      "home": "Home",
+      "permissionsTitle": "Document permissions",
+      "permissions": "Permissions",
+      "discussionTitle": "Comments & Backlinks",
+      "discussion": "Comments",
+      "tocTitle": "Auto outline from headings",
+      "toc": "Outline",
+      "share": "Share"
+    },
+    "sync": {
+      "disconnected": "Disconnected",
+      "retry": "Retry",
+      "saveError": "Save error",
+      "saving": "Saving...",
+      "savedVersion": "Saved · v{{version}}"
+    },
+    "status": {
+      "selectTitle": "Document approval status",
+      "draft": "Draft",
+      "inReview": "In review",
+      "published": "Published",
+      "archived": "Archived",
+      "updated": "Document status updated"
+    },
+    "collab": {
+      "liveEditingTitle": "Collaborating live",
+      "peerEditing": "{{name}} is editing"
+    },
+    "menu": {
+      "readOnly": "Read-only",
+      "editing": "Editing",
+      "enableEditing": "Switch to Editing",
+      "switchToReadOnly": "Switch to Read-only",
+      "versionHistory": "Version history",
+      "attachEkoDrive": "Attach from EkoDrive",
+      "unstar": "Remove from favorites",
+      "star": "Add to favorites",
+      "unpin": "Unpin document",
+      "pin": "Pin document",
+      "exportMd": "Export Markdown (.md)",
+      "exportDocx": "Export DOCX (.docx)",
+      "importDocx": "Import DOCX (.docx)",
+      "printPdf": "Print / Save as PDF",
+      "standardWidth": "Standard page width",
+      "fullWidth": "Full page width",
+      "hideCover": "Hide cover image",
+      "showCover": "Show cover image",
+      "createSubPage": "Create subpage",
+      "deleteDoc": "Delete document"
+    },
+    "print": {
+      "defaultAuthor": "EkoTech Member"
+    },
+    "meta": {
+      "modifiedAt": "Modified {{date}}"
+    },
+    "stats": {
+      "summary": "{{words}} words · ~{{minutes}} min read"
+    },
+    "toc": {
+      "title": "Table of contents",
+      "emptyHint": "Add H1/H2/H3 headings using / commands to build an outline automatically."
+    },
+    "upload": {
+      "changeNote": "Attached from EkoDocs ({{title}})",
+      "savedAndInserted": "Saved \"{{name}}\" to EkoDrive & inserted into document",
+      "progress": "Uploading \"{{name}}\" to EkoDrive... {{percent}}%",
+      "insertedFromDrive": "Inserted \"{{name}}\" from EkoDrive",
+      "attachedFromDrive": "Attached file from EkoDrive"
+    },
+    "export": {
+      "mdSuccess": "Exported Markdown (.md) file",
+      "docxSuccess": "Exported Word (.docx) file"
+    },
+    "import": {
+      "docxSuccess": "Imported content from \"{{name}}\""
+    },
+    "toasts": {
+      "docSaved": "Document saved"
+    },
+    "blocks": {
+      "insertTitle": "Insert block (+ or type /)",
+      "deleteBlock": "Delete block",
+      "pickFromEkoDrive": "Choose from EkoDrive",
+      "placeholder": {
+        "h1": "Heading 1",
+        "h2": "Heading 2",
+        "slashHint": "Type '/' for commands",
+        "body": "Write something..."
+      },
+      "table": {
+        "column": "Column {{index}}"
+      },
+      "columns": {
+        "leftPlaceholder": "Left column content...",
+        "rightPlaceholder": "Right column content..."
+      },
+      "button": {
+        "defaultLabel": "Run action",
+        "fallbackActionName": "Action",
+        "triggered": "Triggered button \"{{label}}\""
+      },
+      "image": {
+        "altFallback": "Doc image",
+        "replaceLocal": "Replace from computer",
+        "captionPlaceholder": "Add image caption...",
+        "pickLocal": "Upload image from computer",
+        "urlPlaceholder": "Or paste a direct image URL (https://...)"
+      },
+      "file": {
+        "attachmentFallback": "Attachment",
+        "downloadTitle": "Download",
+        "pickLocal": "Upload video or file from computer"
+      },
+      "toggle": {
+        "titlePlaceholder": "Toggle heading...",
+        "bodyPlaceholder": "Details inside toggle..."
+      },
+      "todo": {
+        "pushedToKanban": "Added to Kanban",
+        "pushTaskLabel": "Task"
+      }
+    },
+    "mentions": {
+      "membersHeading": "Mention people",
+      "mentionedToast": "Mentioned {{name}}",
+      "docsHeading": "Link a document"
+    },
+    "templates": {
+      "starterHeading": "Quick start with a template",
+      "moreTemplates": "More templates",
+      "modalTitle": "Choose a template",
+      "applied": "Applied template \"{{label}}\""
+    },
+    "revisions": {
+      "titleCount": "Version history ({{count}})",
+      "restored": "Restored version v{{version}}",
+      "restoreBtn": "Restore this version"
+    },
+    "acl": {
+      "modalTitle": "Document Access & Sharing",
+      "defaultVisibility": "Default access scope",
+      "visibilityOrg": "Organization-wide",
+      "visibilityRestricted": "Specific people",
+      "visibilityPrivate": "Only me",
+      "grantSectionTitle": "Grant access to people or departments",
+      "subjectUser": "Person",
+      "subjectDepartment": "Department",
+      "selectTarget": "-- Select target --",
+      "levelView": "View",
+      "levelComment": "Comment",
+      "levelEdit": "Edit",
+      "levelViewOnly": "View only",
+      "addEntry": "+ Add to list",
+      "entriesCount": "Custom permissions ({{count}})",
+      "noEntries": "No custom permissions added yet.",
+      "cancel": "Cancel",
+      "updated": "Document permissions updated",
+      "saving": "Saving...",
+      "save": "Save permissions"
+    },
+    "collabDrawer": {
+      "title": "Comments & Document Links",
+      "tabComments": "Comments",
+      "tabLinks": "Links"
+    },
+    "comments": {
+      "commentSelection": "Comment on “{{text}}”",
+      "commentBlockTitle": "Comment on this block",
+      "sent": "Comment posted",
+      "attachedTarget": "Attached to: {{target}}",
+      "replyingBanner": "Replying to comment",
+      "inputPlaceholder": "Write feedback or discuss the selected text...",
+      "mentionSelectPlaceholder": "@ Mention teammate...",
+      "submit": "Post comment",
+      "listHeading": "Comments",
+      "filterOpen": "Open",
+      "filterAll": "All",
+      "blockRef": "Block #{{id}}",
+      "resolved": "Resolved",
+      "markResolved": "Resolve",
+      "reply": "Reply",
+      "deleteTitle": "Delete comment",
+      "empty": "No comments in this view."
+    },
+    "links": {
+      "created": "Document link created",
+      "formTitle": "Link to a Task or another Document",
+      "typeTask": "Task",
+      "typeDoc": "Document",
+      "selectItem": "-- Select item --",
+      "notePlaceholder": "Link note (optional)",
+      "submit": "Link",
+      "outgoingCount": "Outgoing links ({{count}})",
+      "noOutgoing": "No outgoing links yet.",
+      "backlinksCount": "Referenced by ({{count}})",
+      "noBacklinks": "Nothing links to this document yet."
+    },
+    "errors": {
+      "saveTitleFailed": "Could not save document title",
+      "loadCollabFailed": "Could not load comments and document links",
+      "loadPermissionsFailed": "Could not load access permissions",
+      "yjsSyncFailed": "Could not sync changes to Yjs",
+      "missingCloudFileId": "Did not receive a file ID from EkoDrive",
+      "uploadFailed": "File upload failed",
+      "applyTemplateFailed": "Could not apply document template",
+      "updateStatusFailed": "Could not change status",
+      "exportDocxFailed": "Could not export Word (.docx) file",
+      "createTaskFailed": "Could not create task",
+      "mentionNotifyFailed": "Could not send mention notification",
+      "restoreRevisionFailed": "Could not restore version",
+      "importDocxFailed": "Could not import Word (.docx) file",
+      "savePermissionsFailed": "Could not save permissions",
+      "postCommentFailed": "Could not post comment",
+      "updateCommentStatusFailed": "Could not update comment status",
+      "deleteCommentFailed": "Could not delete comment",
+      "createLinkFailed": "Could not create link"
+    }
+  }
+}

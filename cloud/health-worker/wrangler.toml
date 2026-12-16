@@ -1,0 +1,14 @@
+name = "ekoflow-health-worker"
+main = "src/index.mjs"
+compatibility_date = "2026-01-15"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+HEALTH_URL = "https://app.ekoflow.vn/api/health"
+
+# Create KV namespace via: wrangler kv namespace create HEALTH_STATE
+[[kv_namespaces]]
+binding = "HEALTH_STATE"
+id = "<REPLACE_WITH_KV_NAMESPACE_ID>"

@@ -1,0 +1,8 @@
+<!-- Add this <intent-filter> inside the main <activity> in android/app/src/main/AndroidManifest.xml -->
+<!-- Enables Google OAuth / mobile deep link handoff via ekoflow://auth?code=... -->
+<intent-filter android:autoVerify="false">
+  <action android:name="android.intent.action.VIEW" />
+  <category android:name="android.intent.category.DEFAULT" />
+  <category android:name="android.intent.category.BROWSABLE" />
+  <data android:scheme="ekoflow" android:host="auth" />
+</intent-filter>

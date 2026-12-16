@@ -1,0 +1,218 @@
+{
+  "nav": {
+    "chat": { "label": "消息", "short": "消息" },
+    "mail": { "label": "邮箱", "short": "邮箱" },
+    "meetings": { "label": "视频会议", "short": "会议" },
+    "calendar": { "label": "日历", "short": "日历" },
+    "notes": { "label": "云文档", "short": "云文档" },
+    "base": { "label": "多维表格", "short": "多维表格" },
+    "workplace": { "label": "工作台", "short": "工作台" },
+    "contacts": { "label": "通讯录", "short": "通讯录" },
+    "moments": { "label": "动态", "short": "动态" },
+    "lingo": { "label": "词典", "short": "词典" },
+    "tasks": { "label": "任务", "short": "任务" },
+    "sheets": { "label": "表格", "short": "表格" },
+    "cloud": { "label": "云盘", "short": "云盘" },
+    "home": { "label": "首页", "short": "首页" },
+    "approvals": { "label": "审批", "short": "审批" },
+    "attendance": { "label": "考勤", "short": "考勤" },
+    "goals": { "label": "目标 OKR", "short": "OKR" },
+    "admin": { "label": "管理后台", "short": "管理" }
+  },
+  "sidebar": {
+    "quickCreateTooltip": "快速新建 (+)",
+    "switchWorkspaceTooltip": "切换 / 创建企业",
+    "searchTooltip": "全局搜索 (Ctrl+K)",
+    "searchPlaceholder": "搜索 (Ctrl + K)",
+    "favoritesTooltip": "我的收藏",
+    "notificationsTooltip": "通知中心",
+    "activeMeetingTooltip": "正在进行视频会议",
+    "more": "更多",
+    "switchToDark": "切换为深色模式",
+    "switchToLight": "切换为浅色模式",
+    "themeLight": "浅色",
+    "themeDark": "深色",
+    "wsConnected": "已实时同步",
+    "wsReconnecting": "正在重连",
+    "shortcutsTooltip": "快捷键 (?)",
+    "shortcutsAriaLabel": "快捷键",
+    "collapse": "收起侧边栏",
+    "expand": "展开侧边栏"
+  },
+  "quickCreate": {
+    "call": "发起视频会议",
+    "mail": "撰写新邮件",
+    "sheet": "新建表格",
+    "base": "新建多维表格",
+    "doc": "新建云文档",
+    "task": "新建任务"
+  },
+  "mobile": {
+    "accountAriaLabel": "账号与外观",
+    "searchAriaLabel": "搜索",
+    "quickCreateAriaLabel": "快速新建",
+    "notificationsAriaLabel": "通知",
+    "recentlyUsed": "最近使用",
+    "viewAll": "全部",
+    "resetDefault": "恢复默认",
+    "done": "完成",
+    "edit": "编辑",
+    "editBarHint": "底部导航栏 ({{count}}/{{max}}) — 点击移除或从下方添加"
+  },
+  "offline": {
+    "offlineCached": "当前已离线 — 显示本地缓存",
+    "offlineWithPending": "当前已离线 — 显示本地缓存 · {{count}} 条待发送",
+    "syncing": "正在同步 {{count}} 条待处理内容到服务器..."
+  },
+  "notifications": {
+    "title": "通知",
+    "titleWithCount": "通知 ({{count}})",
+    "markAllRead": "全部已读",
+    "tabs": {
+      "all": "全部",
+      "unread": "未读",
+      "mentions": "@我"
+    },
+    "moduleFilterAriaLabel": "按模块筛选",
+    "modules": {
+      "all": "全部模块",
+      "chat": "消息",
+      "tasks": "任务",
+      "docs": "云文档",
+      "approvals": "审批",
+      "calendar": "日历",
+      "mail": "邮箱",
+      "cloud": "云盘"
+    },
+    "loading": "正在加载通知...",
+    "empty": "暂无符合筛选条件的通知。",
+    "markRead": "标为已读",
+    "markUnread": "标为未读",
+    "snooze1hTooltip": "推迟 1 小时提醒",
+    "snoozeTomorrowTooltip": "推迟至明早 08:00",
+    "snoozeTomorrowLabel": "明早",
+    "loadMore": "加载更多通知",
+    "loadingMore": "加载中...",
+    "loadError": "无法加载通知",
+    "toggleReadError": "更新已读状态失败",
+    "snoozeError": "无法推迟通知"
+  },
+  "toast": {
+    "dismiss": "关闭通知",
+    "badges": {
+      "chat": "消息",
+      "taskOverdue": "已逾期",
+      "task": "任务",
+      "call": "通话",
+      "mail": "邮件",
+      "calendar": "日程",
+      "approval": "审批",
+      "default": "通知"
+    }
+  },
+  "search": {
+    "dialogAriaLabel": "全局快速搜索",
+    "placeholder": "搜索消息、任务、云文档、审批、文件或同事...",
+    "clear": "清除",
+    "closeAriaLabel": "关闭搜索",
+    "filterAriaLabel": "按内容类型筛选",
+    "searching": "正在全工作区搜索...",
+    "error": "无法加载搜索结果，请重试。",
+    "emptyTitle": "未找到匹配结果",
+    "emptyDescription": "请尝试其他关键词，或为 \"{{query}}\" 切换至“全部”筛选。",
+    "recentTitle": "最近搜索",
+    "quickActionsTitle": "快捷协作操作",
+    "quickActions": {
+      "bundleLauncher": "一键创建五合一联动项目套件",
+      "approvalBuilder": "设计无代码审批流程导图"
+    },
+    "jumpToModuleTitle": "前往模块",
+    "hints": {
+      "navigate": "↑↓ 选择",
+      "open": "↵ 打开",
+      "close": "Esc 关闭"
+    },
+    "legacySheetFallback": "表格",
+    "filters": {
+      "all": "全部",
+      "message": "消息",
+      "task": "任务",
+      "doc": "云文档",
+      "email": "邮箱",
+      "event": "日历",
+      "approval": "审批",
+      "okr": "目标 OKR",
+      "file": "云盘",
+      "sheet": "表格",
+      "base": "多维表格",
+      "moment": "动态",
+      "lingo": "词典",
+      "person": "联系人"
+    },
+    "shortcuts": {
+      "home": "今日概览",
+      "chat": "打开消息",
+      "mail": "打开邮箱",
+      "tasks": "打开任务",
+      "approvals": "打开审批",
+      "notes": "云文档与 SOP",
+      "sheets": "打开表格",
+      "base": "打开多维表格",
+      "cloud": "打开云盘"
+    },
+    "groups": {
+      "message": "消息",
+      "channel": "群聊与频道",
+      "task": "任务",
+      "doc": "云文档与笔记",
+      "approval": "审批",
+      "event": "日历与日程",
+      "okr": "目标 OKR",
+      "file": "云盘",
+      "person": "人员与通讯录",
+      "email": "邮箱",
+      "sheet": "表格",
+      "base": "多维表格",
+      "baseTable": "多维表格 (数据表)",
+      "baseRecord": "多维表格 (记录)",
+      "moment": "动态",
+      "lingo": "词典"
+    }
+  },
+  "confirm": {
+    "confirmLabel": "确认",
+    "cancelLabel": "取消",
+    "processing": "处理中...",
+    "defaultDescription": "请确认以继续此操作。",
+    "errorFallback": "操作失败，请重试。"
+  },
+  "app": {
+    "loadingWorkspace": "正在加载工作空间...",
+    "booting": "正在启动 EkoFlow Studio..."
+  },
+  "quickCreateDefaults": {
+    "meetingTitle": "快速会议",
+    "sheetTitle": "新建表格 {{date}}",
+    "baseTitle": "多维表格 {{time}}",
+    "docTitle": "新建笔记",
+    "callWithUser": "与 {{name}} 通话"
+  },
+  "approvals": {
+    "defaultApproveComment": "同意审批"
+  },
+  "errors": {
+    "openMeetingFailed": "无法打开会议室，请重试。",
+    "quickCreateFailed": "无法创建内容，请重试。",
+    "joinCallFailed": "无法加入通话",
+    "declineCallFailed": "无法拒绝通话",
+    "dismissAlert": "关闭错误提示"
+  },
+  "forcePassword": {
+    "title": "首次登录需修改密码",
+    "description": "管理员要求您在继续使用账号前修改初始密码。",
+    "currentPlaceholder": "当前临时密码",
+    "newPlaceholder": "新密码（至少 6 位字符）",
+    "submit": "保存密码并继续",
+    "errorFallback": "无法修改密码"
+  }
+}

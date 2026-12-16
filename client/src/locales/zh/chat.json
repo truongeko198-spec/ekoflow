@@ -1,0 +1,277 @@
+{
+  "urlPreview": {
+    "chromeWebStoreDesc": "面向企业浏览器的扩展程序与效率工具。",
+    "githubDesc": "源代码仓库与内部问题追踪。",
+    "externalLinkDesc": "在 EkoChat 中分享的外部链接 · {{url}}"
+  },
+  "mentions": {
+    "allLabel": "all (通知群内所有人)",
+    "botLabel": "bot (EkoBot 助手)"
+  },
+  "sidebar": {
+    "title": "消息",
+    "tabs": {
+      "all": "全部会话",
+      "unread": "未读",
+      "groups": "群聊",
+      "dm": "私聊",
+      "saved": "收藏"
+    },
+    "mobileTabs": {
+      "all": "全部",
+      "unread": "未读",
+      "groups": "群聊",
+      "dm": "私聊",
+      "saved": "收藏"
+    },
+    "newChatTitle": "发起群聊或私聊",
+    "newChatBtn": "新建",
+    "markAllReadTitle": "全部标为已读",
+    "markAllReadSuccess": "已将所有会话标为已读",
+    "searchPlaceholder": "搜索群组或同事...",
+    "savedEmpty": "暂无收藏消息。点击任意消息上的书签图标即可快速收藏。",
+    "privateGroupTitle": "私密群聊",
+    "onlineTitle": "在线",
+    "mutedChannelTitle": "已开启消息免打扰",
+    "mentionsOnlyTitle": "仅接收 @提及通知",
+    "draftBadge": "[草稿]",
+    "channelListAria": "会话列表"
+  },
+  "dnd": {
+    "title": "免打扰模式 (DND)",
+    "tooltipDefault": "免打扰时段设置",
+    "tooltipActive": "免打扰中 ({{start}}–{{end}})",
+    "startLabel": "开始时间 (GMT+7)",
+    "endLabel": "结束时间 (GMT+7)",
+    "save": "保存免打扰设置",
+    "saving": "保存中...",
+    "enabledNotice": "已开启免打扰 ({{start}}–{{end}})",
+    "disabledNotice": "已关闭免打扰"
+  },
+  "folders": {
+    "all": "全部",
+    "createTitle": "新建会话分组",
+    "namePlaceholder": "分组名称...",
+    "save": "保存",
+    "createdNotice": "已创建分组「{{name}}」并包含 #{{channel}}"
+  },
+  "header": {
+    "privateBadge": "私密群",
+    "guestBadge": "外部联系人",
+    "modeSelectTitle": "群聊模式",
+    "modes": {
+      "standard": "标准模式",
+      "forum": "话题广场",
+      "announcement": "仅通知公告"
+    },
+    "modeChangedNotice": "已切换群聊模式",
+    "searchInGroupAria": "搜索聊天记录",
+    "startHuddleTitle": "发起语音通话",
+    "huddleTitle": "语音通话 · {{name}}",
+    "announcementTitle": "群公告",
+    "mediaVaultTitle": "媒体、文件、链接与语音",
+    "membersSettingsTitle": "群成员与群设置"
+  },
+  "tabs": {
+    "chat": "消息",
+    "files": "文件",
+    "pinned": "置顶",
+    "docs": "云文档",
+    "removeTabTitle": "移除标签页",
+    "pinTabTitle": "固定资源标签页",
+    "addTabBtn": "标签页",
+    "tabTitlePlaceholder": "标签页名称（如：Q4 流程）",
+    "typeDoc": "云文档",
+    "typeSheet": "表格",
+    "typeBase": "多维表格",
+    "typeLink": "链接",
+    "pinTabSubmit": "固定标签页",
+    "cancel": "取消",
+    "pinnedNotice": "已固定标签页「{{title}}」"
+  },
+  "announcement": {
+    "placeholder": "输入群公告内容（留空则清除公告）...",
+    "publish": "发布公告",
+    "bannerLabel": "群公告：",
+    "edit": "编辑",
+    "updatedNotice": "已更新群公告",
+    "clearedNotice": "已清除群公告"
+  },
+  "topics": {
+    "allCount": "全部 ({{count}})",
+    "newPlaceholder": "新话题名称...",
+    "create": "创建",
+    "cancel": "取消",
+    "addBtn": "话题",
+    "createdNotice": "已创建话题「{{title}}」"
+  },
+  "pinned": {
+    "label": "置顶：",
+    "labelCount": "置顶 ({{current}}/{{total}})：",
+    "attachmentFallback": "[附件]",
+    "jumpTo": "定位到消息",
+    "viewAll": "查看全部"
+  },
+  "search": {
+    "placeholder": "搜索聊天消息...",
+    "allSenders": "所有发送人",
+    "types": {
+      "all": "全部类型",
+      "file": "文件",
+      "image": "图片",
+      "link": "链接"
+    },
+    "dateFromTitle": "开始日期",
+    "dateToTitle": "结束日期",
+    "filters": {
+      "all": "全部",
+      "pinned": "已置顶",
+      "urgent": "加急",
+      "files": "含附件"
+    },
+    "searching": "搜索中...",
+    "resultsCount": "找到 {{count}} 条结果",
+    "clearFilters": "清除筛选",
+    "noResults": "未找到匹配的消息。",
+    "loadMore": "加载更多结果..."
+  },
+  "stream": {
+    "dropToSend": "拖放文件或图片到此处即可发送并保存至 EkoDrive",
+    "loadingOlder": "正在加载历史消息...",
+    "loadOlder": "加载更早消息",
+    "typing": "正在输入...",
+    "uploading": "正在上传文件... {{percent}}%",
+    "cancel": "取消",
+    "stagedCount": "已选 {{count}} 个附件",
+    "compressFast": "标准压缩",
+    "sendOriginalHd": "原图/原文件",
+    "removeStaged": "移除",
+    "replyingTo": "回复 {{name}}：{{content}}"
+  },
+  "message": {
+    "memberFallback": "成员",
+    "pendingSync": "待同步",
+    "dingUrgentBadge": "加急 DING",
+    "buzzUrgentBadge": "加急提醒",
+    "dingAckCount": "已确认：{{count}}",
+    "forwardedFrom": "转发自 #{{channel}} · {{sender}}",
+    "recalled": "消息已撤回",
+    "editedLabel": "(已编辑)",
+    "viewEditHistoryTitle": "查看编辑记录",
+    "dingAckBtn": "确认收到",
+    "dingAckSuccess": "已确认收到加急消息",
+    "threadReplies": "{{count}} 条话题回复 →",
+    "threadUnread": "+{{count}} 条未读",
+    "readReceiptsTitle": "查看已读详情",
+    "savedFallbackTitle": "收藏的消息",
+    "saveEdit": "保存",
+    "cancelEdit": "取消"
+  },
+  "actions": {
+    "react": "表情回应",
+    "reply": "回复",
+    "openThread": "话题回复",
+    "openThreadMenu": "打开话题回复",
+    "selectMulti": "多选（合并转发）",
+    "forward": "转发",
+    "saveToFavorites": "收藏消息",
+    "savedSuccess": "已收藏消息",
+    "unsavedSuccess": "已取消收藏",
+    "createTask": "转为任务",
+    "dingUrgent": "加急 DING",
+    "dingSent": "已向群成员发送加急 DING",
+    "pin": "置顶",
+    "pinToTop": "置顶消息",
+    "unpin": "取消置顶",
+    "copyContent": "复制文本",
+    "copiedSuccess": "已复制消息内容",
+    "edit": "编辑",
+    "editMessage": "编辑消息",
+    "recall": "撤回",
+    "recallMessage": "撤回消息",
+    "recalledSuccess": "已撤回消息",
+    "forwardedCount": "已转发至 {{count}} 个会话",
+    "approvedViaChatCard": "通过消息卡片审批",
+    "approvalApproved": "已通过审批",
+    "approvalRejected": "已驳回审批",
+    "taskFromChatDefault": "来自聊天的任务",
+    "taskCreated": "已创建任务并关联原消息"
+  },
+  "mergeForward": {
+    "selectedCount": "已选择 <num>{{count}}</num> 条消息",
+    "cancel": "取消",
+    "submit": "合并转发",
+    "modalTitle": "合并转发 {{count}} 条消息至群聊",
+    "defaultNote": "合并自 {{channel}}",
+    "chatFallback": "聊天",
+    "success": "已合并转发至 {{name}}",
+    "mergeArrow": "合并转发 →"
+  },
+  "docsPicker": {
+    "title": "分享 EkoDocs 云文档到聊天",
+    "sharedNotice": "已分享文档「{{title}}」",
+    "sendArrow": "发送 →"
+  },
+  "eventModal": {
+    "defaultRoom": "A1 会议室 / EkoMeet",
+    "title": "创建并发送 EkoCalendar 日程",
+    "titlePlaceholder": "会议 / 日程主题...",
+    "roomPlaceholder": "会议室或 EkoMeet 链接...",
+    "submit": "创建日程并发送到聊天",
+    "cardContent": "📅 日程：{{title}} ({{date}} {{time}})",
+    "createdNotice": "已创建 EkoCalendar 日程并发送卡片到聊天！"
+  },
+  "contactPicker": {
+    "title": "发送同事名片",
+    "cardContent": "📇 联系人名片：{{name}}",
+    "sentNotice": "已发送 {{name}} 的名片",
+    "send": "发送"
+  },
+  "shortcuts": {
+    "title": "EkoFlow 快捷应用",
+    "approval": "快速审批",
+    "poll": "发起投票",
+    "task": "创建任务",
+    "standup": "每日站会汇报",
+    "kudos": "发送赞赏 (Kudos)",
+    "base": "打开 EkoBase 多维表格",
+    "baseDesc": "多维表格",
+    "sheets": "打开 EkoSheet 表格",
+    "sheetsDesc": "电子表格",
+    "cloud": "EkoDrive 云盘",
+    "cloudDesc": "云端文件存储"
+  },
+  "editHistory": {
+    "title": "消息编辑历史",
+    "currentVersion": "当前版本",
+    "loading": "正在加载历史记录...",
+    "empty": "暂无历史编辑版本。"
+  },
+  "lingo": {
+    "openDictionary": "打开 EkoLingo 企业词典 →"
+  },
+  "errors": {
+    "syncDraft": "无法同步消息草稿",
+    "searchChannel": "无法搜索群聊消息",
+    "loadTopicMessages": "无法加载话题消息",
+    "loadMessageContext": "无法加载消息上下文",
+    "loadEditHistory": "无法加载编辑历史",
+    "loadSavedMessages": "无法加载收藏消息列表",
+    "uploadFileFailed": "文件上传失败",
+    "sendMessage": "无法发送消息",
+    "refreshTopicMessages": "无法刷新话题消息列表",
+    "markAllRead": "无法全部标为已读",
+    "saveDnd": "无法保存免打扰设置",
+    "changeChannelMode": "无法切换群聊模式",
+    "pinTab": "无法固定标签页",
+    "createTopic": "无法创建话题",
+    "saveMessage": "无法收藏消息",
+    "sendDing": "无法发送加急 DING",
+    "pinMessage": "无法置顶或取消置顶消息",
+    "recallMessage": "无法撤回消息",
+    "ackDing": "无法确认收到加急消息",
+    "approvalAction": "无法处理审批",
+    "clipboardUnsupported": "浏览器不支持自动复制",
+    "copyFailed": "无法复制消息内容"
+  }
+}

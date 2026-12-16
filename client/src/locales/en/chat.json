@@ -1,0 +1,283 @@
+{
+  "urlPreview": {
+    "chromeWebStoreDesc": "Extensions and productivity tools for enterprise browsers.",
+    "githubDesc": "Source code repository and internal issue tracking.",
+    "externalLinkDesc": "External link shared in EkoChat · {{url}}"
+  },
+  "mentions": {
+    "allLabel": "all (Notify everyone)",
+    "botLabel": "bot (EkoBot Assistant)"
+  },
+  "sidebar": {
+    "title": "Messenger",
+    "tabs": {
+      "all": "All chats",
+      "unread": "Unread",
+      "groups": "Groups",
+      "dm": "Direct messages",
+      "saved": "Saved"
+    },
+    "mobileTabs": {
+      "all": "All",
+      "unread": "Unread",
+      "groups": "Groups",
+      "dm": "DMs",
+      "saved": "Saved"
+    },
+    "newChatTitle": "New group or direct message",
+    "newChatBtn": "New",
+    "markAllReadTitle": "Mark all as read",
+    "markAllReadSuccess": "All chats marked as read",
+    "searchPlaceholder": "Search groups or teammates...",
+    "savedEmpty": "No saved messages yet. Click the Bookmark icon on any message to save it for quick access.",
+    "privateGroupTitle": "Private group",
+    "onlineTitle": "Online",
+    "mutedChannelTitle": "Channel notifications muted",
+    "mentionsOnlyTitle": "Notify only on @mentions",
+    "draftBadge": "[Draft]",
+    "channelListAria": "Chat list"
+  },
+  "dnd": {
+    "title": "Do Not Disturb (DND)",
+    "tooltipDefault": "Do Not Disturb schedule",
+    "tooltipActive": "Do Not Disturb ({{start}}–{{end}})",
+    "startLabel": "Start (GMT+7)",
+    "endLabel": "End (GMT+7)",
+    "save": "Save DND schedule",
+    "saving": "Saving...",
+    "enabledNotice": "Do Not Disturb enabled ({{start}}–{{end}})",
+    "disabledNotice": "Do Not Disturb disabled"
+  },
+  "folders": {
+    "all": "All",
+    "createTitle": "Create chat folder",
+    "namePlaceholder": "Folder name...",
+    "save": "Save",
+    "createdNotice": "Created folder \"{{name}}\" with #{{channel}}"
+  },
+  "header": {
+    "privateBadge": "Private",
+    "guestBadge": "Guest",
+    "modeSelectTitle": "Channel mode",
+    "modes": {
+      "standard": "Standard",
+      "forum": "Topic forum",
+      "announcement": "Announcements only"
+    },
+    "modeChangedNotice": "Channel mode updated",
+    "searchInGroupAria": "Search in chat",
+    "startHuddleTitle": "Start Huddle",
+    "huddleTitle": "Huddle · {{name}}",
+    "announcementTitle": "Group announcement",
+    "mediaVaultTitle": "Media, Files, Links & Voice",
+    "membersSettingsTitle": "Members & Group settings"
+  },
+  "tabs": {
+    "chat": "Chat",
+    "files": "Files",
+    "pinned": "Pinned",
+    "docs": "Docs",
+    "removeTabTitle": "Remove tab",
+    "pinTabTitle": "Pin resource tab to channel",
+    "addTabBtn": "Tab",
+    "tabTitlePlaceholder": "Tab name (e.g. Q4 Playbook)",
+    "typeDoc": "Docs",
+    "typeSheet": "Sheets",
+    "typeBase": "Base",
+    "typeLink": "Link",
+    "pinTabSubmit": "Pin Tab",
+    "cancel": "Cancel",
+    "pinnedNotice": "Pinned tab \"{{title}}\" to channel"
+  },
+  "announcement": {
+    "placeholder": "Enter an important announcement for the group (leave blank to clear)...",
+    "publish": "Publish",
+    "bannerLabel": "Announcement:",
+    "edit": "Edit",
+    "updatedNotice": "Group announcement updated",
+    "clearedNotice": "Group announcement cleared"
+  },
+  "topics": {
+    "allCount": "All ({{count}})",
+    "newPlaceholder": "New topic name...",
+    "create": "Create",
+    "cancel": "Cancel",
+    "addBtn": "Topic",
+    "createdNotice": "Created topic \"{{title}}\""
+  },
+  "pinned": {
+    "label": "Pinned:",
+    "labelCount": "Pinned ({{current}}/{{total}}):",
+    "attachmentFallback": "[Attachment]",
+    "jumpTo": "Jump to",
+    "viewAll": "View all"
+  },
+  "search": {
+    "placeholder": "Search messages...",
+    "allSenders": "All senders",
+    "types": {
+      "all": "All types",
+      "file": "Attachments",
+      "image": "Images",
+      "link": "Links"
+    },
+    "dateFromTitle": "From date",
+    "dateToTitle": "To date",
+    "filters": {
+      "all": "All",
+      "pinned": "Pinned",
+      "urgent": "Urgent",
+      "files": "With files"
+    },
+    "searching": "Searching...",
+    "resultsCount_one": "{{count}} result found",
+    "resultsCount_other": "{{count}} results found",
+    "clearFilters": "Clear filters",
+    "noResults": "No matching messages found.",
+    "loadMore": "Load more results..."
+  },
+  "stream": {
+    "dropToSend": "Drop files or images here to send & save to EkoDrive",
+    "loadingOlder": "Loading older messages...",
+    "loadOlder": "Load older messages",
+    "typing": "Typing...",
+    "uploading": "Uploading... {{percent}}%",
+    "cancel": "Cancel",
+    "stagedCount_one": "Attached: {{count}} file",
+    "stagedCount_other": "Attached: {{count}} files",
+    "compressFast": "Compressed",
+    "sendOriginalHd": "Original HD",
+    "removeStaged": "Remove",
+    "replyingTo": "Replying to {{name}}: {{content}}"
+  },
+  "message": {
+    "memberFallback": "Member",
+    "pendingSync": "Pending sync",
+    "dingUrgentBadge": "URGENT DING",
+    "buzzUrgentBadge": "URGENT (BUZZ)",
+    "dingAckCount": "Confirmed: {{count}}",
+    "forwardedFrom": "Forwarded from #{{channel}} · {{sender}}",
+    "recalled": "Message recalled",
+    "editedLabel": "(edited)",
+    "viewEditHistoryTitle": "View edit history",
+    "dingAckBtn": "Acknowledge",
+    "dingAckSuccess": "DING acknowledged",
+    "threadReplies_one": "{{count}} reply →",
+    "threadReplies_other": "{{count}} replies →",
+    "threadUnread": "+{{count}} new",
+    "readReceiptsTitle": "View read receipts",
+    "savedFallbackTitle": "Saved message",
+    "saveEdit": "Save",
+    "cancelEdit": "Cancel"
+  },
+  "actions": {
+    "react": "React",
+    "reply": "Reply",
+    "openThread": "Open thread",
+    "openThreadMenu": "Reply in thread",
+    "selectMulti": "Select multiple (Merge)",
+    "forward": "Forward",
+    "saveToFavorites": "Save to favorites",
+    "savedSuccess": "Message saved",
+    "unsavedSuccess": "Removed from saved messages",
+    "createTask": "Create task",
+    "dingUrgent": "Urgent DING",
+    "dingSent": "Urgent DING sent to channel members",
+    "pin": "Pin",
+    "pinToTop": "Pin message",
+    "unpin": "Unpin message",
+    "copyContent": "Copy text",
+    "copiedSuccess": "Message copied",
+    "edit": "Edit",
+    "editMessage": "Edit message",
+    "recall": "Recall",
+    "recallMessage": "Recall message",
+    "recalledSuccess": "Message recalled",
+    "forwardedCount_one": "Forwarded to {{count}} chat",
+    "forwardedCount_other": "Forwarded to {{count}} chats",
+    "approvedViaChatCard": "Approved via chat card",
+    "approvalApproved": "Approval approved",
+    "approvalRejected": "Approval rejected",
+    "taskFromChatDefault": "Task from chat",
+    "taskCreated": "Task created with link to original message"
+  },
+  "mergeForward": {
+    "selectedCount_one": "Selected <num>{{count}}</num> message",
+    "selectedCount_other": "Selected <num>{{count}}</num> messages",
+    "cancel": "Cancel",
+    "submit": "Merge & Forward",
+    "modalTitle_one": "Merge & forward {{count}} message",
+    "modalTitle_other": "Merge & forward {{count}} messages",
+    "defaultNote": "Merged from {{channel}}",
+    "chatFallback": "Chat",
+    "success": "Merged & forwarded to {{name}}",
+    "mergeArrow": "Merge →"
+  },
+  "docsPicker": {
+    "title": "Share EkoDocs document",
+    "sharedNotice": "Shared document \"{{title}}\"",
+    "sendArrow": "Send →"
+  },
+  "eventModal": {
+    "defaultRoom": "Meeting Room A1 / EkoMeet",
+    "title": "Create & share EkoCalendar event",
+    "titlePlaceholder": "Meeting / event title...",
+    "roomPlaceholder": "Room or EkoMeet link...",
+    "submit": "Create event & Send to chat",
+    "cardContent": "📅 Event: {{title}} ({{date}} {{time}})",
+    "createdNotice": "EkoCalendar event created & shared in chat!"
+  },
+  "contactPicker": {
+    "title": "Send teammate contact card",
+    "cardContent": "📇 Contact card: {{name}}",
+    "sentNotice": "Sent contact card for {{name}}",
+    "send": "Send"
+  },
+  "shortcuts": {
+    "title": "EkoFlow App Shortcuts",
+    "approval": "Quick approval",
+    "poll": "Create poll",
+    "task": "Assign task",
+    "standup": "Standup report",
+    "kudos": "Send Kudos",
+    "base": "Open EkoBase CRM",
+    "baseDesc": "Database",
+    "sheets": "Open EkoSheet",
+    "sheetsDesc": "Spreadsheets",
+    "cloud": "EkoDrive Cloud",
+    "cloudDesc": "File storage"
+  },
+  "editHistory": {
+    "title": "Message edit history",
+    "currentVersion": "Current version",
+    "loading": "Loading history...",
+    "empty": "No previous edits recorded."
+  },
+  "lingo": {
+    "openDictionary": "Open EkoLingo Dictionary →"
+  },
+  "errors": {
+    "syncDraft": "Could not sync message draft",
+    "searchChannel": "Could not search messages in channel",
+    "loadTopicMessages": "Could not load topic messages",
+    "loadMessageContext": "Could not load message context",
+    "loadEditHistory": "Could not load edit history",
+    "loadSavedMessages": "Could not load saved messages",
+    "uploadFileFailed": "File upload failed",
+    "sendMessage": "Could not send message",
+    "refreshTopicMessages": "Could not refresh topic messages",
+    "markAllRead": "Could not mark all as read",
+    "saveDnd": "Could not save Do Not Disturb schedule",
+    "changeChannelMode": "Could not change channel mode",
+    "pinTab": "Could not pin tab",
+    "createTopic": "Could not create topic",
+    "saveMessage": "Could not save message",
+    "sendDing": "Could not send urgent DING",
+    "pinMessage": "Could not pin or unpin message",
+    "recallMessage": "Could not recall message",
+    "ackDing": "Could not acknowledge DING",
+    "approvalAction": "Could not process approval",
+    "clipboardUnsupported": "Browser does not support automatic clipboard copy",
+    "copyFailed": "Could not copy message text"
+  }
+}

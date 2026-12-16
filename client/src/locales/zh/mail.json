@@ -1,0 +1,355 @@
+{
+  "header": {
+    "title": "邮箱",
+    "settingsTooltip": "过滤规则、签名与模板"
+  },
+  "folders": {
+    "inbox": "收件箱",
+    "starred": "已标旗",
+    "snoozed": "稍后处理",
+    "outbox": "发件箱",
+    "drafts": "草稿箱",
+    "scheduled": "定时发送",
+    "sent": "已发送",
+    "archive": "归档",
+    "attachments": "附件",
+    "trash": "已删除",
+    "spam": "垃圾邮件"
+  },
+  "filters": {
+    "all": "全部邮件",
+    "unread": "未读",
+    "flagged": "已标旗",
+    "high": "高优先级",
+    "attachments": "含附件"
+  },
+  "search": {
+    "placeholder": "搜索关键词或 from: / has:attachment...",
+    "operatorsTooltip": "高级搜索运算符"
+  },
+  "actions": {
+    "compose": "写邮件",
+    "composeNew": "撰写新邮件",
+    "composeAria": "撰写邮件",
+    "composeNewTooltip": "写新邮件",
+    "save": "保存",
+    "cancel": "取消",
+    "confirm": "确认",
+    "archive": "归档",
+    "delete": "删除",
+    "markRead": "标记为已读",
+    "markUnread": "标记为未读",
+    "flag": "标旗",
+    "unflag": "取消标旗",
+    "spam": "垃圾邮件",
+    "pin": "置顶",
+    "unpin": "取消置顶",
+    "snooze": "稍后处理",
+    "labels": "标签",
+    "resumeDraft": "继续编辑草稿",
+    "undoSend": "撤回发送",
+    "sendNow": "立即发送",
+    "replyAll": "全部回复",
+    "forward": "转发",
+    "bookmark": "收藏",
+    "printPdf": "打印 / PDF",
+    "printTooltip": "打印 / 导出 PDF 邮件",
+    "shareToChat": "分享到会话",
+    "createTask": "创建任务",
+    "retrySend": "重试发送",
+    "retrying": "重试中..."
+  },
+  "accounts": {
+    "sectionTitle": "邮箱账号",
+    "addTooltip": "添加 Gmail / Outlook / Lark 账号...",
+    "allAccounts": "全部邮箱",
+    "internalMailbox": "内部邮箱",
+    "reauthRequired": "重新授权",
+    "syncNowTooltip": "立即同步邮箱",
+    "settingsTooltip": "账号设置"
+  },
+  "customFolders": {
+    "sectionTitle": "文件夹",
+    "fallbackName": "文件夹",
+    "createTooltip": "新建文件夹",
+    "namePlaceholder": "文件夹名称...",
+    "deleteTooltip": "删除文件夹",
+    "empty": "暂无自定义文件夹",
+    "movePlaceholder": "文件夹..."
+  },
+  "labels": {
+    "sectionTitle": "标签",
+    "activeFilterTitle": "标签：{{name}}",
+    "createTooltip": "新建标签",
+    "namePlaceholder": "标签名称...",
+    "editTooltip": "编辑标签",
+    "deleteTooltip": "删除标签",
+    "empty": "暂无标签",
+    "assignTitle": "添加 / 移除标签",
+    "assignEmpty": "暂无标签，请在左侧栏新建标签。"
+  },
+  "undo": {
+    "sendingCountdown": "正在发送邮件 ({{seconds}}秒)",
+    "undoAction": "撤回",
+    "sendNowAction": "立即发送"
+  },
+  "list": {
+    "openFoldersAria": "打开邮件文件夹",
+    "selectAllTooltip": "全选",
+    "refreshTooltip": "刷新",
+    "threadGroupTooltip": "按会话聚合邮件",
+    "threadLabel": "会话",
+    "filterTooltip": "筛选邮件",
+    "loading": "正在加载邮箱...",
+    "toRecipient": "收件人：{{recipient}}",
+    "outboxSendingAt": "等待发送于 {{time}} · {{snippet}}",
+    "snoozedUntil": "延后至 {{date}} {{time}} · {{snippet}}",
+    "scheduledAt": "定时发送于 {{date}} {{time}} · {{snippet}}",
+    "noContent": "（无正文）"
+  },
+  "bulk": {
+    "selectedCount": "已选 {{count}} 项",
+    "markRead": "标为已读",
+    "archive": "归档",
+    "delete": "删除"
+  },
+  "empty": {
+    "noAccountsTitle": "暂未连接任何邮箱",
+    "noEmailsTitle": "此文件夹中暂无邮件。",
+    "noAccountsDesc": "连接 Gmail、Microsoft Outlook、Lark Mail 或自定义 IMAP/SMTP 邮箱，即可在 EkoFlow 中直接收发邮件。",
+    "noEmailsDesc": "邮箱已清空。点击刷新或写邮件即可开始。",
+    "connectAccountBtn": "立即连接邮箱",
+    "readingGreeting": "欢迎使用 EkoMail 邮箱"
+  },
+  "reading": {
+    "markUnreadShort": "标为未读",
+    "markReadShort": "标为已读",
+    "attachmentsCount": "附件 ({{count}})"
+  },
+  "snooze": {
+    "title": "稍后处理至",
+    "todayAfternoon": "今天 14:00（或明天 08:00）",
+    "tomorrowMorning": "明天上午 08:00",
+    "unsnooze": "取消稍后处理"
+  },
+  "badges": {
+    "highPriority": "高优先级",
+    "separateSend": "分别发送",
+    "inboundExternal": "外部邮件",
+    "sentExternal": "已发送到外部",
+    "scheduled": "定时发送",
+    "sending": "发送中",
+    "externalFailed": "外部投递失败"
+  },
+  "ics": {
+    "inviteTitle": "日程邀请 (.ics)",
+    "organizer": "组织者：{{name}}",
+    "addToCalendar": "添加到日历",
+    "addedToCalendar": "已添加到日历",
+    "rsvpLabel": "回复：",
+    "rsvp": {
+      "accepted": "接受",
+      "tentative": "待定",
+      "declined": "拒绝"
+    }
+  },
+  "thread": {
+    "folderTagDraft": "草稿",
+    "folderTagScheduled": "定时"
+  },
+  "attachments": {
+    "loading": "正在加载附件...",
+    "empty": "邮箱中暂无附件。",
+    "downloadTooltip": "下载文件"
+  },
+  "reply": {
+    "quickReplyTo": "快速回复 {{email}}",
+    "placeholder": "输入回复内容...",
+    "sendButton": "发送回复"
+  },
+  "composer": {
+    "subjectRequired": "请输入邮件主题",
+    "invalidFromEmail": "发件人邮箱地址无效",
+    "noSubject": "（无主题）",
+    "originalMessageHeader": "--- 来自 {{name}} 的原始邮件 ---",
+    "quotedFrom": "发件人 {{name}}：",
+    "forwardedHeader": "--- 转发邮件 ---",
+    "forwardedSubject": "主题：{{subject}}"
+  },
+  "share": {
+    "modalTitle": "分享邮件到会话频道",
+    "sendButton": "发送 →"
+  },
+  "print": {
+    "from": "发件人：",
+    "to": "收件人：",
+    "time": "时间："
+  },
+  "settings": {
+    "title": "EkoMail 设置",
+    "subtitle": "自动过滤规则、默认签名与常用邮件模板",
+    "tabs": {
+      "rules": "规则",
+      "signatures": "签名",
+      "templates": "模板",
+      "ooo": "休假自动回复"
+    },
+    "undo": {
+      "title": "撤回发送",
+      "description": "点击发送后在发件箱短暂保留邮件，以便随时撤回。",
+      "off": "关闭（立即发送）",
+      "secondsOption": "{{count}} 秒"
+    },
+    "rules": {
+      "defaultLabelValue": "重要",
+      "createTitle": "创建自动分类规则（服务端运行）",
+      "namePlaceholder": "规则名称（例如：标记发票）",
+      "fields": {
+        "subject": "主题包含",
+        "sender": "发件人包含",
+        "to": "收件人包含",
+        "body": "正文包含"
+      },
+      "valuePlaceholder": "关键词...",
+      "actions": {
+        "label": "添加标签",
+        "archive": "立即归档",
+        "star": "标星",
+        "pin": "置顶",
+        "markRead": "标记为已读",
+        "spam": "移至垃圾邮件",
+        "folder": "移至文件夹"
+      },
+      "selectFolderPlaceholder": "选择文件夹...",
+      "labelNamePlaceholder": "标签名称...",
+      "saveButton": "保存规则",
+      "applyNowButton": "立即对邮箱应用规则（服务端）",
+      "fieldShort": {
+        "sender": "发件人",
+        "subject": "主题"
+      },
+      "actionSummary": {
+        "archive": "自动归档",
+        "label": "添加标签“{{value}}”"
+      },
+      "summary": "如果{{field}}包含“{{value}}” → {{action}}",
+      "empty": "暂无过滤规则。"
+    },
+    "signatures": {
+      "createTitle": "添加新邮件签名",
+      "namePlaceholder": "签名名称（例如：正式签名）",
+      "allAccountsOption": "账号：全部 / 内部默认",
+      "accountOnlyOption": "仅用于：{{email}}",
+      "contentPlaceholder": "此致，\n张伟 — 商务部",
+      "defaultCheckbox": "设为所选账号的默认签名",
+      "applyReplyCheckbox": "回复时自动插入",
+      "applyForwardCheckbox": "转发时自动插入",
+      "saveButton": "保存签名",
+      "defaultBadge": "· 默认"
+    },
+    "templates": {
+      "categoryPersonal": "个人",
+      "categoryGeneral": "通用",
+      "createTitle": "创建可复用邮件模板",
+      "namePlaceholder": "模板名称（例如：报价确认）",
+      "subjectPlaceholder": "邮件主题...",
+      "bodyPlaceholder": "模板正文...",
+      "saveButton": "保存模板"
+    },
+    "ooo": {
+      "defaultSubject": "自动回复：当前不在办公室",
+      "title": "休假自动回复 (OOO)",
+      "description": "在您休假期间收到同事内部邮件时，自动发送回复邮件。",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "subjectLabel": "自动回复主题",
+      "subjectPlaceholder": "自动回复：当前不在办公室",
+      "messageLabel": "自动回复内容",
+      "messagePlaceholder": "您好，我目前正在休假，返回后将尽快回复您的邮件...",
+      "saveButton": "保存自动回复设置"
+    }
+  },
+  "errors": {
+    "openSelectedFailed": "无法打开所选邮件",
+    "loadExtrasFailed": "无法加载 EkoMail 设置",
+    "sendFailed": "无法发送邮件",
+    "sendExternalFailed": "无法向外部发送邮件",
+    "replyExternalFailed": "外部回复发送失败",
+    "replyFailed": "无法发送回复",
+    "retryOutboxFailed": "重试发送未成功",
+    "retryOutboxError": "重试发送邮件时出错",
+    "loadOooFailed": "无法加载自动回复设置",
+    "imapSyncFailed": "IMAP 同步失败",
+    "saveLabelFailed": "无法保存标签",
+    "deleteLabelFailed": "无法删除标签",
+    "undoFailed": "邮件已发出，无法撤回",
+    "undoThisFailed": "无法撤回此邮件",
+    "sendNowFailed": "立即发送失败",
+    "sendOutboxNowFailed": "无法立即发送邮件",
+    "pinFailed": "无法置顶邮件",
+    "snoozeFailed": "无法设置稍后处理",
+    "snoozeInvalidTime": "稍后处理时间无效",
+    "unsnoozeFailed": "无法取消稍后处理",
+    "updateLabelsFailed": "无法更新标签",
+    "icsAddFailed": "无法添加到日历",
+    "icsRsvpFailed": "无法发送日程回复",
+    "saveUndoFailed": "无法保存撤回发送设置",
+    "createRuleFailed": "无法创建规则",
+    "applyRulesFailed": "无法应用规则",
+    "saveSignatureFailed": "无法保存签名"
+  },
+  "toasts": {
+    "scheduled": "已设置定时发送邮件",
+    "sentExternal": "邮件发送成功（含外部收件人）！",
+    "sent": "邮件发送成功！",
+    "savedDraft": "已保存至草稿箱！",
+    "repliedTo": "已回复 {{name}}",
+    "retryOutboxSuccess": "外部邮件重新发送成功！",
+    "bulkMarkedRead": "已将 {{count}} 封邮件标为已读",
+    "bulkArchived": "已归档 {{count}} 封邮件",
+    "bulkMovedToSpam": "已将 {{count}} 封邮件移至垃圾邮件",
+    "bulkDeleted": "已删除 {{count}} 封邮件",
+    "folderCreated": "已创建文件夹“{{name}}”",
+    "folderDeleted": "已删除文件夹“{{name}}”",
+    "accountSynced": "已从 {{email}} 同步 {{count}} 封新邮件",
+    "syncCompleted": "同步完成",
+    "labelUpdated": "已更新标签“{{name}}”",
+    "labelCreated": "已创建标签“{{name}}”",
+    "labelDeleted": "已删除标签“{{name}}”",
+    "undoSuccess": "已撤回发送，邮件已移回草稿箱",
+    "undoOutboxSuccess": "已撤回发送，邮件已移回草稿箱",
+    "sentNow": "邮件已立即发送",
+    "sentOutboxNow": "邮件已立即发送",
+    "sentScheduledNow": "邮件已立即发送",
+    "synced": "邮箱已刷新",
+    "archived": "邮件已归档",
+    "deleted": "邮件已删除",
+    "movedToSpam": "已移至垃圾邮件",
+    "pinned": "邮件已置顶",
+    "unpinned": "已取消置顶",
+    "snoozedPreset": "邮件已延后至 14:00 / 08:00",
+    "snoozedTomorrow": "邮件已延后至明天 08:00",
+    "snoozed": "已设置稍后处理",
+    "unsnoozed": "已取消稍后处理，移回收件箱",
+    "movedToFolder": "已移动到文件夹",
+    "removedFromFolder": "已从文件夹移除",
+    "savedToFavorites": "已收藏邮件",
+    "convertedToTask": "已将邮件转为看板任务！",
+    "icsAdded": "已将日程添加到 EkoCalendar！",
+    "icsAlreadyExists": "该日程已在您的日历中",
+    "icsRsvpSent": "已回复会议邀请：“{{status}}”",
+    "templateSaved": "已将内容保存为邮件模板",
+    "draftDiscarded": "已放弃草稿",
+    "accountDisconnected": "已断开邮箱账号连接",
+    "sharedToChat": "已将邮件卡片发送至 #{{channel}}",
+    "undoDelayUpdated": "已设置撤回发送延迟：{{seconds}} 秒",
+    "undoDelayDisabled": "已关闭撤回发送",
+    "ruleCreated": "已创建邮件过滤规则",
+    "rulesApplied": "已对 {{updated}}/{{scanned}} 封邮件应用规则",
+    "rulesAlreadyMatched": "当前所有邮件均已匹配规则",
+    "signatureSaved": "已保存签名“{{name}}”",
+    "templateCreated": "已创建快捷模板",
+    "oooEnabled": "已开启休假自动回复",
+    "oooDisabled": "已关闭休假自动回复"
+  }
+}

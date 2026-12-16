@@ -1,0 +1,232 @@
+{
+  "defaults": {
+    "tabName": "工作表 1",
+    "fallbackTabName": "工作表",
+    "newTabName": "工作表 {{index}}",
+    "newSheetTitle": "新建表格 ({{index}})",
+    "itemHeader": "项目",
+    "qtyHeader": "数量",
+    "unitPriceHeader": "单价",
+    "amountHeader": "金额",
+    "sampleItem": "Workspace Pro 套餐",
+    "totalRow": "合计",
+    "csvTabName": "CSV 导入"
+  },
+  "sidebar": {
+    "createTitle": "新建表格",
+    "collapseTitle": "收起列表",
+    "expandTitle": "展开表格列表",
+    "searchPlaceholder": "搜索表格...",
+    "deleteTitle": "删除表格"
+  },
+  "header": {
+    "status": {
+      "disconnected": "连接已断开",
+      "error": "保存失败",
+      "saving": "正在保存...",
+      "saved": "已保存",
+      "retry": "重试"
+    },
+    "collabPeersTitle": "正在协作编辑此表格",
+    "peerSelectingCell": "{{name}} 正在选中 {{coord}}",
+    "localeToggleTitle": "切换数字格式 (VN / US)",
+    "localeSwitchedVi": "已切换为越南数字格式 (1.234,56)",
+    "localeSwitchedEn": "已切换为美式数字格式 (1,234.56)",
+    "historyTitle": "版本历史（每 10 分钟自动保存）",
+    "history": "历史记录",
+    "share": "分享",
+    "importCsvTitle": "导入本地 CSV 文件",
+    "importCsv": "导入 CSV",
+    "exportCsvTitle": "导出 CSV"
+  },
+  "ribbon": {
+    "undo": "撤销",
+    "redo": "重做",
+    "bold": "加粗",
+    "italic": "斜体",
+    "underline": "下划线",
+    "textColor": "字体颜色",
+    "fillColor": "单元格填充色",
+    "chooseTextColor": "选择字体颜色",
+    "chooseFillColor": "选择填充颜色",
+    "alignLeft": "左对齐",
+    "alignCenter": "居中对齐",
+    "alignRight": "右对齐",
+    "formatNumber": "数字格式 (0,000)",
+    "formatCurrency": "越南盾货币格式",
+    "formatPercent": "百分比格式",
+    "insertRowAbove": "在上方插入行",
+    "deleteRow": "删除当前行",
+    "insertColLeft": "在左侧插入列",
+    "deleteCol": "删除当前列",
+    "addRowShort": "+行",
+    "delRowShort": "-行",
+    "addColShort": "+列",
+    "delColShort": "-列",
+    "freezeRow1Title": "冻结第 1 行",
+    "freezeRow1Label": "冻结首行",
+    "freezeColATitle": "冻结 A 列",
+    "freezeColALabel": "冻结首列",
+    "sortAscTitle": "按列升序 (A→Z)",
+    "sortDescTitle": "按列降序 (Z→A)",
+    "clearFormat": "清除单元格格式",
+    "condFormatTitle": "条件格式",
+    "condFormatLabel": "条件格式",
+    "commentTitle": "单元格 {{coord}} 批注",
+    "commentLabel": "批注",
+    "filterTitle": "按列筛选数据",
+    "filterActiveLabel": "筛选 {{col}}",
+    "filterLabel": "筛选",
+    "chartTitle": "快速生成图表",
+    "chartLabel": "图表",
+    "findTitle": "查找与替换 (Ctrl+F / Ctrl+H)",
+    "findLabel": "查找替换"
+  },
+  "fx": {
+    "insertTitle": "插入公式函数",
+    "popoverTitle": "快速插入公式",
+    "presets": {
+      "sum": { "desc": "区域求和" },
+      "sumif": { "snippet": "=SUMIF(A2:A10,\"达标\",B2:B10)", "desc": "条件求和" },
+      "sumifs": { "snippet": "=SUMIFS(C2:C10,A2:A10,\"MKT\",B2:B10,\"达标\")", "desc": "多条件求和" },
+      "countif": { "desc": "条件计数" },
+      "average": { "desc": "平均值" },
+      "count": { "desc": "计数数值单元格" },
+      "sumproduct": { "desc": "乘积之和" },
+      "if": { "snippet": "=IF(B2>10,\"达标\",\"未达标\")", "desc": "逻辑判断" },
+      "iferror": { "desc": "捕获公式错误" },
+      "round": { "desc": "四舍五入" },
+      "vlookup": { "desc": "纵向查找" },
+      "xlookup": { "desc": "灵活查找" },
+      "indexMatch": { "desc": "二维查找" },
+      "textjoin": { "desc": "分隔符拼接文本" },
+      "today": { "desc": "今天日期（越南时间）" },
+      "eomonth": { "desc": "月末日期" },
+      "networkdays": { "desc": "工作日天数" },
+      "left": { "desc": "截取左侧字符" }
+    }
+  },
+  "formulaBar": {
+    "placeholder": "输入值或公式 =SUM(...), =AVERAGE(...), =IF(...), =ROUND(...), =VLOOKUP(...)",
+    "result": "结果: {{value}}"
+  },
+  "cond": {
+    "header": "条件格式 ({{count}})",
+    "colOption": "{{col}} 列",
+    "opContains": "包含",
+    "valuePlaceholder": "值",
+    "add": "添加",
+    "addedToast": "已为 {{col}} 列添加条件格式规则",
+    "tones": {
+      "success": "绿色（良好）",
+      "warning": "橙黄（警告）",
+      "danger": "红色（超限）",
+      "info": "蓝色（强调）"
+    }
+  },
+  "comment": {
+    "title": "单元格 {{coord}} 批注",
+    "placeholder": "输入说明数据或公式的批注...",
+    "delete": "删除批注",
+    "save": "保存批注",
+    "savedToast": "已保存单元格 {{coord}} 的批注",
+    "cellTooltip": "批注: {{text}}",
+    "hasCommentAria": "有批注"
+  },
+  "filter": {
+    "header": "筛选数据行（保留第 1 行表头）",
+    "placeholder": "输入筛选关键词...",
+    "clear": "清除筛选",
+    "apply": "应用"
+  },
+  "find": {
+    "placeholder": "在工作表中查找...",
+    "prevTitle": "上一个匹配项",
+    "nextTitle": "下一个匹配项",
+    "replacePlaceholder": "替换为...",
+    "replaceOne": "替换",
+    "replaceAll": "全部替换",
+    "closeTitle": "关闭查找",
+    "replacedOneToast": "已替换单元格 {{coord}}",
+    "replacedAllToast": "已替换 {{count}} 个单元格"
+  },
+  "grid": {
+    "formulaErrorTitle": "公式错误: {{error}}",
+    "fillHandleTitle": "拖动以自动填充或复制公式",
+    "colResizeTitle": "拖动调整列宽，双击自适应",
+    "loading": "正在加载表格..."
+  },
+  "history": {
+    "title": "版本历史",
+    "subtitle": "编辑时每 10 分钟自动保存版本",
+    "closeTitle": "关闭历史记录",
+    "savingSnapshot": "正在保存版本...",
+    "saveSnapshot": "立即保存版本",
+    "manualSummary": "手动保存版本",
+    "loading": "正在加载历史版本...",
+    "empty": "暂无历史版本。",
+    "versionLabel": "版本 v{{version}}",
+    "defaultSummary": "表格快照",
+    "metaCounts": "{{tabs}} 个工作表 · {{cells}} 个单元格",
+    "restoring": "正在恢复...",
+    "restore": "恢复",
+    "loadError": "无法加载版本历史",
+    "createdToast": "已保存表格版本",
+    "createError": "无法创建版本快照",
+    "restoredToast": "已恢复至版本 v{{version}}",
+    "restoreError": "无法恢复此版本"
+  },
+  "chart": {
+    "title": "快速图表",
+    "labelCol": "标签列",
+    "valueCol": "数值列",
+    "typeLabel": "类型",
+    "typeBar": "柱状图",
+    "typeLine": "折线图",
+    "empty": "从第 2 行起暂无可用数据对（标签列 {{labelCol}}，数值列 {{valueCol}}）。"
+  },
+  "tabs": {
+    "renameTitle": "双击重命名工作表",
+    "duplicateTitle": "复制工作表",
+    "deleteTitle": "删除工作表",
+    "addSheet": "添加工作表"
+  },
+  "footer": {
+    "rangeLabel": "区域 {{range}}",
+    "colLabel": "{{col}} 列",
+    "stats": {
+      "count": "计数: {{count}}",
+      "sum": "求和: {{value}}",
+      "avg": "平均值: {{value}}"
+    }
+  },
+  "contextMenu": {
+    "copy": "复制",
+    "cut": "剪切",
+    "paste": "粘贴",
+    "clearContent": "清除内容"
+  },
+  "toasts": {
+    "remoteUpdated": "表格已更新为最新版本",
+    "conflictUpdated": "协作者更新了表格 — 已加载最新版本",
+    "saveError": "无法保存表格结构，请点击重试以同步。",
+    "saved": "表格已保存",
+    "cutRange": "已剪切区域 {{range}}",
+    "copiedRange": "已复制区域 {{range}}",
+    "sortedAsc": "已按 {{col}} 列升序排列 (A→Z)",
+    "sortedDesc": "已按 {{col}} 列降序排列 (Z→A)",
+    "autoFitCol": "已自动调整 {{col}} 列宽 ({{width}}px)",
+    "importedCsv": "已从 {{file}} 导入 {{count}} 个单元格",
+    "importCsvError": "无法导入 CSV 文件",
+    "createdSheet": "已创建「{{title}}」",
+    "createSheetError": "无法创建表格",
+    "deletedSheet": "已删除表格",
+    "deleteSheetError": "无法删除表格",
+    "shareMessage": "📊 分享表格 **{{title}}**（共 {{tabCount}} 个工作表 · 当前查看：*{{tabName}}*）。",
+    "sharedSheet": "已分享表格到消息",
+    "shareSheetError": "无法分享表格"
+  },
+  "errors": {
+    "loadError": "无法加载表格，请重试。"
+  }
+}

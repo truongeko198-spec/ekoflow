@@ -1,0 +1,211 @@
+{
+  "tabs": {
+    "today": "Today's Attendance",
+    "timesheet": "Timesheet",
+    "requests": "Requests & Approvals ({{count}})",
+    "setup": "Attendance Settings"
+  },
+  "header": {
+    "defaultShiftName": "Standard Shift (08:30 – 17:30)",
+    "annualLeaveRemaining": "Annual leave: {{remaining}}/{{total}} days left",
+    "configureGroupsShifts": "Groups & Shifts",
+    "correctionBtn": "+ Attendance Correction"
+  },
+  "errors": {
+    "loadLeaveBalance": "Failed to load annual leave balance",
+    "loadGroupConfig": "Failed to load attendance group configuration",
+    "loadShifts": "Failed to load work shift information"
+  },
+  "gps": {
+    "unsupported": "GPS geolocation is not supported on this device",
+    "permissionDenied": "Location permission not granted",
+    "unavailable": "Unable to get current GPS coordinates",
+    "inRange": "In range · {{distance}}m away",
+    "outOfRange": "Out of range · {{distance}}m away",
+    "pointsCount_one": "GPS ({{count}} point)",
+    "pointsCount_other": "GPS ({{count}} points)",
+    "detecting": "Locating...",
+    "refresh": "Refresh GPS",
+    "detect": "Detect GPS",
+    "grantPermission": "{{error}} · Grant access"
+  },
+  "wifi": {
+    "matched": "Wi-Fi matched: {{ssid}}",
+    "connected": "Wi-Fi: {{ssid}}",
+    "companyWifi": "Company Wi-Fi"
+  },
+  "today": {
+    "title": "Today's Attendance",
+    "workingDuration": "Working: {{duration}}",
+    "streakDays_one": "{{count}} day",
+    "streakDays_other": "{{count}} days",
+    "workMode": {
+      "onsite": "On-site",
+      "wfh": "Work from Home",
+      "remote": "Remote / Field"
+    },
+    "contextMode": {
+      "normal": "Regular Shift",
+      "outOfOffice": "Client / Partner Visit",
+      "businessTrip": "Business Trip"
+    },
+    "shiftNotePlaceholder": "Shift note...",
+    "retakePhoto": "Retake verification photo",
+    "capturePhotoRequired": "Take attendance photo (Required)",
+    "photoAlt": "Attendance photo",
+    "checkInBtn": "Check In",
+    "checkOutBtn": "Check Out",
+    "checkInSuccess": "Checked in successfully",
+    "checkOutSuccess": "Checked out successfully",
+    "checkInError": "Unable to record attendance"
+  },
+  "team": {
+    "title": "Team Status",
+    "workingCount": "{{active}}/{{total}} working",
+    "openTimesheetLink": "Open Monthly Timesheet & Export Payroll CSV →"
+  },
+  "cards": {
+    "tasks": {
+      "title": "Pending Tasks",
+      "openKanban": "Open Kanban",
+      "thisWeek": "This week"
+    },
+    "approvals": {
+      "title": "Approvals ({{count}})",
+      "manageBtn": "Manage Requests"
+    },
+    "reminders": {
+      "title": "Personal Reminders",
+      "addBtn": "+ Add Reminder"
+    }
+  },
+  "correction": {
+    "title": "Attendance Correction",
+    "quotaRemaining": "{{remaining}}/{{limit}} left this month",
+    "types": {
+      "forgotCheckout": "Forgot Check-out",
+      "forgotCheckin": "Forgot Check-in",
+      "both": "Edit Both Times"
+    },
+    "workDate": "Work Date",
+    "checkInTime": "Check-in Time",
+    "checkOutTime": "Check-out Time",
+    "previewTitle": "Projected After Approval",
+    "recalculating": "Calculating...",
+    "recalculate": "Recalculate",
+    "previewIn": "In:",
+    "previewOut": "Out:",
+    "previewLate": "Late:",
+    "previewEarly": "Early leave:",
+    "previewHours": "Work hours:",
+    "minutesShort": "{{count}}m",
+    "hoursShort": "{{count}}h",
+    "reasonLabel": "Correction Reason",
+    "reasonPlaceholder": "e.g. Off-site client meeting, forgot to check in/out...",
+    "previewing": "Previewing...",
+    "previewBtn": "Preview Attendance",
+    "cancel": "Cancel",
+    "submit": "Submit Correction",
+    "previewError": "Failed to preview attendance correction",
+    "submitSuccess": "Attendance correction submitted",
+    "submitError": "Failed to submit correction"
+  },
+  "timesheet": {
+    "loadError": "Failed to load timesheet",
+    "scopeAll": "Company-wide view ({{count}} employees)",
+    "scopePersonal": "Personal timesheet only",
+    "legend": {
+      "ontime": "On Time",
+      "late": "Late",
+      "ot": "Overtime",
+      "leave": "Leave",
+      "holiday": "Holiday",
+      "absent": "Absent",
+      "missingCheckout": "Missing Check-out"
+    },
+    "exportCsvBtn": "Export Payroll CSV",
+    "exportError": "Failed to export timesheet CSV",
+    "retry": "Retry",
+    "loading": "Compiling timesheet for {{month}}...",
+    "columns": {
+      "employee": "Employee",
+      "workDays": "Days",
+      "lateDays": "Late",
+      "otMinutes": "OT(m)",
+      "leaveDays": "Leave",
+      "absentDays": "Absent",
+      "missingCheckout": "Miss CO",
+      "totalHours": "Hours"
+    },
+    "hoursShort": "{{count}}h",
+    "tooltip": {
+      "punchCount": "{{count}} punches",
+      "late": "Late {{minutes}}m",
+      "ot": "OT {{minutes}}m",
+      "offsite": "Off-site"
+    }
+  },
+  "requests": {
+    "createTitle": "New Leave / Overtime / Expense Request",
+    "typesOption": {
+      "leave": "Leave Request (Auto-syncs timesheet)",
+      "ot": "Overtime Request (Auto-syncs timesheet)",
+      "expense": "Expense / Reimbursement Request"
+    },
+    "titlePlaceholder": "Request title (e.g. Annual leave Nov 27)",
+    "amountPlaceholder": "Amount (VND)",
+    "reasonPlaceholder": "Detailed reason...",
+    "submitBtn": "Submit Approval Request",
+    "submitSuccess": "Approval request submitted",
+    "submitError": "Failed to submit approval request",
+    "approvedSuccess": "Request approved",
+    "rejectedSuccess": "Request rejected",
+    "decideError": "Unable to process approval request",
+    "listTitle": "Requests ({{count}})",
+    "filters": {
+      "all": "All",
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "typeBadge": {
+      "leave": "Leave",
+      "ot": "Overtime",
+      "expense": "Expense",
+      "purchase": "Purchase",
+      "attendance_correction": "Correction"
+    },
+    "requesterLabel": "Requester:",
+    "dateRangeLabel": "Date / Range:"
+  },
+  "status": {
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "returned": "Returned",
+    "pending": "Pending"
+  },
+  "actions": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Cancel",
+    "send": "Send",
+    "confirm": "Confirm",
+    "rejectReasonPlaceholder": "Rejection reason..."
+  },
+  "photoModal": {
+    "title": "Take Attendance Verification Photo",
+    "browserUnsupported": "Browser does not support direct camera access — please choose an image from your device.",
+    "permissionDenied": "Camera permission not granted — please enable camera access or choose an image from your device.",
+    "cameraNotFound": "No camera detected on this device — please choose an image from your device.",
+    "exportError": "Unable to export image",
+    "capturedSuccess": "Attendance photo captured and attached",
+    "uploadFailed": "Failed to upload attendance photo",
+    "uploadedSuccess": "Verification photo uploaded",
+    "uploadImageFailed": "Failed to upload image",
+    "startingCamera": "Starting camera...",
+    "chooseFile": "Choose from device",
+    "close": "Close",
+    "uploading": "Uploading...",
+    "captureAndUse": "Capture & Use Photo"
+  }
+}

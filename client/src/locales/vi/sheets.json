@@ -1,0 +1,232 @@
+{
+  "defaults": {
+    "tabName": "Trang tính 1",
+    "fallbackTabName": "Trang tính",
+    "newTabName": "Trang {{index}}",
+    "newSheetTitle": "Bảng tính mới ({{index}})",
+    "itemHeader": "Hạng mục",
+    "qtyHeader": "Số lượng",
+    "unitPriceHeader": "Đơn giá",
+    "amountHeader": "Thành tiền",
+    "sampleItem": "Gói Workspace Pro",
+    "totalRow": "Tổng cộng",
+    "csvTabName": "CSV Import"
+  },
+  "sidebar": {
+    "createTitle": "Tạo bảng tính mới",
+    "collapseTitle": "Thu gọn danh sách",
+    "expandTitle": "Mở danh sách bảng tính",
+    "searchPlaceholder": "Tìm bảng tính...",
+    "deleteTitle": "Xóa bảng tính"
+  },
+  "header": {
+    "status": {
+      "disconnected": "Mất kết nối",
+      "error": "Lỗi lưu",
+      "saving": "Đang lưu...",
+      "saved": "Đã lưu",
+      "retry": "Thử lại"
+    },
+    "collabPeersTitle": "Đang cùng chỉnh sửa bảng tính",
+    "peerSelectingCell": "{{name}} đang chọn ô {{coord}}",
+    "localeToggleTitle": "Chuyển đổi định dạng số VN / US",
+    "localeSwitchedVi": "Đã chuyển định dạng số Việt Nam (1.234,56)",
+    "localeSwitchedEn": "Switched to US number format (1,234.56)",
+    "historyTitle": "Lịch sử phiên bản (tự động lưu mỗi 10 phút)",
+    "history": "Lịch sử",
+    "share": "Chia sẻ",
+    "importCsvTitle": "Nhập file CSV cục bộ",
+    "importCsv": "Nhập CSV",
+    "exportCsvTitle": "Xuất CSV"
+  },
+  "ribbon": {
+    "undo": "Hoàn tác",
+    "redo": "Làm lại",
+    "bold": "In đậm",
+    "italic": "In nghiêng",
+    "underline": "Gạch chân",
+    "textColor": "Màu chữ",
+    "fillColor": "Màu nền ô",
+    "chooseTextColor": "Chọn màu chữ",
+    "chooseFillColor": "Chọn màu nền ô",
+    "alignLeft": "Canh trái",
+    "alignCenter": "Canh giữa",
+    "alignRight": "Canh phải",
+    "formatNumber": "Định dạng số (0,000)",
+    "formatCurrency": "Định dạng Tiền tệ VNĐ",
+    "formatPercent": "Định dạng Phần trăm",
+    "insertRowAbove": "Chèn hàng phía trên",
+    "deleteRow": "Xóa hàng hiện tại",
+    "insertColLeft": "Chèn cột bên trái",
+    "deleteCol": "Xóa cột hiện tại",
+    "addRowShort": "+H",
+    "delRowShort": "-H",
+    "addColShort": "+C",
+    "delColShort": "-C",
+    "freezeRow1Title": "Đóng băng Hàng 1",
+    "freezeRow1Label": "Hàng 1",
+    "freezeColATitle": "Đóng băng Cột A",
+    "freezeColALabel": "Cột A",
+    "sortAscTitle": "Sắp xếp cột từ A→Z",
+    "sortDescTitle": "Sắp xếp cột từ Z→A",
+    "clearFormat": "Xóa định dạng ô",
+    "condFormatTitle": "Định dạng có điều kiện",
+    "condFormatLabel": "Điều kiện",
+    "commentTitle": "Ghi chú cho ô {{coord}}",
+    "commentLabel": "Ghi chú",
+    "filterTitle": "Lọc dữ liệu theo cột",
+    "filterActiveLabel": "Lọc {{col}}",
+    "filterLabel": "Lọc cột",
+    "chartTitle": "Biểu đồ nhanh từ trang tính",
+    "chartLabel": "Biểu đồ",
+    "findTitle": "Tìm & Thay thế (Ctrl+F / Ctrl+H)",
+    "findLabel": "Tìm & Thay"
+  },
+  "fx": {
+    "insertTitle": "Chèn hàm công thức",
+    "popoverTitle": "Chèn công thức nhanh",
+    "presets": {
+      "sum": { "desc": "Tổng dải ô" },
+      "sumif": { "snippet": "=SUMIF(A2:A10,\"Đạt\",B2:B10)", "desc": "Tổng có điều kiện" },
+      "sumifs": { "snippet": "=SUMIFS(C2:C10,A2:A10,\"MKT\",B2:B10,\"Đạt\")", "desc": "Tổng nhiều điều kiện" },
+      "countif": { "desc": "Đếm có điều kiện" },
+      "average": { "desc": "Trung bình cộng" },
+      "count": { "desc": "Đếm ô số" },
+      "sumproduct": { "desc": "Tổng tích cặp mảng" },
+      "if": { "snippet": "=IF(B2>10,\"Đạt\",\"Chưa đạt\")", "desc": "Điều kiện logic" },
+      "iferror": { "desc": "Bắt lỗi công thức" },
+      "round": { "desc": "Làm tròn số" },
+      "vlookup": { "desc": "Tra cứu cột" },
+      "xlookup": { "desc": "Tra cứu linh hoạt" },
+      "indexMatch": { "desc": "Tra cứu 2 chiều" },
+      "textjoin": { "desc": "Ghép chuỗi phân tách" },
+      "today": { "desc": "Ngày hôm nay (giờ VN)" },
+      "eomonth": { "desc": "Ngày cuối tháng" },
+      "networkdays": { "desc": "Số ngày làm việc" },
+      "left": { "desc": "Cắt ký tự bên trái" }
+    }
+  },
+  "formulaBar": {
+    "placeholder": "Nhập giá trị hoặc =SUM(...), =AVERAGE(...), =IF(...), =ROUND(...), =VLOOKUP(...)",
+    "result": "KQ: {{value}}"
+  },
+  "cond": {
+    "header": "Định dạng có điều kiện ({{count}})",
+    "colOption": "Cột {{col}}",
+    "opContains": "chứa",
+    "valuePlaceholder": "Giá trị",
+    "add": "Thêm",
+    "addedToast": "Đã thêm quy tắc tô màu cho cột {{col}}",
+    "tones": {
+      "success": "Xanh lá (Tốt)",
+      "warning": "Vàng cam (Cảnh báo)",
+      "danger": "Đỏ (Vượt ngưỡng)",
+      "info": "Xanh dương (Nhấn mạnh)"
+    }
+  },
+  "comment": {
+    "title": "Ghi chú cho ô {{coord}}",
+    "placeholder": "Nhập ghi chú giải thích số liệu hoặc công thức...",
+    "delete": "Xóa ghi chú",
+    "save": "Lưu ghi chú",
+    "savedToast": "Đã lưu ghi chú ô {{coord}}",
+    "cellTooltip": "Ghi chú: {{text}}",
+    "hasCommentAria": "Có ghi chú"
+  },
+  "filter": {
+    "header": "Lọc hàng dữ liệu (giữ nguyên hàng tiêu đề 1)",
+    "placeholder": "Nhập từ khóa lọc...",
+    "clear": "Xóa lọc",
+    "apply": "Áp dụng"
+  },
+  "find": {
+    "placeholder": "Tìm trong trang tính...",
+    "prevTitle": "Kết quả trước",
+    "nextTitle": "Kết quả tiếp",
+    "replacePlaceholder": "Thay thế bằng...",
+    "replaceOne": "Thay 1",
+    "replaceAll": "Thay tất cả",
+    "closeTitle": "Đóng tìm kiếm",
+    "replacedOneToast": "Đã thay thế tại ô {{coord}}",
+    "replacedAllToast": "Đã thay thế {{count}} ô"
+  },
+  "grid": {
+    "formulaErrorTitle": "Lỗi công thức: {{error}}",
+    "fillHandleTitle": "Kéo để điền tự động hoặc sao chép công thức",
+    "colResizeTitle": "Kéo để chỉnh rộng, nhấp đúp để tự co giãn",
+    "loading": "Đang tải bảng tính..."
+  },
+  "history": {
+    "title": "Lịch sử phiên bản",
+    "subtitle": "Tự động chụp mốc mỗi 10 phút khi chỉnh sửa",
+    "closeTitle": "Đóng lịch sử",
+    "savingSnapshot": "Đang lưu mốc...",
+    "saveSnapshot": "Lưu mốc ngay",
+    "manualSummary": "Lưu mốc thủ công",
+    "loading": "Đang tải các mốc phiên bản...",
+    "empty": "Chưa có mốc phiên bản nào.",
+    "versionLabel": "Mốc v{{version}}",
+    "defaultSummary": "Bản lưu bảng tính",
+    "metaCounts": "{{tabs}} sheet · {{cells}} ô",
+    "restoring": "Đang khôi phục...",
+    "restore": "Khôi phục",
+    "loadError": "Không thể tải lịch sử phiên bản",
+    "createdToast": "Đã lưu mốc phiên bản bảng tính",
+    "createError": "Không thể tạo mốc phiên bản",
+    "restoredToast": "Đã khôi phục về mốc v{{version}}",
+    "restoreError": "Không thể khôi phục phiên bản này"
+  },
+  "chart": {
+    "title": "Biểu đồ nhanh",
+    "labelCol": "Cột nhãn",
+    "valueCol": "Cột số liệu",
+    "typeLabel": "Dạng",
+    "typeBar": "Cột",
+    "typeLine": "Đường",
+    "empty": "Chưa có cặp dữ liệu (Nhãn ở cột {{labelCol}}, Số ở cột {{valueCol}}) từ hàng 2 trở đi."
+  },
+  "tabs": {
+    "renameTitle": "Nhấp đúp để đổi tên trang tính",
+    "duplicateTitle": "Nhân bản sheet",
+    "deleteTitle": "Xóa sheet",
+    "addSheet": "Thêm sheet"
+  },
+  "footer": {
+    "rangeLabel": "Vùng {{range}}",
+    "colLabel": "Cột {{col}}",
+    "stats": {
+      "count": "Đếm: {{count}}",
+      "sum": "Tổng: {{value}}",
+      "avg": "TB: {{value}}"
+    }
+  },
+  "contextMenu": {
+    "copy": "Sao chép",
+    "cut": "Cắt",
+    "paste": "Dán",
+    "clearContent": "Xóa nội dung ô"
+  },
+  "toasts": {
+    "remoteUpdated": "Bảng tính vừa được cập nhật theo phiên bản mới",
+    "conflictUpdated": "Bảng tính vừa được đồng đội cập nhật — đã tải bản mới nhất",
+    "saveError": "Không thể lưu cấu trúc bảng tính. Bấm Thử lại để đồng bộ.",
+    "saved": "Đã lưu bảng tính",
+    "cutRange": "Đã cắt vùng {{range}}",
+    "copiedRange": "Đã sao chép vùng {{range}}",
+    "sortedAsc": "Đã sắp xếp cột {{col}} (A→Z)",
+    "sortedDesc": "Đã sắp xếp cột {{col}} (Z→A)",
+    "autoFitCol": "Đã tự động co giãn cột {{col}} ({{width}}px)",
+    "importedCsv": "Đã nhập {{count}} ô từ {{file}}",
+    "importCsvError": "Không thể nhập tệp CSV",
+    "createdSheet": "Đã tạo \"{{title}}\"",
+    "createSheetError": "Không thể tạo bảng tính",
+    "deletedSheet": "Đã xóa bảng tính",
+    "deleteSheetError": "Không thể xóa bảng tính",
+    "shareMessage": "📊 Chia sẻ bảng tính **{{title}}** ({{tabCount}} trang tính · tab đang xem: *{{tabName}}*).",
+    "sharedSheet": "Đã chia sẻ bảng tính vào Chat",
+    "shareSheetError": "Không thể chia sẻ bảng tính"
+  },
+  "errors": {
+    "loadError": "Không thể tải bảng tính. Vui lòng thử lại."
+  }
+}

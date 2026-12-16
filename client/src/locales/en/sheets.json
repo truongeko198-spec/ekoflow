@@ -1,0 +1,232 @@
+{
+  "defaults": {
+    "tabName": "Sheet 1",
+    "fallbackTabName": "Sheet",
+    "newTabName": "Sheet {{index}}",
+    "newSheetTitle": "New Spreadsheet ({{index}})",
+    "itemHeader": "Item",
+    "qtyHeader": "Quantity",
+    "unitPriceHeader": "Unit Price",
+    "amountHeader": "Amount",
+    "sampleItem": "Workspace Pro Plan",
+    "totalRow": "Total",
+    "csvTabName": "CSV Import"
+  },
+  "sidebar": {
+    "createTitle": "New spreadsheet",
+    "collapseTitle": "Collapse list",
+    "expandTitle": "Expand spreadsheet list",
+    "searchPlaceholder": "Search spreadsheets...",
+    "deleteTitle": "Delete spreadsheet"
+  },
+  "header": {
+    "status": {
+      "disconnected": "Disconnected",
+      "error": "Save error",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "retry": "Retry"
+    },
+    "collabPeersTitle": "Collaborating on this spreadsheet",
+    "peerSelectingCell": "{{name}} is selecting {{coord}}",
+    "localeToggleTitle": "Switch number format (VN / US)",
+    "localeSwitchedVi": "Switched to Vietnamese number format (1.234,56)",
+    "localeSwitchedEn": "Switched to US number format (1,234.56)",
+    "historyTitle": "Version history (auto-saved every 10 min)",
+    "history": "History",
+    "share": "Share",
+    "importCsvTitle": "Import local CSV file",
+    "importCsv": "Import CSV",
+    "exportCsvTitle": "Export CSV"
+  },
+  "ribbon": {
+    "undo": "Undo",
+    "redo": "Redo",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "textColor": "Text color",
+    "fillColor": "Cell fill color",
+    "chooseTextColor": "Choose text color",
+    "chooseFillColor": "Choose cell fill color",
+    "alignLeft": "Align left",
+    "alignCenter": "Align center",
+    "alignRight": "Align right",
+    "formatNumber": "Number format (0,000)",
+    "formatCurrency": "VND currency format",
+    "formatPercent": "Percent format",
+    "insertRowAbove": "Insert row above",
+    "deleteRow": "Delete current row",
+    "insertColLeft": "Insert column left",
+    "deleteCol": "Delete current column",
+    "addRowShort": "+R",
+    "delRowShort": "-R",
+    "addColShort": "+C",
+    "delColShort": "-C",
+    "freezeRow1Title": "Freeze Row 1",
+    "freezeRow1Label": "Row 1",
+    "freezeColATitle": "Freeze Column A",
+    "freezeColALabel": "Col A",
+    "sortAscTitle": "Sort column A→Z",
+    "sortDescTitle": "Sort column Z→A",
+    "clearFormat": "Clear cell formatting",
+    "condFormatTitle": "Conditional formatting",
+    "condFormatLabel": "Rules",
+    "commentTitle": "Comment on cell {{coord}}",
+    "commentLabel": "Comment",
+    "filterTitle": "Filter column data",
+    "filterActiveLabel": "Filter {{col}}",
+    "filterLabel": "Filter",
+    "chartTitle": "Quick chart from sheet",
+    "chartLabel": "Chart",
+    "findTitle": "Find & Replace (Ctrl+F / Ctrl+H)",
+    "findLabel": "Find & Replace"
+  },
+  "fx": {
+    "insertTitle": "Insert formula function",
+    "popoverTitle": "Quick insert formula",
+    "presets": {
+      "sum": { "desc": "Sum of range" },
+      "sumif": { "snippet": "=SUMIF(A2:A10,\"Pass\",B2:B10)", "desc": "Conditional sum" },
+      "sumifs": { "snippet": "=SUMIFS(C2:C10,A2:A10,\"MKT\",B2:B10,\"Pass\")", "desc": "Multi-criteria sum" },
+      "countif": { "desc": "Conditional count" },
+      "average": { "desc": "Arithmetic mean" },
+      "count": { "desc": "Count numeric cells" },
+      "sumproduct": { "desc": "Sum of products" },
+      "if": { "snippet": "=IF(B2>10,\"Pass\",\"Fail\")", "desc": "Logical condition" },
+      "iferror": { "desc": "Catch formula error" },
+      "round": { "desc": "Round number" },
+      "vlookup": { "desc": "Vertical lookup" },
+      "xlookup": { "desc": "Flexible lookup" },
+      "indexMatch": { "desc": "2D lookup" },
+      "textjoin": { "desc": "Join text with delimiter" },
+      "today": { "desc": "Today's date (VN time)" },
+      "eomonth": { "desc": "End of month" },
+      "networkdays": { "desc": "Working days count" },
+      "left": { "desc": "Left characters" }
+    }
+  },
+  "formulaBar": {
+    "placeholder": "Enter value or =SUM(...), =AVERAGE(...), =IF(...), =ROUND(...), =VLOOKUP(...)",
+    "result": "Result: {{value}}"
+  },
+  "cond": {
+    "header": "Conditional formatting ({{count}})",
+    "colOption": "Col {{col}}",
+    "opContains": "contains",
+    "valuePlaceholder": "Value",
+    "add": "Add",
+    "addedToast": "Added color rule for column {{col}}",
+    "tones": {
+      "success": "Green (Good)",
+      "warning": "Amber (Warning)",
+      "danger": "Red (Alert)",
+      "info": "Blue (Highlight)"
+    }
+  },
+  "comment": {
+    "title": "Comment for cell {{coord}}",
+    "placeholder": "Add a note explaining the value or formula...",
+    "delete": "Delete comment",
+    "save": "Save comment",
+    "savedToast": "Saved comment on {{coord}}",
+    "cellTooltip": "Comment: {{text}}",
+    "hasCommentAria": "Has comment"
+  },
+  "filter": {
+    "header": "Filter data rows (keeps header row 1)",
+    "placeholder": "Enter filter keyword...",
+    "clear": "Clear filter",
+    "apply": "Apply"
+  },
+  "find": {
+    "placeholder": "Find in sheet...",
+    "prevTitle": "Previous match",
+    "nextTitle": "Next match",
+    "replacePlaceholder": "Replace with...",
+    "replaceOne": "Replace",
+    "replaceAll": "Replace all",
+    "closeTitle": "Close find",
+    "replacedOneToast": "Replaced in cell {{coord}}",
+    "replacedAllToast": "Replaced {{count}} cell(s)"
+  },
+  "grid": {
+    "formulaErrorTitle": "Formula error: {{error}}",
+    "fillHandleTitle": "Drag to autofill or copy formula",
+    "colResizeTitle": "Drag to resize, double-click to auto-fit",
+    "loading": "Loading spreadsheet..."
+  },
+  "history": {
+    "title": "Version history",
+    "subtitle": "Auto-snapshots every 10 minutes while editing",
+    "closeTitle": "Close history",
+    "savingSnapshot": "Saving snapshot...",
+    "saveSnapshot": "Save version now",
+    "manualSummary": "Manual snapshot",
+    "loading": "Loading version snapshots...",
+    "empty": "No version snapshots yet.",
+    "versionLabel": "Version v{{version}}",
+    "defaultSummary": "Spreadsheet snapshot",
+    "metaCounts": "{{tabs}} sheet(s) · {{cells}} cells",
+    "restoring": "Restoring...",
+    "restore": "Restore",
+    "loadError": "Could not load version history",
+    "createdToast": "Saved spreadsheet snapshot",
+    "createError": "Could not create snapshot",
+    "restoredToast": "Restored to version v{{version}}",
+    "restoreError": "Could not restore this version"
+  },
+  "chart": {
+    "title": "Quick Chart",
+    "labelCol": "Label col",
+    "valueCol": "Value col",
+    "typeLabel": "Type",
+    "typeBar": "Bar",
+    "typeLine": "Line",
+    "empty": "No data pairs found (Labels in col {{labelCol}}, Values in col {{valueCol}}) from row 2 onward."
+  },
+  "tabs": {
+    "renameTitle": "Double-click to rename sheet",
+    "duplicateTitle": "Duplicate sheet",
+    "deleteTitle": "Delete sheet",
+    "addSheet": "Add sheet"
+  },
+  "footer": {
+    "rangeLabel": "Range {{range}}",
+    "colLabel": "Col {{col}}",
+    "stats": {
+      "count": "Count: {{count}}",
+      "sum": "Sum: {{value}}",
+      "avg": "Avg: {{value}}"
+    }
+  },
+  "contextMenu": {
+    "copy": "Copy",
+    "cut": "Cut",
+    "paste": "Paste",
+    "clearContent": "Clear cell contents"
+  },
+  "toasts": {
+    "remoteUpdated": "Spreadsheet updated to the latest version",
+    "conflictUpdated": "Spreadsheet was updated by a teammate — loaded the latest version",
+    "saveError": "Could not save spreadsheet structure. Click Retry to sync.",
+    "saved": "Spreadsheet saved",
+    "cutRange": "Cut range {{range}}",
+    "copiedRange": "Copied range {{range}}",
+    "sortedAsc": "Sorted column {{col}} (A→Z)",
+    "sortedDesc": "Sorted column {{col}} (Z→A)",
+    "autoFitCol": "Auto-fitted column {{col}} ({{width}}px)",
+    "importedCsv": "Imported {{count}} cells from {{file}}",
+    "importCsvError": "Could not import CSV file",
+    "createdSheet": "Created \"{{title}}\"",
+    "createSheetError": "Could not create spreadsheet",
+    "deletedSheet": "Spreadsheet deleted",
+    "deleteSheetError": "Could not delete spreadsheet",
+    "shareMessage": "📊 Shared spreadsheet **{{title}}** ({{tabCount}} sheet(s) · active tab: *{{tabName}}*).",
+    "sharedSheet": "Shared spreadsheet to Messenger",
+    "shareSheetError": "Could not share spreadsheet"
+  },
+  "errors": {
+    "loadError": "Could not load spreadsheet. Please try again."
+  }
+}

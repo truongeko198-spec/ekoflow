@@ -1,0 +1,238 @@
+{
+  "header": {
+    "title": "日历与会议",
+    "prevPeriod": "上一时段",
+    "nextPeriod": "下一时段",
+    "today": "今天",
+    "monthYear": "{{year}}年{{month}}",
+    "dateRange": "{{from}} → {{to}}",
+    "roomsTitle": "查看会议室日程与管理会议室",
+    "roomsCount": "会议室 ({{count}})",
+    "importIcsTitle": "从 .ics 文件导入日程",
+    "importIcs": "导入 .ics",
+    "subscribeIcsTitle": "获取个人日历私密订阅链接 (.ics)",
+    "subscribeIcs": "订阅",
+    "exportIcsTitle": "导出日历至 Google Calendar 或 Outlook (.ics)",
+    "exportIcs": "导出 .ics",
+    "createEvent": "新建日程"
+  },
+  "views": {
+    "month": "月",
+    "week": "周",
+    "day": "日",
+    "agenda": "日程"
+  },
+  "filters": {
+    "meetings": "会议 ({{count}})",
+    "deadlines": "任务截止 ({{count}})",
+    "leaves": "请假 ({{count}})"
+  },
+  "overlay": {
+    "label": "查看日历：",
+    "allTeam": "全员",
+    "myCalendar": "我的日历"
+  },
+  "status": {
+    "loading": "加载中..."
+  },
+  "actions": {
+    "retry": "重试",
+    "edit": "编辑"
+  },
+  "grid": {
+    "addTaskTitle": "在此日创建任务",
+    "createTaskTitle": "创建任务",
+    "addTaskShort": "+ 任务",
+    "leaveLabel": "请假：{{name}}"
+  },
+  "week": {
+    "emptyHint": "暂无安排 · 双击添加任务"
+  },
+  "day": {
+    "createAtTime": "+ 在 {{time}} 新建日程"
+  },
+  "agenda": {
+    "empty": "该时段暂无日程。"
+  },
+  "sidebar": {
+    "dayAgenda": "当日日程",
+    "addTaskTitle": "添加任务到此日",
+    "addTask": "任务",
+    "addEventTitle": "添加会议到此日",
+    "addEvent": "会议",
+    "eventsCount": "日程与会议 ({{count}})",
+    "noEvents": "暂无会议安排。",
+    "editEventTitle": "编辑日程",
+    "deleteEventTitle": "删除日程",
+    "huddleTitle": "会议：{{title}}",
+    "openHuddle": "发起 Huddle",
+    "meetingMinutes": "会议纪要",
+    "checkin": "签到",
+    "meetingChat": "会议群聊",
+    "taskDeadlinesCount": "任务截止 ({{count}})",
+    "addTaskLink": "+ 添加任务",
+    "noTasks": "当日暂无到期任务。",
+    "markUndone": "标为未完成",
+    "markDone": "完成任务",
+    "assignee": "负责人：{{name}}",
+    "teamFallback": "团队",
+    "leavesCount": "请假成员 ({{count}})",
+    "leaveFallback": "请假"
+  },
+  "event": {
+    "allDay": "全天",
+    "allDayRange": "全天 ({{from}} → {{to}})",
+    "busyPrivate": "忙碌（私密日程）",
+    "recurringBadge": "重复"
+  },
+  "eventTypes": {
+    "meeting": "团队会议",
+    "client": "客户沟通",
+    "review": "内容评审",
+    "hr": "人事 / HR",
+    "milestone": "里程碑"
+  },
+  "visibility": {
+    "public": "公开",
+    "busyOnly": "仅显示忙碌",
+    "private": "私密"
+  },
+  "rsvp": {
+    "actions": {
+      "accepted": "接受",
+      "tentative": "待定",
+      "declined": "拒绝"
+    },
+    "status": {
+      "accepted": "参加",
+      "declined": "拒绝",
+      "tentative": "待定",
+      "pending": "待回复"
+    }
+  },
+  "modal": {
+    "createTitle": "新建会议 / 日程",
+    "editTitle": "编辑会议 / 日程",
+    "titlePlaceholder": "会议/日程主题...",
+    "allDayLabel": "全天日程（越南时间）",
+    "startDate": "开始日期",
+    "startTime": "开始时间",
+    "endDate": "结束日期",
+    "endTime": "结束时间",
+    "noRoomOption": "不预订会议室 / 自定义",
+    "roomCapacityOption": "{{name}}（{{capacity}}人）",
+    "roomOrLinkPlaceholder": "会议室 / 会议链接",
+    "descriptionPlaceholder": "会议议程或备注...",
+    "saving": "保存中...",
+    "saveUpdate": "保存更改",
+    "saveCreate": "保存到日历"
+  },
+  "recurrence": {
+    "label": "重复",
+    "freq": {
+      "none": "不重复",
+      "daily": "每天",
+      "weekly": "每周",
+      "monthly": "每月",
+      "yearly": "每年"
+    },
+    "every": "每",
+    "unit": {
+      "day": "天",
+      "week": "周",
+      "month": "个月",
+      "year": "年"
+    },
+    "monthlyMode": {
+      "monthday": "按每月日期",
+      "nthday": "按每周星期"
+    },
+    "endLabel": "结束条件：",
+    "endMode": {
+      "never": "永不结束",
+      "count": "重复次数后",
+      "until": "截止日期"
+    }
+  },
+  "reminders": {
+    "label": "提前提醒：",
+    "m5": "5 分钟",
+    "m15": "15 分钟",
+    "m30": "30 分钟",
+    "h1": "1 小时",
+    "d1": "1 天"
+  },
+  "attendees": {
+    "label": "参与人 ({{count}})",
+    "findingSlots": "查找中...",
+    "findFreeSlots": "查找共同空闲时段",
+    "onLeaveNotice": "提示：{{names}} 当日请假。",
+    "freeSlotsTitle": "共同空闲时段（60 分钟）：",
+    "noFreeSlots": "当日暂无全员共同空闲时段。"
+  },
+  "scopeModal": {
+    "deleteTitle": "删除重复日程",
+    "editTitle": "编辑重复日程",
+    "prompt": "日程 <strong>{{title}}</strong> 为重复系列。您希望应用到哪些日程？",
+    "single": "仅此日程",
+    "following": "此日程及后续日程",
+    "all": "系列中的所有日程"
+  },
+  "roomsModal": {
+    "title": "会议室目录与日程",
+    "capacity": "{{count}} 人",
+    "bookingsRange": "已预订日程（{{from}} → {{to}}）",
+    "loading": "正在加载会议室日程...",
+    "empty": "该会议室在此期间完全空闲。",
+    "newNamePlaceholder": "新会议室名称...",
+    "newLocationPlaceholder": "位置（楼层...）",
+    "addRoom": "+ 添加会议室"
+  },
+  "subscribeModal": {
+    "title": "订阅个人日历 (.ics)",
+    "description": "使用以下私密链接将您的个人日历单向同步至 Google Calendar、Apple Calendar 或 Outlook：",
+    "loading": "正在生成私密链接...",
+    "copy": "复制",
+    "rotate": "吊销并重新生成链接"
+  },
+  "notices": {
+    "privateBusyOnly": "私密日程：仅可查看忙碌状态",
+    "eventUpdated": "已更新日程",
+    "eventCreated": "已创建日程并发送邀请",
+    "eventDeleted": "已删除日程",
+    "icsImported": "已从 {{fileName}} 导入 {{count}} 个日程",
+    "rsvpSent": "已回复“{{status}}”",
+    "minutesCreated": "已在 EkoDocs 中创建会议纪要！",
+    "minutesReady": "会议纪要已就绪",
+    "checkedIn": "已签到（{{count}} 人到场）",
+    "chatCreated": "已打开会议群聊",
+    "taskCompleted": "已完成“{{title}}”",
+    "taskReopened": "已重新打开“{{title}}”",
+    "roomAdded": "已添加会议室“{{name}}”",
+    "subscribeCopied": "已复制 .ics 链接",
+    "subscribeRotated": "已更换私密密钥（旧链接已失效）",
+    "taskCreated": "已将任务“{{title}}”添加到日历"
+  },
+  "errors": {
+    "loadRooms": "无法加载会议室列表",
+    "loadCalendar": "无法加载日历数据",
+    "noTaskPermission": "您暂无权限创建任务",
+    "checkAvailability": "无法查询空闲时间",
+    "loadRoomSchedule": "无法加载会议室日程",
+    "saveEvent": "无法保存日程",
+    "titleRequired": "请输入日程主题",
+    "endDateBeforeStart": "结束日期不能早于开始日期",
+    "endTimeBeforeStart": "结束时间必须晚于开始时间",
+    "deleteEvent": "无法删除日程",
+    "importIcs": "无法导入 .ics 文件",
+    "loadSubscribeLink": "无法获取日历订阅链接",
+    "sendRsvp": "无法发送回复",
+    "createMinutes": "无法创建会议纪要",
+    "checkin": "无法签到",
+    "createChat": "无法打开会议群聊",
+    "updateTaskStatus": "无法更新任务状态",
+    "addRoom": "无法添加会议室",
+    "copySubscribeLink": "复制失败，请手动选择复制",
+    "rotateSubscribeLink": "无法更换链接"
+  }
+}

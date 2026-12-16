@@ -1,0 +1,209 @@
+{
+  "tabs": {
+    "today": "今日考勤",
+    "timesheet": "考勤月历",
+    "requests": "申请与审批 ({{count}})",
+    "setup": "考勤设置"
+  },
+  "header": {
+    "defaultShiftName": "标准班次 (08:30 – 17:30)",
+    "annualLeaveRemaining": "剩余年假：{{remaining}}/{{total}} 天",
+    "configureGroupsShifts": "考勤组与班次",
+    "correctionBtn": "+ 补卡申请"
+  },
+  "errors": {
+    "loadLeaveBalance": "无法加载年假余额",
+    "loadGroupConfig": "无法加载考勤组配置",
+    "loadShifts": "无法加载班次信息"
+  },
+  "gps": {
+    "unsupported": "当前设备不支持 GPS 定位",
+    "permissionDenied": "尚未授予位置权限",
+    "unavailable": "无法获取当前 GPS 坐标",
+    "inRange": "在范围内 · 距打卡点 {{distance}}米",
+    "outOfRange": "超出范围 · 距打卡点 {{distance}}米",
+    "pointsCount": "GPS ({{count}} 个打卡点)",
+    "detecting": "定位中...",
+    "refresh": "刷新定位",
+    "detect": "GPS 定位",
+    "grantPermission": "{{error}} · 授予权限"
+  },
+  "wifi": {
+    "matched": "已匹配 Wi-Fi：{{ssid}}",
+    "connected": "Wi-Fi：{{ssid}}",
+    "companyWifi": "公司 Wi-Fi"
+  },
+  "today": {
+    "title": "今日考勤",
+    "workingDuration": "工作中：{{duration}}",
+    "streakDays": "{{count}} 天",
+    "workMode": {
+      "onsite": "办公室打卡",
+      "wfh": "居家办公",
+      "remote": "外勤办公"
+    },
+    "contextMode": {
+      "normal": "常规班次",
+      "outOfOffice": "外出拜访客户",
+      "businessTrip": "出差"
+    },
+    "shiftNotePlaceholder": "班次备注...",
+    "retakePhoto": "重拍认证照片",
+    "capturePhotoRequired": "拍照打卡（必填）",
+    "photoAlt": "打卡照片",
+    "checkInBtn": "上班打卡",
+    "checkOutBtn": "下班打卡",
+    "checkInSuccess": "上班打卡成功",
+    "checkOutSuccess": "下班打卡成功",
+    "checkInError": "打卡失败，请重试"
+  },
+  "team": {
+    "title": "团队考勤状态",
+    "workingCount": "{{active}}/{{total}} 人在岗",
+    "openTimesheetLink": "查看考勤月历并导出薪资 CSV →"
+  },
+  "cards": {
+    "tasks": {
+      "title": "待办任务",
+      "openKanban": "打开看板",
+      "thisWeek": "本周"
+    },
+    "approvals": {
+      "title": "待我审批 ({{count}})",
+      "manageBtn": "管理申请"
+    },
+    "reminders": {
+      "title": "个人提醒",
+      "addBtn": "+ 新建提醒"
+    }
+  },
+  "correction": {
+    "title": "补卡申请",
+    "quotaRemaining": "本月剩余 {{remaining}}/{{limit}} 次",
+    "types": {
+      "forgotCheckout": "漏打下班卡",
+      "forgotCheckin": "漏打上班卡",
+      "both": "修改上下班时间"
+    },
+    "workDate": "考勤日期",
+    "checkInTime": "上班时间",
+    "checkOutTime": "下班时间",
+    "previewTitle": "审批后预计工时",
+    "recalculating": "计算中...",
+    "recalculate": "重新计算",
+    "previewIn": "上班：",
+    "previewOut": "下班：",
+    "previewLate": "迟到：",
+    "previewEarly": "早退：",
+    "previewHours": "工时：",
+    "minutesShort": "{{count}}分钟",
+    "hoursShort": "{{count}}小时",
+    "reasonLabel": "补卡原因",
+    "reasonPlaceholder": "例如：外出拜访客户忘记打卡...",
+    "previewing": "预览中...",
+    "previewBtn": "预览考勤结果",
+    "cancel": "取消",
+    "submit": "提交补卡",
+    "previewError": "无法预览补卡结果",
+    "submitSuccess": "已提交补卡申请",
+    "submitError": "无法提交补卡申请"
+  },
+  "timesheet": {
+    "loadError": "无法加载考勤月历",
+    "scopeAll": "全公司视图（{{count}} 人）",
+    "scopePersonal": "仅查看个人考勤",
+    "legend": {
+      "ontime": "正常",
+      "late": "迟到",
+      "ot": "加班",
+      "leave": "请假",
+      "holiday": "节假日",
+      "absent": "缺勤",
+      "missingCheckout": "缺下班卡"
+    },
+    "exportCsvBtn": "导出薪资 CSV",
+    "exportError": "无法导出考勤 CSV",
+    "retry": "重试",
+    "loading": "正在汇总 {{month}} 考勤数据...",
+    "columns": {
+      "employee": "员工",
+      "workDays": "出勤",
+      "lateDays": "迟到",
+      "otMinutes": "加班(分)",
+      "leaveDays": "请假",
+      "absentDays": "缺勤",
+      "missingCheckout": "缺签退",
+      "totalHours": "工时"
+    },
+    "hoursShort": "{{count}}h",
+    "tooltip": {
+      "punchCount": "{{count}} 次打卡",
+      "late": "迟到 {{minutes}} 分钟",
+      "ot": "加班 {{minutes}} 分钟",
+      "offsite": "外勤/超出范围"
+    }
+  },
+  "requests": {
+    "createTitle": "发起请假 / 加班 / 报销申请",
+    "typesOption": {
+      "leave": "请假申请（自动同步考勤月历）",
+      "ot": "加班申请（自动同步考勤月历）",
+      "expense": "费用报销申请"
+    },
+    "titlePlaceholder": "申请标题（例如：11月27日年假申请）",
+    "amountPlaceholder": "金额 (VND)",
+    "reasonPlaceholder": "详细事由...",
+    "submitBtn": "提交审批申请",
+    "submitSuccess": "审批申请已提交",
+    "submitError": "无法提交审批申请",
+    "approvedSuccess": "已批准申请",
+    "rejectedSuccess": "已拒绝申请",
+    "decideError": "无法处理该审批单",
+    "listTitle": "申请列表 ({{count}})",
+    "filters": {
+      "all": "全部",
+      "pending": "审批中",
+      "approved": "已通过",
+      "rejected": "已拒绝"
+    },
+    "typeBadge": {
+      "leave": "请假",
+      "ot": "加班",
+      "expense": "报销",
+      "purchase": "采购",
+      "attendance_correction": "补卡"
+    },
+    "requesterLabel": "发起人：",
+    "dateRangeLabel": "日期/范围："
+  },
+  "status": {
+    "approved": "已通过",
+    "rejected": "已拒绝",
+    "returned": "已退回",
+    "pending": "审批中"
+  },
+  "actions": {
+    "approve": "同意",
+    "reject": "拒绝",
+    "cancel": "取消",
+    "send": "提交",
+    "confirm": "确认",
+    "rejectReasonPlaceholder": "拒绝原因..."
+  },
+  "photoModal": {
+    "title": "拍摄考勤认证照片",
+    "browserUnsupported": "浏览器不支持直接打开摄像头 — 请从本地选择照片。",
+    "permissionDenied": "尚未授予摄像头权限 — 请开启权限或从本地选择照片。",
+    "cameraNotFound": "未检测到设备摄像头 — 请从本地选择照片。",
+    "exportError": "无法导出照片",
+    "capturedSuccess": "已拍摄并附上考勤照片",
+    "uploadFailed": "无法上传考勤照片",
+    "uploadedSuccess": "认证照片上传成功",
+    "uploadImageFailed": "无法上传图片",
+    "startingCamera": "正在启动摄像头...",
+    "chooseFile": "从本地选择照片",
+    "close": "关闭",
+    "uploading": "上传中...",
+    "captureAndUse": "拍摄并使用此照片"
+  }
+}

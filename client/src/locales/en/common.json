@@ -1,0 +1,60 @@
+{
+  "brand": {
+    "name": "EkoFlow",
+    "company": "EkoTech"
+  },
+  "actions": {
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "add": "Add",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "back": "Back",
+    "next": "Next",
+    "search": "Search",
+    "filter": "Filter",
+    "export": "Export",
+    "import": "Import",
+    "copy": "Copy",
+    "copied": "Copied",
+    "upload": "Upload",
+    "download": "Download",
+    "apply": "Apply",
+    "reset": "Reset",
+    "viewAll": "View all",
+    "loadMore": "Load more",
+    "done": "Done",
+    "clear": "Clear"
+  },
+  "status": {
+    "loading": "Loading...",
+    "empty": "No data yet",
+    "error": "Something went wrong",
+    "offline": "Offline",
+    "online": "Online"
+  },
+  "errors": {
+    "storageQuotaExceeded": "Organization storage quota exceeded (Free plan limit is 5 GB). Please free up space or upgrade your plan."
+  },
+  "units": {
+    "minutes": "{{count}} min",
+    "hours": "{{count}} hr",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items"
+  },
+  "language": {
+    "label": "Language",
+    "select": "Display language",
+    "updated": "Display language updated",
+    "updateError": "Could not save language preference"
+  }
+}

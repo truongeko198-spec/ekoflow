@@ -1,0 +1,212 @@
+{
+  "errors": {
+    "loadTable": "无法加载多维表格数据",
+    "loadHistory": "无法加载记录历史",
+    "loadTrash": "无法加载记录回收站",
+    "saveCell": "无法保存单元格的值",
+    "duplicateRecord": "无法复制记录",
+    "importCsv": "无法导入 CSV 文件",
+    "deleteRecord": "无法删除记录",
+    "deleteSelected": "无法删除所选记录",
+    "saveFieldSchema": "无法将字段结构保存到服务器",
+    "saveNewField": "保存新字段时出错",
+    "deleteField": "无法删除字段",
+    "enableFieldAutomation": "无法启用字段变更提醒自动化",
+    "saveColumnWidth": "无法保存列宽",
+    "createTable": "无法创建新数据表",
+    "shareToChat": "无法分享到消息",
+    "submitForm": "无法提交表单到多维表格",
+    "addRecord": "无法添加记录",
+    "createPublicForm": "无法创建公开表单链接",
+    "updatePublicForm": "更新表单失败",
+    "deletePublicForm": "删除链接失败",
+    "emptyTrash": "清空回收站失败",
+    "restoreRecord": "无法恢复记录",
+    "permanentDeleteRecord": "永久删除记录失败"
+  },
+  "toast": {
+    "recordDuplicated": "已复制记录",
+    "csvImported": "已从 CSV 导入 {{count}} 条记录",
+    "recordTrashed": "已将记录移至回收站",
+    "recordsTrashed": "已将 {{count}} 条记录移至回收站",
+    "fieldAdded": "已添加字段「{{name}}」",
+    "fieldUpdated": "已更新字段「{{name}}」",
+    "fieldDuplicated": "已复制字段「{{name}}」",
+    "minVisibleField": "至少保留 1 个可见字段",
+    "fieldHidden": "已隐藏字段",
+    "fieldDeleted": "已删除字段",
+    "columnsFrozen": "已冻结前 {{count}} 列",
+    "columnsUnfrozen": "已取消冻结列",
+    "fieldReminderEnabled": "已开启「{{name}}」变更提醒",
+    "sharedToChat": "已将 EkoBase 数据表摘要分享到消息",
+    "formSubmitted": "已将表单新记录提交至多维表格！",
+    "viewDeleted": "已删除视图「{{name}}」",
+    "publicFormCreated": "已创建公开表单链接",
+    "publicFormCopied": "已复制公开表单链接",
+    "trashEmptied": "已清空多维表格回收站",
+    "recordRestored": "已恢复记录",
+    "recordPermanentlyDeleted": "已永久删除记录"
+  },
+  "sidebar": {
+    "createTableTitle": "新建多维表格数据表",
+    "collapseTitle": "收起数据表列表",
+    "expandTitle": "展开数据表列表",
+    "searchPlaceholder": "搜索数据表..."
+  },
+  "header": {
+    "share": "分享",
+    "automations": "自动化",
+    "importCsvTitle": "从 CSV 导入记录",
+    "importCsv": "导入 CSV",
+    "exportCsvTitle": "导出 CSV"
+  },
+  "views": {
+    "allFallback": "全部",
+    "deleteViewTitle": "删除此视图",
+    "addViewTitle": "添加视图",
+    "createTitle": "创建新视图",
+    "namePlaceholder": "视图名称（例如：画册视图）",
+    "createBtn": "创建视图",
+    "types": {
+      "grid": "表格视图 (Grid)",
+      "kanban": "看板视图 (Kanban)",
+      "gallery": "画册视图 (Gallery)",
+      "calendar": "日历视图 (Calendar)",
+      "gantt": "甘特图 (Gantt)",
+      "form": "表单视图 (Form)",
+      "dashboard": "仪表盘 (Dashboard)"
+    }
+  },
+  "toolbar": {
+    "addRecord": "添加记录",
+    "addFieldTitle": "添加字段（新列）",
+    "addField": "添加字段",
+    "deleteSelected": "删除 ({{count}})",
+    "fieldsTitle": "显示字段 ({{visible}}/{{total}})",
+    "fields": "字段 ({{visible}}/{{total}})",
+    "filterTitle": "筛选记录",
+    "filter": "筛选",
+    "groupTitle": "分组记录",
+    "group": "分组",
+    "sortTitle": "排序",
+    "sort": "排序",
+    "rowHeightTitle": "调整行高",
+    "rowHeightCompact": "低",
+    "rowHeightMedium": "中等",
+    "rowHeightTall": "高",
+    "colorTitle": "条件着色",
+    "color": "着色",
+    "undoTitle": "撤销",
+    "redoTitle": "重做",
+    "trashTitle": "记录回收站",
+    "searchRecordsPlaceholder": "搜索记录..."
+  },
+  "fieldsPopover": {
+    "title": "显示 / 隐藏字段",
+    "addNew": "添加新字段"
+  },
+  "filterPopover": {
+    "title": "筛选条件",
+    "addCondition": "+ 添加条件",
+    "empty": "暂无筛选条件。",
+    "ops": {
+      "contains": "包含",
+      "equals": "等于",
+      "not_equals": "不等于",
+      "is_empty": "为空"
+    },
+    "valuePlaceholder": "值..."
+  },
+  "groupPopover": {
+    "title": "按字段分组",
+    "none": "不分组",
+    "uncategorized": "未分类"
+  },
+  "sortPopover": {
+    "title": "排序方式",
+    "default": "默认",
+    "asc": "升序 (A→Z)",
+    "desc": "降序 (Z→A)"
+  },
+  "colorRules": {
+    "title": "条件行着色",
+    "addRule": "+ 添加规则",
+    "valuePlaceholder": "值...",
+    "presets": {
+      "lightBlue": "浅蓝",
+      "lightGreen": "浅绿",
+      "lightAmber": "浅黄",
+      "lightRose": "浅红"
+    }
+  },
+  "kanban": {
+    "missingSingleSelect": "该数据表需要一个单选字段用于看板分组。",
+    "addRecord": "添加记录"
+  },
+  "records": {
+    "defaultTitle": "新记录",
+    "fallbackName": "记录",
+    "newCalendarEvent": "新日程",
+    "fieldCopySuffix": "{{name}} (副本)"
+  },
+  "automation": {
+    "fieldChangedName": "当「{{name}}」变更时提醒",
+    "fieldChangedTemplate": "🔔 数据表 **{{tableName}}** 中的字段 **{{fieldName}}** 在记录 {{record_title}} 上发生变更"
+  },
+  "shareChat": {
+    "summaryMessage": "📊 分享了 EkoBase 数据表：**{{tableName}}**（{{recordCount}} 条记录，{{fieldCount}} 个字段）。"
+  },
+  "publicForm": {
+    "heading": "公开表单（无需登录）",
+    "subtitle": "拥有链接的任何人均可直接向此表提交数据（支持 IP 防刷与反垃圾保护）。",
+    "createLinkBtn": "+ 创建公开链接",
+    "defaultTitle": "表单 · {{tableName}}",
+    "enabled": "已启用",
+    "disabled": "已停用",
+    "copyLink": "复制链接",
+    "deleteLinkTitle": "删除公开链接",
+    "formTitle": "数据收集表单 · {{tableName}}",
+    "selectPlaceholder": "请选择...",
+    "selectUserPlaceholder": "选择成员...",
+    "submitBtn": "提交到多维表格",
+    "actorLabel": "公开表单"
+  },
+  "drawer": {
+    "defaultTitle": "记录详情",
+    "duplicateTitle": "复制此记录",
+    "duplicate": "复制",
+    "unassigned": "-- 未分配 --",
+    "checked": "已勾选",
+    "unchecked": "未勾选",
+    "urlTextPlaceholder": "显示文本",
+    "historyTitle": "修改历史 ({{count}})",
+    "historyLoading": "正在加载历史...",
+    "historyEmpty": "暂无修改历史。",
+    "actionLabel": "操作：{{action}}",
+    "actions": {
+      "create": "新建",
+      "update": "更新",
+      "duplicate": "复制",
+      "trash": "移至回收站",
+      "restore": "恢复",
+      "public_form_submit": "通过公开表单提交"
+    },
+    "deleteRecord": "删除记录",
+    "close": "关闭"
+  },
+  "trash": {
+    "title": "记录回收站 · {{tableName}}",
+    "emptyBtn": "清空回收站",
+    "loading": "正在加载回收站...",
+    "emptyState": "回收站为空。",
+    "deletedAt": "删除时间：{{time}}",
+    "restoreBtn": "恢复",
+    "permanentDeleteTitle": "永久删除"
+  },
+  "createTableModal": {
+    "title": "新建 EkoBase 数据表",
+    "namePlaceholder": "数据表名称（例如：B2B 合同跟踪）...",
+    "cancel": "取消",
+    "submit": "创建数据表"
+  }
+}

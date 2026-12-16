@@ -1,0 +1,247 @@
+{
+  "slash": {
+    "sections": {
+      "basic": "基础块",
+      "common": "常用块"
+    },
+    "common": {
+      "todo": "待办事项",
+      "image": "图片",
+      "file": "视频或文件",
+      "table": "表格",
+      "columns": "分栏（两栏）",
+      "callout": "高亮块",
+      "embedBase": "嵌入 EkoBase",
+      "button": "操作按钮"
+    }
+  },
+  "embeddedBase": {
+    "empty": "暂无可嵌入的 EkoBase 数据表。"
+  },
+  "editor": {
+    "untitled": "无标题文档",
+    "untitledShort": "文档",
+    "titlePlaceholder": "在此输入文档标题",
+    "memberFallback": "成员",
+    "header": {
+      "backToHubTitle": "返回云文档首页",
+      "home": "首页",
+      "permissionsTitle": "文档权限",
+      "permissions": "权限",
+      "discussionTitle": "评论与关联",
+      "discussion": "评论",
+      "tocTitle": "根据标题自动生成目录大纲",
+      "toc": "目录大纲",
+      "share": "分享"
+    },
+    "sync": {
+      "disconnected": "连接已断开",
+      "retry": "重试",
+      "saveError": "保存失败",
+      "saving": "正在保存...",
+      "savedVersion": "已保存 · v{{version}}"
+    },
+    "status": {
+      "selectTitle": "文档审批状态",
+      "draft": "草稿",
+      "inReview": "待审批",
+      "published": "已发布",
+      "archived": "已归档",
+      "updated": "已更新文档状态"
+    },
+    "collab": {
+      "liveEditingTitle": "正在实时协作中",
+      "peerEditing": "{{name}} 正在编辑"
+    },
+    "menu": {
+      "readOnly": "只读",
+      "editing": "编辑",
+      "enableEditing": "切换为编辑模式",
+      "switchToReadOnly": "切换为只读模式",
+      "versionHistory": "版本历史",
+      "attachEkoDrive": "从 EkoDrive 添加附件",
+      "unstar": "取消收藏",
+      "star": "收藏文档",
+      "unpin": "取消置顶",
+      "pin": "置顶文档",
+      "exportMd": "导出 Markdown (.md)",
+      "exportDocx": "导出 DOCX (.docx)",
+      "importDocx": "导入 DOCX (.docx)",
+      "printPdf": "打印 / 另存为 PDF",
+      "standardWidth": "切换为标准页宽",
+      "fullWidth": "切换为全宽模式",
+      "hideCover": "隐藏封面图",
+      "showCover": "显示封面图",
+      "createSubPage": "新建子页面",
+      "deleteDoc": "删除文档"
+    },
+    "print": {
+      "defaultAuthor": "EkoTech 成员"
+    },
+    "meta": {
+      "modifiedAt": "更新于 {{date}}"
+    },
+    "stats": {
+      "summary": "{{words}} 字 · 约 {{minutes}} 分钟阅读"
+    },
+    "toc": {
+      "title": "目录大纲",
+      "emptyHint": "使用 / 命令添加 H1/H2/H3 标题即可自动生成目录大纲。"
+    },
+    "upload": {
+      "changeNote": "来自 EkoDocs 的附件（{{title}}）",
+      "savedAndInserted": "已将“{{name}}”保存至 EkoDrive 并插入文档",
+      "progress": "正在将“{{name}}”上传至 EkoDrive... {{percent}}%",
+      "insertedFromDrive": "已从 EkoDrive 插入“{{name}}”",
+      "attachedFromDrive": "已添加 EkoDrive 附件"
+    },
+    "export": {
+      "mdSuccess": "已导出 Markdown (.md) 文件",
+      "docxSuccess": "已导出 Word (.docx) 文件"
+    },
+    "import": {
+      "docxSuccess": "已从“{{name}}”导入内容"
+    },
+    "toasts": {
+      "docSaved": "文档已保存"
+    },
+    "blocks": {
+      "insertTitle": "插入内容块（点击 + 或输入 /）",
+      "deleteBlock": "删除块",
+      "pickFromEkoDrive": "从 EkoDrive 选择",
+      "placeholder": {
+        "h1": "一级标题 H1",
+        "h2": "二级标题 H2",
+        "slashHint": "输入 '/' 插入命令",
+        "body": "输入正文内容..."
+      },
+      "table": {
+        "column": "列 {{index}}"
+      },
+      "columns": {
+        "leftPlaceholder": "左栏内容...",
+        "rightPlaceholder": "右栏内容..."
+      },
+      "button": {
+        "defaultLabel": "执行操作",
+        "fallbackActionName": "操作",
+        "triggered": "已触发按钮“{{label}}”"
+      },
+      "image": {
+        "altFallback": "文档图片",
+        "replaceLocal": "从本地更换图片",
+        "captionPlaceholder": "添加图片说明...",
+        "pickLocal": "从电脑选择图片",
+        "urlPlaceholder": "或直接粘贴图片链接 (https://...)"
+      },
+      "file": {
+        "attachmentFallback": "附件",
+        "downloadTitle": "下载",
+        "pickLocal": "从电脑选择视频或文件"
+      },
+      "toggle": {
+        "titlePlaceholder": "折叠块标题...",
+        "bodyPlaceholder": "折叠内容详情..."
+      },
+      "todo": {
+        "pushedToKanban": "已发送至看板",
+        "pushTaskLabel": "任务"
+      }
+    },
+    "mentions": {
+      "membersHeading": "提及成员",
+      "mentionedToast": "已提及 {{name}}",
+      "docsHeading": "关联文档"
+    },
+    "templates": {
+      "starterHeading": "从模板快速开始",
+      "moreTemplates": "更多模板",
+      "modalTitle": "选择文档模板",
+      "applied": "已应用模板“{{label}}”"
+    },
+    "revisions": {
+      "titleCount": "版本历史 ({{count}})",
+      "restored": "已恢复至版本 v{{version}}",
+      "restoreBtn": "恢复此版本"
+    },
+    "acl": {
+      "modalTitle": "文档权限与共享",
+      "defaultVisibility": "默认访问范围",
+      "visibilityOrg": "全组织可见",
+      "visibilityRestricted": "指定人员",
+      "visibilityPrivate": "仅自己可见",
+      "grantSectionTitle": "为成员或部门授权",
+      "subjectUser": "成员",
+      "subjectDepartment": "部门",
+      "selectTarget": "-- 请选择对象 --",
+      "levelView": "可查看",
+      "levelComment": "可评论",
+      "levelEdit": "可编辑",
+      "levelViewOnly": "仅查看",
+      "addEntry": "+ 添加到列表",
+      "entriesCount": "自定义权限列表 ({{count}})",
+      "noEntries": "暂未添加任何自定义权限。",
+      "cancel": "取消",
+      "updated": "已更新文档访问权限",
+      "saving": "正在保存...",
+      "save": "保存权限"
+    },
+    "collabDrawer": {
+      "title": "评论与文档关联",
+      "tabComments": "评论",
+      "tabLinks": "关联"
+    },
+    "comments": {
+      "commentSelection": "评论“{{text}}”",
+      "commentBlockTitle": "评论此段落",
+      "sent": "已发表评论",
+      "attachedTarget": "关联段落：{{target}}",
+      "replyingBanner": "正在回复评论",
+      "inputPlaceholder": "针对所选内容发表意见或讨论...",
+      "mentionSelectPlaceholder": "@ 提及同事...",
+      "submit": "发送评论",
+      "listHeading": "评论列表",
+      "filterOpen": "未解决",
+      "filterAll": "全部",
+      "blockRef": "段落 #{{id}}",
+      "resolved": "已解决",
+      "markResolved": "标记为已解决",
+      "reply": "回复",
+      "deleteTitle": "删除评论",
+      "empty": "暂无评论。"
+    },
+    "links": {
+      "created": "已创建文档关联",
+      "formTitle": "关联至任务或其他文档",
+      "typeTask": "任务",
+      "typeDoc": "文档",
+      "selectItem": "-- 选择项目 --",
+      "notePlaceholder": "关联备注（可选）",
+      "submit": "添加关联",
+      "outgoingCount": "外部关联 ({{count}})",
+      "noOutgoing": "暂无外部关联。",
+      "backlinksCount": "被以下内容引用 ({{count}})",
+      "noBacklinks": "暂无内容引用此文档。"
+    },
+    "errors": {
+      "saveTitleFailed": "无法保存文档标题",
+      "loadCollabFailed": "无法加载文档评论与关联",
+      "loadPermissionsFailed": "无法加载访问权限配置",
+      "yjsSyncFailed": "无法将修改同步至 Yjs",
+      "missingCloudFileId": "未从 EkoDrive 获取到文件 ID",
+      "uploadFailed": "文件上传失败",
+      "applyTemplateFailed": "无法应用文档模板",
+      "updateStatusFailed": "无法更改状态",
+      "exportDocxFailed": "无法导出 Word (.docx) 文件",
+      "createTaskFailed": "无法创建任务",
+      "mentionNotifyFailed": "无法发送提及通知",
+      "restoreRevisionFailed": "无法恢复版本",
+      "importDocxFailed": "无法导入 Word (.docx) 文件",
+      "savePermissionsFailed": "无法保存访问权限",
+      "postCommentFailed": "无法发表评论",
+      "updateCommentStatusFailed": "无法更新评论状态",
+      "deleteCommentFailed": "无法删除评论",
+      "createLinkFailed": "无法创建关联"
+    }
+  }
+}

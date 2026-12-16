@@ -1,0 +1,216 @@
+{
+  "weekdays": {
+    "mon": "星期一",
+    "tue": "星期二",
+    "wed": "星期三",
+    "thu": "星期四",
+    "fri": "星期五",
+    "sat": "星期六",
+    "sun": "星期日"
+  },
+  "timezones": {
+    "asiaHoChiMinh": "(GMT+07:00) 越南 · 河内 / 胡志明市",
+    "asiaBangkok": "(GMT+07:00) 曼谷",
+    "asiaSingapore": "(GMT+08:00) 新加坡",
+    "asiaTokyo": "(GMT+09:00) 东京",
+    "utc": "(GMT+00:00) 协调世界时 (UTC)"
+  },
+  "defaults": {
+    "officeWifi": "办公 Wi-Fi"
+  },
+  "errors": {
+    "previewFailed": "无法预览符合条件的成员列表",
+    "gpsUnsupported": "当前浏览器不支持获取 GPS 定位。",
+    "gpsPermissionDenied": "定位权限被拒绝",
+    "gpsFetchFailed": "无法获取 GPS 坐标（{{reason}}）。",
+    "wifiDesktopOnly": "自动读取 Wi-Fi BSSID 仅支持 Windows 桌面端应用 (.exe)。",
+    "wifiNotConnected": "电脑尚未连接 Wi-Fi（或正在使用有线网络），请手动输入 BSSID。",
+    "invalidBssid": "BSSID 必须符合 MAC 地址格式（如：AA:BB:CC:DD:EE:FF）",
+    "batchWifiImportFailed": "批量导入 BSSID 失败",
+    "missingGroupName": "请输入考勤组名称",
+    "saveFailed": "无法保存考勤组"
+  },
+  "actions": {
+    "cancel": "取消"
+  },
+  "header": {
+    "back": "返回",
+    "editTitle": "编辑考勤组 · {{name}}",
+    "createTitle": "新建考勤组"
+  },
+  "steps": {
+    "basic": "基本信息",
+    "shift": "班次设置",
+    "method": "打卡方式",
+    "settings": "考勤规则",
+    "shiftBadges": {
+      "fixed": "固定班制",
+      "scheduled": "排班制",
+      "free": "自由班制"
+    }
+  },
+  "conditions": {
+    "fields": {
+      "deptOrMember": "部门 / 成员",
+      "department": "仅按部门",
+      "user": "仅按成员",
+      "role": "按角色"
+    },
+    "operators": {
+      "contains": "包含",
+      "notContains": "排除"
+    },
+    "selectPlaceholder": "选择部门 / 成员...",
+    "departmentPrefix": "部门：{{name}}",
+    "userPrefix": "成员：{{name}}",
+    "removeRuleAria": "删除条件",
+    "addRule": "添加条件",
+    "previewMembers": "预览匹配成员"
+  },
+  "basic": {
+    "title": "基本信息",
+    "subtitle": "设置考勤组名称、负责人以及自动同步成员的筛选规则。",
+    "groupNameLabel": "考勤组名称",
+    "groupNamePlaceholder": "如：胡志明市办公室、仓储运营团队...",
+    "ownersLabel": "考勤组主负责人",
+    "addOwnerOption": "+ 添加负责人...",
+    "subOwnersLabel": "考勤组子负责人",
+    "addSubOwnerOption": "+ 添加子负责人...",
+    "timezoneLabel": "考勤组时区",
+    "relocationSyncTitle": "人员异动自动同步",
+    "relocationSyncDesc": "新员工入职或转岗至符合条件的部门时，系统将自动将其加入本考勤组。",
+    "requiredMembersLabel": "参与考勤人员",
+    "optionalMembersLabel": "无需考勤人员（免打卡）",
+    "optionalMembersDesc": "此类成员默认按标准工时记录出勤，仍可正常提交请假或加班申请。",
+    "modes": {
+      "allStaff": "全员",
+      "customRules": "按条件自定义",
+      "all": "全部",
+      "custom": "自定义",
+      "none": "无"
+    },
+    "previewSummary": "匹配结果：{{requiredCount}} 名需打卡 · {{optionalCount}} 名免打卡",
+    "previewConflictBadge": "{{count}} 名成员已在其他考勤组",
+    "previewConflictNote": "考勤组冲突提醒：{{list}}"
+  },
+  "shift": {
+    "title": "班次设置与节假日",
+    "subtitle": "选择每周固定班次、灵活排班制或自由工时打卡。",
+    "typeLabel": "考勤班制",
+    "types": {
+      "fixedTitle": "固定班制",
+      "fixedDesc": "考勤组内所有成员按每周固定工作日与上下班时间打卡。",
+      "scheduledTitle": "排班制（按周 / 按月）",
+      "scheduledDesc": "按日灵活为每位员工排班（适合运营、门店、制作团队）。",
+      "freeTitle": "自由班制",
+      "freeDesc": "不固定上下班时段，员工可在任意时间打卡签到/签退。"
+    },
+    "weeklyTableTitle": "工作日班次配置",
+    "quickDefaultShift": "快捷默认班次：",
+    "table": {
+      "work": "上班",
+      "weekday": "星期",
+      "assignedShift": "适用班次",
+      "action": "操作"
+    },
+    "fallbackStandardShift": "标准班次 (08:30 ~ 17:30)",
+    "dayOff": "休息日",
+    "setDayOff": "设为休息日",
+    "changeShiftOption": "更改：{{start}} ~ {{end}}",
+    "autoPublicHolidays": "自动同步越南法定节假日休息",
+    "viewHolidays": "查看 {{count}} 个节假日",
+    "specialDaysTitle": "特殊工作日 / 特殊休息日",
+    "specialNotePlaceholder": "备注（如：春节调休补班 / 公司内部放假）",
+    "defaultSpecialWorkdayReason": "调休补班日",
+    "addSpecialWorkday": "+ 添加必须打卡日",
+    "defaultSpecialOffdayReason": "特殊免打卡日",
+    "addSpecialOffday": "+ 添加不用打卡日",
+    "specialWorkdayTag": "打卡日：{{date}}",
+    "specialOffdayTag": "休息日：{{date}}"
+  },
+  "method": {
+    "title": "打卡方式",
+    "subtitle": "配置办公地点 GPS 围栏、公司 Wi-Fi（BSSID）或内网 IP 段。",
+    "gps": {
+      "title": "GPS 围栏打卡",
+      "countBadge": "{{count}} 个地点",
+      "addButton": "添加打卡地点",
+      "batchImportButton": "批量导入地点",
+      "namePlaceholder": "办公室 / 分部名称 *",
+      "addressPlaceholder": "详细地址",
+      "latPlaceholder": "纬度 (Lat)",
+      "lngPlaceholder": "经度 (Lng)",
+      "radiusPlaceholder": "有效半径 (m)",
+      "detecting": "正在获取定位...",
+      "detectCurrent": "获取当前 GPS 坐标",
+      "saveLocation": "添加地点",
+      "radiusDisplay": "半径 {{radius}} 米"
+    },
+    "wifi": {
+      "title": "Wi-Fi 打卡",
+      "countBadge": "{{count}} 个 BSSID",
+      "addButton": "添加 BSSID",
+      "batchImportButton": "批量导入 BSSID",
+      "ssidPlaceholder": "Wi-Fi 名称 (SSID)",
+      "bssidPlaceholder": "BSSID (AA:BB:CC:DD:EE:FF)",
+      "detecting": "读取中...",
+      "detectCurrent": "读取当前 Wi-Fi",
+      "saveBssid": "保存 BSSID",
+      "additionalMethods": "更多网络校验方式",
+      "ipPlaceholder": "办公 IP 网段（如：192.168.1.0/24）",
+      "addIp": "+ 添加 IP"
+    }
+  },
+  "settings": {
+    "title": "考勤规则与政策",
+    "subtitle": "配置拍照打卡、外勤打卡限制、公出及出差考勤规则。",
+    "requirePhotoTitle": "打卡时需拍照验证",
+    "requirePhotoDesc": "要求员工每次上班或下班打卡时拍摄并上传现场照片。",
+    "allowOffsiteTitle": "允许范围外打卡（外勤）",
+    "allowOffsiteDisabledDesc": "请先开启 GPS 围栏或 Wi-Fi 打卡，再配置范围限制。",
+    "allowOffsiteDesc": "关闭后，不在 GPS 围栏内且未连接公司 Wi-Fi 的员工将无法打卡。",
+    "maxCorrectionsTitle": "每月补卡申请次数上限",
+    "maxCorrectionsHint": "默认每位员工每月 3 次（0 表示不限制）。",
+    "otToCompTitle": "加班转调休假",
+    "otToCompDesc": "加班审批通过后，自动计入员工调休假余额。",
+    "otCompRateLabel": "折算比例：",
+    "otCompRateUnit": "倍（8 小时 = 1 天假）",
+    "oooPolicyTitle": "外出办公打卡规则（拜访客户 / 外出活动）",
+    "oooPolicies": {
+      "noClock": "外出审批通过期间无需重新打卡",
+      "shiftEdges": "按每日班次开始和结束时间自动记录考勤",
+      "leaveAndReturn": "离开公司及返回公司时均需打卡"
+    },
+    "businessTripPolicyTitle": "出差打卡规则",
+    "businessTripPolicies": {
+      "noClock": "出差期间无需打卡",
+      "shiftEdges": "出差期间每日自动记录首末班打卡",
+      "leaveAndReturn": "出发前与出差结束返回后需打卡"
+    }
+  },
+  "footer": {
+    "notice": "保存后将立即对符合本考勤组条件的成员生效。",
+    "cancel": "取消",
+    "saving": "保存中...",
+    "confirmSave": "确认保存"
+  },
+  "modals": {
+    "holidays": {
+      "title": "越南国家法定节假日（2026）"
+    },
+    "importGps": {
+      "title": "批量导入 GPS 打卡地点",
+      "confirm": "导入列表",
+      "hintPrefix": "每行一条记录，格式为：",
+      "formatExample": "名称,纬度,经度,半径(m),地址",
+      "placeholder": "新平仓库,10.8012,106.6524,250,新平工业区"
+    },
+    "importWifi": {
+      "title": "批量导入 Wi-Fi BSSID",
+      "confirm": "确认导入",
+      "hintBefore": "每行一个热点，格式为",
+      "formatExample": "Wi-Fi 名称,AA:BB:CC:DD:EE:FF",
+      "hintAfter": "或仅填写 BSSID："
+    }
+  }
+}

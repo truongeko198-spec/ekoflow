@@ -1,0 +1,58 @@
+{
+  "brand": {
+    "name": "EkoFlow",
+    "company": "EkoTech"
+  },
+  "actions": {
+    "save": "Lưu",
+    "saving": "Đang lưu...",
+    "saved": "Đã lưu",
+    "cancel": "Huỷ",
+    "close": "Đóng",
+    "confirm": "Xác nhận",
+    "delete": "Xoá",
+    "edit": "Chỉnh sửa",
+    "create": "Tạo mới",
+    "add": "Thêm",
+    "retry": "Thử lại",
+    "refresh": "Làm mới",
+    "back": "Quay lại",
+    "next": "Tiếp theo",
+    "search": "Tìm kiếm",
+    "filter": "Lọc",
+    "export": "Xuất dữ liệu",
+    "import": "Nhập dữ liệu",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "upload": "Tải lên",
+    "download": "Tải xuống",
+    "apply": "Áp dụng",
+    "reset": "Đặt lại",
+    "viewAll": "Xem tất cả",
+    "loadMore": "Tải thêm",
+    "done": "Xong",
+    "clear": "Xoá sạch"
+  },
+  "status": {
+    "loading": "Đang tải...",
+    "empty": "Chưa có dữ liệu",
+    "error": "Đã xảy ra lỗi",
+    "offline": "Ngoại tuyến",
+    "online": "Trực tuyến"
+  },
+  "errors": {
+    "storageQuotaExceeded": "Công ty đã hết dung lượng lưu trữ (gói Free tối đa 5 GB). Vui lòng xoá bớt tệp hoặc nâng cấp gói."
+  },
+  "units": {
+    "minutes": "{{count}} phút",
+    "hours": "{{count}} giờ",
+    "days": "{{count}} ngày",
+    "items": "{{count}} mục"
+  },
+  "language": {
+    "label": "Ngôn ngữ",
+    "select": "Chọn ngôn ngữ hiển thị",
+    "updated": "Đã chuyển ngôn ngữ giao diện",
+    "updateError": "Không thể lưu tuỳ chọn ngôn ngữ"
+  }
+}

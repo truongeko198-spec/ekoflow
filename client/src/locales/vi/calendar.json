@@ -1,0 +1,238 @@
+{
+  "header": {
+    "title": "Lịch & Cuộc họp SME",
+    "prevPeriod": "Khoảng trước",
+    "nextPeriod": "Khoảng sau",
+    "today": "Hôm nay",
+    "monthYear": "{{month}} {{year}}",
+    "dateRange": "{{from}} → {{to}}",
+    "roomsTitle": "Xem lịch phòng họp & quản lý phòng",
+    "roomsCount": "Phòng ({{count}})",
+    "importIcsTitle": "Nhập sự kiện từ tệp .ics",
+    "importIcs": "Nhập .ics",
+    "subscribeIcsTitle": "Lấy link đăng ký lịch cá nhân bí mật (.ics)",
+    "subscribeIcs": "Đăng ký",
+    "exportIcsTitle": "Xuất lịch sang Google Calendar hoặc Outlook (.ics)",
+    "exportIcs": "Xuất .ics",
+    "createEvent": "Tạo lịch họp"
+  },
+  "views": {
+    "month": "Tháng",
+    "week": "Tuần",
+    "day": "Ngày",
+    "agenda": "Lịch trình"
+  },
+  "filters": {
+    "meetings": "Lịch họp ({{count}})",
+    "deadlines": "Deadline ({{count}})",
+    "leaves": "Nghỉ phép ({{count}})"
+  },
+  "overlay": {
+    "label": "Xem lịch:",
+    "allTeam": "Toàn nhóm",
+    "myCalendar": "Lịch của tôi"
+  },
+  "status": {
+    "loading": "Đang tải..."
+  },
+  "actions": {
+    "retry": "Thử lại",
+    "edit": "Sửa"
+  },
+  "grid": {
+    "addTaskTitle": "Tạo nhiệm vụ cho ngày này",
+    "createTaskTitle": "Tạo nhiệm vụ",
+    "addTaskShort": "+ Việc",
+    "leaveLabel": "Nghỉ: {{name}}"
+  },
+  "week": {
+    "emptyHint": "Trống · Nháy đúp thêm việc"
+  },
+  "day": {
+    "createAtTime": "+ Tạo lịch họp lúc {{time}}"
+  },
+  "agenda": {
+    "empty": "Chưa có sự kiện nào trong khoảng thời gian này."
+  },
+  "sidebar": {
+    "dayAgenda": "Lịch trình ngày",
+    "addTaskTitle": "Thêm nhiệm vụ vào ngày này",
+    "addTask": "Việc",
+    "addEventTitle": "Thêm lịch họp vào ngày này",
+    "addEvent": "Họp",
+    "eventsCount": "Sự kiện & Cuộc họp ({{count}})",
+    "noEvents": "Không có cuộc họp nào.",
+    "editEventTitle": "Chỉnh sửa lịch họp",
+    "deleteEventTitle": "Xóa sự kiện",
+    "huddleTitle": "Họp: {{title}}",
+    "openHuddle": "Mở Huddle",
+    "meetingMinutes": "Biên bản họp",
+    "checkin": "Điểm danh",
+    "meetingChat": "Nhóm Chat",
+    "taskDeadlinesCount": "Deadline công việc ({{count}})",
+    "addTaskLink": "+ Thêm việc",
+    "noTasks": "Chưa có nhiệm vụ đến hạn ngày này.",
+    "markUndone": "Đánh dấu chưa xong",
+    "markDone": "Hoàn thành nhiệm vụ",
+    "assignee": "Phụ trách: {{name}}",
+    "teamFallback": "Team",
+    "leavesCount": "Nhân sự nghỉ phép ({{count}})",
+    "leaveFallback": "Nghỉ phép"
+  },
+  "event": {
+    "allDay": "Cả ngày",
+    "allDayRange": "Cả ngày ({{from}} → {{to}})",
+    "busyPrivate": "Bận (Sự kiện riêng tư)",
+    "recurringBadge": "Lặp"
+  },
+  "eventTypes": {
+    "meeting": "Họp nhóm",
+    "client": "Khách hàng",
+    "review": "Duyệt nội dung",
+    "hr": "Nhân sự / HR",
+    "milestone": "Cột mốc"
+  },
+  "visibility": {
+    "public": "Công khai",
+    "busyOnly": "Chỉ hiện bận",
+    "private": "Riêng tư"
+  },
+  "rsvp": {
+    "actions": {
+      "accepted": "Tham gia",
+      "tentative": "Có thể",
+      "declined": "Từ chối"
+    },
+    "status": {
+      "accepted": "Đi",
+      "declined": "Vắng",
+      "tentative": "Có thể",
+      "pending": "Chờ"
+    }
+  },
+  "modal": {
+    "createTitle": "Tạo Lịch họp / Sự kiện mới",
+    "editTitle": "Chỉnh sửa Lịch họp / Sự kiện",
+    "titlePlaceholder": "Tiêu đề cuộc họp...",
+    "allDayLabel": "Sự kiện cả ngày (theo giờ VN)",
+    "startDate": "Ngày bắt đầu",
+    "startTime": "Giờ bắt đầu",
+    "endDate": "Ngày kết thúc",
+    "endTime": "Giờ kết thúc",
+    "noRoomOption": "Không đặt phòng / Tự nhập",
+    "roomCapacityOption": "{{name}} ({{capacity}} chỗ)",
+    "roomOrLinkPlaceholder": "Phòng / Link họp",
+    "descriptionPlaceholder": "Nội dung chuẩn bị...",
+    "saving": "Đang lưu...",
+    "saveUpdate": "Lưu cập nhật",
+    "saveCreate": "Lưu vào Lịch"
+  },
+  "recurrence": {
+    "label": "Lặp lại",
+    "freq": {
+      "none": "Không lặp",
+      "daily": "Hàng ngày",
+      "weekly": "Hàng tuần",
+      "monthly": "Hàng tháng",
+      "yearly": "Hàng năm"
+    },
+    "every": "Mỗi",
+    "unit": {
+      "day": "ngày",
+      "week": "tuần",
+      "month": "tháng",
+      "year": "năm"
+    },
+    "monthlyMode": {
+      "monthday": "Theo ngày trong tháng",
+      "nthday": "Theo thứ trong tuần"
+    },
+    "endLabel": "Kết thúc:",
+    "endMode": {
+      "never": "Không giới hạn",
+      "count": "Sau số lần",
+      "until": "Đến ngày"
+    }
+  },
+  "reminders": {
+    "label": "Nhắc trước:",
+    "m5": "5 phút",
+    "m15": "15 phút",
+    "m30": "30 phút",
+    "h1": "1 giờ",
+    "d1": "1 ngày"
+  },
+  "attendees": {
+    "label": "Thành viên tham dự ({{count}})",
+    "findingSlots": "Đang tìm...",
+    "findFreeSlots": "Tìm giờ rảnh chung",
+    "onLeaveNotice": "Lưu ý: {{names}} đang nghỉ phép trong ngày này.",
+    "freeSlotsTitle": "Khung giờ rảnh chung (60 phút):",
+    "noFreeSlots": "Không còn khung giờ trống cả nhóm trong ngày này."
+  },
+  "scopeModal": {
+    "deleteTitle": "Xóa sự kiện lặp",
+    "editTitle": "Cập nhật sự kiện lặp",
+    "prompt": "Sự kiện <strong>{{title}}</strong> là chuỗi lặp lại. Bạn muốn áp dụng cho phạm vi nào?",
+    "single": "Chỉ lần này",
+    "following": "Lần này và về sau",
+    "all": "Tất cả các lần trong chuỗi"
+  },
+  "roomsModal": {
+    "title": "Danh mục & Lịch phòng họp",
+    "capacity": "{{count}} chỗ",
+    "bookingsRange": "Lịch đã đặt ({{from}} → {{to}})",
+    "loading": "Đang tải lịch phòng...",
+    "empty": "Phòng đang trống hoàn toàn trong khoảng thời gian này.",
+    "newNamePlaceholder": "Tên phòng mới...",
+    "newLocationPlaceholder": "Vị trí (Tầng...)",
+    "addRoom": "+ Thêm phòng"
+  },
+  "subscribeModal": {
+    "title": "Đăng ký lịch cá nhân (.ics)",
+    "description": "Dùng liên kết bí mật dưới đây để đồng bộ một chiều lịch cá nhân của bạn vào Google Calendar, Apple Calendar hoặc Outlook:",
+    "loading": "Đang tạo liên kết bí mật...",
+    "copy": "Chép",
+    "rotate": "Thu hồi & tạo link mới"
+  },
+  "notices": {
+    "privateBusyOnly": "Sự kiện riêng tư: chỉ xem trạng thái Bận",
+    "eventUpdated": "Đã cập nhật sự kiện",
+    "eventCreated": "Đã tạo sự kiện và gửi lời mời",
+    "eventDeleted": "Đã xóa sự kiện",
+    "icsImported": "Đã nhập {{count}} sự kiện từ {{fileName}}",
+    "rsvpSent": "Đã phản hồi \"{{status}}\"",
+    "minutesCreated": "Đã tạo Biên bản họp trong EkoDocs!",
+    "minutesReady": "Biên bản họp đã sẵn sàng",
+    "checkedIn": "Đã điểm danh ({{count}} người có mặt)",
+    "chatCreated": "Đã mở nhóm Chat cuộc họp",
+    "taskCompleted": "Đã hoàn thành \"{{title}}\"",
+    "taskReopened": "Đã mở lại \"{{title}}\"",
+    "roomAdded": "Đã thêm phòng \"{{name}}\"",
+    "subscribeCopied": "Đã sao chép liên kết .ics",
+    "subscribeRotated": "Đã đổi mã bí mật mới (link cũ đã vô hiệu)",
+    "taskCreated": "Đã tạo nhiệm vụ \"{{title}}\" vào lịch"
+  },
+  "errors": {
+    "loadRooms": "Không tải được danh mục phòng họp",
+    "loadCalendar": "Không tải được dữ liệu lịch",
+    "noTaskPermission": "Bạn chưa có quyền tạo nhiệm vụ",
+    "checkAvailability": "Không thể kiểm tra lịch trống",
+    "loadRoomSchedule": "Không tải được lịch phòng họp",
+    "saveEvent": "Không thể lưu sự kiện",
+    "titleRequired": "Vui lòng nhập tiêu đề sự kiện",
+    "endDateBeforeStart": "Ngày kết thúc phải cùng hoặc sau ngày bắt đầu",
+    "endTimeBeforeStart": "Thời gian kết thúc phải sau thời gian bắt đầu",
+    "deleteEvent": "Không thể xóa sự kiện",
+    "importIcs": "Không thể nhập tệp .ics",
+    "loadSubscribeLink": "Không thể lấy liên kết đăng ký lịch",
+    "sendRsvp": "Không thể gửi phản hồi",
+    "createMinutes": "Không thể tạo biên bản",
+    "checkin": "Không thể điểm danh",
+    "createChat": "Không thể mở nhóm Chat",
+    "updateTaskStatus": "Không thể cập nhật trạng thái việc",
+    "addRoom": "Không thể thêm phòng họp",
+    "copySubscribeLink": "Không sao chép được, vui lòng chọn tay",
+    "rotateSubscribeLink": "Không thể đổi liên kết"
+  }
+}

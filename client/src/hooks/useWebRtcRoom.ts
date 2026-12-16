@@ -1,0 +1,857 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../api';
+
+export interface MediaDeviceOption {
+  deviceId: string;
+  label: string;
+  kind: MediaDeviceKind;
+}
+
+export interface RemotePeerStream {
+  peerId: string;
+  userId: string;
+  name: string;
+  stream: MediaStream;
+  muted?: boolean;
+  camOn?: boolean;
+  screenOn?: boolean;
+}
+
+interface UseWebRtcRoomOptions {
+  open: boolean;
+  huddleId: string | null;
+  onNotice: (msg: string) => void;
+  onRoomClosed?: (reason: string) => void;
+}
+
+function classifyHardwareError(err: any, kind: 'camera' | 'mic' | 'screen'): string {
+  const name = err?.name || '';
+  if (kind === 'screen') {
+    if (name === 'NotAllowedError') return 'Đã hủy hoặc bị chặn quyền chia sẻ màn hình.';
+    return 'Không thể khởi động chia sẻ màn hình trên thiết bị này.';
+  }
+  const label = kind === 'camera' ? 'Camera' : 'Micro';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+    return `Ứng dụng chưa được cấp quyền ${label}. Hãy bấm "Cấp quyền" hoặc mở Cài đặt Quyền & Thiết bị.`;
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return `${label} đang bị chiếm dụng bởi ứng dụng khác (Zoom, Teams, Zalo...).`;
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return `Không tìm thấy phần cứng ${label.toLowerCase()} trên máy tính.`;
+  }
+  if (name === 'AbortError' || name === 'SecurityError') {
+    return `Trình duyệt từ chối truy cập ${label.toLowerCase()} (SecurityError).`;
+  }
+  return `Không thể kết nối ${label.toLowerCase()}: ${err?.message || 'Lỗi phần cứng'}.`;
+}
+
+function isPolicyBlocked(feature: 'camera' | 'microphone' | 'display-capture'): boolean {
+  try {
+    const pp = (document as any).permissionsPolicy || (document as any).featurePolicy;
+    if (pp?.allowsFeature && pp.allowsFeature(feature) === false) return true;
+  } catch {}
+  return false;
+}
+
+function emitWs(type: string, payload: Record<string, any>) {
+  window.dispatchEvent(new CustomEvent('ekoflow:ws-send', { detail: { type, payload } }));
+}
+
+export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWebRtcRoomOptions) {
+  const [cameras, setCameras] = useState<MediaDeviceOption[]>([]);
+  const [microphones, setMicrophones] = useState<MediaDeviceOption[]>([]);
+  const [speakers, setSpeakers] = useState<MediaDeviceOption[]>([]);
+  const [selectedCamId, setSelectedCamId] = useState('');
+  const [selectedMicId, setSelectedMicId] = useState('');
+  const [selectedSpeakerId, setSelectedSpeakerId] = useState('');
+
+  const [muted, setMuted] = useState(false);
+  const [camOn, setCamOn] = useState(false);
+  const [screenOn, setScreenOn] = useState(false);
+  const [hasRealCam, setHasRealCam] = useState(false);
+  const [hasRealMic, setHasRealMic] = useState(false);
+  const [hasRealScreen, setHasRealScreen] = useState(false);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [lastError, setLastError] = useState<string | null>(null);
+  const [permissionState, setPermissionState] = useState<{ camera: string; microphone: string; screen: string }>({
+    camera: 'prompt',
+    microphone: 'prompt',
+    screen: 'prompt',
+  });
+
+  const [localVideoStream, setLocalVideoStream] = useState<MediaStream | null>(null);
+  const [localScreenStream, setLocalScreenStream] = useState<MediaStream | null>(null);
+  const [remoteStreams, setRemoteStreams] = useState<RemotePeerStream[]>([]);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+
+  const audioStreamRef = useRef<MediaStream | null>(null);
+  const videoStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const peersRef = useRef<Map<string, { pc: RTCPeerConnection; userId: string; name: string; stream: MediaStream }>>(
+    new Map(),
+  );
+  const iceServersRef = useRef<RTCIceServer[]>([{ urls: 'stun:stun.l.google.com:19302' }]);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRafRef = useRef<number | null>(null);
+
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordChunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<number | null>(null);
+  const recordStartRef = useRef<number>(0);
+  const onNoticeRef = useRef(onNotice);
+  const onRoomClosedRef = useRef(onRoomClosed);
+  onNoticeRef.current = onNotice;
+  onRoomClosedRef.current = onRoomClosed;
+
+  const clearError = useCallback(() => setLastError(null), []);
+
+  const refreshPermissionSnapshot = useCallback(async () => {
+    const next = { camera: 'prompt', microphone: 'prompt', screen: 'granted' };
+    try {
+      if (window.ekoflowDesktop?.getPermissions) {
+        const snap = await window.ekoflowDesktop.getPermissions();
+        next.camera = snap.appPermissions.camera;
+        next.microphone = snap.appPermissions.microphone;
+        next.screen = snap.appPermissions.screen;
+      } else if (navigator.permissions?.query) {
+        try {
+          const c = await navigator.permissions.query({ name: 'camera' as PermissionName });
+          next.camera = c.state;
+        } catch {}
+        try {
+          const m = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+          next.microphone = m.state;
+        } catch {}
+      }
+    } catch {}
+    setPermissionState(next);
+    return next;
+  }, []);
+
+  const refreshDevices = useCallback(async () => {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      const cams = list
+        .filter((d) => d.kind === 'videoinput')
+        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || `Camera ${idx + 1}`, kind: d.kind }));
+      const mics = list
+        .filter((d) => d.kind === 'audioinput')
+        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || `Micro ${idx + 1}`, kind: d.kind }));
+      const spks = list
+        .filter((d) => d.kind === 'audiooutput')
+        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || `Loa ngoài ${idx + 1}`, kind: d.kind }));
+      setCameras(cams);
+      setMicrophones(mics);
+      setSpeakers(spks);
+      if (cams[0] && !selectedCamId) setSelectedCamId(cams[0].deviceId);
+      if (mics[0] && !selectedMicId) setSelectedMicId(mics[0].deviceId);
+      if (spks[0] && !selectedSpeakerId) setSelectedSpeakerId(spks[0].deviceId);
+    } catch {}
+  }, [selectedCamId, selectedMicId, selectedSpeakerId]);
+
+  useEffect(() => {
+    if (!open) return;
+    refreshDevices();
+    refreshPermissionSnapshot();
+    navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices);
+    return () => {
+      navigator.mediaDevices?.removeEventListener?.('devicechange', refreshDevices);
+    };
+  }, [open, refreshDevices, refreshPermissionSnapshot]);
+
+  const stopStreamRef = (ref: React.MutableRefObject<MediaStream | null>) => {
+    if (ref.current) {
+      ref.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {}
+      });
+      ref.current = null;
+    }
+  };
+
+  const stopAudioMeter = useCallback(() => {
+    if (analyserRafRef.current) {
+      cancelAnimationFrame(analyserRafRef.current);
+      analyserRafRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => { /* AudioContext đã đóng */ });
+      audioCtxRef.current = null;
+    }
+    setAudioLevel(0);
+  }, []);
+
+  const startAudioMeter = useCallback(
+    (stream: MediaStream) => {
+      stopAudioMeter();
+      try {
+        const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => { /* Bỏ qua tự động resume WebRTC VAD AudioContext */ });
+        }
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        audioCtxRef.current = ctx;
+        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        const tick = () => {
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = Math.min(100, Math.round((sum / data.length) * 1.6));
+          setAudioLevel(avg);
+          analyserRafRef.current = requestAnimationFrame(tick);
+        };
+        analyserRafRef.current = requestAnimationFrame(tick);
+      } catch {}
+    },
+    [stopAudioMeter],
+  );
+
+  const syncTrackToPeers = useCallback((kind: 'audio' | 'video', track: MediaStreamTrack | null) => {
+    for (const entry of peersRef.current.values()) {
+      const sender = entry.pc.getSenders().find((s) => s.track?.kind === kind);
+      if (sender) {
+        sender.replaceTrack(track).catch(() => { /* Bỏ qua nếu peer đã đóng trước khi replaceTrack */ });
+      } else if (track) {
+        const stream = kind === 'audio' ? audioStreamRef.current : screenStreamRef.current || videoStreamRef.current;
+        if (stream) entry.pc.addTrack(track, stream);
+      }
+    }
+  }, []);
+
+  const syncRemoteList = useCallback(() => {
+    setRemoteStreams((prev) => {
+      const stateByPeer = new Map(prev.map((p) => [p.peerId, p]));
+      return Array.from(peersRef.current.entries()).map(([peerId, item]) => ({
+        peerId,
+        userId: item.userId,
+        name: item.name,
+        stream: item.stream,
+        muted: stateByPeer.get(peerId)?.muted,
+        camOn: stateByPeer.get(peerId)?.camOn,
+        screenOn: stateByPeer.get(peerId)?.screenOn,
+      }));
+    });
+  }, []);
+
+  const createPeerConnection = useCallback(
+    (peerId: string, userId: string, name: string, roomHuddleId: string) => {
+      const existing = peersRef.current.get(peerId);
+      if (existing) return existing.pc;
+
+      const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
+      const remoteStream = new MediaStream();
+      peersRef.current.set(peerId, { pc, userId, name, stream: remoteStream });
+
+      if (audioStreamRef.current) {
+        audioStreamRef.current.getAudioTracks().forEach((t) => pc.addTrack(t, audioStreamRef.current!));
+      }
+      const activeVid = screenStreamRef.current || videoStreamRef.current;
+      if (activeVid) {
+        activeVid.getVideoTracks().forEach((t) => pc.addTrack(t, activeVid));
+      }
+
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate) {
+          emitWs('rtc:ice-candidate', {
+            huddleId: roomHuddleId,
+            targetPeerId: peerId,
+            candidate: ev.candidate.toJSON(),
+          });
+        }
+      };
+
+      pc.ontrack = (ev) => {
+        const incoming = ev.streams[0];
+        if (incoming) {
+          incoming.getTracks().forEach((tr) => {
+            if (!remoteStream.getTracks().some((t) => t.id === tr.id)) {
+              remoteStream.addTrack(tr);
+            }
+          });
+        } else {
+          remoteStream.addTrack(ev.track);
+        }
+        syncRemoteList();
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (['failed', 'closed'].includes(pc.connectionState)) {
+          peersRef.current.delete(peerId);
+          syncRemoteList();
+        }
+      };
+
+      syncRemoteList();
+      return pc;
+    },
+    [syncRemoteList],
+  );
+
+  // Join & maintain WebRTC signaling mesh when room is open
+  useEffect(() => {
+    if (!open || !huddleId) return;
+    let active = true;
+
+    api
+      .getRtcConfig()
+      .then((cfg) => {
+        if (active && Array.isArray(cfg?.iceServers) && cfg.iceServers.length > 0) {
+          iceServersRef.current = cfg.iceServers;
+        }
+      })
+      .catch((err: unknown) => { console.warn('Không lấy được ICE servers TURN:', err); })
+      .finally(() => {
+        if (active) emitWs('rtc:join', { huddleId });
+      });
+
+    const onRtcEvent = async (ev: Event) => {
+      const { type, payload } = (ev as CustomEvent).detail || {};
+      if (!payload || payload.huddleId !== huddleId) return;
+
+      if (type === 'rtc:peers') {
+        const peers = Array.isArray(payload.peers) ? payload.peers : [];
+        for (const p of peers) {
+          try {
+            const pc = createPeerConnection(p.peerId, p.userId, p.name, huddleId);
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            emitWs('rtc:offer', { huddleId, targetPeerId: p.peerId, sdp: offer });
+          } catch {}
+        }
+      } else if (type === 'rtc:peer-joined') {
+        createPeerConnection(payload.peerId, payload.userId, payload.name, huddleId);
+      } else if (type === 'rtc:peer-left') {
+        const entry = peersRef.current.get(payload.peerId);
+        if (entry) {
+          entry.pc.close();
+          peersRef.current.delete(payload.peerId);
+          syncRemoteList();
+        }
+      } else if (type === 'rtc:offer') {
+        try {
+          const pc = createPeerConnection(payload.fromPeerId, payload.fromUserId, payload.fromName, huddleId);
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          emitWs('rtc:answer', { huddleId, targetPeerId: payload.fromPeerId, sdp: answer });
+        } catch {}
+      } else if (type === 'rtc:answer') {
+        const entry = peersRef.current.get(payload.fromPeerId);
+        if (entry && payload.sdp) {
+          entry.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp)).catch(() => { /* Bỏ qua gói SDP lỗi thời trong WebRTC */ });
+        }
+      } else if (type === 'rtc:ice-candidate') {
+        const entry = peersRef.current.get(payload.fromPeerId);
+        if (entry && payload.candidate) {
+          entry.pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => { /* Bỏ qua ICE candidate lỗi thời */ });
+        }
+      } else if (type === 'rtc:media-state') {
+        setRemoteStreams((prev) =>
+          prev.map((p) =>
+            p.peerId === payload.peerId
+              ? { ...p, muted: payload.muted, camOn: payload.camOn, screenOn: payload.screenOn }
+              : p,
+          ),
+        );
+      } else if (type === 'rtc:room-full' || type === 'huddle:expired') {
+        const reason = payload.error || payload.reason || 'Phòng họp đã đóng hoặc đạt giới hạn';
+        setLastError(reason);
+        onNoticeRef.current?.(reason);
+        onRoomClosedRef.current?.(reason);
+      }
+    };
+
+    window.addEventListener('ekoflow:rtc-event', onRtcEvent);
+    return () => {
+      active = false;
+      window.removeEventListener('ekoflow:rtc-event', onRtcEvent);
+      emitWs('rtc:leave', { huddleId });
+      for (const entry of peersRef.current.values()) {
+        try {
+          entry.pc.close();
+        } catch {}
+      }
+      peersRef.current.clear();
+      setRemoteStreams([]);
+    };
+  }, [open, huddleId, createPeerConnection, syncRemoteList]);
+
+  // Adaptive video quality for 0-cost 5-user P2P Mesh (720p for 1-1, 480p@24fps for 3-5 peers)
+  useEffect(() => {
+    const track = videoStreamRef.current?.getVideoTracks?.()[0];
+    if (!track || track.readyState !== 'live' || !track.applyConstraints) return;
+    const isCrowd = remoteStreams.length >= 2;
+    track
+      .applyConstraints(
+        isCrowd
+          ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }
+          : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      )
+      .catch(() => { /* Một số trình duyệt không hỗ trợ AudioContext detect speaking */ });
+  }, [remoteStreams.length, camOn]);
+
+  const acquireAudio = useCallback(
+    async (deviceId = selectedMicId) => {
+      if (window.ekoflowDesktop?.requestMediaPermission) {
+        try {
+          await window.ekoflowDesktop.requestMediaPermission('microphone');
+        } catch {}
+      }
+      if (!navigator.mediaDevices?.getUserMedia || isPolicyBlocked('microphone')) {
+        const msg = 'Trình duyệt hoặc chính sách bảo mật đang chặn Micro.';
+        setLastError(msg);
+        onNotice(msg);
+        setHasRealMic(false);
+        return false;
+      }
+      stopStreamRef(audioStreamRef);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: deviceId
+            ? { deviceId: { ideal: deviceId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        audioStreamRef.current = stream;
+        setHasRealMic(true);
+        setLastError(null);
+        startAudioMeter(stream);
+        syncTrackToPeers('audio', stream.getAudioTracks()[0] || null);
+        await refreshDevices();
+        await refreshPermissionSnapshot();
+        return true;
+      } catch (err: any) {
+        if (err?.name === 'OverconstrainedError') {
+          try {
+            const fallback = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioStreamRef.current = fallback;
+            setHasRealMic(true);
+            setLastError(null);
+            startAudioMeter(fallback);
+            syncTrackToPeers('audio', fallback.getAudioTracks()[0] || null);
+            await refreshDevices();
+            await refreshPermissionSnapshot();
+            return true;
+          } catch (e2: any) {
+            const msg = classifyHardwareError(e2, 'mic');
+            setLastError(msg);
+            onNotice(msg);
+          }
+        } else {
+          const msg = classifyHardwareError(err, 'mic');
+          setLastError(msg);
+          onNotice(msg);
+        }
+        setHasRealMic(false);
+        await refreshPermissionSnapshot();
+        return false;
+      }
+    },
+    [selectedMicId, onNotice, refreshDevices, refreshPermissionSnapshot, startAudioMeter, syncTrackToPeers],
+  );
+
+  // Auto-acquire microphone when joining room unmuted
+  useEffect(() => {
+    if (!open || !huddleId || muted) return;
+    if (!audioStreamRef.current) {
+      acquireAudio().catch(() => { /* Mic không khả dụng khi join tự động */ });
+    }
+  }, [open, huddleId, muted, acquireAudio]);
+
+  const acquireVideo = useCallback(
+    async (deviceId = selectedCamId) => {
+      if (window.ekoflowDesktop?.requestMediaPermission) {
+        try {
+          await window.ekoflowDesktop.requestMediaPermission('camera');
+        } catch {}
+      }
+      if (!navigator.mediaDevices?.getUserMedia || isPolicyBlocked('camera')) {
+        const msg = 'Trình duyệt hoặc chính sách bảo mật đang chặn Camera.';
+        setLastError(msg);
+        onNotice(msg);
+        setHasRealCam(false);
+        setLocalVideoStream(null);
+        return false;
+      }
+      stopStreamRef(videoStreamRef);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: deviceId
+            ? { deviceId: { ideal: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+            : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        });
+        videoStreamRef.current = stream;
+        setLocalVideoStream(stream);
+        setHasRealCam(true);
+        setLastError(null);
+        if (!screenStreamRef.current) {
+          syncTrackToPeers('video', stream.getVideoTracks()[0] || null);
+        }
+        await refreshDevices();
+        await refreshPermissionSnapshot();
+        return true;
+      } catch (err: any) {
+        if (err?.name === 'OverconstrainedError') {
+          try {
+            const fallback = await navigator.mediaDevices.getUserMedia({ video: true });
+            videoStreamRef.current = fallback;
+            setLocalVideoStream(fallback);
+            setHasRealCam(true);
+            setLastError(null);
+            if (!screenStreamRef.current) {
+              syncTrackToPeers('video', fallback.getVideoTracks()[0] || null);
+            }
+            await refreshDevices();
+            await refreshPermissionSnapshot();
+            return true;
+          } catch (e2: any) {
+            const msg = classifyHardwareError(e2, 'camera');
+            setLastError(msg);
+            onNotice(msg);
+          }
+        } else {
+          const msg = classifyHardwareError(err, 'camera');
+          setLastError(msg);
+          onNotice(msg);
+        }
+        setLocalVideoStream(null);
+        setHasRealCam(false);
+        await refreshPermissionSnapshot();
+        return false;
+      }
+    },
+    [selectedCamId, onNotice, refreshDevices, refreshPermissionSnapshot, syncTrackToPeers],
+  );
+
+  const toggleMic = useCallback(async () => {
+    if (!huddleId) return;
+    const prevMuted = muted;
+    const nextMuted = !muted;
+    if (!nextMuted && !audioStreamRef.current) {
+      const ok = await acquireAudio();
+      if (!ok) {
+        setMuted(true);
+        emitWs('rtc:media-state', { huddleId, muted: true, camOn, screenOn });
+        try {
+          await api.patchHuddleState(huddleId, { muted: true });
+        } catch (err) {
+          onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ trạng thái micro');
+        }
+        return;
+      }
+    }
+    setMuted(nextMuted);
+    if (audioStreamRef.current) {
+      audioStreamRef.current.getAudioTracks().forEach((t) => {
+        t.enabled = !nextMuted;
+      });
+    }
+    if (nextMuted) {
+      setAudioLevel(0);
+    } else if (audioStreamRef.current && !audioCtxRef.current) {
+      startAudioMeter(audioStreamRef.current);
+    }
+    emitWs('rtc:media-state', { huddleId, muted: nextMuted, camOn, screenOn });
+    try {
+      await api.patchHuddleState(huddleId, { muted: nextMuted });
+    } catch (err) {
+      // Rollback optimistic mic toggle
+      setMuted(prevMuted);
+      if (audioStreamRef.current) {
+        audioStreamRef.current.getAudioTracks().forEach((t) => {
+          t.enabled = !prevMuted;
+        });
+      }
+      if (prevMuted) setAudioLevel(0);
+      emitWs('rtc:media-state', { huddleId, muted: prevMuted, camOn, screenOn });
+      onNotice(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái micro');
+    }
+  }, [huddleId, muted, camOn, screenOn, acquireAudio, startAudioMeter, onNotice]);
+
+  const toggleCam = useCallback(async () => {
+    if (!huddleId) return;
+    const prevCam = camOn;
+    const nextCam = !camOn;
+    if (nextCam) {
+      const ok = await acquireVideo();
+      setCamOn(ok);
+      emitWs('rtc:media-state', { huddleId, muted, camOn: ok, screenOn });
+      try {
+        await api.patchHuddleState(huddleId, { camOn: ok });
+      } catch (err) {
+        if (ok) {
+          stopStreamRef(videoStreamRef);
+          setLocalVideoStream(null);
+          setHasRealCam(false);
+          if (!screenStreamRef.current) syncTrackToPeers('video', null);
+        }
+        setCamOn(prevCam);
+        emitWs('rtc:media-state', { huddleId, muted, camOn: prevCam, screenOn });
+        onNotice(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái camera');
+      }
+    } else {
+      stopStreamRef(videoStreamRef);
+      setLocalVideoStream(null);
+      setHasRealCam(false);
+      setCamOn(false);
+      if (!screenStreamRef.current) syncTrackToPeers('video', null);
+      emitWs('rtc:media-state', { huddleId, muted, camOn: false, screenOn });
+      try {
+        await api.patchHuddleState(huddleId, { camOn: false });
+      } catch (err) {
+        onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ tắt camera với máy chủ');
+      }
+    }
+  }, [huddleId, camOn, muted, screenOn, acquireVideo, syncTrackToPeers, onNotice]);
+
+  const startScreenShare = useCallback(
+    async (sourceId?: string) => {
+      if (!huddleId) return false;
+      if (window.ekoflowDesktop?.setPermission) {
+        try {
+          await window.ekoflowDesktop.setPermission('screen', 'granted');
+        } catch (err) {
+          onNotice(err instanceof Error ? err.message : 'Không thể cấp quyền chia sẻ màn hình');
+        }
+      }
+      if (sourceId && window.ekoflowDesktop?.selectScreenSource) {
+        await window.ekoflowDesktop.selectScreenSource(sourceId);
+      }
+      if (!(navigator.mediaDevices as any)?.getDisplayMedia || isPolicyBlocked('display-capture')) {
+        const msg = 'Trình duyệt chưa hỗ trợ hoặc đang chặn chia sẻ màn hình.';
+        setLastError(msg);
+        onNotice(msg);
+        return false;
+      }
+      try {
+        stopStreamRef(screenStreamRef);
+        const stream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: false });
+        screenStreamRef.current = stream;
+        setLocalScreenStream(stream);
+        setHasRealScreen(true);
+        setScreenOn(true);
+        setLastError(null);
+        const vidTrack = stream.getVideoTracks()[0];
+        if (vidTrack) {
+          syncTrackToPeers('video', vidTrack);
+          vidTrack.addEventListener('ended', () => {
+            stopStreamRef(screenStreamRef);
+            setLocalScreenStream(null);
+            setHasRealScreen(false);
+            setScreenOn(false);
+            const fallbackCam = videoStreamRef.current?.getVideoTracks()[0] || null;
+            syncTrackToPeers('video', fallbackCam);
+            api.patchHuddleState(huddleId, { screenOn: false }).catch((err: unknown) => {
+              onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ dừng chia sẻ màn hình');
+            });
+          });
+        }
+        emitWs('rtc:media-state', { huddleId, muted, camOn, screenOn: true });
+        try {
+          await api.patchHuddleState(huddleId, { screenOn: true });
+        } catch (err) {
+          stopStreamRef(screenStreamRef);
+          setLocalScreenStream(null);
+          setHasRealScreen(false);
+          setScreenOn(false);
+          syncTrackToPeers('video', videoStreamRef.current?.getVideoTracks()[0] || null);
+          emitWs('rtc:media-state', { huddleId, muted, camOn, screenOn: false });
+          onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ chia sẻ màn hình');
+          return false;
+        }
+        return true;
+      } catch (err: any) {
+        const msg = classifyHardwareError(err, 'screen');
+        setLastError(msg);
+        onNotice(msg);
+        setScreenOn(false);
+        setHasRealScreen(false);
+        setLocalScreenStream(null);
+        return false;
+      }
+    },
+    [huddleId, muted, camOn, onNotice, syncTrackToPeers],
+  );
+
+  const stopScreenShare = useCallback(() => {
+    stopStreamRef(screenStreamRef);
+    setLocalScreenStream(null);
+    setHasRealScreen(false);
+    setScreenOn(false);
+    syncTrackToPeers('video', videoStreamRef.current?.getVideoTracks()[0] || null);
+    if (huddleId) {
+      emitWs('rtc:media-state', { huddleId, muted, camOn, screenOn: false });
+      api.patchHuddleState(huddleId, { screenOn: false }).catch((err: unknown) => {
+        onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ tắt chia sẻ màn hình');
+      });
+    }
+  }, [huddleId, muted, camOn, syncTrackToPeers, onNotice]);
+
+  const toggleScreen = useCallback(async () => {
+    if (!huddleId) return;
+    if (screenOn) {
+      stopScreenShare();
+    } else {
+      await startScreenShare();
+    }
+  }, [huddleId, screenOn, startScreenShare, stopScreenShare]);
+
+  const requestHardwarePermissions = useCallback(async () => {
+    const micOk = await acquireAudio();
+    const camOk = await acquireVideo();
+    if (camOk) setCamOn(true);
+    if (micOk) setMuted(false);
+    return { camOk, micOk };
+  }, [acquireAudio, acquireVideo]);
+
+  const selectCamera = useCallback(
+    async (deviceId: string) => {
+      setSelectedCamId(deviceId);
+      if (camOn) await acquireVideo(deviceId);
+    },
+    [camOn, acquireVideo],
+  );
+
+  const selectMicrophone = useCallback(
+    async (deviceId: string) => {
+      setSelectedMicId(deviceId);
+      if (!muted) await acquireAudio(deviceId);
+    },
+    [muted, acquireAudio],
+  );
+
+  const stopRecording = useCallback(() => {
+    if (recordTimerRef.current) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      try {
+        recorderRef.current.stop();
+      } catch {}
+    }
+  }, []);
+
+  const startRecording = useCallback(() => {
+    if (!huddleId || typeof MediaRecorder === 'undefined') {
+      onNotice('Trình duyệt không hỗ trợ ghi hình trực tiếp');
+      return;
+    }
+    const tracks: MediaStreamTrack[] = [];
+    const vidSource = screenStreamRef.current || videoStreamRef.current;
+    if (vidSource) tracks.push(...vidSource.getVideoTracks());
+    if (audioStreamRef.current) tracks.push(...audioStreamRef.current.getAudioTracks());
+
+    if (tracks.length === 0) {
+      onNotice('Cần bật Micro, Camera hoặc Chia sẻ màn hình trước khi ghi hình');
+      return;
+    }
+
+    try {
+      const recStream = new MediaStream(tracks);
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+        ? 'video/webm;codecs=vp8,opus'
+        : MediaRecorder.isTypeSupported('video/webm')
+        ? 'video/webm'
+        : '';
+      const recorder = mimeType ? new MediaRecorder(recStream, { mimeType }) : new MediaRecorder(recStream);
+      recordChunksRef.current = [];
+      recordStartRef.current = Date.now();
+      setRecordingSec(0);
+      setIsRecording(true);
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recordChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        setIsRecording(false);
+        const durationSec = Math.max(1, Math.round((Date.now() - recordStartRef.current) / 1000));
+        const blob = new Blob(recordChunksRef.current, { type: mimeType || 'video/webm' });
+        recordChunksRef.current = [];
+        if (blob.size > 0) {
+          try {
+            await api.uploadHuddleRecording(huddleId, blob, durationSec);
+            onNotice('Đã lưu bản ghi cuộc họp');
+          } catch {
+            onNotice('Không thể lưu bản ghi lên máy chủ');
+          }
+        }
+      };
+
+      recorder.start(1000);
+      recorderRef.current = recorder;
+      recordTimerRef.current = window.setInterval(() => {
+        setRecordingSec(Math.round((Date.now() - recordStartRef.current) / 1000));
+      }, 1000);
+    } catch {
+      onNotice('Không thể khởi động trình ghi hình');
+    }
+  }, [huddleId, onNotice]);
+
+  const cleanupAllMedia = useCallback(() => {
+    stopRecording();
+    stopAudioMeter();
+    stopStreamRef(audioStreamRef);
+    stopStreamRef(videoStreamRef);
+    stopStreamRef(screenStreamRef);
+    setLocalVideoStream(null);
+    setLocalScreenStream(null);
+    setHasRealCam(false);
+    setHasRealMic(false);
+    setHasRealScreen(false);
+    setCamOn(false);
+    setScreenOn(false);
+    setMuted(false);
+    setLastError(null);
+  }, [stopAudioMeter, stopRecording]);
+
+  return {
+    cameras,
+    microphones,
+    speakers,
+    selectedCamId,
+    selectedMicId,
+    selectedSpeakerId,
+    selectCamera,
+    selectMicrophone,
+    setSelectedSpeakerId,
+    refreshDevices,
+    muted,
+    camOn,
+    screenOn,
+    hasRealCam,
+    hasRealMic,
+    hasRealScreen,
+    audioLevel,
+    lastError,
+    clearError,
+    permissionState,
+    refreshPermissionSnapshot,
+    requestHardwarePermissions,
+    localVideoStream,
+    localScreenStream,
+    audioStreamRef,
+    videoStreamRef,
+    screenStreamRef,
+    remoteStreams,
+    isRecording,
+    recordingSec,
+    startRecording,
+    stopRecording,
+    startScreenShare,
+    stopScreenShare,
+    toggleMic,
+    toggleCam,
+    toggleScreen,
+    cleanupAllMedia,
+  };
+}

@@ -1,0 +1,345 @@
+{
+  "header": {
+    "closeDesigner": "Close workflow designer",
+    "newWorkflow": "New Workflow",
+    "previewAndSimulate": "Preview & Test",
+    "cancel": "Cancel",
+    "publish": "Publish",
+    "publishing": "Publishing..."
+  },
+  "steps": {
+    "basic": "Basic Info",
+    "form": "Form Design",
+    "process": "Flow Design (Mind-Map)",
+    "more": "Advanced Settings"
+  },
+  "stepsMobile": {
+    "basic": "1. Basic",
+    "form": "2. Form",
+    "process": "3. Mind-Map",
+    "more": "4. Advanced"
+  },
+  "errors": {
+    "loadResources": "Failed to load automation resources",
+    "missingName": "Please enter a workflow name in Step 1",
+    "saveFailed": "Unable to save workflow"
+  },
+  "defaults": {
+    "blankWorkflowName": "New Approval Workflow",
+    "paymentMethodLabel": "Payment Method",
+    "paymentBankTransfer": "Company Bank Transfer",
+    "paymentPersonalAdvance": "Personal Advance",
+    "noteLabel": "Details",
+    "startLabel": "Requester",
+    "approverLabel": "Direct Manager Approval"
+  },
+  "templateGallery": {
+    "title": "Choose a No-Code Workflow Preset to Start Quickly",
+    "subtitle": "All form fields and Mind-Map flows can be customized visually with point-and-click editing — no coding required.",
+    "startBlank": "Start from Blank",
+    "fieldCount": "{{count}} form fields",
+    "useTemplate": "Use template →"
+  },
+  "presets": {
+    "preset-vat-expense": {
+      "name": "Expense Reimbursement & VAT Invoice",
+      "badge": "Popular",
+      "description": "Automatically routes Finance (with VAT) or Admin (no VAT), sends Chat cards & logs records."
+    },
+    "preset-leave": {
+      "name": "Leave & Business Travel Request",
+      "badge": "HR",
+      "description": "Long leaves (> 2 days) automatically escalate to Executives and sync with Attendance."
+    },
+    "preset-purchase": {
+      "name": "Equipment Purchase & Provisioning",
+      "badge": "Operations",
+      "description": "Includes itemized equipment table with auto-total calculation and IT handover task."
+    },
+    "preset-contract": {
+      "name": "Customer Contract Approval",
+      "badge": "Sales",
+      "description": "Automatically checks contract value, routes to Legal & Executives, and saves to EkoBase."
+    },
+    "preset-attendance": {
+      "name": "Attendance Correction & Missed Check-In",
+      "badge": "Attendance",
+      "description": "Updates valid working hours automatically upon manager confirmation."
+    }
+  },
+  "groups": {
+    "finance": "Finance",
+    "hr": "HR",
+    "operations": "Operations",
+    "admin": "Administration"
+  },
+  "icons": {
+    "receipt": "Expense",
+    "plane": "Leave",
+    "clock": "Attendance",
+    "laptop": "Equipment",
+    "building": "Admin"
+  },
+  "basic": {
+    "sectionTitle": "General Information",
+    "switchTemplate": "Switch to preset template",
+    "iconLabel": "Workflow Icon",
+    "nameLabel": "Workflow Name *",
+    "typeLabel": "Category",
+    "groupLabel": "Display Group",
+    "descriptionLabel": "Instructions for Requesters",
+    "descriptionPlaceholder": "Specify invoice attachment rules, submission deadlines...",
+    "types": {
+      "expense": "Expense / Advance",
+      "leave": "Leave / Business Travel",
+      "attendance_correction": "Attendance Correction",
+      "purchase": "Procurement / Equipment",
+      "contract": "Contract Signing"
+    }
+  },
+  "widgets": {
+    "groups": {
+      "text": "Text",
+      "number": "Numbers & Currency",
+      "choice": "Selection",
+      "time": "Date & Time",
+      "business": "Business & Links"
+    },
+    "items": {
+      "text": "Single-line Text",
+      "textarea": "Multi-line Text",
+      "description": "Helper Note",
+      "number": "Number",
+      "amount": "Amount (VND)",
+      "formula": "Formula",
+      "select": "Single Select",
+      "multi_select": "Multi Select",
+      "date": "Date",
+      "date_range": "Date Range",
+      "table": "Detail Table",
+      "attachment": "Attachment",
+      "department": "Department",
+      "user": "Select Member",
+      "phone": "Phone Number",
+      "address": "Address"
+    }
+  },
+  "formDesigner": {
+    "libraryTitle": "Field Library (Click to add)",
+    "previewTitleFallback": "Approval Form",
+    "emptyPreview": "Click a field on the left to add it to the form",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "duplicate": "Duplicate field",
+    "copySuffix": "{{label}} (copy)",
+    "deleteField": "Delete field",
+    "columnsPreview": "Columns: {{columns}}",
+    "directInputPreview": "Entered directly on form",
+    "inspectorTitle": "Field Properties",
+    "fieldLabel": "Display Label",
+    "placeholderLabel": "Placeholder Hint",
+    "placeholderHint": "e.g., Enter invoice number or notes...",
+    "optionsList": "Options",
+    "addOptionPlaceholder": "Add new option...",
+    "addOptionBtn": "Add",
+    "defaultOption": "Option {{index}}",
+    "tableColumnsLabel": "Column names (comma-separated)",
+    "defaultColumns": {
+      "item": "Item",
+      "qty": "Quantity",
+      "amount": "Amount"
+    },
+    "formulaOpLabel": "Calculation Mode",
+    "formulaOps": {
+      "sum": "Sum of all numeric fields",
+      "multiply": "Product of numeric fields"
+    },
+    "requiredLabel": "Required field",
+    "selectFieldPrompt": "Select a field in the center preview to edit"
+  },
+  "variables": {
+    "title": "Title",
+    "amount": "Amount",
+    "requester": "Requester",
+    "branch": "Matched Branch"
+  },
+  "roles": {
+    "adminShort": "Executives",
+    "managerShort": "Manager",
+    "memberShort": "Specialist",
+    "managerOption": "Manager",
+    "adminOption": "Executive (Admin)",
+    "memberOption": "Specialist (Member)"
+  },
+  "canvas": {
+    "startTitle": "Start",
+    "startSubtitleFallback": "Employee submits request",
+    "endTitle": "End",
+    "endSubtitle": "Finalize outcome & Sync systems",
+    "addTriggerTitle": "Add step or automation",
+    "addConditionBranch": "Add condition branch",
+    "branchPriority": "Priority {{priority}}",
+    "simMatched": "Matched in simulation",
+    "addMenu": {
+      "approvalRouting": "Approval & Routing",
+      "automation": "No-Code Automations",
+      "approver": { "label": "Approver", "desc": "Manager / Executive approval" },
+      "handler": { "label": "Handler", "desc": "Finance / Admin execution" },
+      "conditionRouter": { "label": "Condition Branch", "desc": "Split Mind-Map paths by rules" },
+      "cc": { "label": "CC Notification", "desc": "Notify stakeholders to follow" },
+      "actionChat": { "label": "Send Chat Card", "desc": "Auto-post to EkoChat channel" },
+      "actionTask": { "label": "Create Task (EkoTask)", "desc": "Auto-assign task on submit / approve" },
+      "actionBase": { "label": "Insert Row to EkoBase", "desc": "Auto-save record into database table" },
+      "actionEmail": { "label": "Send Email Notification", "desc": "Auto-send confirmation via EkoMail" },
+      "webhook": { "label": "Trigger External Webhook", "desc": "Push event to external ERP / CRM" }
+    }
+  },
+  "nodes": {
+    "defaultLabels": {
+      "conditionRouter": "Condition Branch",
+      "priorityBranch": "Priority Branch {{index}}",
+      "conditionBranch": "Condition Branch {{index}}",
+      "defaultBranch": "Default Branch",
+      "directorApprover": "Director Approval",
+      "actionChat": "Send Card to Chat Channel",
+      "actionTask": "Auto-Create Task",
+      "actionBase": "Write Row to EkoBase",
+      "actionEmail": "Send Auto Email Notification",
+      "webhook": "Trigger External Webhook",
+      "cc": "Auto CC Notification",
+      "handler": "Task Handler",
+      "approver": "Approval Step"
+    },
+    "defaultTemplates": {
+      "chatMessage": "Request \"{{title}}\" ({{amount_vnd}} VND) completed · Requester: {{requester}}",
+      "taskTitle": "Handle request: {{title}}",
+      "emailSubject": "[EkoFlow] Request outcome: {{title}}",
+      "emailBody": "Request \"{{title}}\" worth {{amount_vnd}} VND has changed status to: {{status}}."
+    },
+    "badges": {
+      "approver": "Approver",
+      "handler": "Handler",
+      "cc": "CC",
+      "actionChat": "Auto Chat",
+      "actionTask": "EkoTask",
+      "actionBase": "EkoBase",
+      "actionEmail": "EkoMail",
+      "webhook": "Webhook"
+    },
+    "assignedUser": "Assigned member",
+    "byRole": "By role: {{role}}",
+    "byDepartment": "Department: {{role}}",
+    "ccRecipientsCount": "{{count}} CC recipients",
+    "channelDesc": "Channel: {{name}}",
+    "generalChannel": "General",
+    "autoTaskDesc": "Auto-assign task",
+    "tableDesc": "Table: {{name}}",
+    "noTableSelected": "No table selected",
+    "emailNotifyDesc": "Email notification",
+    "externalIntegration": "External system integration",
+    "internalEvent": "Internal event",
+    "thresholdAtLeast": "Threshold >= {{amount}}",
+    "triggerTiming": {
+      "onApprovedShort": "Runs after final approval",
+      "onSubmitShort": "Runs on submission"
+    }
+  },
+  "simulator": {
+    "title": "Test Workflow",
+    "description": "Enter sample values to preview the highlighted Mind-Map path and approval sequence in real time.",
+    "amountLabel": "Sample Request Amount (VND)",
+    "selectPlaceholder": "-- Select --",
+    "resultTitle": "Projected Route",
+    "matchedBranches": "Matched branches:",
+    "stepOrder": "Step {{order}}:",
+    "automationsCount": "+ {{count}} automations will trigger"
+  },
+  "inspector": {
+    "nodeTitle": "Step Configuration",
+    "stepLabel": "Display Step Name",
+    "executor": "Assignee",
+    "byRoleOption": "By role ({{role}})",
+    "assignedUserOption": "Specific: {{name}}",
+    "handlerRole": "Handler Role",
+    "thresholdMinVnd": "Minimum Amount Threshold (VND)",
+    "ccRecipients": "Select CC Recipients",
+    "triggerTiming": "Trigger Timing",
+    "triggerTimings": {
+      "onSubmit": "Immediately when submitted",
+      "onApproved": "After full approval"
+    },
+    "chatChannel": "Target EkoChat Channel",
+    "messageTemplate": "Message Template (Click chip to insert variable)",
+    "taskTitle": "Task Title (EkoTask)",
+    "taskAssignee": "Assign to",
+    "autoAssignRequester": "Auto-assign requester",
+    "priority": "Priority",
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "dueDays": "Due In (days)",
+    "baseTable": "Target EkoBase Table",
+    "selectBaseTable": "-- Select EkoBase Table --",
+    "fieldMappingTitle": "Column Value Mapping",
+    "skipColumn": "(Skip column)",
+    "mapFrom": "From: {{label}}",
+    "emailRecipients": "Email Recipients",
+    "emailSubject": "Email Subject",
+    "emailBody": "Email Body",
+    "webhookEvent": "Sync Event Name",
+    "webhookUrl": "Webhook Endpoint URL (https://...)",
+    "webhookUrlPlaceholder": "https://erp.company.com/hooks/ekoflow",
+    "deleteNode": "Remove step from flow"
+  },
+  "branchInspector": {
+    "title": "Branch Conditions",
+    "branchName": "Display Branch Name",
+    "combineLogic": "Condition Logic",
+    "logicAnd": "Match ALL (AND)",
+    "logicOr": "Match ANY (OR)",
+    "conditionIndex": "Condition #{{index}}",
+    "deleteCondition": "Remove",
+    "amountField": "Request Amount",
+    "selectValuePlaceholder": "-- Select match value --",
+    "inputValuePlaceholder": "Enter match value...",
+    "addCondition": "Add condition",
+    "deleteBranch": "Delete this branch"
+  },
+  "operators": {
+    "eq": "equals",
+    "neq": "not equal to",
+    "gt": "greater than",
+    "gte": "at least (>=)",
+    "lt": "less than",
+    "lte": "at most (<=)",
+    "contains": "contains"
+  },
+  "conditionSummary": {
+    "defaultBranch": "All other cases (Default Branch)",
+    "joinOr": " OR ",
+    "joinAnd": " AND ",
+    "unconfigured": "No conditions configured",
+    "customRule": "Custom condition",
+    "fieldFallback": "Form field",
+    "rule_gte": "{{field}} >= {{value}}",
+    "rule_lte": "{{field}} <= {{value}}",
+    "rule_gt": "{{field}} > {{value}}",
+    "rule_lt": "{{field}} < {{value}}",
+    "rule_neq": "{{field}} != {{value}}",
+    "rule_contains": "{{field}} contains {{value}}",
+    "rule_eq": "{{field}} = {{value}}"
+  },
+  "moreSettings": {
+    "title": "Requester Policies & Duplicate Approver Deduplication",
+    "allowRevoke": "Allow requester to recall pending requests",
+    "quickCardApproval": "Allow one-click approval directly on EkoChat message cards",
+    "dedupTitle": "When the same approver appears multiple times in a flow",
+    "dedupOptions": {
+      "none": "Do not auto-merge — Require approval at every step",
+      "consecutive": "Auto-merge only consecutive duplicate approver steps",
+      "all": "Approve once — Auto-approve all subsequent steps for the same approver"
+    }
+  }
+}

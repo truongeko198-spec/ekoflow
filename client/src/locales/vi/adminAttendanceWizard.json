@@ -1,0 +1,216 @@
+{
+  "weekdays": {
+    "mon": "Thứ Hai",
+    "tue": "Thứ Ba",
+    "wed": "Thứ Tư",
+    "thu": "Thứ Năm",
+    "fri": "Thứ Sáu",
+    "sat": "Thứ Bảy",
+    "sun": "Chủ Nhật"
+  },
+  "timezones": {
+    "asiaHoChiMinh": "(GMT+07:00) Việt Nam · Hà Nội / TP.HCM",
+    "asiaBangkok": "(GMT+07:00) Bangkok",
+    "asiaSingapore": "(GMT+08:00) Singapore",
+    "asiaTokyo": "(GMT+09:00) Tokyo",
+    "utc": "(GMT+00:00) Giờ phối hợp quốc tế (UTC)"
+  },
+  "defaults": {
+    "officeWifi": "Wi-Fi Văn phòng"
+  },
+  "errors": {
+    "previewFailed": "Không xem trước được danh sách nhân sự",
+    "gpsUnsupported": "Trình duyệt không hỗ trợ lấy tọa độ GPS.",
+    "gpsPermissionDenied": "Từ chối quyền vị trí",
+    "gpsFetchFailed": "Không lấy được GPS ({{reason}}).",
+    "wifiDesktopOnly": "Đọc Wi-Fi BSSID tự động chỉ khả dụng trên ứng dụng Desktop Windows (.exe).",
+    "wifiNotConnected": "Máy tính chưa kết nối Wi-Fi (hoặc đang dùng dây LAN). Hãy nhập thủ công BSSID.",
+    "invalidBssid": "Địa chỉ BSSID phải đúng định dạng MAC (VD: AA:BB:CC:DD:EE:FF)",
+    "batchWifiImportFailed": "Lỗi nhập hàng loạt BSSID",
+    "missingGroupName": "Vui lòng nhập Tên nhóm chấm công",
+    "saveFailed": "Không thể lưu nhóm chấm công"
+  },
+  "actions": {
+    "cancel": "Hủy"
+  },
+  "header": {
+    "back": "Quay lại",
+    "editTitle": "Chỉnh sửa Nhóm chấm công · {{name}}",
+    "createTitle": "Thêm Nhóm chấm công mới"
+  },
+  "steps": {
+    "basic": "Thông tin cơ bản",
+    "shift": "Ca làm việc",
+    "method": "Phương thức chấm công",
+    "settings": "Cài đặt chấm công",
+    "shiftBadges": {
+      "fixed": "Cố định",
+      "scheduled": "Xếp lịch",
+      "free": "Tự do"
+    }
+  },
+  "conditions": {
+    "fields": {
+      "deptOrMember": "Phòng ban / Thành viên",
+      "department": "Chỉ theo Phòng ban",
+      "user": "Chỉ theo Thành viên",
+      "role": "Theo Vai trò"
+    },
+    "operators": {
+      "contains": "bao gồm",
+      "notContains": "loại trừ"
+    },
+    "selectPlaceholder": "Chọn bộ phận / nhân sự...",
+    "departmentPrefix": "Phòng ban: {{name}}",
+    "userPrefix": "Nhân sự: {{name}}",
+    "removeRuleAria": "Xóa điều kiện",
+    "addRule": "Thêm điều kiện",
+    "previewMembers": "Xem trước nhân sự khớp điều kiện"
+  },
+  "basic": {
+    "title": "Thông tin cơ bản",
+    "subtitle": "Đặt tên nhóm, phân công người phụ trách chấm công và quy tắc tự động gom thành viên.",
+    "groupNameLabel": "Tên nhóm chấm công",
+    "groupNamePlaceholder": "VD: Khối Văn phòng TP.HCM, Đội Vận hành Kho...",
+    "ownersLabel": "Quản lý nhóm chấm công",
+    "addOwnerOption": "+ Thêm quản lý...",
+    "subOwnersLabel": "Phó quản lý nhóm",
+    "addSubOwnerOption": "+ Thêm phó quản lý...",
+    "timezoneLabel": "Múi giờ của nhóm",
+    "relocationSyncTitle": "Đồng bộ tự động khi điều chuyển nhân sự",
+    "relocationSyncDesc": "Khi có nhân sự mới gia nhập công ty hoặc chuyển sang phòng ban thỏa mãn điều kiện, hệ thống sẽ tự động thêm vào nhóm chấm công này.",
+    "requiredMembersLabel": "Thành viên bắt buộc chấm công",
+    "optionalMembersLabel": "Thành viên chấm công tự nguyện (Không bắt buộc)",
+    "optionalMembersDesc": "Những thành viên này mặc định được ghi nhận đủ công theo giờ chuẩn và vẫn có thể gửi đơn xin nghỉ phép hoặc làm thêm giờ.",
+    "modes": {
+      "allStaff": "Tất cả nhân sự",
+      "customRules": "Tùy chỉnh theo điều kiện",
+      "all": "Tất cả",
+      "custom": "Tùy chỉnh",
+      "none": "Không có"
+    },
+    "previewSummary": "Kết quả đối chiếu: {{requiredCount}} bắt buộc · {{optionalCount}} tự nguyện",
+    "previewConflictBadge": "{{count}} nhân sự thuộc nhóm khác",
+    "previewConflictNote": "Lưu ý trùng nhóm: {{list}}"
+  },
+  "shift": {
+    "title": "Ca làm việc & Lịch nghỉ lễ",
+    "subtitle": "Chọn loại ca cố định theo thứ, ca xếp lịch linh động hàng tuần hoặc ca tự do.",
+    "typeLabel": "Loại ca làm việc",
+    "types": {
+      "fixedTitle": "Ca cố định",
+      "fixedDesc": "Tất cả thành viên trong nhóm chấm công theo khung giờ cố định lặp lại hàng tuần.",
+      "scheduledTitle": "Ca xếp lịch theo tuần/tháng",
+      "scheduledDesc": "Phân công ca linh động cho từng nhân viên theo ngày (phù hợp khối vận hành, bán hàng, studio).",
+      "freeTitle": "Ca tự do",
+      "freeDesc": "Nhân viên chấm công vào/ra bất kỳ thời điểm nào mà không gán khung giờ cố định."
+    },
+    "weeklyTableTitle": "Thiết lập ca theo ngày làm việc",
+    "quickDefaultShift": "Ca mặc định nhanh:",
+    "table": {
+      "work": "Làm",
+      "weekday": "Ngày trong tuần",
+      "assignedShift": "Ca áp dụng",
+      "action": "Thao tác"
+    },
+    "fallbackStandardShift": "Ca tiêu chuẩn (08:30 ~ 17:30)",
+    "dayOff": "Ngày nghỉ",
+    "setDayOff": "Đặt ngày nghỉ",
+    "changeShiftOption": "Đổi: {{start}} ~ {{end}}",
+    "autoPublicHolidays": "Tự động thiết lập ngày nghỉ theo Lịch Nghỉ lễ Quốc gia Việt Nam",
+    "viewHolidays": "Xem {{count}} ngày lễ",
+    "specialDaysTitle": "Ngày làm việc / ngày nghỉ đặc biệt",
+    "specialNotePlaceholder": "Ghi chú (VD: Làm bù Tết / Nghỉ nội bộ)",
+    "defaultSpecialWorkdayReason": "Ngày đi làm bù",
+    "addSpecialWorkday": "+ Thêm ngày đi làm",
+    "defaultSpecialOffdayReason": "Ngày không cần chấm công",
+    "addSpecialOffday": "+ Thêm ngày không cần chấm công",
+    "specialWorkdayTag": "Đi làm: {{date}}",
+    "specialOffdayTag": "Nghỉ đặc biệt: {{date}}"
+  },
+  "method": {
+    "title": "Phương thức chấm công",
+    "subtitle": "Thiết lập tọa độ GPS văn phòng, trạm Wi-Fi công ty (BSSID) hoặc dải mạng nội bộ.",
+    "gps": {
+      "title": "Chấm công định vị GPS",
+      "countBadge": "{{count}} vị trí",
+      "addButton": "Thêm vị trí chấm công",
+      "batchImportButton": "Nhập hàng loạt vị trí",
+      "namePlaceholder": "Tên văn phòng / chi nhánh *",
+      "addressPlaceholder": "Địa chỉ chi tiết",
+      "latPlaceholder": "Vĩ độ (Lat)",
+      "lngPlaceholder": "Kinh độ (Lng)",
+      "radiusPlaceholder": "Bán kính (m)",
+      "detecting": "Đang lấy tọa độ...",
+      "detectCurrent": "Lấy tọa độ GPS hiện tại",
+      "saveLocation": "Thêm vị trí",
+      "radiusDisplay": "Bán kính {{radius}}m"
+    },
+    "wifi": {
+      "title": "Chấm công qua Wi-Fi công ty",
+      "countBadge": "{{count}} BSSID",
+      "addButton": "Thêm BSSID",
+      "batchImportButton": "Nhập hàng loạt BSSID",
+      "ssidPlaceholder": "Tên Wi-Fi (SSID)",
+      "bssidPlaceholder": "BSSID (AA:BB:CC:DD:EE:FF)",
+      "detecting": "Đang đọc...",
+      "detectCurrent": "Đọc Wi-Fi hiện tại",
+      "saveBssid": "Lưu BSSID",
+      "additionalMethods": "Phương thức xác thực mạng bổ sung",
+      "ipPlaceholder": "Dải IP văn phòng (VD: 192.168.1.0/24)",
+      "addIp": "+ Thêm IP"
+    }
+  },
+  "settings": {
+    "title": "Cài đặt chấm công & Chính sách",
+    "subtitle": "Xác thực ảnh chụp, quy định chấm công ngoài khu vực, ra ngoài công việc và đi công tác.",
+    "requirePhotoTitle": "Chụp ảnh xác thực khi chấm công",
+    "requirePhotoDesc": "Yêu cầu nhân viên đính kèm ảnh chụp thực tế mỗi lần chấm công vào ca hoặc tan ca.",
+    "allowOffsiteTitle": "Cho phép chấm công ngoài khu vực (Offsite)",
+    "allowOffsiteDisabledDesc": "Cần bật chấm công GPS hoặc Wi-Fi trước khi cấu hình giới hạn khu vực.",
+    "allowOffsiteDesc": "Khi tắt, nhân viên đứng ngoài vùng GPS và khác Wi-Fi công ty sẽ bị từ chối chấm công.",
+    "maxCorrectionsTitle": "Giới hạn giải trình chấm công / tháng",
+    "maxCorrectionsHint": "Mặc định 3 lần/tháng cho mỗi nhân sự (0 = không giới hạn).",
+    "otToCompTitle": "Quy đổi OT thành Phép nghỉ bù",
+    "otToCompDesc": "Khi đơn OT được duyệt, cộng tự động vào quỹ phép nghỉ bù.",
+    "otCompRateLabel": "Hệ số quy đổi:",
+    "otCompRateUnit": "x (8h = 1 ngày phép)",
+    "oooPolicyTitle": "Chấm công khi ra ngoài công việc (Gặp khách hàng / Sự kiện)",
+    "oooPolicies": {
+      "noClock": "Không cần chấm công lại khi đang có đơn ra ngoài được duyệt",
+      "shiftEdges": "Ghi nhận công vào lúc bắt đầu và kết thúc mỗi ca làm việc",
+      "leaveAndReturn": "Yêu cầu chấm công trước khi rời văn phòng và khi quay lại"
+    },
+    "businessTripPolicyTitle": "Chấm công khi đi công tác",
+    "businessTripPolicies": {
+      "noClock": "Không cần chấm công trong thời gian công tác",
+      "shiftEdges": "Tự động chấm công đầu ca và cuối ca mỗi ngày công tác",
+      "leaveAndReturn": "Chấm công trước khi khởi hành và sau khi kết thúc công tác"
+    }
+  },
+  "footer": {
+    "notice": "Thiết lập được áp dụng ngay cho các thành viên thỏa mãn điều kiện nhóm.",
+    "cancel": "Hủy bỏ",
+    "saving": "Đang lưu...",
+    "confirmSave": "Xác nhận lưu"
+  },
+  "modals": {
+    "holidays": {
+      "title": "Lịch Nghỉ lễ Quốc gia Việt Nam (2026)"
+    },
+    "importGps": {
+      "title": "Nhập hàng loạt vị trí GPS",
+      "confirm": "Nhập danh sách",
+      "hintPrefix": "Mỗi dòng theo cú pháp:",
+      "formatExample": "Tên,Vĩ độ,Kinh độ,Bán kính(m),Địa chỉ",
+      "placeholder": "Kho Tân Bình,10.8012,106.6524,250,Khu Công nghiệp Tân Bình"
+    },
+    "importWifi": {
+      "title": "Nhập hàng loạt Wi-Fi BSSID",
+      "confirm": "Xác nhận nhập",
+      "hintBefore": "Mỗi dòng 1 điểm phát theo dạng",
+      "formatExample": "Tên Wi-Fi,AA:BB:CC:DD:EE:FF",
+      "hintAfter": "hoặc chỉ BSSID:"
+    }
+  }
+}

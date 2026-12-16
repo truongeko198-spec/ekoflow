@@ -1,0 +1,23 @@
+[Unit]
+Description=EkoFlow Workspace OS (Pilot Server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ekoflow
+Group=ekoflow
+WorkingDirectory=/opt/ekoflow
+EnvironmentFile=/etc/ekoflow/ekoflow.env
+ExecStart=/usr/bin/node /opt/ekoflow/server/index.mjs
+Restart=always
+RestartSec=5
+MemoryHigh=3G
+MemoryMax=4G
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ekoflow
+
+[Install]
+WantedBy=multi-user.target

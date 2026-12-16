@@ -1,0 +1,922 @@
+import { WebSocketServer } from 'ws';
+import { v4 as uuid } from 'uuid';
+import * as Y from 'yjs';
+import { parseCookies } from './auth.mjs';
+import {
+  buildDocRoomKey,
+  ensureDocYjsMigrated,
+  extractBlocksFromYdoc,
+  populateYdocFromBlocks,
+  projectYjsToDocRow,
+} from './utils/docYjs.mjs';
+import {
+  buildSheetRoomKey,
+  ensureSheetYjsMigrated,
+  extractTabMetadata,
+  extractTabsFromSheetYdoc,
+  normalizeSheetLocale,
+  populateSheetYdoc,
+  projectYjsToSheetRow,
+} from './utils/sheetYjs.mjs';
+
+let wss = null;
+let wsDeps = {
+  db: null,
+  validateSessionToken: null,
+  canAccessChannel: null,
+  docAccessLevel: null,
+  sheetAccessLevel: null,
+  serializeDoc: null,
+  serializeSpreadsheet: null,
+  encryptField: null,
+  docBroadcastMeta: null,
+};
+
+// In-memory WebRTC mesh signaling rooms: huddleId -> Set<WebSocket>
+const rtcRooms = new Map();
+const MAX_RTC_PEERS = 5;
+
+// Tenant-isolated Yjs CRDT collab rooms: `${orgId}:${roomType}:${entityId}` -> { ydoc, roomType, entityId, peers: Map<WebSocket, peerMeta> }
+const collabRooms = new Map();
+const COLLAB_COLORS = ['#0052FF', '#0E9F6E', '#D97706', '#7C3AED', '#DB2777', '#0284C7'];
+
+function buildCollabRoomKey(socket, roomType, entityId) {
+  const orgId = socket?.user?.active_org_id || socket?.user?.org_id || 'org-ekotech';
+  return `${orgId}:${String(roomType || 'doc')}:${String(entityId || '')}`;
+}
+
+function serializeCollabPeers(room) {
+  return Array.from(room.peers.values());
+}
+
+function normalizeCollabRoomType(raw) {
+  if (raw === 'sheet') return 'sheet';
+  if (raw === 'base') return 'base';
+  return 'doc';
+}
+
+function persistCollabRoom(roomKey, room) {
+  if (!wsDeps.db || !room || !room.ydoc) return;
+  try {
+    const stateB64 = Buffer.from(Y.encodeStateAsUpdate(room.ydoc)).toString('base64');
+    const now = new Date().toISOString();
+    const epoch = Number(room.resetEpoch || 1);
+    wsDeps.db
+      .prepare(
+        `INSERT INTO collab_yjs_states (room_key, org_id, room_type, entity_id, state_b64, reset_epoch, updated_at)
+         VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT(room_key) DO UPDATE SET state_b64 = excluded.state_b64, reset_epoch = excluded.reset_epoch, updated_at = excluded.updated_at`,
+      )
+      .run(roomKey, room.orgId || 'org-ekotech', room.roomType, room.entityId, stateB64, epoch, now);
+
+    let projected = null;
+    if (room.roomType === 'doc' && wsDeps.serializeDoc) {
+      projected = projectYjsToDocRow({
+        db: wsDeps.db,
+        room,
+        serializeDoc: wsDeps.serializeDoc,
+        encryptField: wsDeps.encryptField,
+        broadcast,
+        docBroadcastMeta: wsDeps.docBroadcastMeta,
+      });
+    } else if (room.roomType === 'sheet' && wsDeps.serializeSpreadsheet) {
+      projected = projectYjsToSheetRow({
+        db: wsDeps.db,
+        room,
+        serializeSpreadsheet: wsDeps.serializeSpreadsheet,
+        broadcast,
+      });
+    }
+    for (const peerSocket of room.peers.keys()) {
+      sendJson(peerSocket, 'collab:saved', {
+        roomType: room.roomType,
+        entityId: room.entityId,
+        savedAt: now,
+        resetEpoch: epoch,
+        current_version: projected?.current_version ?? null,
+      });
+    }
+  } catch {}
+}
+
+function schedulePersistCollabRoom(roomKey, room) {
+  if (!room) return;
+  if (room.saveTimer) clearTimeout(room.saveTimer);
+  room.saveTimer = setTimeout(() => {
+    room.saveTimer = null;
+    persistCollabRoom(roomKey, room);
+  }, 2000);
+  room.saveTimer.unref?.();
+}
+
+export function getLiveDocBlocks({ orgId, docId }) {
+  const room = collabRooms.get(buildDocRoomKey(orgId, docId));
+  if (!room || !room.ydoc) return null;
+  return extractBlocksFromYdoc(room.ydoc);
+}
+
+export function getLiveSheetTabs({ orgId, sheetId, fallbackTabs = [] }) {
+  const room = collabRooms.get(buildSheetRoomKey(orgId, sheetId));
+  if (!room || !room.ydoc) return null;
+  return extractTabsFromSheetYdoc(room.ydoc, fallbackTabs);
+}
+
+export function syncSheetMetaToLiveYjs({ db, orgId = 'org-ekotech', sheetId, tabs = [], title = null, locale = 'vi' }) {
+  const roomKey = buildSheetRoomKey(orgId, sheetId);
+  const liveRoom = collabRooms.get(roomKey);
+  if (!liveRoom || !liveRoom.ydoc) return;
+  const yCells = liveRoom.ydoc.getMap('cells');
+  const yTabsMeta = liveRoom.ydoc.getMap('tabsMeta');
+  const yMeta = liveRoom.ydoc.getMap('meta');
+
+  const safeTabs = Array.isArray(tabs) ? tabs : [];
+  const nextIds = new Set(safeTabs.map((t) => String(t.id)));
+
+  liveRoom.ydoc.transact(() => {
+    for (const key of Array.from(yTabsMeta.keys())) {
+      if (!nextIds.has(String(key))) yTabsMeta.delete(key);
+    }
+    for (const key of Array.from(yCells.keys())) {
+      const sep = String(key).indexOf(':');
+      if (sep > 0 && !nextIds.has(String(key).slice(0, sep))) {
+        yCells.delete(key);
+      }
+    }
+    const orderIds = [];
+    for (const tab of safeTabs) {
+      const tid = String(tab.id);
+      orderIds.push(tid);
+      yTabsMeta.set(tid, JSON.stringify(extractTabMetadata({ ...tab, id: tid })));
+    }
+    yMeta.set('tabOrder', JSON.stringify(orderIds));
+    if (typeof title === 'string') yMeta.set('title', title);
+    yMeta.set('locale', normalizeSheetLocale(locale));
+  }, 'server-seed');
+
+  const dbRef = db || wsDeps.db;
+  if (dbRef) {
+    try {
+      const stateB64 = Buffer.from(Y.encodeStateAsUpdate(liveRoom.ydoc)).toString('base64');
+      dbRef
+        .prepare(
+          `INSERT INTO collab_yjs_states (room_key, org_id, room_type, entity_id, state_b64, reset_epoch, updated_at)
+           VALUES (?,?,?,?,?,?,?)
+           ON CONFLICT(room_key) DO UPDATE SET state_b64 = excluded.state_b64, updated_at = excluded.updated_at`,
+        )
+        .run(roomKey, orgId || 'org-ekotech', 'sheet', sheetId, stateB64, Number(liveRoom.resetEpoch || 1), new Date().toISOString());
+    } catch {}
+  }
+}
+
+export function resetSheetYjsRoom({ db, orgId = 'org-ekotech', sheetId, title = null, tabs = [], locale = 'vi', version = null }) {
+  const roomKey = buildSheetRoomKey(orgId, sheetId);
+  const liveRoom = collabRooms.get(roomKey);
+  if (liveRoom?.saveTimer) {
+    clearTimeout(liveRoom.saveTimer);
+    liveRoom.saveTimer = null;
+  }
+  const dbRef = db || wsDeps.db;
+  const savedRow = dbRef
+    ? dbRef.prepare('SELECT reset_epoch FROM collab_yjs_states WHERE room_key = ?').get(roomKey)
+    : null;
+  const prevEpoch = Number(liveRoom?.resetEpoch || savedRow?.reset_epoch || 1);
+  const nextEpoch = prevEpoch + 1;
+
+  const freshYdoc = new Y.Doc();
+  const safeLocale = normalizeSheetLocale(locale);
+  populateSheetYdoc(freshYdoc, tabs, title, safeLocale);
+  const stateB64 = Buffer.from(Y.encodeStateAsUpdate(freshYdoc)).toString('base64');
+  const now = new Date().toISOString();
+
+  if (dbRef) {
+    dbRef
+      .prepare(
+        `INSERT INTO collab_yjs_states (room_key, org_id, room_type, entity_id, state_b64, reset_epoch, updated_at)
+         VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT(room_key) DO UPDATE SET state_b64 = excluded.state_b64, reset_epoch = excluded.reset_epoch, updated_at = excluded.updated_at`,
+      )
+      .run(roomKey, orgId || 'org-ekotech', 'sheet', sheetId, stateB64, nextEpoch, now);
+  }
+
+  if (liveRoom) {
+    try {
+      liveRoom.ydoc.destroy();
+    } catch {}
+    liveRoom.ydoc = freshYdoc;
+    liveRoom.resetEpoch = nextEpoch;
+    const normalizedTabs = extractTabsFromSheetYdoc(freshYdoc, tabs) || tabs;
+    for (const peerSocket of liveRoom.peers.keys()) {
+      sendJson(peerSocket, 'collab:reset', {
+        roomType: 'sheet',
+        entityId: sheetId,
+        title,
+        tabs: normalizedTabs,
+        locale: safeLocale,
+        version,
+        updateB64: stateB64,
+        resetEpoch: nextEpoch,
+      });
+    }
+  } else {
+    try {
+      freshYdoc.destroy();
+    } catch {}
+  }
+
+  return { resetEpoch: nextEpoch, updateB64: stateB64 };
+}
+
+export function resetDocYjsRoom({ db, orgId = 'org-ekotech', docId, title = null, blocks = [] }) {
+  const roomKey = buildDocRoomKey(orgId, docId);
+  const liveRoom = collabRooms.get(roomKey);
+  if (liveRoom?.saveTimer) {
+    clearTimeout(liveRoom.saveTimer);
+    liveRoom.saveTimer = null;
+  }
+  const dbRef = db || wsDeps.db;
+  const savedRow = dbRef
+    ? dbRef.prepare('SELECT reset_epoch FROM collab_yjs_states WHERE room_key = ?').get(roomKey)
+    : null;
+  const prevEpoch = Number(liveRoom?.resetEpoch || savedRow?.reset_epoch || 1);
+  const nextEpoch = prevEpoch + 1;
+
+  const freshYdoc = new Y.Doc();
+  populateYdocFromBlocks(freshYdoc, blocks, title);
+  const stateB64 = Buffer.from(Y.encodeStateAsUpdate(freshYdoc)).toString('base64');
+  const now = new Date().toISOString();
+
+  if (dbRef) {
+    dbRef
+      .prepare(
+        `INSERT INTO collab_yjs_states (room_key, org_id, room_type, entity_id, state_b64, reset_epoch, updated_at)
+         VALUES (?,?,?,?,?,?,?)
+         ON CONFLICT(room_key) DO UPDATE SET state_b64 = excluded.state_b64, reset_epoch = excluded.reset_epoch, updated_at = excluded.updated_at`,
+      )
+      .run(roomKey, orgId || 'org-ekotech', 'doc', docId, stateB64, nextEpoch, now);
+  }
+
+  if (liveRoom) {
+    try {
+      liveRoom.ydoc.destroy();
+    } catch {}
+    liveRoom.ydoc = freshYdoc;
+    liveRoom.resetEpoch = nextEpoch;
+    const normalizedBlocks = extractBlocksFromYdoc(freshYdoc) || blocks;
+    for (const peerSocket of liveRoom.peers.keys()) {
+      sendJson(peerSocket, 'collab:reset', {
+        roomType: 'doc',
+        entityId: docId,
+        title,
+        blocks: normalizedBlocks,
+        updateB64: stateB64,
+        resetEpoch: nextEpoch,
+      });
+    }
+  } else {
+    try {
+      freshYdoc.destroy();
+    } catch {}
+  }
+
+  return { resetEpoch: nextEpoch, updateB64: stateB64 };
+}
+
+function authorizeCollabJoin(socket, roomType, entityId) {
+  const user = socket.user;
+  const orgId = user?.active_org_id || user?.org_id || 'org-ekotech';
+  if (!wsDeps.db) return { allowed: true, canWrite: user?.role_key !== 'guest', orgId };
+
+  if (roomType === 'doc') {
+    const row = wsDeps.db.prepare('SELECT * FROM docs WHERE id = ?').get(entityId);
+    if (!row || row.deleted_at) {
+      return { allowed: false, error: 'Tài liệu không tồn tại hoặc đã bị xóa' };
+    }
+    if ((row.org_id || 'org-ekotech') !== orgId) {
+      return { allowed: false, error: 'Tài liệu không thuộc tổ chức của bạn' };
+    }
+    if (wsDeps.docAccessLevel) {
+      const level = wsDeps.docAccessLevel(row, user, wsDeps.db);
+      if (!level) {
+        return { allowed: false, error: 'Bạn không có quyền truy cập tài liệu này' };
+      }
+      return { allowed: true, canWrite: level === 'edit' || level === 'owner', orgId };
+    }
+  } else if (roomType === 'sheet') {
+    const row = wsDeps.db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(entityId);
+    if (!row) {
+      return { allowed: false, error: 'Bảng tính không tồn tại' };
+    }
+    if ((row.org_id || 'org-ekotech') !== orgId) {
+      return { allowed: false, error: 'Bảng tính không thuộc tổ chức của bạn' };
+    }
+    if (wsDeps.sheetAccessLevel) {
+      const level = wsDeps.sheetAccessLevel(row, user, wsDeps.db);
+      if (!level) {
+        return { allowed: false, error: 'Bạn không có quyền truy cập bảng tính này' };
+      }
+      return { allowed: true, canWrite: (level === 'edit' || level === 'owner') && user?.role_key !== 'guest', orgId };
+    }
+  } else if (roomType === 'base') {
+    const row = wsDeps.db.prepare('SELECT id, org_id FROM base_tables WHERE id = ?').get(entityId);
+    if (!row) {
+      return { allowed: false, error: 'Bảng Base không tồn tại' };
+    }
+    if ((row.org_id || 'org-ekotech') !== orgId) {
+      return { allowed: false, error: 'Bảng Base không thuộc tổ chức của bạn' };
+    }
+  }
+  return { allowed: true, canWrite: user?.role_key !== 'guest', orgId };
+}
+
+function leaveCollabRoom(socket, roomKey) {
+  const room = collabRooms.get(roomKey);
+  if (!room) return;
+  room.peers.delete(socket);
+  socket.collabRooms?.delete(roomKey);
+  const peers = serializeCollabPeers(room);
+  for (const peerSocket of room.peers.keys()) {
+    sendJson(peerSocket, 'collab:peers', {
+      roomType: room.roomType,
+      entityId: room.entityId,
+      peers,
+    });
+  }
+  if (room.peers.size === 0) {
+    if (room.saveTimer) {
+      clearTimeout(room.saveTimer);
+      room.saveTimer = null;
+    }
+    persistCollabRoom(roomKey, room);
+    try {
+      room.ydoc.destroy();
+    } catch {}
+    collabRooms.delete(roomKey);
+  }
+}
+
+function leaveAllCollabRooms(socket) {
+  if (!socket.collabRooms || socket.collabRooms.size === 0) return;
+  for (const roomKey of Array.from(socket.collabRooms)) {
+    leaveCollabRoom(socket, roomKey);
+  }
+}
+
+function extractWsToken(req) {
+  try {
+    const url = new URL(req?.url || '/ws', 'http://localhost');
+    const qToken = url.searchParams.get('token');
+    if (qToken) return qToken;
+  } catch {
+    // ignore URL parse error
+  }
+  const cookies = parseCookies(req?.headers?.cookie || '');
+  return cookies.ekoflow_session || null;
+}
+
+function sendJson(socket, type, payload) {
+  if (!socket || socket.readyState !== 1) return;
+  socket.send(JSON.stringify({ type, payload, ts: Date.now() }));
+}
+
+function serializePeer(socket) {
+  return {
+    peerId: socket.peerId,
+    userId: socket.userId,
+    name: socket.user?.name || 'Thành viên',
+  };
+}
+
+function leaveRtcRoom(socket) {
+  const huddleId = socket.rtcHuddleId;
+  if (!huddleId) return;
+  const room = rtcRooms.get(huddleId);
+  if (room) {
+    room.delete(socket);
+    for (const peer of room) {
+      sendJson(peer, 'rtc:peer-left', {
+        huddleId,
+        peerId: socket.peerId,
+        userId: socket.userId,
+      });
+    }
+    if (room.size === 0) {
+      rtcRooms.delete(huddleId);
+    }
+  }
+  socket.rtcHuddleId = null;
+}
+
+export function getRoomPeers(huddleId) {
+  const room = rtcRooms.get(huddleId);
+  if (!room) return [];
+  return Array.from(room)
+    .filter((s) => s.readyState === 1 && s.authenticated)
+    .map(serializePeer);
+}
+
+export function getRtcStats() {
+  let connectedPeers = 0;
+  for (const room of rtcRooms.values()) {
+    connectedPeers += room.size;
+  }
+  return {
+    activeRooms: rtcRooms.size,
+    connectedPeers,
+    wsClients: wss ? wss.clients.size : 0,
+  };
+}
+
+export function attachWebSocket(server, deps = {}) {
+  wsDeps = {
+    db: deps.db || null,
+    validateSessionToken: deps.validateSessionToken || null,
+    canAccessChannel: deps.canAccessChannel || null,
+    docAccessLevel: deps.docAccessLevel || null,
+    sheetAccessLevel: deps.sheetAccessLevel || null,
+    serializeDoc: deps.serializeDoc || null,
+    serializeSpreadsheet: deps.serializeSpreadsheet || null,
+    encryptField: deps.encryptField || null,
+    docBroadcastMeta: deps.docBroadcastMeta || null,
+  };
+  wss = new WebSocketServer({ server, path: '/ws' });
+
+  wss.on('connection', (socket, req) => {
+    socket.isAlive = true;
+    socket.authenticated = false;
+    socket.user = null;
+    socket.userId = null;
+    socket.peerId = uuid().slice(0, 10);
+    socket.rtcHuddleId = null;
+
+    const initialToken = extractWsToken(req);
+    if (initialToken && wsDeps.db && wsDeps.validateSessionToken) {
+      const validated = wsDeps.validateSessionToken(wsDeps.db, initialToken);
+      if (validated) {
+        socket.authenticated = true;
+        socket.user = validated.user;
+        socket.userId = validated.user.id;
+      }
+    }
+
+    let authTimer = null;
+    if (!socket.authenticated) {
+      authTimer = setTimeout(() => {
+        if (!socket.authenticated && socket.readyState === 1) {
+          socket.close(4401, 'Unauthorized');
+        }
+      }, 5000);
+      authTimer.unref?.();
+    }
+
+    socket.on('pong', () => {
+      socket.isAlive = true;
+    });
+
+    socket.on('close', () => {
+      leaveRtcRoom(socket);
+      leaveAllCollabRooms(socket);
+      if (authTimer) {
+        clearTimeout(authTimer);
+        authTimer = null;
+      }
+    });
+
+    socket.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'hello') {
+          if (msg.token && wsDeps.db && wsDeps.validateSessionToken) {
+            const validated = wsDeps.validateSessionToken(wsDeps.db, msg.token);
+            if (validated) {
+              socket.authenticated = true;
+              socket.user = validated.user;
+              socket.userId = validated.user.id;
+              if (authTimer) {
+                clearTimeout(authTimer);
+                authTimer = null;
+              }
+              return;
+            }
+          }
+          if (!socket.authenticated) {
+            socket.close(4401, 'Unauthorized');
+          }
+          return;
+        }
+
+        if (!socket.authenticated) {
+          socket.close(4401, 'Unauthorized');
+          return;
+        }
+
+        if (msg.type === 'typing:start' || msg.type === 'typing:stop') {
+          broadcast(
+            msg.type,
+            { ...(msg.payload || {}), userId: socket.userId },
+            socket,
+            { orgId: socket.user?.active_org_id || 'org-ekotech' },
+          );
+          return;
+        }
+
+        if (msg.type === 'rtc:join') {
+          const huddleId = String(msg.payload?.huddleId || '').trim();
+          if (!huddleId) return;
+          if (wsDeps.db) {
+            const hRow = wsDeps.db.prepare('SELECT org_id, active, expires_at, participants_json FROM huddles WHERE id = ?').get(huddleId);
+            const peerOrg = socket.user?.active_org_id || 'org-ekotech';
+            if (!hRow || (hRow.org_id || 'org-ekotech') !== peerOrg) {
+              sendJson(socket, 'rtc:room-full', {
+                huddleId,
+                maxParticipants: MAX_RTC_PEERS,
+                error: !hRow ? 'Không tìm thấy phòng họp' : 'Không có quyền tham gia phòng họp của tổ chức khác',
+              });
+              return;
+            }
+            let participants = [];
+            try {
+              participants = JSON.parse(hRow.participants_json || '[]');
+            } catch {
+              participants = [];
+            }
+            if (!Array.isArray(participants) || !participants.includes(socket.userId)) {
+              sendJson(socket, 'rtc:room-full', {
+                huddleId,
+                maxParticipants: MAX_RTC_PEERS,
+                error: 'Bạn cần tham gia phòng họp trước khi kết nối WebRTC',
+              });
+              return;
+            }
+            if (!hRow.active || (hRow.expires_at && new Date(hRow.expires_at).getTime() <= Date.now())) {
+              sendJson(socket, 'huddle:expired', {
+                huddleId,
+                reason: 'Cuộc họp đã đạt giới hạn tối đa 60 phút',
+              });
+              return;
+            }
+          }
+          if (socket.rtcHuddleId && socket.rtcHuddleId !== huddleId) {
+            leaveRtcRoom(socket);
+          }
+          let room = rtcRooms.get(huddleId);
+          if (!room) {
+            room = new Set();
+            rtcRooms.set(huddleId, room);
+          }
+          const activeSockets = Array.from(room).filter((p) => p !== socket && p.readyState === 1);
+          const uniqueUserIds = new Set(activeSockets.map((p) => p.userId).filter(Boolean));
+          if (!uniqueUserIds.has(socket.userId) && uniqueUserIds.size >= MAX_RTC_PEERS) {
+            sendJson(socket, 'rtc:room-full', {
+              huddleId,
+              maxParticipants: MAX_RTC_PEERS,
+              error: 'Phòng họp đã đạt giới hạn tối đa 5 thành viên',
+            });
+            return;
+          }
+          const existingPeers = activeSockets.map(serializePeer);
+          room.add(socket);
+          socket.rtcHuddleId = huddleId;
+
+          sendJson(socket, 'rtc:peers', {
+            huddleId,
+            selfPeerId: socket.peerId,
+            peers: existingPeers,
+          });
+
+          for (const peer of room) {
+            if (peer === socket || peer.readyState !== 1) continue;
+            sendJson(peer, 'rtc:peer-joined', {
+              huddleId,
+              ...serializePeer(socket),
+            });
+          }
+          return;
+        }
+
+        if (msg.type === 'rtc:leave') {
+          leaveRtcRoom(socket);
+          return;
+        }
+
+        if (msg.type === 'rtc:offer' || msg.type === 'rtc:answer' || msg.type === 'rtc:ice-candidate') {
+          const huddleId = String(msg.payload?.huddleId || socket.rtcHuddleId || '').trim();
+          const targetPeerId = msg.payload?.targetPeerId;
+          const targetUserId = msg.payload?.targetUserId;
+          const room = rtcRooms.get(huddleId);
+          if (!room) return;
+          for (const peer of room) {
+            if (peer === socket || peer.readyState !== 1) continue;
+            if (targetPeerId && peer.peerId !== targetPeerId) continue;
+            if (!targetPeerId && targetUserId && peer.userId !== targetUserId) continue;
+            sendJson(peer, msg.type, {
+              ...msg.payload,
+              huddleId,
+              fromPeerId: socket.peerId,
+              fromUserId: socket.userId,
+              fromName: socket.user?.name || 'Thành viên',
+            });
+          }
+          return;
+        }
+
+        if (msg.type === 'rtc:media-state') {
+          const huddleId = String(msg.payload?.huddleId || socket.rtcHuddleId || '').trim();
+          const room = rtcRooms.get(huddleId);
+          if (!room) return;
+          for (const peer of room) {
+            if (peer === socket || peer.readyState !== 1) continue;
+            sendJson(peer, 'rtc:media-state', {
+              ...msg.payload,
+              huddleId,
+              peerId: socket.peerId,
+              userId: socket.userId,
+            });
+          }
+          return;
+        }
+
+        if (msg.type === 'collab:join') {
+          const roomType = normalizeCollabRoomType(msg.payload?.roomType);
+          const entityId = String(msg.payload?.entityId || '').trim();
+          if (!entityId) return;
+          const access = authorizeCollabJoin(socket, roomType, entityId);
+          if (!access.allowed) {
+            sendJson(socket, 'collab:denied', { roomType, entityId, error: access.error || 'Không có quyền truy cập' });
+            return;
+          }
+          const roomKey = buildCollabRoomKey(socket, roomType, entityId);
+          let room = collabRooms.get(roomKey);
+          if (!room) {
+            const ydoc = new Y.Doc();
+            let resetEpoch = 1;
+            if (wsDeps.db) {
+              try {
+                let saved = wsDeps.db.prepare('SELECT state_b64, reset_epoch FROM collab_yjs_states WHERE room_key = ?').get(roomKey);
+                if (!saved?.state_b64 && roomType === 'doc') {
+                  const docRow = wsDeps.db.prepare('SELECT * FROM docs WHERE id = ? AND deleted_at IS NULL').get(entityId);
+                  if (docRow) {
+                    saved = ensureDocYjsMigrated({ db: wsDeps.db, docRow, serializeDoc: wsDeps.serializeDoc });
+                  }
+                } else if (!saved?.state_b64 && roomType === 'sheet') {
+                  const sheetRow = wsDeps.db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(entityId);
+                  if (sheetRow) {
+                    saved = ensureSheetYjsMigrated({ db: wsDeps.db, sheetRow, serializeSpreadsheet: wsDeps.serializeSpreadsheet });
+                  }
+                }
+                if (saved?.state_b64) {
+                  Y.applyUpdate(ydoc, new Uint8Array(Buffer.from(saved.state_b64, 'base64')));
+                }
+                resetEpoch = Number(saved?.reset_epoch || 1);
+              } catch {}
+            }
+            room = { ydoc, orgId: access.orgId, roomType, entityId, peers: new Map(), saveTimer: null, resetEpoch, lastEditorId: socket.userId };
+            collabRooms.set(roomKey, room);
+          }
+          if (!socket.collabRooms) socket.collabRooms = new Set();
+          socket.collabRooms.add(roomKey);
+          const colorIdx = room.peers.size % COLLAB_COLORS.length;
+          room.peers.set(socket, {
+            peerId: socket.peerId,
+            userId: socket.userId,
+            name: socket.user?.name || 'Thành viên',
+            color: COLLAB_COLORS[colorIdx],
+            canWrite: access.canWrite,
+            activeId: null,
+            activeLabel: null,
+          });
+          const stateBytes = Y.encodeStateAsUpdate(room.ydoc);
+          sendJson(socket, 'collab:sync', {
+            roomType,
+            entityId,
+            selfPeerId: socket.peerId,
+            canWrite: access.canWrite,
+            resetEpoch: Number(room.resetEpoch || 1),
+            updateB64: Buffer.from(stateBytes).toString('base64'),
+          });
+          const peers = serializeCollabPeers(room);
+          for (const peerSocket of room.peers.keys()) {
+            sendJson(peerSocket, 'collab:peers', { roomType, entityId, peers });
+          }
+          return;
+        }
+
+        if (msg.type === 'collab:leave') {
+          const roomType = normalizeCollabRoomType(msg.payload?.roomType);
+          const entityId = String(msg.payload?.entityId || '').trim();
+          if (!entityId) return;
+          leaveCollabRoom(socket, buildCollabRoomKey(socket, roomType, entityId));
+          return;
+        }
+
+        if (msg.type === 'collab:update') {
+          const roomType = normalizeCollabRoomType(msg.payload?.roomType);
+          const entityId = String(msg.payload?.entityId || '').trim();
+          const updateB64 = String(msg.payload?.updateB64 || '');
+          if (!entityId || !updateB64) return;
+          const roomKey = buildCollabRoomKey(socket, roomType, entityId);
+          const room = collabRooms.get(roomKey);
+          if (!room) return;
+          const peerMeta = room.peers.get(socket);
+          if (!peerMeta || peerMeta.canWrite === false) {
+            sendJson(socket, 'collab:denied', {
+              roomType,
+              entityId,
+              error: 'Bạn chỉ có quyền xem, không thể chỉnh sửa tài liệu này',
+            });
+            return;
+          }
+          const currentEpoch = Number(room.resetEpoch || 1);
+          if (msg.payload?.resetEpoch !== undefined && Number(msg.payload.resetEpoch) < currentEpoch) {
+            const stateB64 = Buffer.from(Y.encodeStateAsUpdate(room.ydoc)).toString('base64');
+            if (roomType === 'sheet') {
+              sendJson(socket, 'collab:reset', {
+                roomType: 'sheet',
+                entityId,
+                title: room.ydoc.getMap('meta')?.get('title') ?? null,
+                tabs: extractTabsFromSheetYdoc(room.ydoc),
+                locale: room.ydoc.getMap('meta')?.get('locale') ?? 'vi',
+                updateB64: stateB64,
+                resetEpoch: currentEpoch,
+              });
+            } else {
+              sendJson(socket, 'collab:reset', {
+                roomType,
+                entityId,
+                title: room.ydoc.getMap('meta')?.get('title') ?? null,
+                blocks: extractBlocksFromYdoc(room.ydoc),
+                updateB64: stateB64,
+                resetEpoch: currentEpoch,
+              });
+            }
+            return;
+          }
+          const bytes = Buffer.from(updateB64, 'base64');
+          Y.applyUpdate(room.ydoc, new Uint8Array(bytes));
+          room.lastEditorId = socket.userId;
+          schedulePersistCollabRoom(roomKey, room);
+          sendJson(socket, 'collab:ack', {
+            roomType,
+            entityId,
+            resetEpoch: currentEpoch,
+          });
+          for (const peerSocket of room.peers.keys()) {
+            if (peerSocket === socket || peerSocket.readyState !== 1) continue;
+            sendJson(peerSocket, 'collab:update', {
+              roomType,
+              entityId,
+              fromPeerId: socket.peerId,
+              fromUserId: socket.userId,
+              resetEpoch: currentEpoch,
+              updateB64,
+            });
+          }
+          return;
+        }
+
+        if (msg.type === 'collab:awareness') {
+          const roomType = normalizeCollabRoomType(msg.payload?.roomType);
+          const entityId = String(msg.payload?.entityId || '').trim();
+          if (!entityId) return;
+          const room = collabRooms.get(buildCollabRoomKey(socket, roomType, entityId));
+          if (!room) return;
+          const meta = room.peers.get(socket);
+          if (meta) {
+            meta.activeId = msg.payload?.activeId ?? null;
+            meta.activeLabel = msg.payload?.activeLabel ?? null;
+            const peers = serializeCollabPeers(room);
+            for (const peerSocket of room.peers.keys()) {
+              sendJson(peerSocket, 'collab:peers', { roomType, entityId, peers });
+            }
+          }
+        }
+      } catch {
+        // Ignore malformed packets
+      }
+    });
+  });
+
+  const interval = setInterval(() => {
+    if (!wss) return;
+    for (const client of wss.clients) {
+      if (client.isAlive === false) {
+        client.terminate();
+        continue;
+      }
+      client.isAlive = false;
+      client.ping();
+    }
+  }, 30000);
+  interval.unref?.();
+
+  wss.on('close', () => clearInterval(interval));
+  return wss;
+}
+
+const USER_SCOPED_EVENTS = new Set([
+  'notification:created',
+  'call:incoming',
+  'call:declined',
+  'call:dismissed',
+  'mail:created',
+  'mail:updated',
+  'mail:deleted',
+]);
+
+export function sendToUser(userId, type, payload) {
+  if (!wss || !userId) return 0;
+  const packet = JSON.stringify({ type, payload, ts: Date.now() });
+  let delivered = 0;
+  for (const client of wss.clients) {
+    if (client.readyState === 1 && client.authenticated && client.userId === userId) {
+      client.send(packet);
+      delivered += 1;
+    }
+  }
+  return delivered;
+}
+
+export const broadcastToUser = sendToUser;
+
+export function sendToUsers(userIds, type, payload) {
+  if (!wss || !Array.isArray(userIds) || userIds.length === 0) return 0;
+  const targets = new Set(userIds.filter(Boolean));
+  if (targets.size === 0) return 0;
+  const packet = JSON.stringify({ type, payload, ts: Date.now() });
+  let delivered = 0;
+  for (const client of wss.clients) {
+    if (client.readyState === 1 && client.authenticated && targets.has(client.userId)) {
+      client.send(packet);
+      delivered += 1;
+    }
+  }
+  return delivered;
+}
+
+export function closeRtcRoom(huddleId, reason = 'Cuộc họp đã đạt giới hạn 60 phút') {
+  if (!huddleId) return;
+  const room = rtcRooms.get(huddleId);
+  if (!room) return;
+  for (const peer of Array.from(room)) {
+    sendJson(peer, 'huddle:expired', { huddleId, reason });
+    peer.rtcHuddleId = null;
+  }
+  room.clear();
+  rtcRooms.delete(huddleId);
+}
+
+export function broadcast(type, payload, excludeSocket = null, options = {}) {
+  if (!wss) return;
+  const packet = JSON.stringify({ type, payload, ts: Date.now() });
+
+  if (USER_SCOPED_EVENTS.has(type)) {
+    const targetUserId = options?.userId || payload?.user_id || payload?.owner_user_id || null;
+    if (!targetUserId) return;
+    for (const client of wss.clients) {
+      if (client === excludeSocket || client.readyState !== 1 || !client.authenticated) continue;
+      if (client.userId === targetUserId) {
+        if (options?.orgId && (client.user?.active_org_id || 'org-ekotech') !== options.orgId) continue;
+        client.send(packet);
+      }
+    }
+    return;
+  }
+
+  let scopedChannel = null;
+  if (
+    (type.startsWith('message:') || type.startsWith('typing:')) &&
+    payload?.channel_id &&
+    wsDeps.db &&
+    wsDeps.canAccessChannel
+  ) {
+    scopedChannel = wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(payload.channel_id) || null;
+  }
+
+  let scopedDoc = options?.docRow || null;
+  if (!scopedDoc && type.startsWith('doc:') && wsDeps.db && wsDeps.docAccessLevel) {
+    const docId = payload?.id || payload?.doc_id || null;
+    if (docId) scopedDoc = wsDeps.db.prepare('SELECT * FROM docs WHERE id = ?').get(docId) || null;
+  }
+
+  const targetOrgId =
+    options?.orgId ||
+    payload?.org_id ||
+    payload?.active_org_id ||
+    scopedChannel?.org_id ||
+    scopedDoc?.org_id ||
+    null;
+
+  for (const client of wss.clients) {
+    if (client === excludeSocket || client.readyState !== 1 || !client.authenticated) continue;
+    if (targetOrgId) {
+      const clientOrgId = client.user?.active_org_id || 'org-ekotech';
+      if (clientOrgId !== targetOrgId) continue;
+    }
+    if (scopedChannel && wsDeps.canAccessChannel && !wsDeps.canAccessChannel(scopedChannel, client.user)) {
+      continue;
+    }
+    if (scopedDoc && wsDeps.docAccessLevel && !wsDeps.docAccessLevel(scopedDoc, client.user, wsDeps.db)) {
+      continue;
+    }
+    client.send(packet);
+  }
+}

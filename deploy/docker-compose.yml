@@ -1,0 +1,68 @@
+services:
+  ekoflow:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: ekoflow-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3840
+      EKOFLOW_DATA_ROOT: /data
+      EKOFLOW_MASTER_KEY: ${EKOFLOW_MASTER_KEY:?Set EKOFLOW_MASTER_KEY (64-char hex or strong passphrase)}
+      EKOFLOW_CORS_ORIGINS: https://${EKOFLOW_DOMAIN:?Set EKOFLOW_DOMAIN}
+      EKOFLOW_TURN_URL: turn:${TURN_PUBLIC_IP:-127.0.0.1}:3478
+      EKOFLOW_TURN_USER: ${EKOFLOW_TURN_USER:-ekoflow}
+      EKOFLOW_TURN_PASS: ${EKOFLOW_TURN_PASS:-change-me-strong-turn-secret}
+      EKOFLOW_PLATFORM_OPS_KEY: ${EKOFLOW_PLATFORM_OPS_KEY:-}
+    volumes:
+      - ekoflow_data:/data
+    networks:
+      - ekoflow_net
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: ekoflow-caddy
+    restart: unless-stopped
+    depends_on:
+      - ekoflow
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      EKOFLOW_DOMAIN: ${EKOFLOW_DOMAIN:?Set EKOFLOW_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - ekoflow_net
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    container_name: ekoflow-coturn
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - -n
+      - --log-file=stdout
+      - --listening-port=3478
+      - --tls-listening-port=5349
+      - --min-port=49152
+      - --max-port=49252
+      - --fingerprint
+      - --lt-cred-mech
+      - --realm=${EKOFLOW_DOMAIN:-ekoflow.local}
+      - --user=${EKOFLOW_TURN_USER:-ekoflow}:${EKOFLOW_TURN_PASS:-change-me-strong-turn-secret}
+      - --external-ip=${TURN_PUBLIC_IP:-127.0.0.1}
+      - --no-cli
+
+volumes:
+  ekoflow_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  ekoflow_net:
+    driver: bridge

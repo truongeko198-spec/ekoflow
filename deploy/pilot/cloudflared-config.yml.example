@@ -1,0 +1,7 @@
+tunnel: <TUNNEL_UUID>
+credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  - hostname: <APP_DOMAIN>
+    service: http://127.0.0.1:3840
+  - service: http_status:404

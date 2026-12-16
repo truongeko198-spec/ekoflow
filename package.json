@@ -1,0 +1,92 @@
+{
+  "name": "ekoflow",
+  "version": "3.1.0",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "author": "EKOTECH AGENCY COMPANY LIMITED",
+  "description": "EkoFlow — EkoTech Internal Super App OS (Web + PWA + Electron Desktop + Capacitor Mobile)",
+  "scripts": {
+    "dev:server": "node server/index.mjs",
+    "dev:client": "npm.cmd --prefix client run dev",
+    "dev:ops": "npm.cmd --prefix client run dev:ops",
+    "build": "npm.cmd --prefix client run build",
+    "build:ops": "npm.cmd --prefix client run build:ops",
+    "start": "node server/index.mjs",
+    "desktop:dev": "npx.cmd electron desktop/main.cjs",
+    "ops:desktop": "npx.cmd electron desktop/ops-main.cjs",
+    "desktop:build": "node tools/write-desktop-config.mjs && npm.cmd --prefix client run build && npx.cmd electron-builder --win",
+    "mobile:sync": "npm.cmd --prefix client run build && npx.cmd --prefix client cap sync",
+    "test:api": "node server/test.mjs"
+  },
+  "build": {
+    "appId": "vn.ekotech.ekoflow",
+    "productName": "EkoFlow",
+    "copyright": "Copyright © 2026 EKOTECH AGENCY COMPANY LIMITED",
+    "directories": {
+      "output": "release"
+    },
+    "asar": true,
+    "files": [
+      "desktop/**/*",
+      "!desktop/generate-icon.mjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "client/dist",
+        "to": "client-dist"
+      },
+      {
+        "from": "server",
+        "to": "server",
+        "filter": [
+          "**/*",
+          "!data/**",
+          "!uploads/**",
+          "!cloud-store/**",
+          "!backups/**",
+          "!test*.mjs",
+          "!test-e2e/**",
+          "!vault-master.key"
+        ]
+      },
+      {
+        "from": "server/node_modules",
+        "to": "server/node_modules",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "desktop/icon.ico",
+        "to": "icon.ico"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "desktop/icon.ico"
+    },
+    "protocols": [
+      {
+        "name": "EkoFlow Protocol",
+        "schemes": [
+          "ekoflow"
+        ]
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "EkoFlow"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

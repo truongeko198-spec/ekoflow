@@ -1,0 +1,1320 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  AlertCircle,
+  Check,
+  CheckSquare,
+  Copy,
+  Disc,
+  FileText,
+  Hand,
+  MessageSquare,
+  Mic,
+  MicOff,
+  Minimize2,
+  MonitorUp,
+  NotebookPen,
+  PhoneOff,
+  Plus,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  SlidersHorizontal,
+  Smile,
+  UserPlus,
+  Users,
+  Video,
+  VideoOff,
+  X,
+} from 'lucide-react';
+import { api, formatTimeShort } from '../api';
+import { formatTime } from '../utils/fmt';
+import { EKO_SPRING } from './ui';
+import { vnTodayIso } from './QuickTaskModal';
+import { useWebRtcRoom } from '../hooks/useWebRtcRoom';
+import type { DesktopScreenSource, HuddleItem, HuddleMessageItem, User } from '../types';
+
+interface CallRoomModalProps {
+  open: boolean;
+  huddle: HuddleItem | null;
+  users: User[];
+  currentUserId: string;
+  getUser: (id: string | null | undefined) => User | null;
+  onMinimize: () => void;
+  onLeave: (id: string) => void | Promise<void>;
+  onEnd: (id: string, durationText: string) => void | Promise<void>;
+  onOpenDocs: () => void;
+}
+
+const REACTION_EMOJIS = ['👍', '👏', '❤️', '😂', '🎉', '🔥'];
+
+const RemoteStreamVideo: React.FC<{ stream: MediaStream; speakerId?: string }> = ({ stream, speakerId }) => {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.srcObject = stream;
+    if (speakerId && typeof (el as any).setSinkId === 'function') {
+      (el as any).setSinkId(speakerId).catch(() => { /* Trình duyệt không hỗ trợ chuyển loa */ });
+    }
+  }, [stream, speakerId]);
+
+  const hasVideo = stream.getVideoTracks().some((t) => t.readyState === 'live' && t.enabled);
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      className={hasVideo ? 'absolute inset-0 w-full h-full object-cover' : 'hidden'}
+    />
+  );
+};
+
+export const CallRoomModal: React.FC<CallRoomModalProps> = ({
+  open,
+  huddle,
+  users,
+  currentUserId,
+  getUser,
+  onMinimize,
+  onLeave,
+  onEnd,
+  onOpenDocs,
+}) => {
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [remainingSec, setRemainingSec] = useState(3600);
+  const warned10mRef = useRef(false);
+  const warned5mRef = useRef(false);
+  const [sideTab, setSideTab] = useState<'chat' | 'notes' | 'members'>('chat');
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [deviceMenuOpen, setDeviceMenuOpen] = useState(false);
+
+  const [handRaised, setHandRaised] = useState(false);
+  const videoPreviewRef = useRef<HTMLVideoElement | null>(null);
+  const screenPreviewRef = useRef<HTMLVideoElement | null>(null);
+
+  // In-call chat
+  const [messages, setMessages] = useState<HuddleMessageItem[]>([]);
+  const [chatDraft, setChatDraft] = useState('');
+  const [sendingChat, setSendingChat] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(0);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Collaborative Notes
+  const [notesDraft, setNotesDraft] = useState('');
+  const [notesSaving, setNotesSaving] = useState(false);
+  const [notesSavedAt, setNotesSavedAt] = useState<string | null>(null);
+  const [quickTaskTitle, setQuickTaskTitle] = useState('');
+  const notesDirtyRef = useRef(false);
+
+  // Invites & reactions
+  const [inviteQuery, setInviteQuery] = useState('');
+  const [invitedIds, setInvitedIds] = useState<string[]>([]);
+  const [reactionOpen, setReactionOpen] = useState(false);
+  const [floatingReactions, setFloatingReactions] = useState<{ id: string; emoji: string; name: string }[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [screenPickerOpen, setScreenPickerOpen] = useState(false);
+  const [screenSources, setScreenSources] = useState<DesktopScreenSource[]>([]);
+  const [loadingSources, setLoadingSources] = useState(false);
+
+  const showNotice = useCallback((msg: string) => {
+    setNotice(msg);
+    window.setTimeout(() => setNotice(null), 3200);
+  }, []);
+
+  const handleRoomClosed = useCallback(() => {
+    if (huddle?.id) onMinimize();
+  }, [huddle?.id, onMinimize]);
+
+  const rtc = useWebRtcRoom({
+    open,
+    huddleId: huddle?.id || null,
+    onNotice: showNotice,
+    onRoomClosed: handleRoomClosed,
+  });
+
+  // Timer + 60-minute strict room cap countdown
+  useEffect(() => {
+    if (!huddle?.active) return;
+    warned10mRef.current = false;
+    warned5mRef.current = false;
+    const maxMins = Number(huddle.max_duration_minutes || 60);
+    const expiresMs = huddle.expires_at
+      ? new Date(huddle.expires_at).getTime()
+      : new Date(huddle.started_at).getTime() + maxMins * 60 * 1000;
+
+    const tick = () => {
+      const now = Date.now();
+      setElapsedSec(Math.max(0, Math.floor((now - new Date(huddle.started_at).getTime()) / 1000)));
+      const rem = Math.max(0, Math.ceil((expiresMs - now) / 1000));
+      setRemainingSec(rem);
+      if (rem <= 600 && rem > 300 && !warned10mRef.current) {
+        warned10mRef.current = true;
+        showNotice('Còn 10 phút trước khi cuộc họp tự động kết thúc (tối đa 60 phút).');
+      } else if (rem <= 300 && rem > 0 && !warned5mRef.current) {
+        warned5mRef.current = true;
+        showNotice('Còn 5 phút — vui lòng chốt biên bản họp.');
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [huddle?.id, huddle?.active, huddle?.started_at, huddle?.expires_at, huddle?.max_duration_minutes, showNotice]);
+
+  // Load initial chat messages & notes when huddle opens/changes
+  useEffect(() => {
+    if (!huddle?.id || !open) return;
+    setNotesDraft(huddle.notes_md || '');
+    notesDirtyRef.current = false;
+    setUnreadChat(0);
+    api
+      .getHuddleMessages(huddle.id)
+      .then((rows) => setMessages(Array.isArray(rows) ? rows : []))
+      .catch((err: unknown) => {
+        showNotice(err instanceof Error ? err.message : 'Không thể tải tin nhắn cuộc họp');
+      });
+  }, [huddle?.id, open, showNotice]);
+
+  useEffect(() => {
+    if (!huddle?.participant_states || !currentUserId) return;
+    const st = huddle.participant_states[currentUserId];
+    if (st) {
+      setHandRaised(Boolean(st.handRaised));
+    }
+  }, [huddle?.participant_states, currentUserId]);
+
+  // Real-time huddle events listener
+  useEffect(() => {
+    if (!huddle?.id) return;
+    const onHuddleEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail || {};
+      const { type, payload } = detail;
+      if (!payload || payload.huddle_id !== huddle.id) return;
+
+      if (type === 'huddle:message' && payload.message) {
+        setMessages((prev) =>
+          prev.some((m) => m.id === payload.message.id) ? prev : [...prev, payload.message],
+        );
+        if (sideTab !== 'chat' && payload.message.user_id !== currentUserId) {
+          setUnreadChat((c) => c + 1);
+        }
+      } else if (type === 'huddle:notes' && payload.updated_by !== currentUserId && !notesDirtyRef.current) {
+        setNotesDraft(payload.notes_md || '');
+      } else if (type === 'huddle:reaction') {
+        const sender = getUser(payload.user_id)?.name || 'Thành viên';
+        const rid = `${payload.ts}-${Math.random().toString(36).slice(2, 6)}`;
+        setFloatingReactions((prev) => [...prev.slice(-8), { id: rid, emoji: payload.emoji, name: sender }]);
+        window.setTimeout(() => {
+          setFloatingReactions((prev) => prev.filter((r) => r.id !== rid));
+        }, 2200);
+      }
+    };
+    window.addEventListener('ekoflow:huddle-event', onHuddleEvent);
+    return () => window.removeEventListener('ekoflow:huddle-event', onHuddleEvent);
+  }, [huddle?.id, sideTab, currentUserId, getUser]);
+
+  // Auto scroll chat
+  useEffect(() => {
+    if (sideTab === 'chat' && open) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages.length, sideTab, open]);
+
+  // Attach reactive camera & screen streams to video elements
+  useEffect(() => {
+    const el = videoPreviewRef.current;
+    if (!el) return;
+    if (rtc.localVideoStream && rtc.hasRealCam) {
+      el.srcObject = rtc.localVideoStream;
+      el.play().catch(() => { /* Bỏ qua chặn autoplay video preview */ });
+    } else {
+      el.srcObject = null;
+    }
+  }, [rtc.localVideoStream, rtc.hasRealCam, rtc.camOn, open]);
+
+  useEffect(() => {
+    const el = screenPreviewRef.current;
+    if (!el) return;
+    if (rtc.localScreenStream && rtc.hasRealScreen) {
+      el.srcObject = rtc.localScreenStream;
+      el.play().catch(() => { /* Bỏ qua chặn autoplay screen preview */ });
+    } else {
+      el.srcObject = null;
+    }
+  }, [rtc.localScreenStream, rtc.hasRealScreen, rtc.screenOn, open]);
+
+  async function handleShareScreenClick() {
+    if (rtc.screenOn) {
+      rtc.stopScreenShare();
+      return;
+    }
+    if (window.ekoflowDesktop?.getScreenSources) {
+      setScreenPickerOpen(true);
+      setLoadingSources(true);
+      try {
+        const list = await window.ekoflowDesktop.getScreenSources();
+        setScreenSources(list || []);
+      } catch {
+        setScreenSources([]);
+      } finally {
+        setLoadingSources(false);
+      }
+    } else {
+      await rtc.startScreenShare();
+    }
+  }
+
+  // Debounced auto-save for Notes
+  useEffect(() => {
+    if (!huddle?.id || !open || !notesDirtyRef.current) return;
+    const t = window.setTimeout(async () => {
+      try {
+        setNotesSaving(true);
+        await api.saveHuddleNotes(huddle.id, notesDraft);
+        notesDirtyRef.current = false;
+        setNotesSavedAt(formatTime(new Date()));
+      } catch (err: unknown) {
+        showNotice(err instanceof Error ? err.message : 'Không thể tự động lưu biên bản');
+      } finally {
+        setNotesSaving(false);
+      }
+    }, 900);
+    return () => clearTimeout(t);
+  }, [notesDraft, huddle?.id, open]);
+
+  const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+  const secs = String(elapsedSec % 60).padStart(2, '0');
+  const durationText = `${mins}:${secs}`;
+
+  const recMins = String(Math.floor(rtc.recordingSec / 60)).padStart(2, '0');
+  const recSecs = String(rtc.recordingSec % 60).padStart(2, '0');
+
+  const toggleHand = async () => {
+    if (!huddle) return;
+    const next = !handRaised;
+    setHandRaised(next);
+    api.patchHuddleState(huddle.id, { handRaised: next }).catch((err: unknown) => {
+      setHandRaised(!next);
+      showNotice(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái giơ tay');
+    });
+  };
+
+  const triggerReaction = async (emoji: string) => {
+    if (!huddle) return;
+    setReactionOpen(false);
+    const me = getUser(currentUserId)?.name || 'Bạn';
+    const rid = `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setFloatingReactions((prev) => [...prev.slice(-8), { id: rid, emoji, name: me }]);
+    window.setTimeout(() => {
+      setFloatingReactions((prev) => prev.filter((r) => r.id !== rid));
+    }, 2200);
+    api.sendHuddleReaction(huddle.id, emoji).catch((err: unknown) => {
+      setFloatingReactions((prev) => prev.filter((r) => r.id !== rid));
+      showNotice(err instanceof Error ? err.message : 'Không thể gửi biểu cảm trong cuộc họp');
+    });
+  };
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!huddle || !chatDraft.trim() || sendingChat) return;
+    const txt = chatDraft.trim();
+    setChatDraft('');
+    setSendingChat(true);
+    try {
+      const msg = await api.sendHuddleMessage(huddle.id, txt, 'text');
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    } catch (err: any) {
+      setChatDraft(txt);
+      showNotice(err?.message || 'Không gửi được tin nhắn');
+    } finally {
+      setSendingChat(false);
+    }
+  };
+
+  const appendToNotes = async (line: string) => {
+    if (!huddle) return;
+    const next = notesDraft.trimEnd() ? `${notesDraft.trimEnd()}\n${line}` : line;
+    setNotesDraft(next);
+    notesDirtyRef.current = false;
+    setNotesSaving(true);
+    try {
+      await api.saveHuddleNotes(huddle.id, next);
+      setNotesSavedAt(formatTime(new Date()));
+      showNotice('Đã ghi vào biên bản cuộc họp');
+    } finally {
+      setNotesSaving(false);
+    }
+  };
+
+  const saveNotesNow = async () => {
+    if (!huddle) return;
+    setNotesSaving(true);
+    notesDirtyRef.current = false;
+    try {
+      await api.saveHuddleNotes(huddle.id, notesDraft);
+      setNotesSavedAt(formatTime(new Date()));
+      showNotice('Đã lưu biên bản vào EkoDocs');
+    } catch (err: any) {
+      showNotice(err?.message || 'Không thể lưu biên bản');
+    } finally {
+      setNotesSaving(false);
+    }
+  };
+
+  const createTaskFromText = async (taskTitle: string) => {
+    const clean = taskTitle.trim();
+    if (!clean) return;
+    try {
+      await api.createTask({
+        title: clean.slice(0, 140),
+        description: `Tạo từ cuộc họp: ${huddle?.title || ''}`,
+        assignee_id: currentUserId || null,
+        due_date: vnTodayIso(0),
+        priority: 'medium',
+        status: 'todo',
+        tags: ['họp'],
+      });
+      setQuickTaskTitle('');
+      showNotice(`Đã tạo nhiệm vụ "${clean.slice(0, 40)}"`);
+    } catch (err: any) {
+      showNotice(err?.message || 'Không thể tạo nhiệm vụ');
+    }
+  };
+
+  const invitableUsers = useMemo(() => {
+    if (!huddle) return [];
+    const q = inviteQuery.trim().toLowerCase();
+    return users.filter(
+      (u) =>
+        u.id !== 'u-ekobot' &&
+        !huddle.participants.includes(u.id) &&
+        (!q || u.name.toLowerCase().includes(q) || (u.department || '').toLowerCase().includes(q)),
+    );
+  }, [users, huddle, inviteQuery]);
+
+  if (!open || !huddle) return null;
+
+  const participantIds = huddle.participants.length > 0 ? huddle.participants : [currentUserId];
+  const gridColsClass =
+    participantIds.length <= 1
+      ? 'grid-cols-1 max-w-2xl mx-auto'
+      : participantIds.length === 2
+      ? 'grid-cols-1 sm:grid-cols-2 max-w-4xl mx-auto'
+      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+
+  const sidePanelContent = (
+    <div className="h-full flex flex-col bg-[#0D1E4B] border-l border-[#DBE7FF]/12 text-[#F5F8FE]">
+      {/* Side Panel Tabs */}
+      <div className="p-2 border-b border-[#DBE7FF]/12 flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          data-testid="call-tab-chat"
+          onClick={() => {
+            setSideTab('chat');
+            setUnreadChat(0);
+          }}
+          className={`flex-1 py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+            sideTab === 'chat' ? 'bg-[#0052FF] text-white' : 'text-[#DBE7FF]/75 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span>Trò chuyện</span>
+          {unreadChat > 0 && sideTab !== 'chat' && (
+            <span className="px-1.5 py-0.2 rounded-full bg-[#D13438] text-white text-[10px] font-bold">
+              {unreadChat}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          data-testid="call-tab-notes"
+          onClick={() => setSideTab('notes')}
+          className={`flex-1 py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+            sideTab === 'notes' ? 'bg-[#0052FF] text-white' : 'text-[#DBE7FF]/75 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <NotebookPen className="w-3.5 h-3.5" />
+          <span>Ghi chú</span>
+        </button>
+        <button
+          type="button"
+          data-testid="call-tab-members"
+          onClick={() => setSideTab('members')}
+          className={`flex-1 py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+            sideTab === 'members' ? 'bg-[#0052FF] text-white' : 'text-[#DBE7FF]/75 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>Thành viên</span>
+        </button>
+      </div>
+
+      {/* Tab: In-Call Chat */}
+      {sideTab === 'chat' && (
+        <div className="flex-1 flex flex-col min-h-0">
+          <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+            {messages.length === 0 ? (
+              <div className="text-center py-10 px-4 space-y-2 text-[#DBE7FF]/60 text-xs">
+                <MessageSquare className="w-7 h-7 mx-auto opacity-55" />
+                <div>Chưa có tin nhắn trong cuộc họp.</div>
+                <div className="text-[11px] text-[#DBE7FF]/45">
+                  Mọi trao đổi ở đây có thể đưa nhanh vào Ghi chú hoặc tạo thành Nhiệm vụ chỉ với 1 lần nhấn.
+                </div>
+              </div>
+            ) : (
+              messages.map((m) => {
+                const sender = getUser(m.user_id);
+                const isMe = m.user_id === currentUserId;
+                return (
+                  <div
+                    key={m.id}
+                    className="group rounded-xl p-2.5 bg-[#112354] border border-[#DBE7FF]/12 hover:border-[#80A8FF]/45 space-y-1.5 transition"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-bold text-white truncate">
+                        {sender?.name || 'Thành viên'} {isMe && <span className="text-[#B2CBFF] font-normal">(Bạn)</span>}
+                      </span>
+                      <span className="text-[10px] text-[#B2CBFF]/70 shrink-0 font-num">{formatTimeShort(m.created_at)}</span>
+                    </div>
+                    <div className="text-xs text-[#F5F8FE] leading-relaxed break-words whitespace-pre-wrap">{m.content}</div>
+                    <div className="flex items-center gap-1.5 pt-0.5 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition">
+                      <button
+                        type="button"
+                        onClick={() => appendToNotes(`- ${sender?.name || 'Thành viên'}: ${m.content}`)}
+                        className="px-2 py-0.5 rounded bg-white/10 hover:bg-[#0052FF] text-[10px] font-semibold text-white cursor-pointer flex items-center gap-1 transition"
+                      >
+                        <Plus className="w-3 h-3" /> Ghi chú
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => createTaskFromText(m.content)}
+                        className="px-2 py-0.5 rounded bg-white/10 hover:bg-[#0F9D76] text-[10px] font-semibold text-white cursor-pointer flex items-center gap-1 transition"
+                      >
+                        <CheckSquare className="w-3 h-3" /> Việc
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          <form onSubmit={handleSendChat} className="p-2.5 border-t border-[#DBE7FF]/12 flex items-center gap-1.5 shrink-0">
+            <input
+              data-testid="call-chat-input"
+              value={chatDraft}
+              onChange={(e) => setChatDraft(e.target.value)}
+              placeholder="Nhắn trong cuộc họp..."
+              className="flex-1 min-w-0 rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-3 py-2 text-xs text-white placeholder-[#B2CBFF]/50 focus:outline-none focus:border-[#407DFF]"
+            />
+            <button
+              type="submit"
+              data-testid="call-chat-send"
+              disabled={!chatDraft.trim() || sendingChat}
+              className="p-2 rounded-xl bg-[#0052FF] text-white disabled:opacity-40 cursor-pointer hover:bg-[#0345D6] transition shrink-0"
+              title="Gửi tin nhắn"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Tab: Collaborative Call Notes synced to EkoDocs */}
+      {sideTab === 'notes' && (
+        <div className="flex-1 flex flex-col min-h-0 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#DBE7FF]/75">
+            <span>Đồng bộ tự động vào EkoDocs</span>
+            <span>{notesSaving ? 'Đang lưu...' : notesSavedAt ? `Đã lưu ${notesSavedAt}` : 'Sẵn sàng'}</span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { label: '+ Nội dung', line: '- ' },
+              { label: '+ Quyết định', line: '## Quyết định\n- ' },
+              { label: '+ [ ] Việc cần làm', line: '- [ ] ' },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => {
+                  const next = notesDraft.trimEnd() ? `${notesDraft.trimEnd()}\n${chip.line}` : chip.line;
+                  setNotesDraft(next);
+                  notesDirtyRef.current = true;
+                }}
+                className="px-2 py-1 rounded-lg bg-[#162B63] hover:bg-[#1D3678] text-[11px] font-semibold text-[#F5F8FE] cursor-pointer transition"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
+          <textarea
+            data-testid="call-notes-textarea"
+            value={notesDraft}
+            onChange={(e) => {
+              setNotesDraft(e.target.value);
+              notesDirtyRef.current = true;
+            }}
+            placeholder="Ghi lại ý chính, quyết định và việc cần làm trong lúc họp..."
+            className="flex-1 w-full rounded-xl bg-[#112354] border border-[#DBE7FF]/18 p-3 text-xs text-white placeholder-[#B2CBFF]/45 focus:outline-none focus:border-[#407DFF] resize-none leading-relaxed font-mono"
+          />
+
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              data-testid="call-notes-save-btn"
+              onClick={saveNotesNow}
+              disabled={notesSaving}
+              className="py-2 px-2.5 rounded-xl bg-[#0052FF] hover:bg-[#0345D6] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Check className="w-3.5 h-3.5" /> Lưu vào EkoDocs
+            </button>
+            <button
+              type="button"
+              data-testid="call-notes-open-docs-btn"
+              onClick={() => {
+                saveNotesNow();
+                onMinimize();
+                onOpenDocs();
+              }}
+              className="py-2 px-2.5 rounded-xl bg-[#162B63] hover:bg-[#1D3678] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <FileText className="w-3.5 h-3.5" /> Mở EkoDocs
+            </button>
+          </div>
+
+          {/* Quick Inline Action Item to Tasks */}
+          <div className="pt-2 border-t border-[#DBE7FF]/12 space-y-1.5">
+            <div className="text-[11px] font-semibold text-[#DBE7FF]/80">Tạo nhanh nhiệm vụ từ cuộc họp</div>
+            <div className="flex items-center gap-1.5">
+              <input
+                value={quickTaskTitle}
+                onChange={(e) => setQuickTaskTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    createTaskFromText(quickTaskTitle);
+                  }
+                }}
+                placeholder="Nhập việc cần làm rồi nhấn Enter..."
+                className="flex-1 min-w-0 rounded-lg bg-[#162B63] border border-[#DBE7FF]/18 px-2.5 py-1.5 text-xs text-white placeholder-[#B2CBFF]/45 focus:outline-none focus:border-[#0F9D76]"
+              />
+              <button
+                type="button"
+                onClick={() => createTaskFromText(quickTaskTitle)}
+                className="px-2.5 py-1.5 rounded-lg bg-[#0F9D76] text-white text-xs font-bold cursor-pointer hover:opacity-90"
+              >
+                Tạo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Participants & Invite */}
+      {sideTab === 'members' && (
+        <div className="flex-1 overflow-y-auto p-3 space-y-4">
+          <div className="space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#B2CBFF]/70">
+              Đang trong phòng ({participantIds.length})
+            </div>
+            {participantIds.map((uid) => {
+              const u = getUser(uid);
+              const st = huddle.participant_states?.[uid] || {};
+              const isMe = uid === currentUserId;
+              const isMuted = isMe ? rtc.muted : Boolean(st.muted);
+              const isCam = isMe ? rtc.camOn : Boolean(st.camOn);
+              const isHand = isMe ? handRaised : Boolean(st.handRaised);
+              return (
+                <div
+                  key={uid}
+                  className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#112354] border border-[#DBE7FF]/12"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+                      style={{ background: u?.avatar_color || '#0052FF' }}
+                    >
+                      {u?.avatar_initials || 'EK'}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">
+                        {u?.name || uid} {isMe && <span className="text-[#B2CBFF] font-normal">(Bạn)</span>}
+                      </div>
+                      <div className="text-[10px] text-[#B2CBFF]/65 truncate">{u?.role || 'Thành viên'}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isHand && <span className="text-xs" title="Giơ tay">✋</span>}
+                    {isCam ? <Video className="w-3.5 h-3.5 text-[#34D399]" /> : <VideoOff className="w-3.5 h-3.5 text-[#B2CBFF]/40" />}
+                    {isMuted ? <MicOff className="w-3.5 h-3.5 text-[#F87171]" /> : <Mic className="w-3.5 h-3.5 text-[#34D399]" />}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-[#DBE7FF]/12">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#B2CBFF]/70">Mời đồng đội tham gia</div>
+            <input
+              value={inviteQuery}
+              onChange={(e) => setInviteQuery(e.target.value)}
+              placeholder="Tìm tên hoặc phòng ban..."
+              className="w-full rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-3 py-1.5 text-xs text-white placeholder-[#B2CBFF]/45 focus:outline-none focus:border-[#407DFF]"
+            />
+            <div className="space-y-1.5">
+              {invitableUsers.slice(0, 8).map((u) => {
+                const alreadyInvited = invitedIds.includes(u.id);
+                return (
+                  <div
+                    key={u.id}
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#112354] hover:bg-[#162B63] transition"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+                        style={{ background: u.avatar_color || '#0052FF' }}
+                      >
+                        {u.avatar_initials}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold truncate">{u.name}</div>
+                        <div className="text-[10px] text-[#B2CBFF]/60 truncate">{u.department || u.role}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={alreadyInvited}
+                      onClick={async () => {
+                        await api.inviteToHuddle(huddle.id, [u.id]);
+                        setInvitedIds((prev) => [...prev, u.id]);
+                        showNotice(`Đã gửi lời mời tới ${u.name}`);
+                      }}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition ${
+                        alreadyInvited
+                          ? 'bg-[#0F9D76]/25 text-[#34D399]'
+                          : 'bg-[#0052FF] text-white hover:bg-[#0345D6]'
+                      }`}
+                    >
+                      <UserPlus className="w-3 h-3" /> {alreadyInvited ? 'Đã mời' : 'Mời'}
+                    </button>
+                  </div>
+                );
+              })}
+              {invitableUsers.length === 0 && (
+                <div className="text-[11px] text-[#B2CBFF]/55 py-2 text-center">Tất cả đồng đội phù hợp đã có mặt hoặc không khớp tìm kiếm.</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={EKO_SPRING}
+      data-testid="call-room-modal"
+      className="fixed inset-0 z-[70] bg-[#07143D] text-[#F5F8FE] flex flex-col overflow-hidden"
+    >
+      {/* Top Bar */}
+      <header className="h-14 px-4 border-b border-[#DBE7FF]/12 flex items-center justify-between gap-3 shrink-0 bg-[#0B1F5C] z-30">
+        <div className="flex items-center gap-3 min-w-0">
+          <img src="/brand/ekotech-mark-white.svg" alt="EkoTech" className="w-5 h-5 shrink-0 hidden sm:block" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse shrink-0" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-extrabold truncate text-white">{huddle.title}</h2>
+              <span className="px-2 py-0.5 rounded-full bg-white/12 text-[11px] font-num text-[#DBE7FF] shrink-0">
+                {durationText}
+              </span>
+              <span
+                data-testid="call-remaining-timer"
+                className={`px-2 py-0.5 rounded-full text-[11px] font-num font-semibold shrink-0 ${
+                  remainingSec <= 300
+                    ? 'bg-[#D13438]/90 text-white animate-pulse'
+                    : remainingSec <= 600
+                      ? 'bg-[#D97706]/85 text-white'
+                      : 'bg-white/10 text-[#B2CBFF]'
+                }`}
+                title="Giới hạn tối đa 60 phút mỗi phiên họp"
+              >
+                Còn {String(Math.floor(remainingSec / 60)).padStart(2, '0')}:{String(remainingSec % 60).padStart(2, '0')}
+              </span>
+              {rtc.isRecording && (
+                <span className="px-2 py-0.5 rounded-full bg-[#D13438] text-white text-[10.5px] font-num font-bold flex items-center gap-1 shrink-0 animate-pulse">
+                  REC {recMins}:{recSecs}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 text-[11px] text-[#DBE7FF]/75">
+              <button
+                type="button"
+                data-testid="call-copy-code-btn"
+                onClick={() => {
+                  if (huddle.meeting_code) {
+                    if (!navigator.clipboard?.writeText) {
+                      showNotice('Trình duyệt không hỗ trợ sao chép tự động');
+                      return;
+                    }
+                    navigator.clipboard
+                      .writeText(huddle.meeting_code)
+                      .then(() => {
+                        setCopiedCode(true);
+                        window.setTimeout(() => setCopiedCode(false), 1800);
+                      })
+                      .catch((err: unknown) => {
+                        showNotice(err instanceof Error ? err.message : 'Không thể sao chép mã cuộc họp');
+                      });
+                  }
+                }}
+                className="flex items-center gap-1 hover:text-white cursor-pointer"
+                title="Sao chép mã cuộc họp"
+              >
+                <Copy className="w-3 h-3" />
+                <span className="font-num">Mã phòng: {huddle.meeting_code || huddle.id}</span>
+                {copiedCode && <span className="text-[#34D399] font-semibold">· Đã sao chép</span>}
+              </button>
+              <span data-testid="call-participant-cap" className="font-num">
+                · {participantIds.length}/{huddle.max_participants || 5} thành viên
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {notice && (
+            <span className="hidden md:inline-flex px-3 py-1 rounded-full bg-[#162B63] border border-[#80A8FF]/35 text-[11px] font-semibold text-[#F5F8FE]">
+              {notice}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setMobilePanelOpen((v) => !v)}
+            className="lg:hidden px-2.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+          >
+            <MessageSquare className="w-3.5 h-3.5" /> Chat &amp; Ghi chú
+          </button>
+          <button
+            type="button"
+            data-testid="call-minimize-btn"
+            onClick={onMinimize}
+            className="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer transition"
+            title="Thu nhỏ xuống góc màn hình"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Thu nhỏ</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content: Stage + Side Panel */}
+      <div className="flex-1 flex min-h-0 overflow-hidden relative bg-[#08153E]">
+        {/* Video Stage */}
+        <div className="flex-1 min-w-0 p-4 sm:p-6 flex flex-col justify-center gap-4 overflow-y-auto relative">
+          {rtc.lastError && (
+            <div
+              data-testid="call-hardware-error-banner"
+              className="rounded-xl border border-[#F59E0B]/40 bg-[#112354] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-white"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                <span className="truncate">{rtc.lastError}</span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => rtc.requestHardwarePermissions()}
+                  className="px-2.5 py-1 rounded-lg bg-[#0052FF] hover:bg-[#0345D6] text-[11px] font-bold cursor-pointer"
+                >
+                  Thử bật lại
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('ekoflow:open-permissions'))}
+                  className="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" /> Cài đặt quyền
+                </button>
+                <button
+                  type="button"
+                  onClick={rtc.clearError}
+                  className="p-1 rounded-lg hover:bg-white/10 text-[#DBE7FF] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {rtc.screenOn && (
+            <div className="rounded-2xl border border-[#407DFF]/50 bg-[#0D1E4B] overflow-hidden max-h-[340px] flex flex-col">
+              <div className="px-3 py-1.5 bg-[#0052FF]/25 text-[11px] font-bold flex items-center justify-between text-white">
+                <span>Đang chia sẻ màn hình</span>
+                <button type="button" onClick={rtc.toggleScreen} className="text-[#DBE7FF] hover:text-white cursor-pointer">
+                  Dừng chia sẻ
+                </button>
+              </div>
+              {rtc.hasRealScreen ? (
+                <video ref={screenPreviewRef} autoPlay playsInline muted className="w-full h-64 object-contain bg-[#07143D]" />
+              ) : (
+                <div className="h-44 flex items-center justify-center text-xs text-[#DBE7FF]/75">
+                  Khung trình chiếu màn hình đang hoạt động
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={`grid gap-3 sm:gap-4 w-full ${gridColsClass}`}>
+            {participantIds.map((uid) => {
+              const u = getUser(uid);
+              const isMe = uid === currentUserId;
+              const remotePeer = !isMe ? rtc.remoteStreams.find((r) => r.userId === uid) : undefined;
+              const st = huddle.participant_states?.[uid] || {};
+              const tileMuted = isMe ? rtc.muted : remotePeer?.muted ?? Boolean(st.muted);
+              const tileCam = isMe ? rtc.camOn : remotePeer?.camOn ?? Boolean(st.camOn);
+              const tileHand = isMe ? handRaised : Boolean(st.handRaised);
+              const showLiveVideo = isMe && tileCam && rtc.hasRealCam;
+              const speaking = isMe && !tileMuted && rtc.audioLevel > 12;
+
+              return (
+                <div
+                  key={uid}
+                  className={`relative rounded-2xl border overflow-hidden aspect-video flex flex-col items-center justify-center p-4 transition ${
+                    speaking
+                      ? 'border-[#10B981] shadow-[0_0_0_2px_rgba(16,185,129,0.35)]'
+                      : !tileMuted
+                      ? 'border-[#407DFF]/45'
+                      : 'border-[#DBE7FF]/12'
+                  }`}
+                  style={{
+                    background: 'linear-gradient(155deg, #112354 0%, #091638 100%)',
+                  }}
+                >
+                  {showLiveVideo ? (
+                    <video
+                      ref={videoPreviewRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="absolute inset-0 w-full h-full object-cover scale-x-[-1]"
+                    />
+                  ) : remotePeer ? (
+                    <RemoteStreamVideo stream={remotePeer.stream} speakerId={rtc.selectedSpeakerId} />
+                  ) : null}
+
+                  {!showLiveVideo && !(remotePeer && remotePeer.stream.getVideoTracks().some((t) => t.enabled)) && (
+                    <div className="flex flex-col items-center gap-2.5 z-10">
+                      <div className="relative">
+                        <div
+                          className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-xl font-extrabold text-white shadow-lg transition-transform ${
+                            speaking ? 'ring-4 ring-[#10B981]/50 scale-105' : !tileMuted ? 'ring-2 ring-[#407DFF]/50' : ''
+                          }`}
+                          style={{ background: u?.avatar_color || '#0052FF' }}
+                        >
+                          {u?.avatar_initials || 'EK'}
+                        </div>
+                        {tileCam && (
+                          <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#0052FF] text-white text-[9px] font-bold">
+                            CAM
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-center">
+                        <div className="text-xs sm:text-sm font-bold text-white">
+                          {u?.name || uid} {isMe && <span className="text-[#DBE7FF]/70 font-normal">(Bạn)</span>}
+                        </div>
+                        <div className="text-[11px] text-[#B2CBFF]/75">{u?.role || 'Thành viên'}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {tileHand && (
+                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-amber-400 text-[#0B1F5C] text-[11px] font-bold shadow z-10">
+                      ✋ Đang giơ tay
+                    </div>
+                  )}
+
+                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 z-10">
+                    <span className="px-2 py-0.5 rounded-lg bg-[#07143D]/80 border border-[#DBE7FF]/15 text-[11px] font-semibold text-white truncate">
+                      {u?.name || uid}
+                    </span>
+                    <span
+                      className={`p-1.5 rounded-full ${
+                        tileMuted ? 'bg-[#D13438] text-white' : 'bg-[#07143D]/80 text-[#34D399]'
+                      }`}
+                    >
+                      {tileMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Floating live emoji reactions */}
+          <div className="pointer-events-none fixed bottom-24 left-8 flex flex-col gap-1.5 z-20">
+            <AnimatePresence>
+              {floatingReactions.map((r) => (
+                <motion.div
+                  key={r.id}
+                  initial={{ opacity: 0, y: 16, scale: 0.85 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  className="px-3 py-1.5 rounded-full bg-[#112354]/90 border border-[#DBE7FF]/25 text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg"
+                >
+                  <span className="text-base">{r.emoji}</span>
+                  <span>{r.name}</span>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* Desktop Side Panel */}
+        <aside className="hidden lg:block w-[360px] shrink-0 h-full">{sidePanelContent}</aside>
+
+        {/* Mobile / Narrow Drawer Side Panel (contained inside stage so header & footer stay accessible) */}
+        {mobilePanelOpen && (
+          <div className="lg:hidden absolute inset-0 z-20 bg-[#07143D]/70 flex justify-end" onClick={() => setMobilePanelOpen(false)}>
+            <div
+              className="w-full max-w-sm h-full flex flex-col bg-[#0D1E4B] border-l border-[#DBE7FF]/15 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="h-10 px-3 border-b border-[#DBE7FF]/12 bg-[#0B1F5C] flex items-center justify-between shrink-0">
+                <span className="text-xs font-bold text-white">Trao đổi &amp; Ghi chú</span>
+                <button
+                  type="button"
+                  data-testid="call-drawer-close-btn"
+                  onClick={() => setMobilePanelOpen(false)}
+                  className="p-1.5 rounded-lg bg-white/12 hover:bg-white/20 text-white cursor-pointer"
+                  aria-label="Đóng bảng bên"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-hidden">{sidePanelContent}</div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Control Dock */}
+      <footer className="min-h-[64px] py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-3 sm:px-6 border-t border-[#DBE7FF]/12 bg-[#0B1F5C] flex items-center justify-between gap-2 shrink-0 z-30 relative">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            data-testid="call-toggle-mic"
+            onClick={rtc.toggleMic}
+            className={`min-h-[40px] min-w-[40px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+              rtc.muted ? 'bg-[#D13438] text-white' : 'bg-white/12 hover:bg-white/20 text-white'
+            }`}
+          >
+            {rtc.muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            <span className="hidden sm:inline">{rtc.muted ? 'Bật Mic' : 'Tắt Mic'}</span>
+            {!rtc.muted && rtc.hasRealMic && (
+              <span className="w-5 h-1.5 rounded-full bg-white/20 overflow-hidden hidden sm:inline-block">
+                <span
+                  className="block h-full bg-[#34D399] transition-all duration-75"
+                  style={{ width: `${Math.max(12, rtc.audioLevel)}%` }}
+                />
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            data-testid="call-toggle-cam"
+            onClick={rtc.toggleCam}
+            className={`min-h-[40px] min-w-[40px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+              rtc.camOn ? 'bg-[#0052FF] text-white' : 'bg-white/12 hover:bg-white/20 text-white'
+            }`}
+          >
+            {rtc.camOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
+            <span className="hidden sm:inline">{rtc.camOn ? 'Tắt Cam' : 'Bật Cam'}</span>
+          </button>
+
+          {rtc.camOn && rtc.cameras.length > 1 && (
+            <button
+              type="button"
+              data-testid="call-switch-cam"
+              onClick={() => {
+                const idx = rtc.cameras.findIndex((c) => c.deviceId === rtc.selectedCamId);
+                const next = rtc.cameras[(idx + 1) % rtc.cameras.length];
+                if (next?.deviceId) rtc.selectCamera(next.deviceId);
+              }}
+              className="sm:hidden min-h-[40px] min-w-[40px] px-2.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold flex items-center justify-center cursor-pointer transition"
+              title="Đổi camera trước/sau"
+              aria-label="Đổi camera"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-testid="call-toggle-screen"
+            onClick={handleShareScreenClick}
+            className={`hidden sm:flex px-3 py-2 rounded-xl text-xs font-semibold items-center gap-1.5 cursor-pointer transition ${
+              rtc.screenOn ? 'bg-[#0F9D76] text-white' : 'bg-white/12 hover:bg-white/20 text-white'
+            }`}
+          >
+            <MonitorUp className="w-4 h-4" />
+            <span>{rtc.screenOn ? 'Dừng chia sẻ' : 'Chia sẻ'}</span>
+          </button>
+
+          {/* Hardware Device Selector */}
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="call-device-btn"
+              onClick={() => {
+                rtc.refreshDevices();
+                setDeviceMenuOpen((v) => !v);
+              }}
+              className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
+                deviceMenuOpen ? 'bg-[#0052FF] text-white' : 'bg-white/12 hover:bg-white/20 text-white'
+              }`}
+              title="Thiết bị âm thanh & hình ảnh"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span className="hidden md:inline">Thiết bị</span>
+            </button>
+
+            {deviceMenuOpen && (
+              <div
+                data-testid="call-device-popover"
+                className="fixed inset-x-3 bottom-20 sm:absolute sm:inset-x-auto sm:bottom-13 sm:left-0 w-auto sm:w-72 rounded-2xl bg-[#0D1E4B] border border-[#DBE7FF]/20 p-3.5 shadow-2xl space-y-3 text-xs z-40"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-white">Thiết bị âm thanh &amp; hình ảnh</span>
+                  <button
+                    type="button"
+                    onClick={() => rtc.refreshDevices()}
+                    className="p-1 rounded-lg hover:bg-white/10 text-[#DBE7FF] cursor-pointer"
+                    title="Quét lại thiết bị"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-[#B2CBFF]">Camera</label>
+                  <select
+                    value={rtc.selectedCamId}
+                    onChange={(e) => rtc.selectCamera(e.target.value)}
+                    className="w-full rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-2.5 py-1.5 text-xs text-white"
+                  >
+                    {rtc.cameras.length === 0 ? (
+                      <option value="">Chưa nhận diện webcam</option>
+                    ) : (
+                      rtc.cameras.map((c) => (
+                        <option key={c.deviceId} value={c.deviceId}>
+                          {c.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-semibold text-[#B2CBFF]">Micro</label>
+                  <select
+                    value={rtc.selectedMicId}
+                    onChange={(e) => rtc.selectMicrophone(e.target.value)}
+                    className="w-full rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-2.5 py-1.5 text-xs text-white"
+                  >
+                    {rtc.microphones.length === 0 ? (
+                      <option value="">Chưa nhận diện micro</option>
+                    ) : (
+                      rtc.microphones.map((m) => (
+                        <option key={m.deviceId} value={m.deviceId}>
+                          {m.label}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  {/* Live Mic Meter Bar */}
+                  <div className="h-1.5 rounded-full bg-[#162B63] overflow-hidden mt-1">
+                    <div
+                      className="h-full bg-[#10B981] transition-all duration-75"
+                      style={{ width: `${rtc.muted ? 0 : Math.max(4, rtc.audioLevel)}%` }}
+                    />
+                  </div>
+                </div>
+
+                {rtc.speakers.length > 0 && (
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-semibold text-[#B2CBFF]">Loa phát</label>
+                    <select
+                      value={rtc.selectedSpeakerId}
+                      onChange={(e) => rtc.setSelectedSpeakerId(e.target.value)}
+                      className="w-full rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-2.5 py-1.5 text-xs text-white"
+                    >
+                      {rtc.speakers.map((s) => (
+                        <option key={s.deviceId} value={s.deviceId}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="call-record-btn"
+            onClick={() => (rtc.isRecording ? rtc.stopRecording() : rtc.startRecording())}
+            className={`hidden sm:flex px-3 py-2 rounded-xl text-xs font-semibold items-center gap-1.5 cursor-pointer transition ${
+              rtc.isRecording ? 'bg-[#D13438] text-white' : 'bg-white/12 hover:bg-white/20 text-white'
+            }`}
+            title={rtc.isRecording ? 'Dừng ghi hình và lưu bản ghi' : 'Ghi hình cuộc họp'}
+          >
+            <Disc className="w-4 h-4" />
+            <span className="hidden md:inline">{rtc.isRecording ? 'Dừng ghi' : 'Ghi hình'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="call-toggle-hand"
+            onClick={toggleHand}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
+              handRaised ? 'bg-amber-400 text-[#0B1F5C]' : 'bg-white/12 hover:bg-white/20 text-white'
+            }`}
+          >
+            <Hand className="w-4 h-4" />
+            <span className="hidden md:inline">{handRaised ? 'Hạ tay' : 'Giơ tay'}</span>
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setReactionOpen((v) => !v)}
+              className="px-2.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+              title="Gửi cảm xúc"
+            >
+              <Smile className="w-4 h-4" />
+            </button>
+            {reactionOpen && (
+              <div className="absolute bottom-12 left-0 p-1.5 rounded-2xl bg-[#112354] border border-[#DBE7FF]/20 shadow-xl flex items-center gap-1 z-40">
+                {REACTION_EMOJIS.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    onClick={() => triggerReaction(em)}
+                    className="w-8 h-8 rounded-xl hover:bg-white/15 text-lg flex items-center justify-center cursor-pointer"
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              rtc.cleanupAllMedia();
+              await onLeave(huddle.id);
+            }}
+            data-testid="call-leave-btn"
+            className="px-3 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-bold cursor-pointer transition"
+          >
+            Rời phòng
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              rtc.cleanupAllMedia();
+              await onEnd(huddle.id, durationText);
+            }}
+            data-testid="call-end-btn"
+            className="px-3.5 py-2 rounded-xl bg-[#D13438] hover:opacity-90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+          >
+            <PhoneOff className="w-4 h-4" />
+            <span>Kết thúc</span>
+          </button>
+        </div>
+      </footer>
+
+      {/* Electron Screen / Window Source Picker Modal */}
+      {screenPickerOpen && (
+        <div
+          className="fixed inset-0 z-[70] bg-[#07143D]/80 flex items-center justify-center p-4"
+          onClick={() => setScreenPickerOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl bg-[#0D1E4B] border border-[#DBE7FF]/20 shadow-2xl overflow-hidden text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[#DBE7FF]/12 flex items-center justify-between">
+              <div className="font-bold text-sm flex items-center gap-2">
+                <MonitorUp className="w-4 h-4 text-[#407DFF]" />
+                Chọn màn hình hoặc cửa sổ cần chia sẻ
+              </div>
+              <button
+                type="button"
+                onClick={() => setScreenPickerOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-[#DBE7FF] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 max-h-[60vh] overflow-y-auto">
+              {loadingSources ? (
+                <div className="py-10 text-center text-xs text-[#DBE7FF]/70">Đang quét màn hình và cửa sổ đang mở...</div>
+              ) : screenSources.length === 0 ? (
+                <div className="py-10 text-center text-xs text-[#DBE7FF]/70 space-y-2">
+                  <div>Không đọc được danh sách cửa sổ.</div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setScreenPickerOpen(false);
+                      await rtc.startScreenShare();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#0052FF] text-white font-semibold cursor-pointer"
+                  >
+                    Chia sẻ màn hình chính
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {screenSources.map((src) => (
+                    <button
+                      key={src.id}
+                      type="button"
+                      onClick={async () => {
+                        setScreenPickerOpen(false);
+                        await rtc.startScreenShare(src.id);
+                      }}
+                      className="rounded-xl border border-[#DBE7FF]/18 bg-[#112354] hover:border-[#407DFF] p-2 text-left space-y-2 cursor-pointer transition"
+                    >
+                      {src.thumbnailDataUrl ? (
+                        <img src={src.thumbnailDataUrl} alt={src.name} className="w-full h-24 object-cover rounded-lg bg-[#07143D]" />
+                      ) : (
+                        <div className="w-full h-24 rounded-lg bg-[#07143D] flex items-center justify-center">
+                          <MonitorUp className="w-6 h-6 text-[#407DFF]" />
+                        </div>
+                      )}
+                      <div className="text-[11px] font-semibold truncate">{src.name}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </motion.div>
+  );
+};

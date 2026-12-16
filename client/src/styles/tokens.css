@@ -1,0 +1,177 @@
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/BeVietnamPro-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/BeVietnamPro-Medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/BeVietnamPro-SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/BeVietnamPro-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/BeVietnamPro-ExtraBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Inter-Variable.ttf") format("truetype");
+}
+
+:root,
+[data-theme="light"] {
+  /* Official EkoTech Brand Guideline v3.0 Scale (50-900) */
+  --eko-blue-50: #F0F5FF;
+  --eko-blue-100: #DBE7FF;
+  --eko-blue-200: #B2CBFF;
+  --eko-blue-300: #80A8FF;
+  --eko-blue-400: #407DFF;
+  --eko-blue-500: #0052FF;
+  --eko-blue-600: #0345D6;
+  --eko-blue-700: #0638AE;
+  --eko-blue-800: #082C85;
+  --eko-blue-900: #0B1F5C;
+  --eko-ice: #E7EDF7;
+  --eko-surface: #F5F8FE;
+  --eko-slate: #5B6785;
+
+  /* 60/30/10 Rule: 60% White & Surface, 30% Royal Navy #0B1F5C, 10% Electric Blue #0052FF */
+  --eko-shell: #0B1F5C;
+  --eko-shell-hover: rgba(255, 255, 255, 0.09);
+  --eko-shell-active: rgba(255, 255, 255, 0.16);
+
+  --bg-rail: #0B1F5C;
+  --bg-sidebar: #FFFFFF;
+  --bg-workspace: #F5F8FE;
+  --bg-canvas: #FFFFFF;
+  --bg-surface-1: #FFFFFF;
+  --bg-surface-2: #F5F8FE;
+  --bg-surface-hover: #E7EDF7;
+  --bg-card: var(--bg-surface-1);
+  --bg-elevated: var(--bg-surface-1);
+  --bg-subtle: var(--bg-surface-2);
+  --bg-hover: var(--bg-surface-hover);
+
+  --border-hairline: #DCE4F2;
+  --border-subtle: var(--border-hairline);
+  --border-strong: #C2CFE6;
+
+  --text-primary: #0B1F5C;
+  --text-secondary: #3E4C6E;
+  --text-muted: #5B6785;
+
+  --accent: #0052FF;
+  --accent-hover: #0345D6;
+  --accent-soft: #F0F5FF;
+  --focus-ring: 0 0 0 3px rgba(0, 82, 255, 0.22);
+  --ink-cta: #0B1F5C;
+  --ink-cta-text: #FFFFFF;
+
+  --navy: #0B1F5C;
+  --success: #0F9D76;
+  --warning: #C97A16;
+  --danger: #D13438;
+
+  --status-success-bg: rgba(15, 157, 118, 0.12);
+  --status-success-text: #047857;
+  --status-warning-bg: rgba(201, 122, 22, 0.12);
+  --status-warning-text: #92400E;
+  --status-danger-bg: rgba(209, 52, 56, 0.12);
+  --status-danger-text: #B91C1C;
+
+  /* Eko Messenger bubbles */
+  --bubble-me-bg: #DBE7FF;
+  --bubble-me-text: #0B1F5C;
+  --bubble-other-bg: #F5F8FE;
+  --bubble-other-text: #0B1F5C;
+
+  --mobile-pill-bg: #0B1F5C;
+  --mobile-pill-text: rgba(219, 231, 255, 0.80);
+  --mobile-pill-active: #FFFFFF;
+
+  --shadow-stage: 0 2px 10px -2px rgba(11, 31, 92, 0.12);
+  --shadow-bento: 0 1px 2px rgba(11, 31, 92, 0.05);
+  --shadow-popover: 0 16px 36px -10px rgba(11, 31, 92, 0.18), 0 2px 6px rgba(11, 31, 92, 0.06);
+}
+
+[data-theme="dark"] {
+  /* Deep Royal Navy Dark Palette (Zero pure #000000 per EkoTech v3.0 Brand Guideline) */
+  --eko-shell: #07143D;
+  --eko-shell-hover: rgba(255, 255, 255, 0.09);
+  --eko-shell-active: rgba(64, 125, 255, 0.28);
+
+  --bg-rail: #07143D;
+  --bg-sidebar: #0D1E4B;
+  --bg-workspace: #091638;
+  --bg-canvas: #0B1940;
+  --bg-surface-1: #112354;
+  --bg-surface-2: #162B63;
+  --bg-surface-hover: #1D3678;
+  --bg-card: var(--bg-surface-1);
+  --bg-elevated: var(--bg-surface-1);
+  --bg-subtle: var(--bg-surface-2);
+  --bg-hover: var(--bg-surface-hover);
+
+  --border-hairline: rgba(219, 231, 255, 0.12);
+  --border-subtle: var(--border-hairline);
+  --border-strong: rgba(219, 231, 255, 0.22);
+
+  --text-primary: #F5F8FE;
+  --text-secondary: #C5D4F0;
+  --text-muted: #8FA3C9;
+
+  --accent: #407DFF;
+  --accent-hover: #80A8FF;
+  --accent-soft: rgba(64, 125, 255, 0.18);
+  --focus-ring: 0 0 0 3px rgba(64, 125, 255, 0.30);
+  --ink-cta: #F5F8FE;
+  --ink-cta-text: #0B1F5C;
+
+  --navy: #0B1F5C;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+
+  --status-success-bg: rgba(16, 185, 129, 0.16);
+  --status-success-text: #34D399;
+  --status-warning-bg: rgba(245, 158, 11, 0.16);
+  --status-warning-text: #FBBF24;
+  --status-danger-bg: rgba(239, 68, 68, 0.16);
+  --status-danger-text: #F87171;
+
+  --bubble-me-bg: #17347A;
+  --bubble-me-text: #F5F8FE;
+  --bubble-other-bg: #162B63;
+  --bubble-other-text: #F5F8FE;
+
+  --mobile-pill-bg: #07143D;
+  --mobile-pill-text: #B2CBFF;
+  --mobile-pill-active: #FFFFFF;
+
+  --shadow-stage: 0 4px 20px -6px rgba(4, 12, 36, 0.65);
+  --shadow-bento: 0 2px 10px -4px rgba(4, 12, 36, 0.45);
+  --shadow-popover: 0 20px 44px -10px rgba(4, 12, 36, 0.85);
+}

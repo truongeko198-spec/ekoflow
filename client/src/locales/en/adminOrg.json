@@ -1,0 +1,244 @@
+{
+  "members": {
+    "title": "Members & Departments",
+    "subtitle": "Manage department structure, RBAC permissions, and account password resets.",
+    "seatCounter": "{{used}} / {{max}} seats",
+    "upgradePlan": "Upgrade plan",
+    "addMember": "Add member",
+    "departmentsTitle": "Departments ({{count}})",
+    "allMembers": "All members",
+    "deleteDepartmentTitle": "Delete department",
+    "departmentDeleted": "Deleted department \"{{name}}\"",
+    "departmentDeleteError": "Unable to delete department",
+    "departmentAdded": "Added new department",
+    "departmentAddError": "Unable to add department",
+    "newDepartmentPlaceholder": "New department name...",
+    "addDepartmentBtn": "Add",
+    "searchPlaceholder": "Search by name, email, or title...",
+    "table": {
+      "member": "Member",
+      "email": "Email",
+      "rbacRole": "RBAC Role",
+      "status": "Status",
+      "security": "Security"
+    },
+    "roleUpdated": "Updated role for {{name}} -> {{role}}",
+    "roleUpdateError": "Unable to update role",
+    "statusActive": "Active",
+    "statusLocked": "Suspended",
+    "statusUpdateError": "Unable to update member status",
+    "passwordReset": "Reset password for {{name}} to 123456",
+    "passwordResetError": "Unable to reset password",
+    "resetPasswordTitle": "Reset to default password (123456)",
+    "resetPasswordBtn": "Reset PW",
+    "seatsUnlockedNotice": "Unlocked additional member seats for your organization",
+    "defaults": {
+      "roleTitle": "Specialist",
+      "department": "Operations"
+    },
+    "createModal": {
+      "title": "Add member account",
+      "fullNamePlaceholder": "Full name",
+      "emailPlaceholder": "Work email",
+      "roleTitlePlaceholder": "Job title",
+      "departmentPlaceholder": "Department",
+      "roleOptions": {
+        "member": "Member",
+        "manager": "Manager",
+        "guest": "Guest (Contractor / External)",
+        "admin": "Admin"
+      },
+      "cancel": "Cancel",
+      "submit": "Create account",
+      "createdNotice": "Created new member account (default password: 123456)",
+      "seatLimitExceeded": "Free plan limit of 15 seats reached. Please upgrade to add more members.",
+      "createError": "Unable to create member"
+    }
+  },
+  "groups": {
+    "title": "User Groups",
+    "subtitle": "Organize members by project or assign group permissions quickly.",
+    "newNamePlaceholder": "New group name...",
+    "newDescPlaceholder": "Description...",
+    "createBtn": "+ Create group",
+    "createdNotice": "Created new user group",
+    "createError": "Unable to create user group",
+    "deleteError": "Unable to delete user group",
+    "membersUpdateError": "Unable to update group members",
+    "defaultDescription": "Internal user group"
+  },
+  "rbac": {
+    "title": "RBAC Permission Matrix",
+    "subtitle": "Configure action scopes for each role across your organization.",
+    "newRoleKeyPlaceholder": "Role key (e.g. auditor)",
+    "newRoleLabelPlaceholder": "Display name (e.g. Auditor)",
+    "noCloneOption": "Do not clone permissions",
+    "cloneFromOption": "Clone from: {{role}}",
+    "createRoleBtn": "+ Create role",
+    "roleCreated": "Created new custom role",
+    "roleCreateError": "Unable to create role",
+    "roleDeleted": "Deleted role {{role}}",
+    "roleDeleteError": "Unable to delete role",
+    "deleteRoleTitle": "Delete custom role",
+    "systemPermissionsHeader": "System Permissions",
+    "permissionUpdated": "Updated permission {{perm}} for {{role}}",
+    "permissionUpdateError": "Unable to update permission",
+    "permissions": {
+      "chatWrite": "Send Messenger messages",
+      "channelCreate": "Create new channels",
+      "cloudRead": "View Local Drive",
+      "cloudUpload": "Upload & create files",
+      "cloudEdit": "Edit & restore versions",
+      "cloudDelete": "Delete Drive files",
+      "cloudShare": "Create share links",
+      "taskWrite": "Create & edit Tasks",
+      "taskDelete": "Delete Tasks",
+      "attendanceViewAll": "View team attendance sheet",
+      "approvalDecide": "Approve requests",
+      "notesWrite": "Author Docs & SOPs",
+      "auditRead": "View Audit Log"
+    }
+  },
+  "security": {
+    "title": "Security, Active Sessions & Audit Log",
+    "subtitle": "Manage organization access policies, revoke remote sessions, and review audit activity.",
+    "toggleOn": "Enabled",
+    "toggleOff": "Disabled",
+    "policyUpdateError": "Unable to update security policy",
+    "demoSwitch": {
+      "title": "Allow demo account quick-switch (Demo Quick-Switch)",
+      "desc": "Disable in production to enforce Email + Password authentication.",
+      "updatedNotice": "Updated Demo Quick-Switch policy"
+    },
+    "minPassword": {
+      "title": "Minimum password length",
+      "desc": "Applied when changing passwords or creating new members.",
+      "updatedNotice": "Updated minimum password length policy",
+      "charsOption": "{{count}} characters"
+    },
+    "dlp": {
+      "header": "Data Loss Prevention (DLP & Document Protection)",
+      "enabledNotice": "Enabled: {{name}}",
+      "disabledNotice": "Disabled: {{name}}",
+      "items": {
+        "watermark_enabled": {
+          "title": "Display member name watermark on documents",
+          "desc": "Overlay viewer identity watermark across EkoDocs & Admin Console."
+        },
+        "dlp_block_guest_download": {
+          "title": "Block Guest accounts from downloading EkoDrive files",
+          "desc": "Guests can preview online only and cannot download files to personal devices."
+        },
+        "dlp_require_share_password": {
+          "title": "Require password for external share links",
+          "desc": "Prevent creating public links without password protection."
+        },
+        "dlp_external_share_disabled": {
+          "title": "Disable all external link sharing",
+          "desc": "Strictly block issuing public download links to external users."
+        }
+      }
+    },
+    "sessions": {
+      "title": "Active Sessions ({{count}})",
+      "revokeBtn": "Revoke",
+      "revokedNotice": "Revoked device session",
+      "revokeError": "Unable to revoke device session"
+    },
+    "audit": {
+      "title": "Audit Log ({{count}})",
+      "filterPlaceholder": "Filter action / detail...",
+      "exportCsvBtn": "CSV",
+      "downloadAllBtn": "Download all"
+    }
+  },
+  "orgSettings": {
+    "title": "Organization Settings",
+    "subtitle": "Displayed on the Sign-in page, Profile, and exported documents.",
+    "defaultOrgName": "Your Organization",
+    "orgNameLabel": "Organization name",
+    "orgPlanLabel": "Organization plan",
+    "defaultLocaleLabel": "Organization default language",
+    "defaultLocaleDesc": "Applies to organization members who haven't explicitly picked a personal language.",
+    "allowedDomainsLabel": "Allowed company email domains",
+    "allowedDomainsPlaceholder": "e.g. company.com, subsidiary.vn (comma-separated)",
+    "allowedDomainsDesc": "Verified users with matching email domains can join automatically or fast-track approval.",
+    "domainJoinModeLabel": "Domain auto-join policy",
+    "domainJoinModeApproval": "Require Administrator approval",
+    "domainJoinModeAuto": "Auto-join immediately",
+    "storageCardTitle": "Organization Storage Usage",
+    "storageCardUsage": "{{used}} / {{quota}} ({{pct}}%)",
+    "saveBtn": "Save changes",
+    "savingBtn": "Saving...",
+    "savedNotice": "Saved organization settings",
+    "saveError": "Unable to save organization settings",
+    "support": {
+      "noticePrefix": "Notice from EkoTech Support:",
+      "title": "EkoTech Technical Support (Temporary Access)",
+      "desc": "Your workspace data remains fully isolated. Only when you grant 2-hour access can EkoTech engineers run remote diagnostics.",
+      "accessActiveBtn": "Access active · Click to revoke",
+      "accessGrantBtn": "Allow EkoTech Support (2h)",
+      "accessGrantedNotice": "Granted EkoTech support access for 2 hours",
+      "accessRevokedNotice": "Revoked EkoTech support access",
+      "accessError": "Unable to update EkoTech support access",
+      "loadError": "Unable to load support tickets",
+      "categories": {
+        "general": "General operations",
+        "mail": "Mail / OAuth2 issue",
+        "attendance": "Attendance / Shifts",
+        "mesh": "Device storage sync",
+        "account": "Account unlock / Password"
+      },
+      "titlePlaceholder": "Brief summary of the issue...",
+      "descPlaceholder": "Additional details (attaches system health metrics only, never chat/document contents)...",
+      "autoGrantLabel": "Automatically grant EkoTech diagnostic access for 2 hours",
+      "submitBtn": "Submit support ticket",
+      "submittingBtn": "Submitting...",
+      "ticketSubmittedNotice": "Submitted support ticket to EkoTech",
+      "ticketSubmitError": "Unable to submit support ticket",
+      "historyTitle": "Support Ticket History ({{count}})",
+      "resolutionNote": "Response: {{note}}",
+      "status": {
+        "resolved": "Resolved",
+        "inProgress": "In progress",
+        "pending": "Pending"
+      }
+    }
+  },
+  "invites": {
+    "title": "Invite Links & Join Requests",
+    "subtitle": "Generate expiring role-scoped invite links or approve users requesting access to your organization.",
+    "roleLabel": "Assigned role",
+    "emailLabel": "Restrict to email (optional)",
+    "emailPlaceholder": "person@company.com",
+    "maxUsesLabel": "Max uses",
+    "expiresLabel": "Expires (hours)",
+    "createBtn": "Create Invite",
+    "creatingBtn": "Creating...",
+    "createdNotice": "Created invite code {{code}}",
+    "revokedNotice": "Invite revoked",
+    "copiedLink": "Link copied",
+    "copyLink": "Copy invite link",
+    "revokeBtn": "Revoke",
+    "emptyInvites": "No active invite codes yet.",
+    "usageCount": "Used {{used}}/{{max}}",
+    "pendingRequestsTitle": "Pending Join Requests ({{count}})",
+    "emptyRequests": "No pending join requests.",
+    "approveBtn": "Approve",
+    "rejectBtn": "Reject",
+    "approvedNotice": "Approved member join request",
+    "rejectedNotice": "Rejected join request",
+    "actionError": "Unable to process request"
+  },
+  "storage": {
+    "title": "Company Internal Storage ({{quota}})",
+    "subtitle": "Your organization has {{quota}} of storage across Drive files, chat attachments, mail, and meeting recordings.",
+    "quotaTitle": "Current storage quota: {{quota}}",
+    "quotaSubtitle": "Includes Drive files, attachments, and meeting recordings",
+    "totalFilesLabel": "Total stored files",
+    "fileCount_one": "{{count}} file",
+    "fileCount_other": "{{count}} files",
+    "usedSpaceLabel": "Used storage",
+    "freeSpaceLabel": "Available"
+  }
+}

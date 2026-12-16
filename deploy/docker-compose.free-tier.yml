@@ -1,0 +1,35 @@
+# EkoFlow $0/month Stack (Oracle/Laptop + Cloudflare Tunnel + R2 Free 10GB + Device Mesh + 5-User P2P WebRTC)
+services:
+  ekoflow:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: ekoflow-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3840
+      EKOFLOW_DATA_ROOT: /data
+      EKOFLOW_MASTER_KEY: ${EKOFLOW_MASTER_KEY:?Set EKOFLOW_MASTER_KEY (64-char hex)}
+      EKOFLOW_CORS_ORIGINS: https://${EKOFLOW_DOMAIN:?Set EKOFLOW_DOMAIN}
+      EKOFLOW_PLATFORM_OPS_KEY: ${EKOFLOW_PLATFORM_OPS_KEY:-}
+      # Optional Cloudflare Calls TURN Free (1,000 GB/month free)
+      EKOFLOW_TURN_URL: ${EKOFLOW_TURN_URL:-}
+      EKOFLOW_TURN_USER: ${EKOFLOW_TURN_USER:-}
+      EKOFLOW_TURN_PASS: ${EKOFLOW_TURN_PASS:-}
+    ports:
+      - "127.0.0.1:3840:3840"
+    volumes:
+      - ekoflow_data:/data
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: ekoflow-tunnel
+    restart: unless-stopped
+    depends_on:
+      - ekoflow
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN}
+    network_mode: service:ekoflow
+
+volumes:
+  ekoflow_data:

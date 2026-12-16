@@ -1,0 +1,220 @@
+{
+  "nav": {
+    "chat": { "label": "Messenger", "short": "Messenger" },
+    "mail": { "label": "Mail", "short": "Mail" },
+    "meetings": { "label": "Meetings", "short": "Meetings" },
+    "calendar": { "label": "Calendar", "short": "Calendar" },
+    "notes": { "label": "Docs", "short": "Docs" },
+    "base": { "label": "Base", "short": "Base" },
+    "workplace": { "label": "Workplace", "short": "Workplace" },
+    "contacts": { "label": "Contacts", "short": "Contacts" },
+    "moments": { "label": "Moments", "short": "Moments" },
+    "lingo": { "label": "Lingo", "short": "Lingo" },
+    "tasks": { "label": "Tasks", "short": "Tasks" },
+    "sheets": { "label": "Sheets", "short": "Sheets" },
+    "cloud": { "label": "Drive", "short": "Drive" },
+    "home": { "label": "Home", "short": "Home" },
+    "approvals": { "label": "Approval", "short": "Approval" },
+    "attendance": { "label": "Attendance", "short": "Attendance" },
+    "goals": { "label": "OKR", "short": "OKR" },
+    "admin": { "label": "Admin Console", "short": "Admin" }
+  },
+  "sidebar": {
+    "quickCreateTooltip": "Quick create (+)",
+    "switchWorkspaceTooltip": "Switch / Create workspace",
+    "searchTooltip": "Search everywhere (Ctrl+K)",
+    "searchPlaceholder": "Search (Ctrl + K)",
+    "favoritesTooltip": "Saved items",
+    "notificationsTooltip": "Notification Center",
+    "activeMeetingTooltip": "Live meeting in progress",
+    "more": "More",
+    "switchToDark": "Switch to Dark mode",
+    "switchToLight": "Switch to Light mode",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "wsConnected": "Connected & synced",
+    "wsReconnecting": "Reconnecting",
+    "shortcutsTooltip": "Keyboard shortcuts (?)",
+    "shortcutsAriaLabel": "Keyboard shortcuts",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
+  },
+  "quickCreate": {
+    "call": "Start video meeting",
+    "mail": "Compose new email",
+    "sheet": "New spreadsheet",
+    "base": "New Base table",
+    "doc": "New Doc / Note",
+    "task": "New Kanban task"
+  },
+  "mobile": {
+    "accountAriaLabel": "Account & Appearance",
+    "searchAriaLabel": "Search",
+    "quickCreateAriaLabel": "Quick create",
+    "notificationsAriaLabel": "Notifications",
+    "recentlyUsed": "Recently used",
+    "viewAll": "View all",
+    "resetDefault": "Default",
+    "done": "Done",
+    "edit": "Edit",
+    "editBarHint": "Bottom navigation bar ({{count}}/{{max}}) — tap to remove or add from grid"
+  },
+  "offline": {
+    "offlineCached": "Offline — showing cached data",
+    "offlineWithPending_one": "Offline — showing cached data · {{count}} pending item",
+    "offlineWithPending_other": "Offline — showing cached data · {{count}} pending items",
+    "syncing_one": "Syncing {{count}} pending item to server...",
+    "syncing_other": "Syncing {{count}} pending items to server..."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "titleWithCount": "Notifications ({{count}})",
+    "markAllRead": "Mark all read",
+    "tabs": {
+      "all": "All",
+      "unread": "Unread",
+      "mentions": "@Me"
+    },
+    "moduleFilterAriaLabel": "Filter by module",
+    "modules": {
+      "all": "All modules",
+      "chat": "Messenger",
+      "tasks": "Tasks",
+      "docs": "Docs",
+      "approvals": "Approval",
+      "calendar": "Calendar",
+      "mail": "Mail",
+      "cloud": "Drive"
+    },
+    "loading": "Loading notifications...",
+    "empty": "No notifications match this filter.",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "snooze1hTooltip": "Snooze for 1 hour",
+    "snoozeTomorrowTooltip": "Snooze until tomorrow 08:00",
+    "snoozeTomorrowLabel": "Tomorrow",
+    "loadMore": "Load more notifications",
+    "loadingMore": "Loading...",
+    "loadError": "Could not load notifications",
+    "toggleReadError": "Failed to update read status",
+    "snoozeError": "Could not snooze notification"
+  },
+  "toast": {
+    "dismiss": "Dismiss notification",
+    "badges": {
+      "chat": "Messenger",
+      "taskOverdue": "Overdue",
+      "task": "Tasks",
+      "call": "Call",
+      "mail": "Mail",
+      "calendar": "Calendar",
+      "approval": "Approval",
+      "default": "Notification"
+    }
+  },
+  "search": {
+    "dialogAriaLabel": "Global quick search",
+    "placeholder": "Search messages, tasks, docs, approvals, files, or colleagues...",
+    "clear": "Clear",
+    "closeAriaLabel": "Close search",
+    "filterAriaLabel": "Filter by content type",
+    "searching": "Searching across workspace...",
+    "error": "Could not load search results. Please try again.",
+    "emptyTitle": "No matching results",
+    "emptyDescription": "Try another keyword or switch to the \"All\" filter for \"{{query}}\".",
+    "recentTitle": "Recent searches",
+    "quickActionsTitle": "Quick orchestration actions",
+    "quickActions": {
+      "bundleLauncher": "Launch 5-in-1 Linked Project Bundle",
+      "approvalBuilder": "Design No-Code Approval Mind-Map"
+    },
+    "jumpToModuleTitle": "Go to module",
+    "hints": {
+      "navigate": "↑↓ Navigate",
+      "open": "↵ Open",
+      "close": "Esc Close"
+    },
+    "legacySheetFallback": "Sheets",
+    "filters": {
+      "all": "All",
+      "message": "Messages",
+      "task": "Tasks",
+      "doc": "Docs",
+      "email": "Mail",
+      "event": "Calendar",
+      "approval": "Approval",
+      "okr": "OKR",
+      "file": "Drive",
+      "sheet": "Sheets",
+      "base": "Base",
+      "moment": "Moments",
+      "lingo": "Lingo",
+      "person": "People"
+    },
+    "shortcuts": {
+      "home": "Today overview",
+      "chat": "Open Messenger",
+      "mail": "Open Mail",
+      "tasks": "Open Tasks",
+      "approvals": "Open Approval",
+      "notes": "Docs & SOP",
+      "sheets": "Open Sheets",
+      "base": "Open Base",
+      "cloud": "Open Drive"
+    },
+    "groups": {
+      "message": "Messages",
+      "channel": "Channels",
+      "task": "Tasks",
+      "doc": "Docs & Notes",
+      "approval": "Approval",
+      "event": "Calendar & Events",
+      "okr": "Goals & OKR",
+      "file": "Drive",
+      "person": "People & Contacts",
+      "email": "Mail",
+      "sheet": "Sheets",
+      "base": "Base",
+      "baseTable": "Base (Tables)",
+      "baseRecord": "Base (Records)",
+      "moment": "Moments",
+      "lingo": "Lingo Dictionary"
+    }
+  },
+  "confirm": {
+    "confirmLabel": "Confirm",
+    "cancelLabel": "Cancel",
+    "processing": "Processing...",
+    "defaultDescription": "Please confirm to continue this action.",
+    "errorFallback": "Action failed. Please try again."
+  },
+  "app": {
+    "loadingWorkspace": "Loading workspace...",
+    "booting": "Starting EkoFlow Studio..."
+  },
+  "quickCreateDefaults": {
+    "meetingTitle": "Quick meeting",
+    "sheetTitle": "Untitled Sheet {{date}}",
+    "baseTitle": "Base Table {{time}}",
+    "docTitle": "Untitled Note",
+    "callWithUser": "Call with {{name}}"
+  },
+  "approvals": {
+    "defaultApproveComment": "Approved"
+  },
+  "errors": {
+    "openMeetingFailed": "Could not open meeting room. Please try again.",
+    "quickCreateFailed": "Could not create item. Please try again.",
+    "joinCallFailed": "Could not join the call",
+    "declineCallFailed": "Could not decline the call",
+    "dismissAlert": "Dismiss error alert"
+  },
+  "forcePassword": {
+    "title": "Password change required",
+    "description": "Your administrator requires you to change your password before continuing.",
+    "currentPlaceholder": "Current temporary password",
+    "newPlaceholder": "New password (minimum 6 characters)",
+    "submit": "Save password & Continue",
+    "errorFallback": "Could not change password"
+  }
+}

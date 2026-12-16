@@ -1,0 +1,212 @@
+{
+  "errors": {
+    "loadTable": "Failed to load Base table data",
+    "loadHistory": "Failed to load record history",
+    "loadTrash": "Failed to load record trash",
+    "saveCell": "Failed to save cell value",
+    "duplicateRecord": "Unable to duplicate record",
+    "importCsv": "Unable to import CSV file",
+    "deleteRecord": "Unable to delete record",
+    "deleteSelected": "Unable to delete selected records",
+    "saveFieldSchema": "Unable to save field schema to server",
+    "saveNewField": "Error saving new field",
+    "deleteField": "Unable to delete field",
+    "enableFieldAutomation": "Unable to enable change reminder automation",
+    "saveColumnWidth": "Unable to save column width",
+    "createTable": "Unable to create new table",
+    "shareToChat": "Unable to share to Messenger",
+    "submitForm": "Unable to submit form to Base",
+    "addRecord": "Unable to add record",
+    "createPublicForm": "Unable to create public form link",
+    "updatePublicForm": "Failed to update form",
+    "deletePublicForm": "Failed to delete link",
+    "emptyTrash": "Failed to empty trash",
+    "restoreRecord": "Unable to restore record",
+    "permanentDeleteRecord": "Failed to permanently delete record"
+  },
+  "toast": {
+    "recordDuplicated": "Record duplicated",
+    "csvImported": "Imported {{count}} record(s) from CSV",
+    "recordTrashed": "Moved record to Trash",
+    "recordsTrashed": "Moved {{count}} record(s) to Trash",
+    "fieldAdded": "Added field \"{{name}}\"",
+    "fieldUpdated": "Updated field \"{{name}}\"",
+    "fieldDuplicated": "Duplicated field \"{{name}}\"",
+    "minVisibleField": "At least 1 visible field must remain",
+    "fieldHidden": "Field hidden",
+    "fieldDeleted": "Field deleted",
+    "columnsFrozen": "Frozen first {{count}} column(s)",
+    "columnsUnfrozen": "Unfrozen columns",
+    "fieldReminderEnabled": "Enabled alert when \"{{name}}\" changes",
+    "sharedToChat": "Shared EkoBase table summary to Messenger",
+    "formSubmitted": "Submitted new record from Form to Base!",
+    "viewDeleted": "Deleted view \"{{name}}\"",
+    "publicFormCreated": "Created public form link",
+    "publicFormCopied": "Copied public form link",
+    "trashEmptied": "Emptied Base trash",
+    "recordRestored": "Record restored",
+    "recordPermanentlyDeleted": "Record permanently deleted"
+  },
+  "sidebar": {
+    "createTableTitle": "Create new Base table",
+    "collapseTitle": "Collapse table list",
+    "expandTitle": "Expand table list",
+    "searchPlaceholder": "Search tables..."
+  },
+  "header": {
+    "share": "Share",
+    "automations": "Automations",
+    "importCsvTitle": "Import records from CSV",
+    "importCsv": "Import CSV",
+    "exportCsvTitle": "Export CSV"
+  },
+  "views": {
+    "allFallback": "All",
+    "deleteViewTitle": "Delete this view",
+    "addViewTitle": "Add view",
+    "createTitle": "Create new view",
+    "namePlaceholder": "View name (e.g. Gallery)",
+    "createBtn": "Create View",
+    "types": {
+      "grid": "Grid",
+      "kanban": "Kanban",
+      "gallery": "Gallery",
+      "calendar": "Calendar",
+      "gantt": "Timeline (Gantt)",
+      "form": "Form",
+      "dashboard": "Dashboard"
+    }
+  },
+  "toolbar": {
+    "addRecord": "Add Record",
+    "addFieldTitle": "Add field (new column)",
+    "addField": "Add Field",
+    "deleteSelected": "Delete ({{count}})",
+    "fieldsTitle": "Visible fields ({{visible}}/{{total}})",
+    "fields": "Fields ({{visible}}/{{total}})",
+    "filterTitle": "Filter records",
+    "filter": "Filter",
+    "groupTitle": "Group records",
+    "group": "Group",
+    "sortTitle": "Sort",
+    "sort": "Sort",
+    "rowHeightTitle": "Change row height",
+    "rowHeightCompact": "Compact",
+    "rowHeightMedium": "Medium",
+    "rowHeightTall": "Tall",
+    "colorTitle": "Conditional row color",
+    "color": "Color",
+    "undoTitle": "Undo",
+    "redoTitle": "Redo",
+    "trashTitle": "Record trash",
+    "searchRecordsPlaceholder": "Search records..."
+  },
+  "fieldsPopover": {
+    "title": "Show / Hide Fields",
+    "addNew": "Add new field"
+  },
+  "filterPopover": {
+    "title": "Filter Conditions",
+    "addCondition": "+ Add condition",
+    "empty": "No filters applied.",
+    "ops": {
+      "contains": "Contains",
+      "equals": "Equals",
+      "not_equals": "Not equal",
+      "is_empty": "Is empty"
+    },
+    "valuePlaceholder": "Value..."
+  },
+  "groupPopover": {
+    "title": "Group records by field",
+    "none": "No grouping",
+    "uncategorized": "Uncategorized"
+  },
+  "sortPopover": {
+    "title": "Sort by",
+    "default": "Default",
+    "asc": "Ascending (A→Z)",
+    "desc": "Descending (Z→A)"
+  },
+  "colorRules": {
+    "title": "Conditional Row Coloring",
+    "addRule": "+ Add rule",
+    "valuePlaceholder": "Value...",
+    "presets": {
+      "lightBlue": "Light Blue",
+      "lightGreen": "Light Green",
+      "lightAmber": "Light Amber",
+      "lightRose": "Light Rose"
+    }
+  },
+  "kanban": {
+    "missingSingleSelect": "This table needs a Single Select field to group Kanban columns.",
+    "addRecord": "Add record"
+  },
+  "records": {
+    "defaultTitle": "New record",
+    "fallbackName": "Record",
+    "newCalendarEvent": "New event",
+    "fieldCopySuffix": "{{name}} (copy)"
+  },
+  "automation": {
+    "fieldChangedName": "Alert when {{name}} changes",
+    "fieldChangedTemplate": "🔔 Field **{{fieldName}}** in table **{{tableName}}** changed on record {{record_title}}"
+  },
+  "shareChat": {
+    "summaryMessage": "📊 Shared EkoBase table: **{{tableName}}** ({{recordCount}} records, {{fieldCount}} fields)."
+  },
+  "publicForm": {
+    "heading": "Public Form (No login required)",
+    "subtitle": "Anyone with the link can submit records directly into this table (with IP anti-spam protection).",
+    "createLinkBtn": "+ Create public link",
+    "defaultTitle": "Form · {{tableName}}",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "copyLink": "Copy link",
+    "deleteLinkTitle": "Delete public link",
+    "formTitle": "Submission Form · {{tableName}}",
+    "selectPlaceholder": "Select...",
+    "selectUserPlaceholder": "Select member...",
+    "submitBtn": "Submit to Base",
+    "actorLabel": "Public Form"
+  },
+  "drawer": {
+    "defaultTitle": "Record details",
+    "duplicateTitle": "Duplicate this record",
+    "duplicate": "Duplicate",
+    "unassigned": "-- Unassigned --",
+    "checked": "Checked",
+    "unchecked": "Unchecked",
+    "urlTextPlaceholder": "Display text",
+    "historyTitle": "Revision History ({{count}})",
+    "historyLoading": "Loading history...",
+    "historyEmpty": "No revision history yet.",
+    "actionLabel": "Action: {{action}}",
+    "actions": {
+      "create": "Created",
+      "update": "Updated",
+      "duplicate": "Duplicated",
+      "trash": "Moved to trash",
+      "restore": "Restored",
+      "public_form_submit": "Submitted via public form"
+    },
+    "deleteRecord": "Delete record",
+    "close": "Close"
+  },
+  "trash": {
+    "title": "Record Trash · {{tableName}}",
+    "emptyBtn": "Empty Trash",
+    "loading": "Loading trash...",
+    "emptyState": "Trash is empty.",
+    "deletedAt": "Deleted: {{time}}",
+    "restoreBtn": "Restore",
+    "permanentDeleteTitle": "Delete permanently"
+  },
+  "createTableModal": {
+    "title": "Create New EkoBase Table",
+    "namePlaceholder": "Table name (e.g. B2B Contract Tracker)...",
+    "cancel": "Cancel",
+    "submit": "Create Table"
+  }
+}

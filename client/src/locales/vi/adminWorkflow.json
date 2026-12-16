@@ -1,0 +1,345 @@
+{
+  "header": {
+    "closeDesigner": "Đóng trình thiết kế",
+    "newWorkflow": "Quy trình mới",
+    "previewAndSimulate": "Xem trước & Chạy thử",
+    "cancel": "Hủy",
+    "publish": "Xuất bản",
+    "publishing": "Đang xuất bản..."
+  },
+  "steps": {
+    "basic": "Thông tin cơ bản",
+    "form": "Thiết kế biểu mẫu",
+    "process": "Thiết kế luồng (Mind-Map)",
+    "more": "Cài đặt nâng cao"
+  },
+  "stepsMobile": {
+    "basic": "1. Cơ bản",
+    "form": "2. Biểu mẫu",
+    "process": "3. Mind-Map",
+    "more": "4. Nâng cao"
+  },
+  "errors": {
+    "loadResources": "Không tải được tài nguyên tự động hóa",
+    "missingName": "Vui lòng nhập tên quy trình tại Bước 1",
+    "saveFailed": "Không thể lưu quy trình"
+  },
+  "defaults": {
+    "blankWorkflowName": "Quy trình Đề xuất mới",
+    "paymentMethodLabel": "Hình thức thanh toán",
+    "paymentBankTransfer": "Chuyển khoản công ty",
+    "paymentPersonalAdvance": "Tạm ứng cá nhân",
+    "noteLabel": "Nội dung chi tiết",
+    "startLabel": "Người gửi đề xuất",
+    "approverLabel": "Quản lý trực tiếp duyệt"
+  },
+  "templateGallery": {
+    "title": "Chọn mẫu quy trình Non-Code để khởi tạo nhanh",
+    "subtitle": "Toàn bộ biểu mẫu và sơ đồ Mind-Map đều có thể chỉnh sửa trực quan bằng thao tác bấm chọn — không cần viết mã.",
+    "startBlank": "Tạo từ trang trắng",
+    "fieldCount": "{{count}} trường biểu mẫu",
+    "useTemplate": "Dùng mẫu này →"
+  },
+  "presets": {
+    "preset-vat-expense": {
+      "name": "Đề nghị chi tiền & Hóa đơn VAT",
+      "badge": "Phổ biến",
+      "description": "Tự động chia luồng Kế toán (có VAT) / Hành chính (không VAT), gửi thẻ Chat & ghi sổ."
+    },
+    "preset-leave": {
+      "name": "Xin nghỉ phép & Công tác",
+      "badge": "Nhân sự",
+      "description": "Nghỉ dài ngày (> 2 ngày) tự động trình thêm Ban giám đốc và đồng bộ Bảng chấm công."
+    },
+    "preset-purchase": {
+      "name": "Mua sắm & Cấp phát Thiết bị",
+      "badge": "Vận hành",
+      "description": "Kèm bảng kê chi tiết thiết bị tự tính tổng tiền và tự tạo Task bàn giao IT."
+    },
+    "preset-contract": {
+      "name": "Trình ký Hợp đồng Khách hàng",
+      "badge": "Kinh doanh",
+      "description": "Tự động kiểm tra giá trị hợp đồng, trình Pháp chế & Giám đốc và lưu EkoBase."
+    },
+    "preset-attendance": {
+      "name": "Giải trình Chấm công & Quên Check-In",
+      "badge": "Chấm công",
+      "description": "Cập nhật lại giờ công hợp lệ khi được quản lý xác nhận."
+    }
+  },
+  "groups": {
+    "finance": "Tài chính",
+    "hr": "Nhân sự",
+    "operations": "Vận hành",
+    "admin": "Hành chính"
+  },
+  "icons": {
+    "receipt": "Chi phí",
+    "plane": "Nghỉ phép",
+    "clock": "Chấm công",
+    "laptop": "Thiết bị",
+    "building": "Hành chính"
+  },
+  "basic": {
+    "sectionTitle": "Thông tin chung",
+    "switchTemplate": "Đổi sang mẫu có sẵn",
+    "iconLabel": "Biểu tượng quy trình",
+    "nameLabel": "Tên quy trình *",
+    "typeLabel": "Loại nghiệp vụ",
+    "groupLabel": "Nhóm hiển thị",
+    "descriptionLabel": "Hướng dẫn cho nhân sự khi tạo đơn",
+    "descriptionPlaceholder": "Ghi rõ quy định đính kèm hóa đơn, thời hạn nộp...",
+    "types": {
+      "expense": "Đề nghị chi / Tạm ứng",
+      "leave": "Xin nghỉ phép / Công tác",
+      "attendance_correction": "Giải trình chấm công",
+      "purchase": "Mua sắm / Thiết bị",
+      "contract": "Ký hợp đồng"
+    }
+  },
+  "widgets": {
+    "groups": {
+      "text": "Văn bản",
+      "number": "Số & Tiền",
+      "choice": "Lựa chọn",
+      "time": "Thời gian",
+      "business": "Nghiệp vụ & Liên kết"
+    },
+    "items": {
+      "text": "Văn bản ngắn",
+      "textarea": "Đoạn văn dài",
+      "description": "Ghi chú hướng dẫn",
+      "number": "Số lượng",
+      "amount": "Số tiền (VND)",
+      "formula": "Công thức tự tính",
+      "select": "Chọn một",
+      "multi_select": "Chọn nhiều",
+      "date": "Ngày đơn",
+      "date_range": "Khoảng ngày",
+      "table": "Bảng kê chi tiết",
+      "attachment": "Đính kèm tệp",
+      "department": "Bộ phận / Phòng ban",
+      "user": "Chọn nhân sự",
+      "phone": "Số điện thoại",
+      "address": "Địa chỉ"
+    }
+  },
+  "formDesigner": {
+    "libraryTitle": "Thư viện trường dữ liệu (Bấm để thêm)",
+    "previewTitleFallback": "Biểu mẫu đề xuất",
+    "emptyPreview": "Bấm chọn trường bên trái để thêm vào biểu mẫu",
+    "moveUp": "Đưa lên",
+    "moveDown": "Đưa xuống",
+    "duplicate": "Nhân bản trường",
+    "copySuffix": "{{label}} (bản sao)",
+    "deleteField": "Xóa trường",
+    "columnsPreview": "Cột: {{columns}}",
+    "directInputPreview": "Nhập trực tiếp trên biểu mẫu",
+    "inspectorTitle": "Tùy chỉnh trường biểu mẫu",
+    "fieldLabel": "Tiêu đề hiển thị",
+    "placeholderLabel": "Gợi ý nhập liệu",
+    "placeholderHint": "VD: Nhập số hóa đơn hoặc ghi chú...",
+    "optionsList": "Danh sách lựa chọn",
+    "addOptionPlaceholder": "Thêm lựa chọn mới...",
+    "addOptionBtn": "Thêm",
+    "defaultOption": "Lựa chọn {{index}}",
+    "tableColumnsLabel": "Tên các cột (cách nhau bằng dấu phẩy)",
+    "defaultColumns": {
+      "item": "Hạng mục",
+      "qty": "Số lượng",
+      "amount": "Thành tiền"
+    },
+    "formulaOpLabel": "Phép tính tự động",
+    "formulaOps": {
+      "sum": "Tổng tất cả trường Số trong đơn",
+      "multiply": "Nhân các trường Số trong đơn"
+    },
+    "requiredLabel": "Bắt buộc nhân sự nhập trường này",
+    "selectFieldPrompt": "Chọn một trường ở khung giữa để chỉnh sửa"
+  },
+  "variables": {
+    "title": "Tiêu đề",
+    "amount": "Số tiền",
+    "requester": "Người gửi",
+    "branch": "Nhánh khớp"
+  },
+  "roles": {
+    "adminShort": "Ban giám đốc",
+    "managerShort": "Quản lý",
+    "memberShort": "Chuyên viên",
+    "managerOption": "Quản lý (Manager)",
+    "adminOption": "Ban giám đốc (Admin)",
+    "memberOption": "Chuyên viên (Member)"
+  },
+  "canvas": {
+    "startTitle": "Bắt đầu (Start)",
+    "startSubtitleFallback": "Nhân sự gửi đề xuất",
+    "endTitle": "Hoàn tất (End)",
+    "endSubtitle": "Chốt kết quả & Đồng bộ hệ thống",
+    "addTriggerTitle": "Thêm bước hoặc tính năng ghép nối",
+    "addConditionBranch": "Thêm nhánh điều kiện",
+    "branchPriority": "Ưu tiên {{priority}}",
+    "simMatched": "Đang khớp mô phỏng",
+    "addMenu": {
+      "approvalRouting": "Phê duyệt & Điều hướng",
+      "automation": "Ghép tính năng tự động (Non-Code)",
+      "approver": { "label": "Người phê duyệt", "desc": "Quản lý / Giám đốc duyệt" },
+      "handler": { "label": "Người xử lý nghiệp vụ", "desc": "Kế toán / Hành chính thực hiện" },
+      "conditionRouter": { "label": "Rẽ nhánh điều kiện", "desc": "Chia nhánh Mind-Map theo dữ liệu" },
+      "cc": { "label": "Gửi CC thông báo", "desc": "Báo người liên quan theo dõi" },
+      "actionChat": { "label": "Gửi thẻ vào Kênh Chat", "desc": "Báo tự động vào nhóm EkoChat" },
+      "actionTask": { "label": "Tạo Công việc (EkoTask)", "desc": "Tự giao Task khi gửi / khi duyệt" },
+      "actionBase": { "label": "Ghi dòng vào Bảng EkoBase", "desc": "Tự động lưu hồ sơ vào bảng dữ liệu" },
+      "actionEmail": { "label": "Gửi Email thông báo", "desc": "Gửi thư xác nhận tự động qua EkoMail" },
+      "webhook": { "label": "Chạy Webhook ghép ngoài", "desc": "Đẩy sự kiện sang ERP / CRM ngoài" }
+    }
+  },
+  "nodes": {
+    "defaultLabels": {
+      "conditionRouter": "Rẽ nhánh điều kiện",
+      "priorityBranch": "Nhánh ưu tiên {{index}}",
+      "conditionBranch": "Nhánh điều kiện {{index}}",
+      "defaultBranch": "Nhánh mặc định",
+      "directorApprover": "Giám đốc phê duyệt",
+      "actionChat": "Gửi thẻ vào Kênh Chat",
+      "actionTask": "Tạo Công việc tự động",
+      "actionBase": "Ghi dòng vào Bảng EkoBase",
+      "actionEmail": "Gửi Email thông báo tự động",
+      "webhook": "Chạy Webhook ghép hệ thống ngoài",
+      "cc": "Thông báo CC tự động",
+      "handler": "Người thực hiện nghiệp vụ",
+      "approver": "Bước phê duyệt"
+    },
+    "defaultTemplates": {
+      "chatMessage": "Phiếu \"{{title}}\" ({{amount_vnd}} đ) đã hoàn tất · Người gửi: {{requester}}",
+      "taskTitle": "Thực hiện đề xuất: {{title}}",
+      "emailSubject": "[EkoFlow] Kết quả đề xuất: {{title}}",
+      "emailBody": "Đề xuất \"{{title}}\" giá trị {{amount_vnd}} đ vừa chuyển trạng thái: {{status}}."
+    },
+    "badges": {
+      "approver": "Người duyệt",
+      "handler": "Người xử lý",
+      "cc": "Gửi CC",
+      "actionChat": "Tự động Chat",
+      "actionTask": "Tạo EkoTask",
+      "actionBase": "Lưu EkoBase",
+      "actionEmail": "Gửi EkoMail",
+      "webhook": "Webhook ngoài"
+    },
+    "assignedUser": "Nhân sự chỉ định",
+    "byRole": "Theo vai trò: {{role}}",
+    "byDepartment": "Bộ phận: {{role}}",
+    "ccRecipientsCount": "{{count}} người nhận thông báo",
+    "channelDesc": "Kênh: {{name}}",
+    "generalChannel": "Kênh chung",
+    "autoTaskDesc": "Giao việc tự động",
+    "tableDesc": "Bảng: {{name}}",
+    "noTableSelected": "Chưa chọn bảng",
+    "emailNotifyDesc": "Thông báo qua Email",
+    "externalIntegration": "Kết nối hệ thống ngoài",
+    "internalEvent": "Sự kiện nội bộ",
+    "thresholdAtLeast": "Ngưỡng >= {{amount}}",
+    "triggerTiming": {
+      "onApprovedShort": "Chạy sau khi duyệt xong",
+      "onSubmitShort": "Chạy ngay khi gửi phiếu"
+    }
+  },
+  "simulator": {
+    "title": "Chạy thử quy trình",
+    "description": "Nhập dữ liệu giả định để xem trực tiếp nhánh Mind-Map sáng xanh và thứ tự duyệt thực tế.",
+    "amountLabel": "Số tiền đề xuất giả định (VND)",
+    "selectPlaceholder": "-- Chọn --",
+    "resultTitle": "Kết quả đường đi dự kiến",
+    "matchedBranches": "Nhánh khớp:",
+    "stepOrder": "Bước {{order}}:",
+    "automationsCount": "+ {{count}} tính năng tự động sẽ kích hoạt"
+  },
+  "inspector": {
+    "nodeTitle": "Cấu hình bước xử lý",
+    "stepLabel": "Tên bước hiển thị",
+    "executor": "Nhân sự thực hiện",
+    "byRoleOption": "Theo vai trò ({{role}})",
+    "assignedUserOption": "Chỉ định: {{name}}",
+    "handlerRole": "Vai trò xử lý",
+    "thresholdMinVnd": "Ngưỡng số tiền tối thiểu (VND)",
+    "ccRecipients": "Chọn người nhận thông báo CC",
+    "triggerTiming": "Thời điểm kích hoạt",
+    "triggerTimings": {
+      "onSubmit": "Ngay khi nhân sự gửi phiếu",
+      "onApproved": "Sau khi được phê duyệt hoàn tất"
+    },
+    "chatChannel": "Gửi vào Kênh EkoChat",
+    "messageTemplate": "Mẫu tin nhắn (Bấm thẻ để chèn biến)",
+    "taskTitle": "Tiêu đề Công việc (EkoTask)",
+    "taskAssignee": "Giao cho nhân sự",
+    "autoAssignRequester": "Tự động giao người gửi",
+    "priority": "Mức ưu tiên",
+    "priorities": {
+      "low": "Thấp",
+      "medium": "Trung bình",
+      "high": "Cao"
+    },
+    "dueDays": "Hạn hoàn thành (ngày)",
+    "baseTable": "Bảng dữ liệu EkoBase đích",
+    "selectBaseTable": "-- Chọn bảng EkoBase --",
+    "fieldMappingTitle": "Ánh xạ giá trị từng cột",
+    "skipColumn": "(Bỏ qua cột này)",
+    "mapFrom": "Lấy từ: {{label}}",
+    "emailRecipients": "Người nhận Email",
+    "emailSubject": "Tiêu đề thư",
+    "emailBody": "Nội dung thư",
+    "webhookEvent": "Tên sự kiện đồng bộ",
+    "webhookUrl": "Địa chỉ nhận Webhook (https://...)",
+    "webhookUrlPlaceholder": "https://erp.congty.vn/hooks/ekoflow",
+    "deleteNode": "Xóa bước này khỏi sơ đồ"
+  },
+  "branchInspector": {
+    "title": "Điều kiện rẽ nhánh",
+    "branchName": "Tên nhánh hiển thị",
+    "combineLogic": "Phối hợp điều kiện",
+    "logicAnd": "Thỏa TẤT CẢ (VÀ)",
+    "logicOr": "Thỏa MỘT TRONG (HOẶC)",
+    "conditionIndex": "Điều kiện #{{index}}",
+    "deleteCondition": "Xóa",
+    "amountField": "Số tiền đề xuất",
+    "selectValuePlaceholder": "-- Chọn giá trị khớp --",
+    "inputValuePlaceholder": "Nhập giá trị khớp...",
+    "addCondition": "Thêm điều kiện phối hợp",
+    "deleteBranch": "Xóa nhánh này"
+  },
+  "operators": {
+    "eq": "bằng",
+    "neq": "khác",
+    "gt": "lớn hơn",
+    "gte": "từ ... trở lên",
+    "lt": "nhỏ hơn",
+    "lte": "không vượt quá",
+    "contains": "chứa"
+  },
+  "conditionSummary": {
+    "defaultBranch": "Các trường hợp còn lại (Nhánh mặc định)",
+    "joinOr": " HOẶC ",
+    "joinAnd": " VÀ ",
+    "unconfigured": "Chưa cấu hình điều kiện",
+    "customRule": "Điều kiện tùy chỉnh",
+    "fieldFallback": "Trường thông tin",
+    "rule_gte": "{{field}} từ {{value}} trở lên",
+    "rule_lte": "{{field}} không vượt quá {{value}}",
+    "rule_gt": "{{field}} lớn hơn {{value}}",
+    "rule_lt": "{{field}} nhỏ hơn {{value}}",
+    "rule_neq": "{{field}} khác {{value}}",
+    "rule_contains": "{{field}} chứa {{value}}",
+    "rule_eq": "{{field}} bằng {{value}}"
+  },
+  "moreSettings": {
+    "title": "Chính sách người gửi & Gộp bước duyệt trùng lặp",
+    "allowRevoke": "Cho phép người gửi thu hồi đơn khi đang chờ duyệt",
+    "quickCardApproval": "Cho phép duyệt nhanh trực tiếp trên thẻ tin nhắn EkoChat",
+    "dedupTitle": "Khi một người duyệt xuất hiện nhiều lần trong luồng",
+    "dedupOptions": {
+      "none": "Không tự động gộp — Phải duyệt đủ từng bước theo luồng",
+      "consecutive": "Chỉ tự động gộp các bước liền kề trùng người duyệt",
+      "all": "Chỉ cần duyệt 1 lần duy nhất, tự động thông qua các bước sau của cùng người đó"
+    }
+  }
+}

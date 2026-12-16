@@ -1,0 +1,1299 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, apiUrl, getAuthToken, getSavedAccounts, getServerBaseUrl, setAuthToken, upsertSavedAccount, wsUrl } from '../api';
+import { setAppLocale, type AppLocale } from '../i18n';
+import {
+  clearOfflineCaches,
+  countOutbox,
+  enqueueOutbox,
+  listOutbox,
+  loadBootstrapCache,
+  loadChannelMessagesCache,
+  removeOutbox,
+  saveBootstrapCache,
+  saveChannelMessagesCache,
+} from '../utils/offlineStore';
+import {
+  isPrefsMutedNow,
+  playNotificationChime,
+  setDesktopMutedUntil,
+  showBrowserNotificationIfHidden,
+} from '../utils/notificationEngine';
+import { ensureAndSyncDeviceShards } from '../utils/deviceShardAgent';
+import type {
+  ApprovalItem,
+  BaseTable,
+  Channel,
+  ChatMessage,
+  CheckinItem,
+  CloudFile,
+  CloudFolder,
+  CloudShare,
+  CloudStats,
+  DealItem,
+  Department,
+  DocItem,
+  FileRecord,
+  HuddleItem,
+  IncomingCallPayload,
+  KudosItem,
+  NavTab,
+  NotificationItem,
+  NotificationPreferences,
+  OkrItem,
+  Organization,
+  OrganizationSummary,
+  ReminderItem,
+  SavedAccountEntry,
+  SkillConfig,
+  SpreadsheetDoc,
+  StandupItem,
+  TaskItem,
+  TaskProject,
+  ThemeMode,
+  User,
+} from '../types';
+
+export function useWorkspace() {
+  const [loading, setLoading] = useState(true);
+  const [authenticated, setAuthenticated] = useState<boolean>(() => Boolean(getAuthToken()));
+  const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    const saved = localStorage.getItem('ekoflow-v2-theme') as ThemeMode | null;
+    return saved === 'dark' ? 'dark' : 'light';
+  });
+  const [activeTab, setActiveTabState] = useState<NavTab>(() => {
+    try {
+      const p = new URLSearchParams(window.location.search).get('tab');
+      const allowed: NavTab[] = [
+        'home',
+        'chat',
+        'mail',
+        'meetings',
+        'calendar',
+        'notes',
+        'base',
+        'sheets',
+        'tasks',
+        'cloud',
+        'attendance',
+        'approvals',
+        'goals',
+        'workplace',
+        'contacts',
+        'moments',
+        'lingo',
+        'admin',
+      ];
+      if (p && allowed.includes(p as NavTab)) return p as NavTab;
+    } catch {}
+    return 'chat';
+  });
+  const [openTabs, setOpenTabs] = useState<NavTab[]>(['chat', 'mail', 'notes', 'sheets', 'base']);
+  const [unreadMailCount, setUnreadMailCount] = useState<number>(0);
+  const [spreadsheets, setSpreadsheets] = useState<SpreadsheetDoc[]>([]);
+  const [baseTables, setBaseTables] = useState<BaseTable[]>([]);
+
+  const setActiveTab = useCallback((tab: NavTab) => {
+    setActiveTabState(tab);
+    setOpenTabs((prev) => (prev.includes(tab) ? prev : [...prev.slice(-6), tab]));
+  }, []);
+
+  const closeOpenTab = useCallback((tab: NavTab) => {
+    setOpenTabs((prev) => {
+      const next = prev.filter((t) => t !== tab);
+      if (next.length === 0) return ['home'];
+      return next;
+    });
+    setActiveTabState((curr) => (curr === tab ? 'home' : curr));
+  }, []);
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [organization, setOrganization] = useState<Organization | null>(null);
+  const [organizations, setOrganizations] = useState<OrganizationSummary[]>([]);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccountEntry[]>(() => getSavedAccounts());
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [activeChannelId, setActiveChannelId] = useState<string>('ch-general');
+  const [messagesByChannel, setMessagesByChannel] = useState<Record<string, ChatMessage[]>>({});
+  const [draftsByChannel, setDraftsByChannel] = useState<Record<string, string>>({});
+  const [channelPaging, setChannelPaging] = useState<
+    Record<string, { hasMore: boolean; nextCursor: string | null; loadingMore: boolean }>
+  >({});
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [outboxCount, setOutboxCount] = useState<number>(0);
+
+  // Local Chunked Cloud state
+  const [cloudFolders, setCloudFolders] = useState<CloudFolder[]>([]);
+  const [cloudFiles, setCloudFiles] = useState<CloudFile[]>([]);
+  const [cloudShares, setCloudShares] = useState<CloudShare[]>([]);
+  const [cloudStats, setCloudStats] = useState<CloudStats>({
+    logical_bytes: 0,
+    physical_bytes: 0,
+    saved_bytes: 0,
+    dedup_ratio_pct: 0,
+    chunk_count: 0,
+    file_count: 0,
+    version_count: 0,
+  });
+
+  const [skills, setSkills] = useState<SkillConfig[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
+  const [projects, setProjects] = useState<TaskProject[]>([]);
+  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [docs, setDocs] = useState<DocItem[]>([]);
+  const [files, setFiles] = useState<FileRecord[]>([]);
+  const [standups, setStandups] = useState<StandupItem[]>([]);
+  const [checkins, setCheckins] = useState<CheckinItem[]>([]);
+  const [kudos, setKudos] = useState<KudosItem[]>([]);
+  const [deals, setDeals] = useState<DealItem[]>([]);
+  const [okrs, setOkrs] = useState<OkrItem[]>([]);
+  const [activeHuddle, setActiveHuddle] = useState<HuddleItem | null>(null);
+  const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences | null>(null);
+  const [liveToasts, setLiveToasts] = useState<NotificationItem[]>([]);
+  const [incomingCall, setIncomingCall] = useState<IncomingCallPayload | null>(null);
+  const [typingByChannel, setTypingByChannel] = useState<Record<string, string[]>>({});
+  const [wsConnected, setWsConnected] = useState(false);
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const activeChannelRef = useRef(activeChannelId);
+  activeChannelRef.current = activeChannelId;
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const currentUserRef = useRef<User | null>(null);
+  currentUserRef.current = currentUser;
+  const channelsRef = useRef<Channel[]>([]);
+  channelsRef.current = channels;
+  const seenMessageIdsRef = useRef<Set<string>>(new Set());
+  const prefsRef = useRef<NotificationPreferences | null>(null);
+  prefsRef.current = notificationPrefs;
+
+  const dismissToast = useCallback((id: string) => {
+    setLiveToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const pushLiveToast = useCallback((item: NotificationItem) => {
+    setLiveToasts((prev) => (prev.some((t) => t.id === item.id) ? prev : [item, ...prev].slice(0, 4)));
+    const ttl = item.urgent ? 10000 : 6000;
+    window.setTimeout(() => {
+      setLiveToasts((prev) => prev.filter((t) => t.id !== item.id));
+    }, ttl);
+  }, []);
+
+  const notifyErrorToast = useCallback(
+    (title: string, err: unknown, fallback = 'Thao tác thất bại, vui lòng thử lại') => {
+      const body = err instanceof Error && err.message ? err.message : fallback;
+      pushLiveToast({
+        id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        user_id: currentUserRef.current?.id || '',
+        type: 'chat',
+        title,
+        body,
+        target_tab: 'chat',
+        is_read: true,
+        urgent: false,
+        created_at: new Date().toISOString(),
+      });
+    },
+    [pushLiveToast],
+  );
+
+  const dismissIncomingCall = useCallback((huddleId?: string) => {
+    setIncomingCall((prev) => (!huddleId || prev?.huddle_id === huddleId ? null : prev));
+  }, []);
+
+  const markChannelAsReadOptimized = useCallback(
+    async (channelId: string, visibleMessages?: ChatMessage[]) => {
+      if (!getAuthToken() || !channelId) return;
+      const targetChannel = channelsRef.current.find((c) => c.id === channelId);
+      const prevUnread = targetChannel?.unread_count || 0;
+      const prevMention = targetChannel?.mention_count || 0;
+      const visibleIds = (visibleMessages || [])
+        .slice(-30)
+        .filter((m) => m.id && !String(m.id).startsWith('pending-') && m.sender_id !== currentUserRef.current?.id)
+        .map((m) => m.id);
+
+      setChannels((prev) =>
+        prev.map((c) => (c.id === channelId ? { ...c, unread_count: 0, mention_count: 0 } : c)),
+      );
+      try {
+        await api.markRead(channelId, visibleIds);
+      } catch (err) {
+        setChannels((prev) =>
+          prev.map((c) =>
+            c.id === channelId ? { ...c, unread_count: prevUnread, mention_count: prevMention } : c,
+          ),
+        );
+        notifyErrorToast('Không thể đánh dấu đã đọc', err);
+      }
+    },
+    [notifyErrorToast],
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme-switching', '1');
+    root.setAttribute('data-theme', theme);
+    void root.offsetHeight;
+    localStorage.setItem('ekoflow-v2-theme', theme);
+    const raf = window.requestAnimationFrame(() => {
+      root.removeAttribute('data-theme-switching');
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [theme]);
+
+  const mergeChannelMessages = useCallback((channelId: string, incoming: ChatMessage[]) => {
+    if (!channelId || !incoming.length) return;
+    if (seenMessageIdsRef.current.size > 5000) seenMessageIdsRef.current.clear();
+    for (const item of incoming) {
+      if (item?.id) seenMessageIdsRef.current.add(item.id);
+    }
+    setMessagesByChannel((prev) => {
+      const existing = prev[channelId] || [];
+      const map = new Map(existing.map((m) => [m.id, m]));
+      for (const item of incoming) {
+        const cur = map.get(item.id);
+        map.set(item.id, cur ? { ...cur, ...item } : item);
+      }
+      const merged = Array.from(map.values()).sort((a, b) => a.created_at.localeCompare(b.created_at));
+      return { ...prev, [channelId]: merged };
+    });
+  }, []);
+
+  const loadMessages = useCallback(
+    async (channelId: string, markRead = true) => {
+      if (!getAuthToken() || !channelId) return;
+      const serverKey = getServerBaseUrl() || 'local';
+      loadChannelMessagesCache(serverKey, channelId)
+        .then((cached) => {
+          if (cached && cached.length > 0) {
+            setMessagesByChannel((prev) => (prev[channelId]?.length ? prev : { ...prev, [channelId]: cached }));
+          }
+        })
+        .catch((err) => {
+          console.error('Load cached messages error:', err);
+        });
+      try {
+        const page = await api.getChannelMessagesPage(channelId, { limit: 60 });
+        if (!getAuthToken()) return;
+        if (seenMessageIdsRef.current.size > 5000) seenMessageIdsRef.current.clear();
+        for (const m of page.messages) {
+          if (m?.id) seenMessageIdsRef.current.add(m.id);
+        }
+        setMessagesByChannel((prev) => {
+          const pending = (prev[channelId] || []).filter((m) => String(m.id).startsWith('pending-'));
+          const existingIds = new Set(page.messages.map((m: ChatMessage) => m.id));
+          const merged = [...page.messages, ...pending.filter((p) => !existingIds.has(p.id))];
+          void saveChannelMessagesCache(serverKey, channelId, page.messages);
+          return { ...prev, [channelId]: merged };
+        });
+        setChannelPaging((prev) => ({
+          ...prev,
+          [channelId]: { hasMore: page.hasMore, nextCursor: page.nextCursor, loadingMore: false },
+        }));
+        if (markRead && activeTabRef.current === 'chat') {
+          await markChannelAsReadOptimized(channelId, page.messages);
+        }
+      } catch (err) {
+        notifyErrorToast('Không thể tải tin nhắn kênh', err);
+      }
+    },
+    [markChannelAsReadOptimized, notifyErrorToast],
+  );
+
+  const loadOlderMessages = useCallback(async (channelId: string) => {
+    const info = channelPaging[channelId];
+    if (!channelId || !info?.hasMore || !info.nextCursor || info.loadingMore) return;
+    setChannelPaging((prev) => ({ ...prev, [channelId]: { ...info, loadingMore: true } }));
+    try {
+      const page = await api.getChannelMessagesPage(channelId, { limit: 60, before: info.nextCursor });
+      setMessagesByChannel((prev) => {
+        const existing = prev[channelId] || [];
+        const existingIds = new Set(existing.map((m) => m.id));
+        const olderUnique = page.messages.filter((m: ChatMessage) => !existingIds.has(m.id));
+        return { ...prev, [channelId]: [...olderUnique, ...existing] };
+      });
+      setChannelPaging((prev) => ({
+        ...prev,
+        [channelId]: { hasMore: page.hasMore, nextCursor: page.nextCursor, loadingMore: false },
+      }));
+    } catch {
+      setChannelPaging((prev) => ({ ...prev, [channelId]: { ...info, loadingMore: false } }));
+    }
+  }, [channelPaging]);
+
+  const refreshChannels = useCallback(async () => {
+    if (!getAuthToken()) return;
+    try {
+      const list = await api.getChannels();
+      setChannels(list);
+      const draftMap: Record<string, string> = {};
+      for (const ch of list || []) {
+        if (ch?.draft_content) draftMap[ch.id] = ch.draft_content;
+      }
+      setDraftsByChannel((prev) => ({ ...prev, ...draftMap }));
+    } catch (err) {
+      notifyErrorToast('Không thể làm mới danh sách kênh', err);
+    }
+  }, [notifyErrorToast]);
+
+  const refreshCloud = useCallback(async () => {
+    if (!getAuthToken()) return;
+    try {
+      const c = await api.cloudOverview();
+      setCloudFolders(c.folders || []);
+      setCloudFiles(c.files || []);
+      setCloudShares(c.shares || []);
+      if (c.stats) setCloudStats(c.stats);
+    } catch (err) {
+      console.error('Refresh cloud error:', err);
+    }
+  }, []);
+
+  const applyBootstrapPayload = useCallback((data: any) => {
+    setAuthenticated(true);
+    const bootUser = data.auth?.user || null;
+    if (bootUser?.locale) {
+      setAppLocale(bootUser.locale);
+    }
+    setCurrentUser(bootUser);
+    setOrganization(data.organization || null);
+    setOrganizations(data.organizations || (data.organization ? [data.organization] : []));
+    setDepartments(data.departments || []);
+    setPermissions(data.auth?.permissions || []);
+    setUsers(data.users || []);
+    const incomingChannels: Channel[] = data.channels || [];
+    setChannels(incomingChannels);
+    const initialDrafts: Record<string, string> = {};
+    for (const ch of incomingChannels) {
+      if (ch.draft_content) initialDrafts[ch.id] = ch.draft_content;
+    }
+    setDraftsByChannel(initialDrafts);
+    setSkills(data.skills || []);
+    setApprovals(data.approvals || []);
+    setProjects(data.projects || []);
+    setTasks(data.tasks || []);
+    setDocs(data.docs || []);
+    setFiles(data.files || []);
+    setStandups(data.standups || []);
+    setCheckins(data.checkins || []);
+    setKudos(data.kudos || []);
+    setDeals(data.deals || []);
+    setOkrs(data.okrs || []);
+    setActiveHuddle(data.activeHuddle || null);
+    setReminders(data.reminders || []);
+    setUnreadMailCount(data.unreadMailCount || 0);
+    setSpreadsheets(data.spreadsheets || []);
+    setBaseTables(data.baseTables || []);
+    if (data.cloudStats) setCloudStats(data.cloudStats);
+  }, []);
+
+  const refreshBootstrap = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!getAuthToken()) {
+      setAuthenticated(false);
+      setLoading(false);
+      return;
+    }
+    const serverKey = getServerBaseUrl() || 'local';
+    let hadCached = false;
+    if (!opts?.silent) {
+      const cached = await loadBootstrapCache(serverKey).catch(() => null);
+      if (cached && cached.auth?.user) {
+        hadCached = true;
+        applyBootstrapPayload(cached);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+    }
+    try {
+      const data = await api.bootstrap();
+      applyBootstrapPayload(data);
+      if (data.auth?.user && getAuthToken()) {
+        setSavedAccounts(upsertSavedAccount(getAuthToken()!, data.auth.user));
+      }
+      void saveBootstrapCache(serverKey, data);
+
+      const firstCh = data.channels?.[0]?.id;
+      if (firstCh) {
+        const nextCh = data.channels.some((c: Channel) => c.id === activeChannelRef.current)
+          ? activeChannelRef.current
+          : firstCh;
+        setActiveChannelId(nextCh);
+        await loadMessages(nextCh);
+      }
+      await refreshCloud();
+      api
+        .getNotifications()
+        .then((n) => setNotifications(n.notifications || []))
+        .catch((err) => {
+          console.error('Get notifications error:', err);
+        });
+      api
+        .getNotificationPrefs()
+        .then((p) => {
+          if (p?.user_id) setNotificationPrefs(p);
+        })
+        .catch((err) => {
+          console.error('Get notification prefs error:', err);
+        });
+      setError(null);
+    } catch (e: any) {
+      const status = e?.status;
+      if (status === 401 || status === 403 || !hadCached) {
+        setAuthToken(null);
+        setAuthenticated(false);
+        setError(e?.message || null);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [applyBootstrapPayload, loadMessages, refreshCloud]);
+
+  useEffect(() => {
+    refreshBootstrap();
+    const onUnauth = () => {
+      setAuthToken(null);
+      setAuthenticated(false);
+      setCurrentUser(null);
+    };
+    window.addEventListener('ekoflow:unauthorized', onUnauth);
+    window.ekoflowDesktop
+      ?.getMuteState?.()
+      .then((res) => setDesktopMutedUntil(res?.mutedUntil || 0))
+      .catch((err: unknown) => console.warn('Không đọc được trạng thái tắt thông báo desktop:', err));
+    const offMute = window.ekoflowDesktop?.onMuteChanged?.((res) => {
+      setDesktopMutedUntil(res?.mutedUntil || 0);
+    });
+    return () => {
+      window.removeEventListener('ekoflow:unauthorized', onUnauth);
+      offMute?.();
+    };
+  }, [refreshBootstrap]);
+
+  useEffect(() => {
+    if (authenticated && activeChannelId && channels.some((c) => c.id === activeChannelId) && !messagesByChannel[activeChannelId]) {
+      loadMessages(activeChannelId);
+    }
+  }, [authenticated, activeChannelId, channels, messagesByChannel, loadMessages]);
+
+  useEffect(() => {
+    if (authenticated && activeTab === 'chat' && activeChannelId) {
+      const ch = channelsRef.current.find((c) => c.id === activeChannelId);
+      if (ch && ((ch.unread_count || 0) > 0 || (ch.mention_count || 0) > 0)) {
+        void markChannelAsReadOptimized(activeChannelId, messagesByChannel[activeChannelId]);
+      }
+    }
+  }, [authenticated, activeTab, activeChannelId, messagesByChannel, markChannelAsReadOptimized]);
+
+  // WebSocket live sync
+  useEffect(() => {
+    if (!authenticated || !currentUser) return;
+    let closed = false;
+    let reconnectTimer: number | undefined;
+
+    function connect() {
+      const token = getAuthToken();
+      const ws = new WebSocket(wsUrl(`/ws${token ? `?token=${encodeURIComponent(token)}` : ''}`));
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setWsConnected(true);
+        (window as any).__ekoflowWsOpen = true;
+        window.dispatchEvent(new CustomEvent('ekoflow:ws-status', { detail: { connected: true } }));
+        ws.send(JSON.stringify({ type: 'hello', token: getAuthToken() }));
+      };
+
+      ws.onclose = () => {
+        setWsConnected(false);
+        (window as any).__ekoflowWsOpen = false;
+        window.dispatchEvent(new CustomEvent('ekoflow:ws-status', { detail: { connected: false } }));
+        if (!closed) reconnectTimer = window.setTimeout(connect, 2500);
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const { type, payload } = JSON.parse(ev.data);
+          switch (type) {
+            case 'cloud:updated':
+              refreshCloud();
+              break;
+            case 'message:created': {
+              const msg: ChatMessage = payload;
+              const meId = currentUserRef.current?.id;
+              const isMine = Boolean(meId && msg.sender_id === meId);
+              const isSystemMsg = msg.msg_type === 'system';
+              const wasDuplicate = Boolean(msg.id && seenMessageIdsRef.current.has(msg.id));
+              if (msg.id) {
+                if (seenMessageIdsRef.current.size > 5000) seenMessageIdsRef.current.clear();
+                seenMessageIdsRef.current.add(msg.id);
+              }
+
+              setMessagesByChannel((prev) => {
+                const existing = prev[msg.channel_id] || [];
+                if (existing.some((m) => m.id === msg.id)) return prev;
+                if (msg.thread_root_id && !isMine) {
+                  const updated = existing.map((m) =>
+                    m.id === msg.thread_root_id
+                      ? {
+                          ...m,
+                          thread_reply_count: (m.thread_reply_count || 0) + 1,
+                          thread_unread_count: (m.thread_unread_count || 0) + 1,
+                        }
+                      : m,
+                  );
+                  return { ...prev, [msg.channel_id]: [...updated, msg] };
+                }
+                return { ...prev, [msg.channel_id]: [...existing, msg] };
+              });
+
+              if (!msg.thread_root_id) {
+                const isViewingChannel =
+                  activeChannelRef.current === msg.channel_id && activeTabRef.current === 'chat';
+                const mentionsMe =
+                  Boolean(meId) &&
+                  ((msg.mentions || []).includes(meId!) ||
+                    (msg.mentions || []).includes('all') ||
+                    String(msg.content || '').toLowerCase().includes('@all'));
+
+                setChannels((prev) =>
+                  prev.map((c) => {
+                    if (c.id !== msg.channel_id) return c;
+                    const incUnread = !wasDuplicate && !isMine && !isSystemMsg && !isViewingChannel;
+                    const incMention = incUnread && mentionsMe;
+                    return {
+                      ...c,
+                      unread_count: incUnread ? (c.unread_count || 0) + 1 : c.unread_count,
+                      mention_count: incMention ? (c.mention_count || 0) + 1 : c.mention_count,
+                      last_message_preview: msg.recalled
+                        ? 'Tin nhắn đã thu hồi'
+                        : msg.content || 'Đã gửi tệp đính kèm',
+                      last_message_at: msg.created_at,
+                    };
+                  }),
+                );
+
+                if (!wasDuplicate && !isMine && !isSystemMsg && isViewingChannel) {
+                  void markChannelAsReadOptimized(msg.channel_id, [msg]);
+                }
+              } else if (!wasDuplicate && !isMine) {
+                setChannels((prev) =>
+                  prev.map((c) =>
+                    c.id === msg.channel_id
+                      ? { ...c, thread_unread_count: (c.thread_unread_count || 0) + 1 }
+                      : c,
+                  ),
+                );
+              }
+              break;
+            }
+            case 'message:updated': {
+              const msg: ChatMessage = payload;
+              setMessagesByChannel((prev) => {
+                const existing = prev[msg.channel_id];
+                if (!existing) return prev;
+                return {
+                  ...prev,
+                  [msg.channel_id]: existing.map((m) =>
+                    m.id === msg.id
+                      ? {
+                          ...m,
+                          ...msg,
+                          // Preserve client-local per-user flags missing from neutral broadcast
+                          is_saved: msg.is_saved !== undefined ? msg.is_saved : m.is_saved,
+                          thread_unread_count:
+                            msg.thread_unread_count !== undefined ? msg.thread_unread_count : m.thread_unread_count,
+                        }
+                      : m,
+                  ),
+                };
+              });
+              break;
+            }
+            case 'draft:updated': {
+              if (payload?.channel_id !== undefined) {
+                const chId = String(payload.channel_id);
+                const nextContent = String(payload.content || '');
+                setDraftsByChannel((prev) => ({ ...prev, [chId]: nextContent }));
+                setChannels((prev) =>
+                  prev.map((c) => (c.id === chId ? { ...c, draft_content: nextContent } : c)),
+                );
+              }
+              break;
+            }
+            case 'message:deleted':
+              setMessagesByChannel((prev) => {
+                const existing = prev[payload.channel_id];
+                if (!existing) return prev;
+                return { ...prev, [payload.channel_id]: existing.filter((m) => m.id !== payload.id) };
+              });
+              break;
+            case 'channel:created':
+              refreshChannels();
+              break;
+            case 'channel:updated':
+              refreshChannels();
+              break;
+            case 'channel:reads_updated':
+              if (payload?.channel_id === activeChannelRef.current && payload?.user_id !== currentUser?.id) {
+                loadMessages(payload.channel_id, false);
+              }
+              break;
+            case 'user:updated':
+              setUsers((prev) => {
+                const exists = prev.some((u) => u.id === payload.id);
+                return exists ? prev.map((u) => (u.id === payload.id ? payload : u)) : [...prev, payload];
+              });
+              if (payload.id === currentUser?.id) setCurrentUser(payload);
+              break;
+            case 'project:created':
+              setProjects((prev) => (prev.some((p) => p.id === payload.id) ? prev : [...prev, payload]));
+              break;
+            case 'task:created':
+              setTasks((prev) => (prev.some((t) => t.id === payload.id) ? prev : [payload, ...prev]));
+              break;
+            case 'task:updated':
+              setTasks((prev) => prev.map((t) => (t.id === payload.id ? payload : t)));
+              break;
+            case 'task:deleted':
+              setTasks((prev) => prev.filter((t) => t.id !== payload.id));
+              break;
+            case 'doc:created':
+            case 'doc:updated':
+              api.getDocs().then(setDocs).catch((err: unknown) => console.error('Refresh docs error:', err));
+              break;
+            case 'doc:deleted':
+              setDocs((prev) => prev.filter((d) => d.id !== payload.id));
+              break;
+            case 'approval:created':
+              setApprovals((prev) => (prev.some((a) => a.id === payload.id) ? prev : [payload, ...prev]));
+              break;
+            case 'approval:updated':
+              setApprovals((prev) => prev.map((a) => (a.id === payload.id ? payload : a)));
+              break;
+            case 'checkin:updated':
+              setCheckins((prev) => [payload, ...prev.filter((c) => c.id !== payload.id)]);
+              break;
+            case 'kudos:created':
+              setKudos((prev) => (prev.some((k) => k.id === payload.id) ? prev : [payload, ...prev]));
+              break;
+            case 'huddle:updated': {
+              if (!payload) break;
+              const meId = currentUserRef.current?.id;
+              if (payload.ended || payload.active === false) {
+                setActiveHuddle((prev) => (prev && prev.id === payload.id ? null : prev));
+                break;
+              }
+              const parts: string[] = Array.isArray(payload.participants) ? payload.participants : [];
+              if (meId && parts.includes(meId)) {
+                setActiveHuddle(payload);
+              } else {
+                setActiveHuddle((prev) => (prev && prev.id === payload.id ? null : prev));
+              }
+              break;
+            }
+            case 'huddle:message':
+            case 'huddle:reaction':
+              window.dispatchEvent(new CustomEvent('ekoflow:huddle-event', { detail: { type, payload } }));
+              break;
+            case 'huddle:notes':
+              setActiveHuddle((prev) =>
+                prev && prev.id === payload?.huddle_id ? { ...prev, notes_md: payload.notes_md } : prev,
+              );
+              window.dispatchEvent(new CustomEvent('ekoflow:huddle-event', { detail: { type, payload } }));
+              break;
+            case 'rtc:peers':
+            case 'rtc:peer-joined':
+            case 'rtc:peer-left':
+            case 'rtc:offer':
+            case 'rtc:answer':
+            case 'rtc:ice-candidate':
+            case 'rtc:media-state':
+            case 'rtc:room-full':
+              window.dispatchEvent(new CustomEvent('ekoflow:rtc-event', { detail: { type, payload } }));
+              break;
+            case 'huddle:expired':
+              setActiveHuddle((prev) => (prev && prev.id === payload?.huddle_id ? null : prev));
+              window.dispatchEvent(new CustomEvent('ekoflow:huddle-event', { detail: { type, payload } }));
+              window.dispatchEvent(new CustomEvent('ekoflow:rtc-event', { detail: { type, payload } }));
+              break;
+            case 'collab:sync':
+            case 'collab:update':
+            case 'collab:peers':
+            case 'collab:denied':
+            case 'collab:reset':
+            case 'collab:saved':
+            case 'collab:ack':
+              window.dispatchEvent(new CustomEvent('ekoflow:collab-event', { detail: { type, payload } }));
+              break;
+            case 'doc:comment':
+            case 'doc:comment-deleted':
+              window.dispatchEvent(new CustomEvent('ekoflow:doc-comment', { detail: { type, payload } }));
+              break;
+            case 'mail:created':
+              if (payload?.folder === 'inbox' && !payload?.is_read) {
+                setUnreadMailCount((c) => c + 1);
+              }
+              window.dispatchEvent(new CustomEvent('ekoflow:mail-event', { detail: { type, payload } }));
+              break;
+            case 'mail:updated': {
+              const wasUnread = Boolean(payload?.was_unread);
+              const nowUnread = payload?.folder === 'inbox' && !payload?.is_read;
+              if (wasUnread !== nowUnread) {
+                setUnreadMailCount((c) => Math.max(0, c + (nowUnread ? 1 : -1)));
+              }
+              window.dispatchEvent(new CustomEvent('ekoflow:mail-event', { detail: { type, payload } }));
+              break;
+            }
+            case 'mail:deleted':
+              if (payload?.was_unread) {
+                setUnreadMailCount((c) => Math.max(0, c - 1));
+              }
+              window.dispatchEvent(new CustomEvent('ekoflow:mail-event', { detail: { type, payload } }));
+              break;
+            case 'sheet:created':
+            case 'sheet:updated':
+            case 'sheet:deleted':
+              api.getSheets().then(setSpreadsheets).catch((err: unknown) => console.error('Refresh sheets error:', err));
+              break;
+            case 'base:updated':
+              api.getBaseTables().then(setBaseTables).catch((err: unknown) => console.error('Refresh base tables error:', err));
+              break;
+            case 'moments:updated':
+              window.dispatchEvent(new CustomEvent('ekoflow:moments-updated'));
+              break;
+            case 'lingo:updated':
+              window.dispatchEvent(new CustomEvent('ekoflow:lingo-updated'));
+              break;
+            case 'notification:created':
+              if (payload?.user_id === currentUser?.id) {
+                setNotifications((prev) =>
+                  prev.some((n) => n.id === payload.id) ? prev : [payload, ...prev],
+                );
+                const prefs = prefsRef.current;
+                const muted = isPrefsMutedNow(
+                  prefs,
+                  payload.type,
+                  Boolean(payload.urgent),
+                  currentUserRef.current?.dnd_until,
+                );
+                if (!muted) {
+                  pushLiveToast(payload);
+                  if (prefs?.sound_enabled !== false) {
+                    playNotificationChime(Boolean(payload.urgent));
+                  }
+                  if (prefs?.desktop_enabled !== false) {
+                    const isMention = payload.type === 'mention';
+                    showBrowserNotificationIfHidden({
+                      title: payload.title,
+                      body: payload.body,
+                      target_tab: payload.target_tab,
+                      target_id: payload.target_id,
+                      target_type: payload.target_type,
+                      channel_id: payload.meta?.channel_id,
+                      meta: payload.meta,
+                      urgent: Boolean(payload.urgent),
+                      mention: isMention,
+                    });
+                    if (isMention || payload.urgent) {
+                      void window.ekoflowDesktop
+                        ?.flashTaskbar?.(true)
+                        .catch((err: unknown) => console.warn('Nháy taskbar thất bại:', err));
+                    }
+                  }
+                }
+              }
+              break;
+            case 'call:incoming':
+              if (payload?.user_id === currentUser?.id && payload?.caller_id !== currentUser?.id) {
+                const prefs = prefsRef.current;
+                if (!prefs?.mute_calls) {
+                  setIncomingCall(payload);
+                  if (prefs?.desktop_enabled !== false) {
+                    showBrowserNotificationIfHidden({
+                      title: `Cuộc gọi đến từ ${payload.caller_name}`,
+                      body: payload.title,
+                      target_tab: 'meetings',
+                      target_id: payload.huddle_id,
+                      urgent: true,
+                    });
+                  }
+                }
+              }
+              break;
+            case 'call:dismissed':
+              if (!payload?.user_id || payload.user_id === currentUser?.id) {
+                setIncomingCall((prev) =>
+                  prev && (!payload?.huddle_id || prev.huddle_id === payload.huddle_id) ? null : prev,
+                );
+              }
+              break;
+            case 'call:declined':
+              if (payload?.user_id === currentUser?.id) {
+                pushLiveToast({
+                  id: `declined-${Date.now()}`,
+                  user_id: currentUser?.id || '',
+                  type: 'call',
+                  title: `${payload.declined_by_name || 'Đồng nghiệp'} đã từ chối cuộc gọi`,
+                  body: payload.title || 'Cuộc họp video',
+                  target_tab: 'meetings',
+                  target_id: payload.huddle_id || null,
+                  is_read: true,
+                  created_at: new Date().toISOString(),
+                });
+              }
+              break;
+          }
+        } catch {}
+      };
+    }
+
+    const onWsSend = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail;
+      if (detail?.type && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: detail.type, payload: detail.payload || {} }));
+      }
+    };
+    const onWsReconnect = () => {
+      if (closed) return;
+      if (!wsRef.current || wsRef.current.readyState === WebSocket.CLOSED || wsRef.current.readyState === WebSocket.CLOSING) {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = undefined;
+        }
+        connect();
+      }
+    };
+    window.addEventListener('ekoflow:ws-send', onWsSend);
+    window.addEventListener('ekoflow:ws-reconnect', onWsReconnect);
+
+    connect();
+    return () => {
+      window.removeEventListener('ekoflow:ws-send', onWsSend);
+      window.removeEventListener('ekoflow:ws-reconnect', onWsReconnect);
+      closed = true;
+      (window as any).__ekoflowWsOpen = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      wsRef.current?.close();
+    };
+  }, [authenticated, currentUser?.id, refreshCloud]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const res = await api.login(email, password);
+      setAuthToken(res.token);
+      if (res.user?.locale) setAppLocale(res.user.locale);
+      if (res.user) setSavedAccounts(upsertSavedAccount(res.token, res.user));
+      setMessagesByChannel({});
+      await refreshBootstrap();
+    },
+    [refreshBootstrap],
+  );
+
+  const changeLocale = useCallback(
+    async (next: AppLocale) => {
+      setAppLocale(next);
+      if (!getAuthToken()) return { ok: true, locale: next };
+      const res = await api.updateMyLocale(next);
+      if (res?.user) {
+        setCurrentUser(res.user);
+        setSavedAccounts(upsertSavedAccount(getAuthToken()!, res.user));
+      }
+      return res;
+    },
+    [],
+  );
+
+  const demoSwitch = useCallback(
+    async (userId: string) => {
+      const res = await api.demoSwitch(userId);
+      setAuthToken(res.token);
+      if (res.user) setSavedAccounts(upsertSavedAccount(res.token, res.user));
+      setActiveChannelId('');
+      setMessagesByChannel({});
+      await refreshBootstrap();
+    },
+    [refreshBootstrap],
+  );
+
+  const completeTokenLogin = useCallback(
+    async (token: string, user?: User, onboarding = false) => {
+      setAuthToken(token);
+      if (user) setSavedAccounts(upsertSavedAccount(token, user));
+      if (onboarding) setNeedsOnboarding(true);
+      setActiveChannelId('');
+      setMessagesByChannel({});
+      await refreshBootstrap();
+    },
+    [refreshBootstrap],
+  );
+
+  const createOrganization = useCallback(
+    async (name: string, plan?: string) => {
+      const res = await api.createOrg({ name, plan });
+      setOrganization(res.organization);
+      setOrganizations(res.organizations || []);
+      setNeedsOnboarding(false);
+      await refreshBootstrap();
+      return res.organization;
+    },
+    [refreshBootstrap],
+  );
+
+  const joinOrganization = useCallback(
+    async (orgCode: string) => {
+      const res = await api.joinOrg(orgCode);
+      setOrganization(res.organization);
+      setOrganizations(res.organizations || []);
+      setNeedsOnboarding(false);
+      await refreshBootstrap();
+      return res.organization;
+    },
+    [refreshBootstrap],
+  );
+
+  const switchOrganization = useCallback(
+    async (orgId: string) => {
+      const res = await api.switchOrg(orgId);
+      setOrganization(res.organization);
+      setOrganizations(res.organizations || []);
+      await refreshBootstrap();
+      return res.organization;
+    },
+    [refreshBootstrap],
+  );
+
+  const switchSavedAccount = useCallback(
+    async (token: string) => {
+      setAuthToken(token);
+      setActiveChannelId('');
+      setMessagesByChannel({});
+      await refreshBootstrap();
+    },
+    [refreshBootstrap],
+  );
+
+  const addAccount = useCallback(
+    async (email: string, password: string) => {
+      const res = await api.login(email, password);
+      setAuthToken(res.token);
+      if (res.user) setSavedAccounts(upsertSavedAccount(res.token, res.user));
+      setActiveChannelId('');
+      setMessagesByChannel({});
+      await refreshBootstrap();
+    },
+    [refreshBootstrap],
+  );
+
+  const logout = useCallback(async () => {
+    const tok = getAuthToken();
+    setAuthToken(null);
+    setAuthenticated(false);
+    setCurrentUser(null);
+    setPermissions([]);
+    setChannels([]);
+    setActiveChannelId('');
+    setMessagesByChannel({});
+    setChannelPaging({});
+    void clearOfflineCaches();
+    if (tok) {
+      fetch(apiUrl('/api/auth/logout'), { method: 'POST', headers: { Authorization: `Bearer ${tok}` } }).catch(() => {
+        /* Phiên đã dọn ở client, bỏ qua lỗi mạng lúc đăng xuất */
+      });
+    }
+  }, []);
+
+  const flushOutbox = useCallback(async () => {
+    if (!getAuthToken() || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    const queued = await listOutbox();
+    for (const item of queued) {
+      if (!item.id) continue;
+      try {
+        if (item.kind === 'chat:send' && item.channel_id) {
+          const sent: any = await api.sendMessage(item.channel_id, item.payload);
+          await removeOutbox(item.id);
+          if (item.temp_id) {
+            setMessagesByChannel((prev) => ({
+              ...prev,
+              [item.channel_id!]: (prev[item.channel_id!] || []).map((m) => (m.id === item.temp_id ? sent : m)),
+            }));
+          }
+        } else if (item.kind === 'attendance:toggle') {
+          await api.toggleCheckin(item.payload);
+          await removeOutbox(item.id);
+        }
+      } catch (err: any) {
+        if (!err?.status) break; // still offline
+        if (err.status >= 400 && err.status < 500) {
+          await removeOutbox(item.id); // drop permanent client validation failure
+        }
+      }
+    }
+    setOutboxCount(await countOutbox());
+  }, []);
+
+  const sendMessageResilient = useCallback(
+    async (channelId: string, body: any) => {
+      const tryOfflineQueue = async () => {
+        const tempId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const optimistic: ChatMessage = {
+          id: tempId,
+          channel_id: channelId,
+          sender_id: currentUser?.id || '',
+          content: body.content || '',
+          reply_to_id: body.reply_to_id || null,
+          card_type: body.card_type || null,
+          card_payload: body.card_payload || null,
+          attachments: body.attachments || [],
+          cloud_files: body.cloud_files || [],
+          reactions: {},
+          is_pinned: false,
+          is_urgent: Boolean(body.is_urgent),
+          is_silent: Boolean(body.is_silent),
+          recalled: false,
+          mentions: body.mentions || [],
+          topic_id: body.topic_id || null,
+          msg_type: 'user',
+          created_at: new Date().toISOString(),
+          edited_at: null,
+          read_by: [],
+        } as any;
+        setMessagesByChannel((prev) => ({
+          ...prev,
+          [channelId]: [...(prev[channelId] || []), optimistic],
+        }));
+        await enqueueOutbox({
+          kind: 'chat:send',
+          channel_id: channelId,
+          payload: body,
+          temp_id: tempId,
+          created_at: new Date().toISOString(),
+          retries: 0,
+        });
+        setOutboxCount(await countOutbox());
+        return optimistic;
+      };
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return tryOfflineQueue();
+      }
+      try {
+        return await api.sendMessage(channelId, body);
+      } catch (err: any) {
+        if (!err?.status) {
+          return tryOfflineQueue();
+        }
+        throw err;
+      }
+    },
+    [currentUser?.id],
+  );
+
+  useEffect(() => {
+    countOutbox().then(setOutboxCount).catch(() => { /* Trình duyệt chặn IndexedDB ở chế độ riêng tư */ });
+    const onOnline = () => {
+      setIsOnline(true);
+      void flushOutbox();
+    };
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [flushOutbox]);
+
+  useEffect(() => {
+    if (wsConnected && isOnline) {
+      void flushOutbox();
+    }
+  }, [wsConnected, isOnline, flushOutbox]);
+
+  // Real Device Shard Sync Agent: pull encrypted shards to local laptop disk or mobile IndexedDB
+  useEffect(() => {
+    if (!authenticated || !currentUser?.id || !organization?.id || !isOnline) return;
+    let cancelled = false;
+    const runSync = () => {
+      if (cancelled) return;
+      void ensureAndSyncDeviceShards({
+        orgId: organization.id,
+        userId: currentUser.id,
+        userName: currentUser.name,
+      });
+    };
+    const initialTimer = window.setTimeout(runSync, 3500);
+    const intervalId = window.setInterval(runSync, 180000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalId);
+    };
+  }, [authenticated, currentUser?.id, currentUser?.name, organization?.id, isOnline]);
+
+  const markNotificationRead = useCallback(async (id: string, isRead = true) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: isRead } : n)));
+    try {
+      await api.markNotificationRead(id, isRead);
+    } catch (err) {
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: !isRead } : n)));
+      notifyErrorToast('Không thể cập nhật trạng thái thông báo', err);
+    }
+  }, [notifyErrorToast]);
+
+  const snoozeNotification = useCallback(async (id: string, snoozedUntil: string | null) => {
+    const prevSnapshot = notifications;
+    setNotifications((prev) =>
+      snoozedUntil ? prev.filter((n) => n.id !== id) : prev.map((n) => (n.id === id ? { ...n, snoozed_until: null, is_read: false } : n)),
+    );
+    try {
+      await api.snoozeNotification(id, snoozedUntil);
+    } catch (err) {
+      setNotifications(prevSnapshot);
+      notifyErrorToast('Không thể hoãn thông báo', err);
+    }
+  }, [notifications, notifyErrorToast]);
+
+  const markAllNotificationsRead = useCallback(async () => {
+    let snapshot: NotificationItem[] = [];
+    setNotifications((prev) => {
+      snapshot = prev;
+      return prev.map((n) => ({ ...n, is_read: true }));
+    });
+    try {
+      await api.markAllNotificationsRead();
+    } catch (err) {
+      setNotifications(snapshot);
+      notifyErrorToast('Không thể đánh dấu tất cả thông báo', err);
+    }
+  }, [notifyErrorToast]);
+
+  const hasPerm = useCallback(
+    (perm: string) => {
+      if (permissions.includes('*')) return true;
+      return permissions.includes(perm);
+    },
+    [permissions],
+  );
+
+  const getUser = useCallback((id: string | null | undefined) => users.find((u) => u.id === id) || null, [users]);
+
+  const selectChannel = useCallback(
+    (id: string) => {
+      setActiveChannelId(id);
+      setActiveTab('chat');
+      loadMessages(id);
+    },
+    [loadMessages],
+  );
+
+  const sendTyping = useCallback(
+    (channelId: string, typing: boolean) => {
+      if (wsRef.current?.readyState === 1 && currentUser) {
+        wsRef.current.send(
+          JSON.stringify({
+            type: typing ? 'typing:start' : 'typing:stop',
+            payload: { channelId, userId: currentUser.id },
+          }),
+        );
+      }
+    },
+    [currentUser],
+  );
+
+  return {
+    loading,
+    authenticated,
+    error,
+    theme,
+    setTheme,
+    activeTab,
+    setActiveTab,
+    openTabs,
+    closeOpenTab,
+    unreadMailCount,
+    setUnreadMailCount,
+    spreadsheets,
+    baseTables,
+    currentUser,
+    setCurrentUser,
+    organization,
+    organizations,
+    needsOnboarding,
+    setNeedsOnboarding,
+    createOrganization,
+    joinOrganization,
+    switchOrganization,
+    departments,
+    savedAccounts,
+    currentUserId: currentUser?.id || '',
+    permissions,
+    hasPerm,
+    login,
+    demoSwitch,
+    completeTokenLogin,
+    switchSavedAccount,
+    addAccount,
+    logout,
+    users,
+    getUser,
+    channels,
+    activeChannelId,
+    selectChannel,
+    messagesByChannel,
+    setMessagesByChannel,
+    mergeChannelMessages,
+    draftsByChannel,
+    setDraftsByChannel,
+    setChannels,
+    cloudFolders,
+    cloudFiles,
+    cloudShares,
+    cloudStats,
+    refreshCloud,
+    skills,
+    approvals,
+    projects,
+    tasks,
+    docs,
+    files,
+    standups,
+    checkins,
+    kudos,
+    deals,
+    okrs,
+    activeHuddle,
+    reminders,
+    notifications,
+    unreadNotificationCount: notifications.filter((n) => !n.is_read).length,
+    pendingApprovalsCount: approvals.filter((a) => a.status === 'pending').length,
+    markNotificationRead,
+    snoozeNotification,
+    markAllNotificationsRead,
+    notificationPrefs,
+    setNotificationPrefs,
+    liveToasts,
+    dismissToast,
+    incomingCall,
+    dismissIncomingCall,
+    typingByChannel,
+    wsConnected,
+    sendTyping,
+    refreshChannels,
+    loadMessages,
+    loadOlderMessages,
+    channelPaging,
+    sendMessageResilient,
+    isOnline,
+    outboxCount,
+    flushOutbox,
+    refreshBootstrap,
+    changeLocale,
+  };
+}

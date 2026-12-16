@@ -1,0 +1,256 @@
+{
+  "header": {
+    "title": "审批",
+    "searchPlaceholder": "搜索审批单...",
+    "exportCsv": "CSV",
+    "delegationBtn": "审批代理",
+    "newRequestBtn": "发起审批"
+  },
+  "tabs": {
+    "pending": "待审批 ({{count}})",
+    "mine": "我发起的 ({{count}})",
+    "cc": "抄送我的 ({{count}})",
+    "done": "已处理 ({{count}})",
+    "workflows": "审批流程 ({{count}})"
+  },
+  "templates": {
+    "leave": "请假申请",
+    "expense": "预支 / 报销",
+    "equipment": "设备采购",
+    "contract": "合同审批"
+  },
+  "types": {
+    "leave": "请假",
+    "expense": "报销",
+    "equipment": "设备",
+    "purchase": "采购",
+    "contract": "合同",
+    "attendance_correction": "补卡申请",
+    "ot": "加班",
+    "travel": "出差"
+  },
+  "status": {
+    "approved": "已通过",
+    "rejected": "已拒绝",
+    "returned": "已退回",
+    "cancelPending": "撤销待批",
+    "cancelled": "已撤销",
+    "withdrawn": "已撤回",
+    "pending": "审批中"
+  },
+  "roles": {
+    "admin": "管理员",
+    "hr": "人事 (HR)",
+    "manager": "主管"
+  },
+  "workflows": {
+    "listTitle": "审批流程列表 ({{count}})",
+    "createBtn": "新建流程",
+    "active": "已启用",
+    "inactive": "已停用",
+    "stepsCount": "{{count}} 个节点",
+    "designFlowBtn": "设计流程",
+    "deleteTitle": "删除流程"
+  },
+  "list": {
+    "empty": "暂无审批单。"
+  },
+  "detail": {
+    "discussBtn": "发起群聊",
+    "printTitle": "打印审批单 / PDF",
+    "printBtn": "打印",
+    "withdrawBtn": "撤回",
+    "requestCancelBtn": "申请撤销",
+    "requester": "发起人",
+    "typeOrWorkflow": "类型 / 流程",
+    "amount": "金额",
+    "dateRange": "时间范围",
+    "reason": "事由 / 说明",
+    "cc": "抄送：",
+    "attachments": "附件：",
+    "emptySelection": "请选择一条审批单查看详情"
+  },
+  "timeline": {
+    "title": "审批进度 ({{summary}})",
+    "stepsCount": "{{count}} 个节点",
+    "singleLevel": "单级审批",
+    "loading": "加载中...",
+    "consensusAnd": "会签 (AND)",
+    "addSignBadge": "加签",
+    "adminOverrideBadge": "管理员代批",
+    "slaHours": "SLA {{hours}}小时",
+    "slaOverdue": "已超时",
+    "stepStatus": {
+      "approved": "已同意",
+      "rejected": "已拒绝",
+      "returned": "已退回",
+      "skipped": "已跳过",
+      "current": "处理中",
+      "waiting": "待处理"
+    },
+    "approverPrefix": "审批人：",
+    "overriddenBy": "(由 {{name}} 代批)",
+    "singleLevelDesc": "主管单级审批",
+    "awaitingAction": "待处理"
+  },
+  "cancelModal": {
+    "title": "申请撤销已通过的审批单",
+    "placeholder": "请输入撤销原因（必填）...",
+    "closeBtn": "关闭",
+    "submitBtn": "提交撤销申请"
+  },
+  "actions": {
+    "notePlaceholder": "审批意见（退回 / 拒绝时必填）...",
+    "transferPlaceholder": "选择转交的同事...",
+    "transferConfirmBtn": "确认转交",
+    "addSignTitle": "加签审批人",
+    "addSignUserPlaceholder": "选择审批人...",
+    "addSignBefore": "在我之前审批",
+    "addSignAfter": "在我之后审批",
+    "addSignReasonPlaceholder": "加签原因（必填）...",
+    "addSignConfirmBtn": "确认加签",
+    "addSignBtn": "加签",
+    "transferBtn": "转交",
+    "returnBtn": "退回",
+    "rejectCancelBtn": "拒绝撤销",
+    "rejectBtn": "拒绝",
+    "approveCancelBtn": "同意撤销",
+    "approveBtn": "同意"
+  },
+  "override": {
+    "title": "管理员代批权限（替当前节点处理）",
+    "openBtn": "开启代批",
+    "placeholder": "请输入代批原因（必填，将记入审计日志）...",
+    "cancelBtn": "取消",
+    "rejectBtn": "代为拒绝",
+    "approveBtn": "代为同意"
+  },
+  "resubmit": {
+    "title": "修改并重新提交",
+    "titlePlaceholder": "标题...",
+    "amountPlaceholder": "金额 (VND)",
+    "dateRangePlaceholder": "时间范围",
+    "reasonPlaceholder": "事由...",
+    "cancelBtn": "取消",
+    "saveAndResubmitBtn": "保存并重新提交",
+    "editContentBtn": "修改内容",
+    "quickResubmitBtn": "立即重新提交"
+  },
+  "comments": {
+    "title": "讨论 ({{count}})",
+    "empty": "暂无讨论。",
+    "placeholder": "添加评论...",
+    "sendBtn": "发送"
+  },
+  "createModal": {
+    "title": "发起审批",
+    "workflowLabel": "适用流程",
+    "quickSingleLevel": "快速发起（单级审批）",
+    "workflowOption": "{{name}} ({{count}} 个节点)",
+    "titleLabel": "标题 *",
+    "titlePlaceholder": "输入审批标题...",
+    "formulaAuto": "{{label}} (自动计算)",
+    "defaultTableCols": {
+      "item": "项目",
+      "quantity": "数量",
+      "total": "小计"
+    },
+    "addRowBtn": "+ 添加行",
+    "selectPlaceholder": "请选择...",
+    "selectUserPlaceholder": "选择成员...",
+    "amountLabel": "金额 (VND)",
+    "dateRangeLabel": "适用日期",
+    "reasonLabel": "详细事由",
+    "reasonPlaceholder": "填写申请内容...",
+    "ccPickerBtn": "+ 抄送同事 ({{count}})",
+    "attachDriveBtn": "从 EkoDrive 添加附件 ({{count}})",
+    "emptyDrive": "EkoDrive 暂无文件",
+    "livePreviewTitle": "预计审批流程 ({{count}} 个节点)",
+    "matchedBranches": "命中分支：{{branches}}",
+    "automations": "自动动作：{{list}}",
+    "cancelBtn": "取消",
+    "submittingBtn": "提交中...",
+    "submitBtn": "提交审批"
+  },
+  "preview": {
+    "managerApprovalStep": "主管审批",
+    "managerOrAdmin": "主管 / 管理员",
+    "adminApprovalStep": "管理员审批",
+    "stepNumber": "第 {{number}} 步"
+  },
+  "delegation": {
+    "drawerTitle": "审批代理设置",
+    "createTitle": "新建代理规则",
+    "targetLabel": "代理人 *",
+    "targetPlaceholder": "选择同事...",
+    "fromDateLabel": "开始日期",
+    "toDateLabel": "结束日期",
+    "noteLabel": "备注",
+    "notePlaceholder": "例如：出差",
+    "activateBtn": "启用代理",
+    "activeListTitle": "生效中 ({{count}})",
+    "empty": "暂无代理规则。",
+    "revokeAriaLabel": "取消代理"
+  },
+  "print": {
+    "docTitle": "审批单 - {{title}}",
+    "heading": "审批申请单",
+    "voucherCode": "单号：",
+    "createdAt": "发起日期：",
+    "titleLabel": "标题：",
+    "typeLabel": "审批类型：",
+    "requesterLabel": "发起人：",
+    "statusLabel": "状态：",
+    "amountLabel": "金额：",
+    "dateRangeLabel": "时间：",
+    "reasonLabel": "事由：",
+    "processorLabel": "处理人：",
+    "requesterSig": "发起人",
+    "approverSig": "审批人"
+  },
+  "defaults": {
+    "approvedComment": "已确认"
+  },
+  "toast": {
+    "requestSubmitted": "审批单已提交",
+    "stepApproved": "当前节点已同意",
+    "stepReturned": "已退回修改",
+    "stepRejected": "已拒绝",
+    "overrideApproved": "管理员已代为同意当前节点",
+    "overrideRejected": "管理员已代为拒绝当前节点",
+    "addSignAdded": "已将加签人加入审批流程",
+    "cancelRequested": "已向最终审批人发送撤销申请",
+    "transferred": "已转交审批节点",
+    "withdrawn": "已撤回审批单",
+    "csvExported": "已导出审批 CSV",
+    "workflowDeleted": "已删除流程“{{name}}”",
+    "chatOpened": "已开启审批讨论群",
+    "resubmittedEdited": "已更新并重新提交审批",
+    "resubmittedQuick": "已从第 1 步重新提交",
+    "workflowUpdated": "已更新 Mind-Map 审批流程",
+    "workflowCreated": "已创建新 Mind-Map 审批流程",
+    "delegationSaved": "已保存代理规则"
+  },
+  "errors": {
+    "loadWorkflows": "无法加载审批流程",
+    "loadDelegations": "无法加载代理规则列表",
+    "submitRequest": "提交审批失败",
+    "decideStep": "无法处理审批节点",
+    "overrideReasonRequired": "请输入必填的代批原因",
+    "adminOverride": "无法执行管理员代批",
+    "addSignUserRequired": "请选择需要加签的审批人",
+    "addSignReasonRequired": "请输入加签原因",
+    "addSign": "无法加签审批人",
+    "cancelReasonRequired": "请输入撤销原因",
+    "cancelRequest": "无法提交撤销申请",
+    "transferTargetRequired": "请选择接收人",
+    "transfer": "无法转交",
+    "withdraw": "无法撤回审批单",
+    "addComment": "发送评论失败",
+    "csvExport": "导出 CSV 失败",
+    "openChat": "无法开启讨论群",
+    "resubmit": "无法重新提交审批",
+    "delegationUserRequired": "请选择代理同事",
+    "createDelegation": "无法创建代理规则"
+  }
+}
