@@ -1,0 +1,60 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildChatTimeline } from './chatTimeline.ts';
+
+const NOW = new Date('2026-12-16T04:00:00.000Z'); // 11:00 in Vietnam
+
+describe('buildChatTimeline', () => {
+  it('labels today and yesterday in Vietnam time, not UTC', () => {
+    const rows = buildChatTimeline(
+      [
+        { id: 'a', sender_id: 'u1', created_at: '2026-12-15T17:30:00.000Z' }, // 00:30 Dec 16 VN
+        { id: 'b', sender_id: 'u2', created_at: '2026-12-15T16:30:00.000Z' }, // 23:30 Dec 15 VN
+      ],
+      { now: NOW, locale: 'vi' },
+    );
+    const dates = rows.filter((r) => r.kind === 'date');
+    assert.deepEqual(
+      dates.map((d) => (d.kind === 'date' ? d.label : '')),
+      ['Hôm qua', 'Hôm nay'],
+    );
+  });
+
+  it('clusters the same author within 5 minutes and breaks on a new day or another person', () => {
+    const rows = buildChatTimeline(
+      [
+        { id: 'a', sender_id: 'u1', created_at: '2026-12-16T02:00:00.000Z' },
+        { id: 'b', sender_id: 'u1', created_at: '2026-12-16T02:04:00.000Z' },
+        { id: 'c', sender_id: 'u2', created_at: '2026-12-16T02:05:00.000Z' },
+        { id: 'd', sender_id: 'u1', created_at: '2026-12-16T02:20:00.000Z' },
+      ],
+      { now: NOW, locale: 'en' },
+    );
+    const messages = rows.filter((r) => r.kind === 'message');
+    assert.deepEqual(
+      messages.map((m) => (m.kind === 'message' ? [m.message.id, m.cluster, m.showAvatar] : [])),
+      [
+        ['a', 'start', true],
+        ['b', 'end', false],
+        ['c', 'single', true],
+        ['d', 'single', true],
+      ],
+    );
+  });
+
+  it('puts a single unread seam before the first message after lastReadAt', () => {
+    const rows = buildChatTimeline(
+      [
+        { id: 'old', sender_id: 'u1', created_at: '2026-12-16T01:00:00.000Z' },
+        { id: 'new1', sender_id: 'u2', created_at: '2026-12-16T03:00:00.000Z' },
+        { id: 'new2', sender_id: 'u2', created_at: '2026-12-16T03:01:00.000Z' },
+      ],
+      { now: NOW, lastReadAt: '2026-12-16T02:00:00.000Z' },
+    );
+    const kinds = rows.map((r) => (r.kind === 'message' ? r.message.id : r.kind));
+    assert.deepEqual(kinds, ['date', 'old', 'unread', 'new1', 'new2']);
+    const clustered = rows.filter((r) => r.kind === 'message' && (r.message.id === 'new1' || r.message.id === 'new2'));
+    assert.equal(clustered[0] && clustered[0].kind === 'message' && clustered[0].cluster, 'start');
+    assert.equal(clustered[1] && clustered[1].kind === 'message' && clustered[1].showAvatar, false);
+  });
+});

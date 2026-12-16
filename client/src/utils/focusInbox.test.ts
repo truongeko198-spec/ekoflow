@@ -1,0 +1,52 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildFocusInbox } from './focusInbox.ts';
+
+const NOW = new Date('2026-12-16T04:00:00.000Z'); // 11:00 Vietnam, 16 Dec
+const ME = 'u-me';
+
+describe('buildFocusInbox', () => {
+  it('ranks overdue, waiting approval, today, mention, then this week — and ignores other people', () => {
+    const items = buildFocusInbox(
+      {
+        tasks: [
+          { id: 'late', title: 'Báo cáo tuần', status: 'open', assignee_id: ME, due_at: '2026-12-15T10:00:00.000Z', priority: 'urgent' },
+          { id: 'today', title: 'Gọi KOC', status: 'doing', assignee_id: ME, due_at: '2026-12-16T08:00:00.000Z' },
+          { id: 'soon', title: 'Chốt lịch', status: 'open', assignee_id: ME, due_at: '2026-12-18T08:00:00.000Z' },
+          { id: 'far', title: 'Quý sau', status: 'open', assignee_id: ME, due_at: '2027-01-20T08:00:00.000Z' },
+          { id: 'done', title: 'Xong rồi', status: 'done', assignee_id: ME, due_at: '2026-12-14T08:00:00.000Z' },
+          { id: 'other', title: 'Việc của người khác', status: 'open', assignee_id: 'u-other', due_at: '2026-12-14T08:00:00.000Z', priority: 'urgent' },
+        ],
+        approvals: [
+          { id: 'leave', title: 'Nghỉ phép Hà', status: 'pending', waiting_user_id: ME, created_at: '2026-12-14T02:00:00.000Z' },
+          { id: 'paid', title: 'Đã duyệt', status: 'approved', waiting_user_id: ME, created_at: '2026-12-10T02:00:00.000Z' },
+        ],
+        mentions: [
+          { id: 'm1', title: '@ trong #koc', unread: true, created_at: '2026-12-16T03:00:00.000Z' },
+          { id: 'm2', title: 'đã đọc', unread: false, created_at: '2026-12-16T03:00:00.000Z' },
+        ],
+      },
+      { userId: ME, now: NOW },
+    );
+    assert.deepEqual(
+      items.map((i) => i.source_id),
+      ['late', 'leave', 'today', 'm1', 'soon'],
+    );
+    assert.equal(items[0].reason, 'overdue');
+    assert.equal(items[1].reason, 'approval');
+    assert.ok(items[0].score > items[1].score);
+  });
+
+  it('treats a UTC timestamp that is still yesterday in Vietnam as overdue', () => {
+    const items = buildFocusInbox(
+      {
+        tasks: [
+          { id: 'edge', title: 'Chốt đêm', status: 'open', assignee_id: ME, due_at: '2026-12-15T16:30:00.000Z' },
+        ],
+      },
+      { userId: ME, now: NOW },
+    );
+    assert.equal(items.length, 1);
+    assert.equal(items[0].reason, 'overdue');
+  });
+});
