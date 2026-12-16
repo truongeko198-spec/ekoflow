@@ -719,6 +719,9 @@ export const api = {
   getMessageReads: (id: string) => request<any>(`/api/messages/${id}/reads`),
   getSavedMessages: () => request<any[]>('/api/saved-messages'),
   toggleSavedMessage: (messageId: string) => request<any>(`/api/saved-messages/${messageId}/toggle`, { method: 'POST' }),
+  getAdminDiagnostics: () => request<AdminDiagnosticsReport>('/api/admin/diagnostics'),
+  sendDiagnosticsTestMail: () =>
+    request<{ ok: boolean; driver: string; to: string }>('/api/admin/diagnostics/test-mail', { method: 'POST', body: '{}' }),
   getBotSettings: () => request<{ has_gemini_key: boolean }>('/api/bot/settings'),
   updateBotSettings: (gemini_api_key: string) =>
     request<{ has_gemini_key: boolean }>('/api/bot/settings', { method: 'PATCH', body: JSON.stringify({ gemini_api_key }) }),
@@ -1951,6 +1954,23 @@ export async function compressImageFile(file: File): Promise<File> {
     };
     img.src = objectUrl;
   });
+}
+
+export type DiagnosticStatus = 'ok' | 'warn' | 'error' | 'info';
+export interface DiagnosticRow {
+  key: string;
+  status: DiagnosticStatus;
+  value: any;
+  detail: string | null;
+}
+export interface AdminDiagnosticsReport {
+  generated_at: string;
+  version: string;
+  uptime_sec: number;
+  node: string;
+  summary: Record<DiagnosticStatus, number>;
+  rows: DiagnosticRow[];
+  google_setup: { javascript_origin: string; redirect_uri: string };
 }
 
 export function formatBytes(bytes: number): string {

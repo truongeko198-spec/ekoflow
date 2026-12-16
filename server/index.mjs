@@ -90,6 +90,7 @@ import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccess
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
 import { getDiskStatus, getLatestBackupRun } from './utils/pilotBackup.mjs';
 import { createMeetingsRouter } from './routes/meetings.mjs';
+import { createSystemDiagnosticsRouter } from './routes/systemDiagnostics.mjs';
 import { createVaultRouter } from './routes/vault.mjs';
 import { createMailGatewayRouter } from './routes/mailGateway.mjs';
 import { createNotificationsRouter } from './routes/notifications.mjs';
@@ -371,6 +372,7 @@ app.use('/api', createEnterpriseRouter({ db, broadcast }));
 app.use('/api', createVaultRouter({ db }));
 app.use('/api', createMailGatewayRouter({ db, broadcast, createNotification }));
 app.use('/api', createNotificationsRouter({ db, broadcast, createNotification }));
+app.use('/api', createSystemDiagnosticsRouter({ db, dataDir: DATA_DIR }));
 app.use('/api/billing', createBillingRouter({ db, broadcast }));
 app.use('/api/ads', createAdsRouter({ db }));
 if (!DISABLE_PUBLIC_OPS) {

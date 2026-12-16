@@ -25,7 +25,9 @@ import {
   Users,
   X,
   Webhook,
+  Activity,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import { AdminOverviewSection } from './admin/AdminOverviewSection';
 import { AdminEmailSection } from './admin/AdminEmailSection';
@@ -34,6 +36,7 @@ import { AdminAttendanceSection } from './admin/AdminAttendanceSection';
 import { AdminWorkflowsSection } from './admin/AdminWorkflowsSection';
 import { AdminWebhooksSection } from './admin/AdminWebhooksSection';
 import { AdminBillingSection } from './admin/AdminBillingSection';
+import { AdminDiagnosticsSection } from './admin/AdminDiagnosticsSection';
 import type { AdminConsolePayload, User } from '../types';
 
 interface AdminViewProps {
@@ -55,6 +58,7 @@ const ORG_NAV = [
   { id: 'billing', label: 'Gói cước & Thanh toán', icon: CreditCard },
   { id: 'security', label: 'Bảo mật & tuân thủ', icon: ShieldCheck },
   { id: 'org-settings', label: 'Cài đặt tổ chức', icon: Settings },
+  { id: 'diagnostics', label: 'Chẩn đoán hệ thống', labelKey: 'nav', icon: Activity },
 ] as const;
 
 const EMAIL_NAV = [
@@ -84,6 +88,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [adminQuery, setAdminQuery] = useState('');
 
   const isAdmin = hasPerm('*');
+  const { t: tDiag } = useTranslation('adminDiagnostics');
+  const navLabel = (item: { label: string; labelKey?: string }) => (item.labelKey ? tDiag(item.labelKey) : item.label);
 
   async function loadConsole() {
     setLoading(true);
@@ -177,7 +183,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     );
   }
 
-  const sideItems = mode === 'org' ? ORG_NAV : EMAIL_NAV;
+  const sideItems = mode === 'org' ? ORG_NAV.filter((n) => n.id !== 'diagnostics' || isAdmin) : EMAIL_NAV;
   const activeSide = mode === 'org' ? orgSection : emailSection;
 
   const sidebarList = (
@@ -204,7 +210,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             style={!active ? { color: 'var(--text-secondary)' } : undefined}
           >
             <Icon className="w-4 h-4 shrink-0" />
-            <span className="truncate">{item.label}</span>
+            <span className="truncate">{navLabel(item)}</span>
           </button>
         );
       })}
@@ -461,6 +467,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   isAdmin={isAdmin}
                   onNotice={flash}
                 />
+              ) : orgSection === 'diagnostics' ? (
+                <AdminDiagnosticsSection onNotice={flash} />
               ) : orgSection === 'billing' ? (
                 <AdminBillingSection
                   onRefreshBootstrap={() => {

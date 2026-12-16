@@ -28,6 +28,7 @@ import viAttendance from '../locales/vi/attendance.json';
 import viAdminWorkflow from '../locales/vi/adminWorkflow.json';
 import viAdminAttendanceWizard from '../locales/vi/adminAttendanceWizard.json';
 import viAdminPlatformOps from '../locales/vi/adminPlatformOps.json';
+import viAdminDiagnostics from '../locales/vi/adminDiagnostics.json';
 import viAdminOrg from '../locales/vi/adminOrg.json';
 
 import enCommon from '../locales/en/common.json';
@@ -47,6 +48,7 @@ import enAttendance from '../locales/en/attendance.json';
 import enAdminWorkflow from '../locales/en/adminWorkflow.json';
 import enAdminAttendanceWizard from '../locales/en/adminAttendanceWizard.json';
 import enAdminPlatformOps from '../locales/en/adminPlatformOps.json';
+import enAdminDiagnostics from '../locales/en/adminDiagnostics.json';
 import enAdminOrg from '../locales/en/adminOrg.json';
 
 import zhCommon from '../locales/zh/common.json';
@@ -66,6 +68,7 @@ import zhAttendance from '../locales/zh/attendance.json';
 import zhAdminWorkflow from '../locales/zh/adminWorkflow.json';
 import zhAdminAttendanceWizard from '../locales/zh/adminAttendanceWizard.json';
 import zhAdminPlatformOps from '../locales/zh/adminPlatformOps.json';
+import zhAdminDiagnostics from '../locales/zh/adminDiagnostics.json';
 import zhAdminOrg from '../locales/zh/adminOrg.json';
 
 export const resources = {
@@ -87,6 +90,7 @@ export const resources = {
     adminWorkflow: viAdminWorkflow,
     adminAttendanceWizard: viAdminAttendanceWizard,
     adminPlatformOps: viAdminPlatformOps,
+    adminDiagnostics: viAdminDiagnostics,
     adminOrg: viAdminOrg,
   },
   en: {
@@ -107,6 +111,7 @@ export const resources = {
     adminWorkflow: enAdminWorkflow,
     adminAttendanceWizard: enAdminAttendanceWizard,
     adminPlatformOps: enAdminPlatformOps,
+    adminDiagnostics: enAdminDiagnostics,
     adminOrg: enAdminOrg,
   },
   zh: {
@@ -127,6 +132,7 @@ export const resources = {
     adminWorkflow: zhAdminWorkflow,
     adminAttendanceWizard: zhAdminAttendanceWizard,
     adminPlatformOps: zhAdminPlatformOps,
+    adminDiagnostics: zhAdminDiagnostics,
     adminOrg: zhAdminOrg,
   },
 } as const;
