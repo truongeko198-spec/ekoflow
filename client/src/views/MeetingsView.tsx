@@ -21,6 +21,7 @@ import { api, formatBytes, formatDateShort, formatTimeShort } from '../api';
 import { MotionDrawer, MotionModal } from '../components/ui';
 import { vnTodayIso } from '../components/QuickTaskModal';
 import { EkoAppTileIcon } from '../components/icons/EkoAppIcons';
+import { CallHistoryPanel } from '../components/CallHistoryPanel';
 import type { CalendarEvent, Channel, HuddleItem, HuddleMessageItem, NavTab, User } from '../types';
 
 interface MeetingsViewProps {
@@ -30,7 +31,11 @@ interface MeetingsViewProps {
   activeChannelId: string;
   currentUserId: string;
   getUser: (id: string | null | undefined) => User | null;
-  onStartCall: (channelId: string, title: string, extra?: { calendar_event_id?: string }) => Promise<void>;
+  onStartCall: (
+    channelId: string,
+    title: string,
+    extra?: { calendar_event_id?: string; participant_ids?: string[] },
+  ) => Promise<void>;
   onJoinCall: (id: string) => Promise<void>;
   onOpenCallRoom: () => void;
   onNavigateTab: (tab: NavTab) => void;
@@ -41,6 +46,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
   users,
   channels,
   activeChannelId,
+  currentUserId,
   getUser,
   onStartCall,
   onJoinCall,
@@ -664,6 +670,13 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
             </div>
           )}
         </section>
+
+        <CallHistoryPanel
+          currentUserId={currentUserId}
+          fallbackChannelId={activeChannelId || 'ch-general'}
+          onCallBack={(channelId, title, participantIds) => onStartCall(channelId, title, { participant_ids: participantIds })}
+          onJoinCall={onJoinCall}
+        />
 
         {/* Call History & Saved Minutes */}
         <section className="studio-card rounded-2xl p-4 space-y-3" data-testid="meetings-history-list">

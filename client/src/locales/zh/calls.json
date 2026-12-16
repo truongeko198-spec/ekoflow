@@ -1,0 +1,25 @@
+{
+  "title": "最近通话",
+  "count": "{{count}} 次通话",
+  "missedBadge": "{{count}} 个未接",
+  "empty": "还没有通话。可以从通讯录或聊天频道给同事打电话。",
+  "loadFailed": "无法加载通话记录。",
+  "incoming": "来电",
+  "outgoing": "去电",
+  "status": {
+    "ringing": "响铃中",
+    "answered": "已接听",
+    "declined": "已拒绝",
+    "missed": "未接"
+  },
+  "outgoingMissed": "无人接听",
+  "outgoingDeclined": "被拒绝",
+  "withPeople": "{{name}} 等 {{count}} 人",
+  "callBack": "回拨",
+  "calling": "正在呼叫…",
+  "join": "加入通话",
+  "callBackTitle": "回拨给 {{name}}",
+  "markSeen": "全部标为已读",
+  "more": "查看更多",
+  "missedToast": "{{name}} 的未接来电"
+}

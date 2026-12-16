@@ -1,0 +1,25 @@
+{
+  "title": "Cuộc gọi gần đây",
+  "count": "{{count}} cuộc gọi",
+  "missedBadge": "{{count}} cuộc gọi nhỡ",
+  "empty": "Chưa có cuộc gọi nào. Gọi cho đồng nghiệp từ Danh bạ hoặc kênh chat.",
+  "loadFailed": "Không tải được lịch sử cuộc gọi.",
+  "incoming": "Gọi đến",
+  "outgoing": "Gọi đi",
+  "status": {
+    "ringing": "Đang đổ chuông",
+    "answered": "Đã nghe",
+    "declined": "Từ chối",
+    "missed": "Gọi nhỡ"
+  },
+  "outgoingMissed": "Không ai nghe máy",
+  "outgoingDeclined": "Bị từ chối",
+  "withPeople": "{{name}} và {{count}} người khác",
+  "callBack": "Gọi lại",
+  "calling": "Đang gọi…",
+  "join": "Vào cuộc gọi",
+  "callBackTitle": "Gọi lại {{name}}",
+  "markSeen": "Đã xem hết",
+  "more": "Xem thêm",
+  "missedToast": "Cuộc gọi nhỡ từ {{name}}"
+}

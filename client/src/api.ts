@@ -917,6 +917,15 @@ export const api = {
   inviteToHuddle: (id: string, user_ids: string[]) =>
     request<any>(`/api/huddles/${id}/invite`, { method: 'POST', body: JSON.stringify({ user_ids }) }),
   declineHuddle: (id: string) => request<{ ok: boolean }>(`/api/huddles/${id}/decline`, { method: 'POST' }),
+  getCallHistory: (params?: { limit?: number; before?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.before) q.set('before', params.before);
+    const qs = q.toString();
+    return request<{ items: CallHistoryItem[]; missed_unseen: number }>(`/api/calls/history${qs ? `?${qs}` : ''}`);
+  },
+  getMissedCallCount: () => request<{ missed_unseen: number }>('/api/calls/missed-count'),
+  markMissedCallsSeen: () => request<{ ok: boolean; marked: number; missed_unseen: number }>('/api/calls/missed/seen', { method: 'POST' }),
   endHuddle: (id: string, body: any) => request<any>(`/api/huddles/${id}/end`, { method: 'POST', body: JSON.stringify(body) }),
   getWorkplaceFavorites: () => request<{ favorites: string[] }>('/api/workplace/favorites'),
   toggleWorkplaceFavorite: (app_key: string) =>
@@ -1743,6 +1752,33 @@ export async function hashBufferSha256(buf: ArrayBuffer): Promise<string> {
       .join('');
   }
   return sha256Fallback(new Uint8Array(buf));
+}
+
+export type CallHistoryStatus = 'ringing' | 'answered' | 'declined' | 'missed';
+
+export interface CallHistoryPeer {
+  id: string;
+  name: string;
+  avatar_initials?: string;
+  avatar_color?: string;
+  status?: CallHistoryStatus;
+}
+
+export interface CallHistoryItem {
+  id: string;
+  huddle_id: string;
+  channel_id: string | null;
+  title: string | null;
+  direction: 'incoming' | 'outgoing';
+  status: CallHistoryStatus;
+  peer: CallHistoryPeer | null;
+  peers?: CallHistoryPeer[];
+  seen?: boolean;
+  created_at: string;
+  started_at: string;
+  ended_at: string | null;
+  duration_text: string;
+  call_active: boolean;
 }
 
 export interface ChunkUploadProgress {

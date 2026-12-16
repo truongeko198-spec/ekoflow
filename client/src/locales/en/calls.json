@@ -1,0 +1,25 @@
+{
+  "title": "Recent calls",
+  "count": "{{count}} calls",
+  "missedBadge": "{{count}} missed",
+  "empty": "No calls yet. Call a colleague from Contacts or a chat channel.",
+  "loadFailed": "Couldn't load call history.",
+  "incoming": "Incoming",
+  "outgoing": "Outgoing",
+  "status": {
+    "ringing": "Ringing",
+    "answered": "Answered",
+    "declined": "Declined",
+    "missed": "Missed"
+  },
+  "outgoingMissed": "No answer",
+  "outgoingDeclined": "Declined",
+  "withPeople": "{{name}} and {{count}} others",
+  "callBack": "Call back",
+  "calling": "Calling…",
+  "join": "Join call",
+  "callBackTitle": "Call {{name}} back",
+  "markSeen": "Mark all seen",
+  "more": "Show more",
+  "missedToast": "Missed call from {{name}}"
+}
