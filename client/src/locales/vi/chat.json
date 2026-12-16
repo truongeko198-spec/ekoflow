@@ -146,7 +146,8 @@
     "compressFast": "Nén nhanh",
     "sendOriginalHd": "Gửi gốc HD",
     "removeStaged": "Xóa",
-    "replyingTo": "Trả lời {{name}}: {{content}}"
+    "replyingTo": "Trả lời {{name}}: {{content}}",
+    "unreadSeam": "Tin nhắn chưa đọc"
   },
   "message": {
     "memberFallback": "Thành viên",
