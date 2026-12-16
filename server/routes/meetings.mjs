@@ -621,6 +621,8 @@ export function createMeetingsRouter({
   router.post('/api/huddles/:id/end', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const orgId = existing.org_id || 'org-ekotech';
     const { post_summary = false, duration_text = '' } = req.body || {};
     const now = new Date().toISOString();
@@ -690,6 +692,8 @@ export function createMeetingsRouter({
   router.post('/api/huddles/:id/extract-actions', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy cuộc họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const orgId = existing.org_id || 'org-ekotech';
     const { items = [], post_to_channel = true } = req.body || {};
 
