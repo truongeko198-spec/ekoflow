@@ -14,6 +14,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const require = createRequire(import.meta.url);
 const desktopHelpers = require(path.join(ROOT_DIR, 'desktop', 'desktopHelpers.cjs'));
 import { getClientIp } from './utils/clientIp.mjs';
+import { generateTotpCode } from './utils/totp.mjs';
 
 const GB = 1024 * 1024 * 1024;
 const FIVE_GB = 5 * GB;
@@ -465,6 +466,49 @@ async function main() {
       assert.equal(noSkip.status, 400);
 
       // Keep the shared 10-minute per-IP OTP budget free for the tests that follow.
+      dbConn.prepare('UPDATE email_otps SET created_at = ? WHERE email = ?').run(new Date(Date.now() - 11 * 60_000).toISOString(), email);
+    });
+
+    await test('R33 2FA: email OTP login requires the TOTP code when 2FA is on', async () => {
+      const email = 'otp-2fa@pilot.vn';
+      const reg = await client.req('POST', '/api/auth/register', { name: 'OTP 2FA', email, password: 'TwoFactor!2026' });
+      assert.equal(reg.status, 201);
+      const owner = makeClient(BASE_MAIN);
+      owner.setToken(reg.data.token);
+      const setup = await owner.req('POST', '/api/auth/2fa/setup');
+      assert.equal(setup.status, 200);
+      const secret = setup.data.secret;
+      const enable = await owner.req('POST', '/api/auth/2fa/verify', { code: generateTotpCode(secret) });
+      assert.equal(enable.status, 200);
+
+      await client.req('POST', '/api/auth/otp/request', { email, locale: 'vi' });
+      const sent = mocks.sentEmails[mocks.sentEmails.length - 1];
+      assert.equal(sent.to, email);
+
+      // Missing TOTP: asks for it and keeps the email code usable.
+      const noTotp = await client.req('POST', '/api/auth/otp/verify', { email, code: sent.code });
+      assert.equal(noTotp.status, 400);
+      assert.equal(noTotp.data.requires_2fa, true);
+      assert.equal(noTotp.data.code, 'TOTP_REQUIRED');
+      assert.ok(!noTotp.data.token);
+
+      // Wrong TOTP counts as a failed try.
+      const wrong = await client.req('POST', '/api/auth/otp/verify', { email, code: sent.code, totp_code: '000000' });
+      assert.equal(wrong.status, 400);
+      assert.equal(wrong.data.code, 'TOTP_INVALID');
+      const row = dbConn.prepare('SELECT attempts, used_at FROM email_otps WHERE email = ? ORDER BY created_at DESC LIMIT 1').get(email);
+      assert.equal(Number(row.attempts), 1);
+      assert.equal(row.used_at, null);
+
+      // Same for the forgot-password path.
+      const resetNoTotp = await client.req('POST', '/api/auth/otp/verify', { email, code: sent.code, purpose: 'reset_password' });
+      assert.equal(resetNoTotp.status, 400);
+      assert.equal(resetNoTotp.data.requires_2fa, true);
+
+      const ok = await client.req('POST', '/api/auth/otp/verify', { email, code: sent.code, totp_code: generateTotpCode(secret) });
+      assert.equal(ok.status, 200);
+      assert.ok(ok.data.token);
+
       dbConn.prepare('UPDATE email_otps SET created_at = ? WHERE email = ?').run(new Date(Date.now() - 11 * 60_000).toISOString(), email);
     });
 
