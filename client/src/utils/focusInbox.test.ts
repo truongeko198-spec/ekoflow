@@ -30,10 +30,11 @@ describe('buildFocusInbox', () => {
     );
     assert.deepEqual(
       items.map((i) => i.source_id),
-      ['late', 'leave', 'today', 'm1', 'soon'],
+      ['late', 'leave', 'today', 'm1', 'soon', 'far'],
     );
     assert.equal(items[0].reason, 'overdue');
     assert.equal(items[1].reason, 'approval');
+    assert.equal(items[5].reason, 'later');
     assert.ok(items[0].score > items[1].score);
   });
 
@@ -48,6 +49,23 @@ describe('buildFocusInbox', () => {
     );
     assert.equal(items.length, 1);
     assert.equal(items[0].reason, 'overdue');
+  });
+
+  it('keeps a followed task and an undated task instead of dropping them', () => {
+    const items = buildFocusInbox(
+      {
+        tasks: [
+          { id: 'follow', title: 'Theo dõi', status: 'open', assignee_id: 'u-other', mine: true, due_at: '2026-12-16T08:00:00.000Z' },
+          { id: 'none', title: 'Chưa hạn', status: 'open', assignee_id: ME, due_at: null },
+          { id: 'stranger', title: 'Không phải của tôi', status: 'open', assignee_id: 'u-other', due_at: '2026-12-16T08:00:00.000Z' },
+        ],
+      },
+      { userId: ME, now: NOW },
+    );
+    assert.deepEqual(items.map((item) => [item.source_id, item.reason]), [
+      ['follow', 'due_today'],
+      ['none', 'unscheduled'],
+    ]);
   });
 
   it('opens the exact task, approval, or channel', () => {

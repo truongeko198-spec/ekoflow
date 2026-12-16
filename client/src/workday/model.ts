@@ -11,7 +11,7 @@ export type WorkdayTask = {
   due_time?: string | null;
 };
 
-export type DaySlot = { day: string; hour: number | null };
+export type DaySlot = { day: string; hour: number | null; clear?: boolean };
 
 export function weekStartMonday(dayKey: string): string {
   const [y, m, d] = dayKey.split('-').map(Number);
@@ -76,10 +76,35 @@ export function placeTasks(tasks: WorkdayTask[], days: string[]) {
   return { cells, allDay, backlog };
 }
 
-export function slotPatch(slot: DaySlot, keepTime?: string | null): { due_date: string; due_time: string | null } {
+export function slotPatch(slot: DaySlot, keepTime?: string | null): { due_date: string | null; due_time: string | null } {
+  if (slot.clear) return { due_date: null, due_time: null };
   if (slot.hour == null) return { due_date: slot.day, due_time: null };
   const minutes = /^(\d{2}):(\d{2})/.exec(String(keepTime || ''))?.[2] || '00';
   return { due_date: slot.day, due_time: `${String(slot.hour).padStart(2, '0')}:${minutes}` };
+}
+
+export const WORKDAY_HOUR_PX = 52;
+
+export function eventBlock(start?: string | null, end?: string | null): { top: number; height: number } | null {
+  const startMatch = /^(\d{2}):(\d{2})/.exec(String(start || ''));
+  if (!startMatch) return null;
+  const startMin = Number(startMatch[1]) * 60 + Number(startMatch[2]);
+  const endMatch = /^(\d{2}):(\d{2})/.exec(String(end || ''));
+  let endMin = endMatch ? Number(endMatch[1]) * 60 + Number(endMatch[2]) : startMin + 60;
+  if (endMin <= startMin) endMin = startMin + 60;
+  const gridStart = WORKDAY_START_HOUR * 60;
+  const gridEnd = WORKDAY_END_HOUR * 60;
+  const visStart = Math.max(startMin, gridStart);
+  const visEnd = Math.min(endMin, gridEnd);
+  if (visEnd <= gridStart || visStart >= gridEnd) return null;
+  const px = WORKDAY_HOUR_PX / 60;
+  return { top: (visStart - gridStart) * px, height: Math.max(20, (visEnd - visStart) * px) };
+}
+
+export function coversDay(eventDate: string, endDate: string | null | undefined, day: string): boolean {
+  const start = String(eventDate || '').slice(0, 10);
+  const end = String(endDate || eventDate || '').slice(0, 10);
+  return Boolean(start) && day >= start && day <= end;
 }
 
 /** Hours on the 08:00–18:00 grid that an event occupies. 09:00–11:00 covers 9 and 10. */

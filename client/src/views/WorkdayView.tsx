@@ -3,13 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import { api } from '../api';
 import { vnDayKey } from '../utils/vnCalendar';
+import { focusOpenTarget } from '../utils/focusInbox';
+import { isMyTask, isOnlyFollowing } from '../utils/myWork';
 import {
-  coveredHours,
+  coversDay,
+  eventBlock,
   placeTasks,
   slotPatch,
   taskDay,
   weekDays,
   weekStartMonday,
+  WORKDAY_HOUR_PX,
   WORKDAY_HOURS,
   type DaySlot,
 } from '../workday/model';
@@ -39,17 +43,24 @@ type Draft = {
 const STATUSES: TaskItem['status'][] = ['todo', 'in_progress', 'review', 'done'];
 const PRIORITIES: TaskItem['priority'][] = ['urgent', 'high', 'medium', 'low'];
 
-function mine(task: TaskItem, userId: string) {
-  return (
-    task.assignee_id === userId ||
-    (Array.isArray(task.assignee_ids) && task.assignee_ids.includes(userId)) ||
-    (Array.isArray(task.follower_ids) && task.follower_ids.includes(userId))
-  );
-}
+type WeekEvent = {
+  id: string;
+  title: string;
+  event_date: string;
+  end_date?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  all_day?: boolean;
+  occurrence_id?: string | null;
+};
 
-function onlyFollowing(task: TaskItem, userId: string) {
-  const assigned = task.assignee_id === userId || (Array.isArray(task.assignee_ids) && task.assignee_ids.includes(userId));
-  return !assigned && Array.isArray(task.follower_ids) && task.follower_ids.includes(userId);
+function sameField(key: string, server: unknown, local: unknown): boolean {
+  if (key === 'due_date') return taskDay(server as string | null) === taskDay(local as string | null);
+  if (key === 'due_time') {
+    const clock = (value: unknown) => /^(\d{2}):(\d{2})/.exec(String(value || ''))?.slice(1, 3).join(':') || '';
+    return clock(server) === clock(local);
+  }
+  return server === local;
 }
 
 function draftFrom(task: TaskItem): Draft {
@@ -80,15 +91,14 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Partial<TaskItem>>>({});
-  const [events, setEvents] = useState<
-    { id: string; title: string; event_date: string; start_time?: string | null; end_time?: string | null; all_day?: boolean }[]
-  >([]);
+  const [events, setEvents] = useState<WeekEvent[]>([]);
   const [comments, setComments] = useState<{ id: string; author_name?: string; content: string; created_at?: string }[]>([]);
   const [commentText, setCommentText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [decidingId, setDecidingId] = useState<string | null>(null);
 
   const monday = weekStartMonday(anchor);
   const days = useMemo(() => weekDays(monday), [monday]);
@@ -98,7 +108,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
     [tasks, overrides],
   );
   const myTasks = useMemo(
-    () => (currentUser ? merged.filter((task) => mine(task, currentUser.id)) : []),
+    () => (currentUser ? merged.filter((task) => isMyTask(task, currentUser.id)) : []),
     [merged, currentUser],
   );
 
@@ -109,7 +119,9 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
       for (const [id, patch] of Object.entries(prev)) {
         const task = tasks.find((item) => item.id === id);
         if (!task) continue;
-        const caughtUp = (Object.keys(patch) as (keyof TaskItem)[]).every((key) => task[key] === patch[key]);
+        const caughtUp = (Object.keys(patch) as (keyof TaskItem)[]).every((key) =>
+          sameField(String(key), task[key], patch[key]),
+        );
         if (caughtUp) {
           delete next[id];
           changed = true;
@@ -181,26 +193,56 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
   }, [selected?.id]);
 
   async function patch(id: string, body: Partial<TaskItem>) {
-    setOverrides((prev) => ({ ...prev, [id]: { ...prev[id], ...body } }));
+    let prior: Partial<TaskItem> | undefined;
+    setOverrides((prev) => {
+      prior = prev[id];
+      return { ...prev, [id]: { ...prev[id], ...body } };
+    });
     setError(null);
     try {
       await api.patchTask(id, body);
     } catch (err: any) {
       setOverrides((prev) => {
+        const cur = { ...(prev[id] || {}) };
+        for (const key of Object.keys(body) as (keyof TaskItem)[]) {
+          if (prior && key in prior) cur[key] = prior[key] as never;
+          else delete cur[key];
+        }
         const next = { ...prev };
-        delete next[id];
+        if (Object.keys(cur).length === 0) delete next[id];
+        else next[id] = cur;
         return next;
       });
       setError(err?.message || t('workday.errorPatch'));
     }
   }
 
-  function openEvent(eventId: string) {
+  function openEvent(ev: WeekEvent) {
     window.dispatchEvent(
       new CustomEvent('ekoflow:open-notification', {
-        detail: { target_tab: 'calendar', target_type: 'event', target_id: eventId },
+        detail: { target_tab: 'calendar', target_type: 'event', target_id: ev.occurrence_id || ev.id },
       }),
     );
+  }
+
+  function openApproval(id: string) {
+    window.dispatchEvent(
+      new CustomEvent('ekoflow:open-notification', {
+        detail: focusOpenTarget({ kind: 'approval', source_id: id }),
+      }),
+    );
+  }
+
+  async function decide(id: string, status: 'approved' | 'rejected', comment?: string) {
+    if (decidingId) return;
+    setDecidingId(id);
+    try {
+      await onDecideApproval(id, status, comment);
+      setRejectId(null);
+      setRejectReason('');
+    } finally {
+      setDecidingId(null);
+    }
   }
 
   function onDropSlot(event: React.DragEvent, slot: DaySlot) {
@@ -277,7 +319,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
           {compact && task.due_time ? <span className="tabular-nums text-[var(--text-muted)]">{task.due_time.slice(0, 5)} </span> : null}
           {task.title}
         </div>
-        {currentUser && onlyFollowing(task, currentUser.id) && (
+        {currentUser && isOnlyFollowing(task, currentUser.id) && (
           <div className="text-[10px] text-[#0052FF]">{t('workday.following')}</div>
         )}
         {!compact && task.due_date && (
@@ -318,7 +360,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
         <div className="px-4 py-2 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]">{error}</div>
       )}
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[240px_minmax(0,1fr)_320px]">
+      <div className="flex-1 min-h-0 overflow-auto grid grid-cols-1 xl:grid-cols-[240px_minmax(0,1fr)_320px]">
         <aside className="border-r border-[var(--border-hairline)] overflow-y-auto p-3 space-y-4 bg-[var(--bg-surface-1)]">
           <section>
             <h2 className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)] mb-2">
@@ -327,6 +369,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
             <div
               className="space-y-1 min-h-16 rounded-lg"
               onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => onDropSlot(event, { day: '', hour: null, clear: true })}
             >
               {placed.backlog.length === 0 ? (
                 <p className="text-[11px] text-[var(--text-muted)]">{t('workday.backlogEmpty')}</p>
@@ -342,21 +385,23 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
             <div className="space-y-2">
               {pending.slice(0, 6).map((item) => (
                 <div key={item.id} className="rounded-lg border border-[var(--border-hairline)] p-2">
-                  <button type="button" onClick={() => onNavigateTab('approvals')} className="text-xs font-medium text-left hover:underline cursor-pointer">
+                  <button type="button" onClick={() => openApproval(item.id)} className="text-xs font-medium text-left hover:underline cursor-pointer">
                     {item.title}
                   </button>
                   <div className="mt-1.5 flex gap-1">
                     <button
                       type="button"
-                      onClick={() => void onDecideApproval(item.id, 'approved')}
-                      className="px-2 py-1 rounded-md bg-[#0052FF] text-white text-[11px] font-semibold cursor-pointer"
+                      disabled={decidingId === item.id}
+                      onClick={() => void decide(item.id, 'approved')}
+                      className="px-2 py-1 rounded-md bg-[#0052FF] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
                     >
                       {t('workday.approve')}
                     </button>
                     <button
                       type="button"
+                      disabled={decidingId === item.id}
                       onClick={() => setRejectId(item.id)}
-                      className="px-2 py-1 rounded-md border border-[var(--border-hairline)] text-[11px] font-semibold cursor-pointer"
+                      className="px-2 py-1 rounded-md border border-[var(--border-hairline)] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
                     >
                       {t('workday.reject')}
                     </button>
@@ -371,12 +416,9 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                       />
                       <button
                         type="button"
-                        onClick={() => {
-                          void onDecideApproval(item.id, 'rejected', rejectReason);
-                          setRejectId(null);
-                          setRejectReason('');
-                        }}
-                        className="text-[11px] font-semibold text-[#F54A45] cursor-pointer"
+                        disabled={decidingId === item.id}
+                        onClick={() => void decide(item.id, 'rejected', rejectReason)}
+                        className="text-[11px] font-semibold text-[#F54A45] cursor-pointer disabled:opacity-50"
                       >
                         {t('workday.confirmReject')}
                       </button>
@@ -430,57 +472,70 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                 >
                   {(placed.allDay.get(day) || []).map((task) => chip(task as TaskItem, true))}
                   {events
-                    .filter((ev) => ev.event_date === day && (ev.all_day || coveredHours(ev.start_time, ev.end_time).length === 0))
+                    .filter((ev) => coversDay(ev.event_date, ev.end_date, day) && (ev.all_day || (ev.end_date && ev.end_date.slice(0, 10) > ev.event_date.slice(0, 10)) || !eventBlock(ev.start_time, ev.end_time)))
                     .map((ev) => (
-                      <button key={ev.id} type="button" onClick={() => openEvent(ev.id)} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
+                      <button key={ev.occurrence_id || ev.id} type="button" onClick={() => openEvent(ev)} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
                         {ev.title}
                       </button>
                     ))}
                 </div>
               ))}
             </div>
-            {WORKDAY_HOURS.map((hour) => (
-              <div key={hour} className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-[var(--border-hairline)]">
-                <div className="text-[10px] tabular-nums text-[var(--text-muted)] px-1 py-2">{String(hour).padStart(2, '0')}:00</div>
-                {days.map((day) => {
-                  const slotTasks = placed.cells.get(`${day}|${hour}`) || [];
-                  const slotEvents = events.filter((ev) => {
-                    if (ev.event_date !== day || ev.all_day) return false;
-                    return coveredHours(ev.start_time, ev.end_time).includes(hour);
-                  });
-                  return (
+            <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
+              <div className="relative border-r border-[var(--border-hairline)]" style={{ height: WORKDAY_HOURS.length * WORKDAY_HOUR_PX }}>
+                {WORKDAY_HOURS.map((hour) => (
+                  <div
+                    key={hour}
+                    className="absolute left-0 right-0 px-1 text-[10px] tabular-nums text-[var(--text-muted)]"
+                    style={{ top: (hour - WORKDAY_HOURS[0]) * WORKDAY_HOUR_PX }}
+                  >
+                    {String(hour).padStart(2, '0')}:00
+                  </div>
+                ))}
+              </div>
+              {days.map((day) => (
+                <div
+                  key={day}
+                  className={`relative border-l border-[var(--border-hairline)] ${day === today ? 'bg-[#0052FF]/5' : ''}`}
+                  style={{ height: WORKDAY_HOURS.length * WORKDAY_HOUR_PX }}
+                >
+                  {WORKDAY_HOURS.map((hour) => (
                     <div
-                      key={`${day}-${hour}`}
+                      key={hour}
                       onDragOver={(event) => event.preventDefault()}
                       onDrop={(event) => onDropSlot(event, { day, hour })}
-                      className={`min-h-16 p-1 space-y-1 border-l border-[var(--border-hairline)] ${day === today ? 'bg-[#0052FF]/5' : ''}`}
+                      className="absolute inset-x-0 border-b border-[var(--border-hairline)] p-0.5"
+                      style={{ top: (hour - WORKDAY_HOURS[0]) * WORKDAY_HOUR_PX, height: WORKDAY_HOUR_PX }}
                     >
-                      {slotEvents.map((ev) => {
-                        const span = coveredHours(ev.start_time, ev.end_time);
-                        const first = span[0] === hour;
-                        const range = `${(ev.start_time || '').slice(0, 5)}–${(ev.end_time || '').slice(0, 5)}`;
-                        return (
-                          <button
-                            key={`${ev.id}-${hour}`}
-                            type="button"
-                            title={`${range} ${ev.title}`}
-                            onClick={() => openEvent(ev.id)}
-                            className={`w-full text-left cursor-pointer ${
-                              first
-                                ? 'text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15'
-                                : 'h-1.5 rounded bg-amber-500/40'
-                            }`}
-                          >
-                            {first ? `${range} ${ev.title}` : null}
-                          </button>
-                        );
-                      })}
-                      {slotTasks.map((task) => chip(task as TaskItem, true))}
+                      {(placed.cells.get(`${day}|${hour}`) || []).map((task) => chip(task as TaskItem, true))}
                     </div>
-                  );
-                })}
-              </div>
-            ))}
+                  ))}
+                  {events
+                    .filter((ev) => {
+                      const start = ev.event_date.slice(0, 10);
+                      const multi = Boolean(ev.end_date && ev.end_date.slice(0, 10) > start);
+                      return start === day && !ev.all_day && !multi;
+                    })
+                    .map((ev) => {
+                      const box = eventBlock(ev.start_time, ev.end_time);
+                      if (!box) return null;
+                      const range = `${(ev.start_time || '').slice(0, 5)}–${(ev.end_time || '').slice(0, 5)}`;
+                      return (
+                        <button
+                          key={ev.occurrence_id || `${ev.id}-${ev.event_date}`}
+                          type="button"
+                          title={`${range} ${ev.title}`}
+                          onClick={() => openEvent(ev)}
+                          className="absolute z-20 left-0.5 right-0.5 overflow-hidden rounded bg-amber-500/20 px-1 text-left text-[11px] leading-tight cursor-pointer"
+                          style={{ top: box.top, height: box.height }}
+                        >
+                          <span className="font-semibold tabular-nums">{range}</span> {ev.title}
+                        </button>
+                      );
+                    })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 

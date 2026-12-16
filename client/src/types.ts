@@ -305,6 +305,7 @@ export interface Channel {
   pinned_chat?: boolean;
   last_message_preview?: string;
   last_message_at?: string;
+  last_read_at?: string | null;
   announcement_text?: string;
   announcement_by?: string | null;
   announcement_at?: string | null;

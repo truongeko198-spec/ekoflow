@@ -11,6 +11,8 @@ export type FocusTask = {
   assignee_id?: string | null;
   due_at?: string | null;
   priority?: string | null;
+  /** Caller already decided this task belongs to the user (assignee or follower). */
+  mine?: boolean;
 };
 
 export type FocusApproval = {
@@ -28,7 +30,7 @@ export type FocusMention = {
   created_at: string;
 };
 
-export type FocusReason = 'overdue' | 'approval' | 'due_today' | 'mention' | 'due_soon';
+export type FocusReason = 'overdue' | 'approval' | 'due_today' | 'mention' | 'due_soon' | 'unscheduled' | 'later';
 
 export type FocusItem = {
   id: string;
@@ -80,12 +82,22 @@ export function buildFocusInbox(
   const items: FocusItem[] = [];
 
   for (const task of input.tasks || []) {
-    if (!task.assignee_id || task.assignee_id !== opts.userId) continue;
+    if (!(task.mine || (task.assignee_id && task.assignee_id === opts.userId))) continue;
     if (CLOSED_TASK.has(String(task.status || '').toLowerCase())) continue;
-    if (!task.due_at || !Number.isFinite(Date.parse(task.due_at))) continue;
+    const boost = priorityBoost(task.priority);
+    if (!task.due_at || !Number.isFinite(Date.parse(task.due_at))) {
+      items.push({
+        id: `task:${task.id}`,
+        kind: 'task',
+        source_id: task.id,
+        title: task.title,
+        score: 28 + boost,
+        reason: 'unscheduled',
+      });
+      continue;
+    }
     const dueKey = vnDayKey(new Date(task.due_at));
     const delta = vnDayDiff(today, dueKey);
-    const boost = priorityBoost(task.priority);
     if (delta < 0) {
       items.push({
         id: `task:${task.id}`,
@@ -112,6 +124,15 @@ export function buildFocusInbox(
         title: task.title,
         score: 42 + boost + (7 - delta),
         reason: 'due_soon',
+      });
+    } else {
+      items.push({
+        id: `task:${task.id}`,
+        kind: 'task',
+        source_id: task.id,
+        title: task.title,
+        score: 16 + boost,
+        reason: 'later',
       });
     }
   }
@@ -151,7 +172,7 @@ export function buildFocusInbox(
   return items.slice(0, opts.limit ?? 12);
 }
 
-export const FOCUS_FILTERS = ['all', 'overdue', 'approval', 'due_today', 'mention', 'due_soon'] as const;
+export const FOCUS_FILTERS = ['all', 'overdue', 'approval', 'due_today', 'mention', 'due_soon', 'unscheduled', 'later'] as const;
 export type FocusFilter = (typeof FOCUS_FILTERS)[number];
 
 export function filterFocusItems(items: FocusItem[], filter: FocusFilter): FocusItem[] {
@@ -159,7 +180,7 @@ export function filterFocusItems(items: FocusItem[], filter: FocusFilter): Focus
   return items.filter((item) => item.reason === filter);
 }
 
-export const FOCUS_SECTION_ORDER: FocusReason[] = ['overdue', 'approval', 'due_today', 'mention', 'due_soon'];
+export const FOCUS_SECTION_ORDER: FocusReason[] = ['overdue', 'approval', 'due_today', 'mention', 'due_soon', 'unscheduled', 'later'];
 
 export function groupFocusItems(items: FocusItem[]): { reason: FocusReason; items: FocusItem[] }[] {
   return FOCUS_SECTION_ORDER.map((reason) => ({

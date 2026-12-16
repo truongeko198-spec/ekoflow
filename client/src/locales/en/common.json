@@ -65,6 +65,8 @@
     "due_today": "Due today",
     "mention": "Mentioned you",
     "due_soon": "Due soon",
+    "unscheduled": "No due date",
+    "later": "Later",
     "all": "All",
     "empty": "Nothing in this filter",
     "more": "Show {{count}} more",

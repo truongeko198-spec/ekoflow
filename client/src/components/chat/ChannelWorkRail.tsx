@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckSquare, FileCheck2, Plus } from 'lucide-react';
 import { focusOpenTarget } from '../../utils/focusInbox';
+import { isOpenTask } from '../../utils/myWork';
 import type { ApprovalItem, TaskItem } from '../../types';
 
 type ChannelWorkRailProps = {
@@ -23,10 +24,24 @@ export const ChannelWorkRail: React.FC<ChannelWorkRailProps> = ({
 }) => {
   const { t } = useTranslation('common');
   const [open, setOpen] = useState(true);
-  const linkedTasks = tasks.filter((task) => task.source_channel_id === channelId && task.status !== 'done');
+  const linkedTasks = tasks.filter((task) => task.source_channel_id === channelId && isOpenTask(task.status));
   const linkedApprovals = approvals.filter((item) => item.channel_id === channelId && item.status === 'pending');
   const total = linkedTasks.length + linkedApprovals.length;
-  if (total === 0) return null;
+
+  if (total === 0) {
+    return (
+      <div className="border-b shrink-0 px-4 py-1.5" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-sidebar)' }}>
+        <button
+          type="button"
+          onClick={onCreateTask}
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0052FF] cursor-pointer"
+        >
+          <Plus className="w-3 h-3" />
+          {t('focus.createChannelTask')}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="border-b shrink-0" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-sidebar)' }}>

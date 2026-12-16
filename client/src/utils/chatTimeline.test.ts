@@ -88,4 +88,18 @@ describe('buildChatTimeline', () => {
     assert.equal(decor.get('sys')?.unreadBefore, false);
     assert.equal(decor.get('a')?.unreadBefore, false);
   });
+
+  it('places the seam from the read cursor, not by counting backwards', () => {
+    const decor = decorateChatStream(
+      [
+        { id: 'old', sender_id: 'u1', created_at: '2026-12-16T02:00:00.000Z' },
+        { id: 'sys', sender_id: 'bot', created_at: '2026-12-16T02:20:00.000Z', countsAsUnread: false },
+        { id: 'new', sender_id: 'u2', created_at: '2026-12-16T02:30:00.000Z' },
+      ],
+      { now: NOW, lastReadAt: '2026-12-16T02:10:00.000Z', unreadCount: 5, selfId: 'me' },
+    );
+    assert.equal(decor.get('old')?.unreadBefore, false);
+    assert.equal(decor.get('sys')?.unreadBefore, true);
+    assert.equal(decor.get('new')?.unreadBefore, false);
+  });
 });

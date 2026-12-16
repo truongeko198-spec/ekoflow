@@ -764,6 +764,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {
         locale: i18n.resolvedLanguage || i18n.language,
         unreadCount: showUnread ? activeChannel?.unread_count || 0 : 0,
+        lastReadAt: showUnread ? activeChannel?.last_read_at || null : null,
         selfId: currentUserId,
       },
     );
@@ -773,6 +774,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     inSearchQuery,
     activeTopicId,
     activeChannel?.unread_count,
+    activeChannel?.last_read_at,
     currentUserId,
     i18n.language,
     i18n.resolvedLanguage,

@@ -63,6 +63,8 @@
     "due_today": "Hạn hôm nay",
     "mention": "Nhắc bạn",
     "due_soon": "Sắp đến hạn",
+    "unscheduled": "Chưa có hạn",
+    "later": "Hạn xa",
     "all": "Tất cả",
     "empty": "Không có mục nào ở bộ lọc này",
     "more": "Xem thêm {{count}}",

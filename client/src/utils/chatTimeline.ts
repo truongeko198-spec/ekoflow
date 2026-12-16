@@ -137,6 +137,7 @@ export function decorateChatStream(
     now?: Date;
     locale?: string;
     unreadCount?: number;
+    lastReadAt?: string | null;
     selfId?: string;
   } = {},
 ): Map<string, StreamDecor> {
@@ -147,7 +148,10 @@ export function decorateChatStream(
     .filter((m) => m && m.id && Number.isFinite(Date.parse(m.created_at)))
     .slice()
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
-  if (unread > 0 && ordered.length) {
+  const cursor = opts.lastReadAt && Number.isFinite(Date.parse(opts.lastReadAt)) ? opts.lastReadAt : null;
+  if (cursor && unread > 0) {
+    lastReadAt = cursor;
+  } else if (unread > 0 && ordered.length) {
     let left = unread;
     for (let i = ordered.length - 1; i >= 0 && left > 0; i -= 1) {
       if (ordered[i].countsAsUnread === false) continue;

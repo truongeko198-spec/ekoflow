@@ -25,6 +25,7 @@ import {
 import { api, formatBytes, formatTimeShort, formatVnd } from '../api';
 import { formatDate as fmtDate, formatTime as fmtTime } from '../utils/fmt';
 import { buildFocusInbox, filterFocusItems, focusOpenTarget, FOCUS_FILTERS, type FocusFilter, type FocusItem } from '../utils/focusInbox';
+import { isMyTask, isOpenTask } from '../utils/myWork';
 import { PulseCommandHero } from '../components/home/PulseCommandHero';
 import { WorkDesk } from '../components/home/WorkDesk';
 import { EmptyState, SectionCard, SegmentedTabs, StatusBadge } from '../components/ui';
@@ -272,7 +273,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       low: 3,
     };
     return [...tasks]
-      .filter((t) => t.status !== 'done' && (t.assignee_id === currentUser?.id || (Array.isArray(t.assignee_ids) && t.assignee_ids.includes(currentUser?.id || ''))))
+      .filter((t) => isOpenTask(t.status) && isMyTask(t, currentUser?.id || ''))
       .sort((a, b) => {
         const aDueTodayOrLate = a.due_date && a.due_date <= vnDateStr ? 0 : 1;
         const bDueTodayOrLate = b.due_date && b.due_date <= vnDateStr ? 0 : 1;
@@ -297,16 +298,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return buildFocusInbox(
       {
         tasks: tasks
-          .filter(
-            (task) =>
-              task.status !== 'done' &&
-              (task.assignee_id === me || (Array.isArray(task.assignee_ids) && task.assignee_ids.includes(me))),
-          )
+          .filter((task) => isOpenTask(task.status) && isMyTask(task, me))
           .map((task) => ({
             id: task.id,
             title: task.title,
             status: task.status,
-            assignee_id: me,
+            assignee_id: task.assignee_id,
+            mine: true,
             due_at: task.due_date
               ? task.due_date.includes('T')
                 ? task.due_date
