@@ -420,6 +420,51 @@ async function main() {
       assert.equal(meAfter.data.user.has_password, true);
     });
 
+    await test('R32.3: Forgot password via email OTP forces a new password and revokes other sessions', async () => {
+      const email = 'reset-pw@pilot.vn';
+      const reg = await client.req('POST', '/api/auth/register', { name: 'Reset PW', email, password: 'OldPass!2026' });
+      assert.equal(reg.status, 201);
+      const otherDevice = makeClient(BASE_MAIN);
+      otherDevice.setToken(reg.data.token);
+
+      await client.req('POST', '/api/auth/otp/request', { email, locale: 'vi' });
+      const sent = mocks.sentEmails[mocks.sentEmails.length - 1];
+      assert.equal(sent.to, email);
+      const v = await client.req('POST', '/api/auth/otp/verify', { email, code: sent.code, purpose: 'reset_password' });
+      assert.equal(v.status, 200);
+      assert.equal(v.data.password_reset_via_otp, true);
+      assert.equal(v.data.user.must_change_password, true);
+
+      const resetClient = makeClient(BASE_MAIN);
+      resetClient.setToken(v.data.token);
+      const chg = await resetClient.req('POST', '/api/auth/change-password', { current_password: '', new_password: 'NewPass!2026' });
+      assert.equal(chg.status, 200);
+      assert.ok(chg.data.revoked_sessions >= 1);
+      assert.equal((await otherDevice.req('GET', '/api/auth/me')).status, 401);
+      assert.equal((await resetClient.req('GET', '/api/auth/me')).status, 200);
+
+      // The reset session is single-use: a second change still needs the current password.
+      const again = await resetClient.req('POST', '/api/auth/change-password', { current_password: '', new_password: 'Other!2026x' });
+      assert.equal(again.status, 400);
+
+      const loginNew = await client.req('POST', '/api/auth/login', { email, password: 'NewPass!2026' });
+      assert.equal(loginNew.status, 200);
+      const loginOld = await client.req('POST', '/api/auth/login', { email, password: 'OldPass!2026' });
+      assert.equal(loginOld.status, 401);
+
+      // A plain OTP login (no reset purpose) cannot skip the current password.
+      dbConn.prepare('UPDATE email_otps SET created_at = ? WHERE email = ?').run(new Date(Date.now() - 120_000).toISOString(), email);
+      await client.req('POST', '/api/auth/otp/request', { email, locale: 'vi' });
+      const sent2 = mocks.sentEmails[mocks.sentEmails.length - 1];
+      const plain = await client.req('POST', '/api/auth/otp/verify', { email, code: sent2.code });
+      assert.equal(plain.status, 200);
+      assert.equal(plain.data.password_reset_via_otp, false);
+      const plainClient = makeClient(BASE_MAIN);
+      plainClient.setToken(plain.data.token);
+      const noSkip = await plainClient.req('POST', '/api/auth/change-password', { current_password: '', new_password: 'Skip!2026xx' });
+      assert.equal(noSkip.status, 400);
+    });
+
     await test('P2: Google OAuth PKCE + Login CSRF cookie + app_verifier + JWKS RS256 + merge', async () => {
       function extractOAuthCookie(resp) {
         const list = resp.headers.getSetCookie ? resp.headers.getSetCookie() : [resp.headers.get('set-cookie')].filter(Boolean);
