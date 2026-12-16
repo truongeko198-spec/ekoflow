@@ -27,9 +27,9 @@
     "statusActive": "正常",
     "statusLocked": "已停用",
     "statusUpdateError": "无法更新成员状态",
-    "passwordReset": "已将 {{name}} 的密码重置为 123456",
+    "passwordReset": "已重置 {{name}} 的密码。临时密码：{{password}}（已复制到剪贴板）。该成员下次登录时必须修改密码。",
     "passwordResetError": "无法重置密码",
-    "resetPasswordTitle": "重置为默认密码 (123456)",
+    "resetPasswordTitle": "重置密码并生成随机临时密码",
     "resetPasswordBtn": "重置密码",
     "seatsUnlockedNotice": "已为企业解锁更多成员席位",
     "defaults": {

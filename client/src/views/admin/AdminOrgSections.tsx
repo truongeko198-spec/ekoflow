@@ -455,8 +455,16 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                             type="button"
                             onClick={async () => {
                               try {
-                                await api.adminResetUserPassword(u.id, { password: '123456', must_change_password: false });
-                                onNotice(t('members.passwordReset', { name: u.name }));
+                                const result = await api.adminResetUserPassword(u.id, { must_change_password: true });
+                                const temp = String(result?.temporary_password || '');
+                                if (temp) {
+                                  try {
+                                    await navigator.clipboard.writeText(temp);
+                                  } catch {
+                                    // clipboard may be blocked; the password is still shown in the notice
+                                  }
+                                }
+                                onNotice(t('members.passwordReset', { name: u.name, password: temp }));
                               } catch (err: any) {
                                 onNotice(err?.message || t('members.passwordResetError'));
                               }

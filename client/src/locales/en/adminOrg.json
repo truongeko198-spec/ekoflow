@@ -27,9 +27,9 @@
     "statusActive": "Active",
     "statusLocked": "Suspended",
     "statusUpdateError": "Unable to update member status",
-    "passwordReset": "Reset password for {{name}} to 123456",
+    "passwordReset": "Reset password for {{name}}. Temporary password: {{password}} (copied to clipboard). They must change it at next sign-in.",
     "passwordResetError": "Unable to reset password",
-    "resetPasswordTitle": "Reset to default password (123456)",
+    "resetPasswordTitle": "Reset password and generate a random temporary password",
     "resetPasswordBtn": "Reset PW",
     "seatsUnlockedNotice": "Unlocked additional member seats for your organization",
     "defaults": {
