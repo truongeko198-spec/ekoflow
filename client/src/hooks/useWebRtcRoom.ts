@@ -102,6 +102,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   const recordTimerRef = useRef<number | null>(null);
   const recordStartRef = useRef<number>(0);
   const onNoticeRef = useRef(onNotice);
+  // Latest acquire functions, so a track that ends (device unplugged) can switch to another device.
+  const acquireAudioRef = useRef<((deviceId?: string) => Promise<boolean>) | null>(null);
+  const acquireVideoRef = useRef<((deviceId?: string) => Promise<boolean>) | null>(null);
   const onRoomClosedRef = useRef(onRoomClosed);
   onNoticeRef.current = onNotice;
   onRoomClosedRef.current = onRoomClosed;
@@ -147,9 +150,11 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       setCameras(cams);
       setMicrophones(mics);
       setSpeakers(spks);
-      if (cams[0] && !selectedCamId) setSelectedCamId(cams[0].deviceId);
-      if (mics[0] && !selectedMicId) setSelectedMicId(mics[0].deviceId);
-      if (spks[0] && !selectedSpeakerId) setSelectedSpeakerId(spks[0].deviceId);
+      // Pick the first device when none is chosen, or when the chosen one was unplugged.
+      const gone = (id: string, list: { deviceId: string }[]) => Boolean(id) && !list.some((d) => d.deviceId === id);
+      if (cams[0] && (!selectedCamId || gone(selectedCamId, cams))) setSelectedCamId(cams[0].deviceId);
+      if (mics[0] && (!selectedMicId || gone(selectedMicId, mics))) setSelectedMicId(mics[0].deviceId);
+      if (spks[0] && (!selectedSpeakerId || gone(selectedSpeakerId, spks))) setSelectedSpeakerId(spks[0].deviceId);
     } catch {}
   }, [selectedCamId, selectedMicId, selectedSpeakerId]);
 
@@ -162,6 +167,31 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       navigator.mediaDevices?.removeEventListener?.('devicechange', refreshDevices);
     };
   }, [open, refreshDevices, refreshPermissionSnapshot]);
+
+  /**
+   * When the mic or camera in use is unplugged or taken away, its track fires "ended"
+   * (track.stop() from our own code does not). Switch to the default device so the call keeps going.
+   */
+  const watchDeviceLoss = (stream: MediaStream, kind: 'audio' | 'video') => {
+    const track = kind === 'audio' ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
+    if (!track) return;
+    track.addEventListener('ended', () => {
+      const ref = kind === 'audio' ? audioStreamRef : videoStreamRef;
+      if (ref.current !== stream) return;
+      onNoticeRef.current?.(
+        kind === 'audio'
+          ? 'Micro vừa bị ngắt, đang chuyển sang micro khác.'
+          : 'Camera vừa bị ngắt, đang chuyển sang camera khác.',
+      );
+      if (kind === 'audio') setSelectedMicId('');
+      else setSelectedCamId('');
+      const reacquire = kind === 'audio' ? acquireAudioRef.current : acquireVideoRef.current;
+      window.setTimeout(() => {
+        if (ref.current !== stream) return;
+        reacquire?.('').catch(() => { /* Không còn thiết bị nào, thông báo lỗi đã hiện ở acquire */ });
+      }, 400);
+    });
+  };
 
   const stopStreamRef = (ref: React.MutableRefObject<MediaStream | null>) => {
     if (ref.current) {
@@ -472,6 +502,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
             : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
         audioStreamRef.current = stream;
+        watchDeviceLoss(stream, 'audio');
         setHasRealMic(true);
         setLastError(null);
         startAudioMeter(stream);
@@ -484,6 +515,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           try {
             const fallback = await navigator.mediaDevices.getUserMedia({ audio: true });
             audioStreamRef.current = fallback;
+            watchDeviceLoss(fallback, 'audio');
             setHasRealMic(true);
             setLastError(null);
             startAudioMeter(fallback);
@@ -508,6 +540,8 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     },
     [selectedMicId, onNotice, refreshDevices, refreshPermissionSnapshot, startAudioMeter, syncTrackToPeers],
   );
+
+  acquireAudioRef.current = acquireAudio;
 
   // Auto-acquire microphone when joining room unmuted
   useEffect(() => {
@@ -540,6 +574,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
             : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
         });
         videoStreamRef.current = stream;
+        watchDeviceLoss(stream, 'video');
         setLocalVideoStream(stream);
         setHasRealCam(true);
         setLastError(null);
@@ -554,6 +589,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           try {
             const fallback = await navigator.mediaDevices.getUserMedia({ video: true });
             videoStreamRef.current = fallback;
+            watchDeviceLoss(fallback, 'video');
             setLocalVideoStream(fallback);
             setHasRealCam(true);
             setLastError(null);
@@ -581,6 +617,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     },
     [selectedCamId, onNotice, refreshDevices, refreshPermissionSnapshot, syncTrackToPeers],
   );
+  acquireVideoRef.current = acquireVideo;
 
   const toggleMic = useCallback(async () => {
     if (!huddleId) return;
