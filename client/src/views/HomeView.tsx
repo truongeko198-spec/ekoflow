@@ -345,6 +345,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
     window.dispatchEvent(new CustomEvent('ekoflow:open-notification', { detail: focusOpenTarget(item) }));
   }
 
+  function openTask(taskId: string) {
+    window.dispatchEvent(
+      new CustomEvent('ekoflow:open-notification', {
+        detail: focusOpenTarget({ kind: 'task', source_id: taskId }),
+      }),
+    );
+  }
+
   const resolvedReminders = useMemo(
     () =>
       reminders.map((r) => ({
@@ -874,9 +882,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                               className="w-4 h-4 rounded border border-[var(--border-strong)] hover:border-[var(--accent)] flex items-center justify-center shrink-0 cursor-pointer transition disabled:opacity-50 eko-focus"
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="text-[13px] font-medium text-[var(--text-primary)] truncate">
+                              <button
+                                type="button"
+                                onClick={() => openTask(task.id)}
+                                className="block w-full text-left text-[13px] font-medium text-[var(--text-primary)] truncate cursor-pointer"
+                              >
                                 {task.title}
-                              </div>
+                              </button>
                               <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-2 tabular-nums">
                                 <span>{isMine ? 'Của bạn' : assignee?.name || 'Chưa phân công'}</span>
                                 {task.due_date && <span>· Hạn {task.due_date}</span>}
