@@ -8,6 +8,8 @@ export type TimelineMessage = {
   id: string;
   sender_id: string;
   created_at: string;
+  /** Reply or system row: do not glue this bubble to the one above. */
+  breakBefore?: boolean;
 };
 
 export type ClusterPos = 'single' | 'start' | 'middle' | 'end';
@@ -99,6 +101,8 @@ export function buildChatTimeline(
     const next = msgRows[i + 1];
     const continues = (other: typeof row | undefined, dir: -1 | 1) => {
       if (!other || other.message.sender_id !== row.message.sender_id) return false;
+      if (dir > 0 && other.message.breakBefore) return false;
+      if (dir < 0 && row.message.breakBefore) return false;
       const gap = Date.parse(other.message.created_at) - Date.parse(row.message.created_at);
       if (Math.abs(gap) > CLUSTER_MS) return false;
       if (vnDayKey(new Date(other.message.created_at)) !== vnDayKey(new Date(row.message.created_at))) return false;
@@ -116,4 +120,63 @@ export function buildChatTimeline(
   });
 
   return rows;
+}
+
+export type StreamDecor = {
+  showAvatar: boolean;
+  dateLabel: string | null;
+  unreadBefore: boolean;
+};
+
+/** Map each message id to the chips and cluster flags the stream should paint. */
+export function decorateChatStream(
+  messages: TimelineMessage[],
+  opts: {
+    now?: Date;
+    locale?: string;
+    unreadCount?: number;
+    selfId?: string;
+  } = {},
+): Map<string, StreamDecor> {
+  let lastReadAt: string | null = null;
+  const unread = opts.unreadCount || 0;
+  const selfId = opts.selfId || '';
+  if (unread > 0 && messages.length) {
+    let left = unread;
+    for (let i = messages.length - 1; i >= 0 && left > 0; i -= 1) {
+      if (messages[i].sender_id === selfId) continue;
+      left -= 1;
+      if (left === 0) {
+        const at = Date.parse(messages[i].created_at);
+        lastReadAt = new Date(at - 1).toISOString();
+      }
+    }
+    if (left > 0) {
+      const at = Date.parse(messages[0].created_at);
+      if (Number.isFinite(at)) lastReadAt = new Date(at - 1).toISOString();
+    }
+  }
+
+  const rows = buildChatTimeline(messages, {
+    now: opts.now,
+    locale: opts.locale,
+    lastReadAt,
+  });
+  const map = new Map<string, StreamDecor>();
+  let pendingDate: string | null = null;
+  let pendingUnread = false;
+  for (const row of rows) {
+    if (row.kind === 'date') pendingDate = row.label;
+    else if (row.kind === 'unread') pendingUnread = true;
+    else {
+      map.set(row.id, {
+        showAvatar: row.showAvatar,
+        dateLabel: pendingDate,
+        unreadBefore: pendingUnread,
+      });
+      pendingDate = null;
+      pendingUnread = false;
+    }
+  }
+  return map;
 }

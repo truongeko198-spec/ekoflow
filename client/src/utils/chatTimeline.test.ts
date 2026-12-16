@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildChatTimeline } from './chatTimeline.ts';
+import { buildChatTimeline, decorateChatStream } from './chatTimeline.ts';
 
 const NOW = new Date('2026-12-16T04:00:00.000Z'); // 11:00 in Vietnam
 
@@ -56,5 +56,22 @@ describe('buildChatTimeline', () => {
     const clustered = rows.filter((r) => r.kind === 'message' && (r.message.id === 'new1' || r.message.id === 'new2'));
     assert.equal(clustered[0] && clustered[0].kind === 'message' && clustered[0].cluster, 'start');
     assert.equal(clustered[1] && clustered[1].kind === 'message' && clustered[1].showAvatar, false);
+  });
+
+  it('does not cluster a reply onto the previous bubble, and marks the unread seam from a count', () => {
+    const decor = decorateChatStream(
+      [
+        { id: 'a', sender_id: 'u1', created_at: '2026-12-16T02:00:00.000Z' },
+        { id: 'b', sender_id: 'u1', created_at: '2026-12-16T02:01:00.000Z', breakBefore: true },
+        { id: 'c', sender_id: 'me', created_at: '2026-12-16T02:02:00.000Z' },
+        { id: 'd', sender_id: 'u2', created_at: '2026-12-16T02:03:00.000Z' },
+      ],
+      { now: NOW, locale: 'vi', unreadCount: 1, selfId: 'me' },
+    );
+    assert.equal(decor.get('a')?.showAvatar, true);
+    assert.equal(decor.get('b')?.showAvatar, true);
+    assert.equal(decor.get('d')?.unreadBefore, true);
+    assert.equal(decor.get('c')?.unreadBefore, false);
+    assert.equal(decor.get('a')?.dateLabel, 'Hôm nay');
   });
 });
