@@ -1,4 +1,7 @@
 {
+  "call": {
+    "reconnectFailed": "与 {{name}} 的连接已断开。请退出后重新加入通话再试。"
+  },
   "brand": {
     "name": "EkoFlow",
     "company": "EkoTech"

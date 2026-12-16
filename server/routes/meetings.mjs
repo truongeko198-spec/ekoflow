@@ -970,8 +970,44 @@ export function createMeetingsRouter({
     };
   };
 
+  // Cloudflare Realtime TURN (free tier): short-lived per-user credentials minted server-side.
+  // The key never reaches the client. Without CF_TURN_KEY_ID / CF_TURN_API_TOKEN we stay on STUN.
+  const CF_TURN_TTL_SECONDS = 6 * 3600;
+  const cfTurnCache = new Map(); // userId -> { iceServers, expiresAt }
+  const fetchCloudflareTurn = async (userId, orgId) => {
+    const keyId = String(process.env.CF_TURN_KEY_ID || '').trim();
+    const token = String(process.env.CF_TURN_API_TOKEN || '').trim();
+    if (!keyId || !token || typeof fetch !== 'function') return null;
+    const cached = cfTurnCache.get(userId);
+    if (cached && cached.expiresAt > Date.now()) return cached.iceServers;
+    const base = String(process.env.CF_TURN_API_BASE || 'https://rtc.live.cloudflare.com').replace(/\/+$/, '');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const resp = await fetch(`${base}/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ttl: CF_TURN_TTL_SECONDS, customIdentifier: String(orgId || 'org-ekotech').slice(0, 32) }),
+        signal: controller.signal,
+      });
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const raw = Array.isArray(data?.iceServers) ? data.iceServers : data?.iceServers ? [data.iceServers] : [];
+      const turnOnly = raw.filter((s) => s && s.username && s.credential && s.urls);
+      if (!turnOnly.length) return null;
+      // Refresh well before expiry so a call that starts late in the window keeps working.
+      cfTurnCache.set(userId, { iceServers: turnOnly, expiresAt: Date.now() + (CF_TURN_TTL_SECONDS - 3600) * 1000 });
+      if (cfTurnCache.size > 5000) cfTurnCache.delete(cfTurnCache.keys().next().value);
+      return turnOnly;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   // WebRTC ICE Server Configuration & Recommended Media Constraints
-  router.get('/api/rtc/config', requireAuth, (req, res) => {
+  router.get('/api/rtc/config', requireAuth, async (req, res) => {
     const orgId = getUserOrgId(req);
     const orgSaved = loadSavedRtcConfig(orgId);
     const globalSaved = loadSavedRtcConfig('platform-global');
@@ -999,8 +1035,17 @@ export function createMeetingsRouter({
         credential: process.env.EKOFLOW_TURN_PASS || '',
       });
     }
+    let turnSource = iceServers.some((s) => s && s.username) ? 'custom' : 'none';
+    if (!process.env.EKOFLOW_ICE_SERVERS_JSON) {
+      const cfServers = await fetchCloudflareTurn(req.user.id, orgId);
+      if (cfServers) {
+        iceServers = [...iceServers, ...cfServers];
+        if (turnSource === 'none') turnSource = 'cloudflare';
+      }
+    }
     res.json({
       iceServers,
+      turn_source: turnSource,
       sfu_url: saved.livekit_url || process.env.EKOFLOW_LIVEKIT_URL || '',
       constraints: {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },

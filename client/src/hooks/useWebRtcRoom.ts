@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
+import i18n from '../i18n';
 
 export interface MediaDeviceOption {
   deviceId: string;
@@ -89,7 +90,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   const audioStreamRef = useRef<MediaStream | null>(null);
   const videoStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
-  const peersRef = useRef<Map<string, { pc: RTCPeerConnection; userId: string; name: string; stream: MediaStream }>>(
+  const peersRef = useRef<Map<string, { pc: RTCPeerConnection; userId: string; name: string; stream: MediaStream; isOfferer?: boolean }>>(
     new Map(),
   );
   const iceServersRef = useRef<RTCIceServer[]>([{ urls: 'stun:stun.l.google.com:19302' }]);
@@ -101,6 +102,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   const recordTimerRef = useRef<number | null>(null);
   const recordStartRef = useRef<number>(0);
   const onNoticeRef = useRef(onNotice);
+  // Latest acquire functions, so a track that ends (device unplugged) can switch to another device.
+  const acquireAudioRef = useRef<((deviceId?: string) => Promise<boolean>) | null>(null);
+  const acquireVideoRef = useRef<((deviceId?: string) => Promise<boolean>) | null>(null);
   const onRoomClosedRef = useRef(onRoomClosed);
   onNoticeRef.current = onNotice;
   onRoomClosedRef.current = onRoomClosed;
@@ -146,9 +150,11 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       setCameras(cams);
       setMicrophones(mics);
       setSpeakers(spks);
-      if (cams[0] && !selectedCamId) setSelectedCamId(cams[0].deviceId);
-      if (mics[0] && !selectedMicId) setSelectedMicId(mics[0].deviceId);
-      if (spks[0] && !selectedSpeakerId) setSelectedSpeakerId(spks[0].deviceId);
+      // Pick the first device when none is chosen, or when the chosen one was unplugged.
+      const gone = (id: string, list: { deviceId: string }[]) => Boolean(id) && !list.some((d) => d.deviceId === id);
+      if (cams[0] && (!selectedCamId || gone(selectedCamId, cams))) setSelectedCamId(cams[0].deviceId);
+      if (mics[0] && (!selectedMicId || gone(selectedMicId, mics))) setSelectedMicId(mics[0].deviceId);
+      if (spks[0] && (!selectedSpeakerId || gone(selectedSpeakerId, spks))) setSelectedSpeakerId(spks[0].deviceId);
     } catch {}
   }, [selectedCamId, selectedMicId, selectedSpeakerId]);
 
@@ -161,6 +167,31 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       navigator.mediaDevices?.removeEventListener?.('devicechange', refreshDevices);
     };
   }, [open, refreshDevices, refreshPermissionSnapshot]);
+
+  /**
+   * When the mic or camera in use is unplugged or taken away, its track fires "ended"
+   * (track.stop() from our own code does not). Switch to the default device so the call keeps going.
+   */
+  const watchDeviceLoss = (stream: MediaStream, kind: 'audio' | 'video') => {
+    const track = kind === 'audio' ? stream.getAudioTracks()[0] : stream.getVideoTracks()[0];
+    if (!track) return;
+    track.addEventListener('ended', () => {
+      const ref = kind === 'audio' ? audioStreamRef : videoStreamRef;
+      if (ref.current !== stream) return;
+      onNoticeRef.current?.(
+        kind === 'audio'
+          ? 'Micro vừa bị ngắt, đang chuyển sang micro khác.'
+          : 'Camera vừa bị ngắt, đang chuyển sang camera khác.',
+      );
+      if (kind === 'audio') setSelectedMicId('');
+      else setSelectedCamId('');
+      const reacquire = kind === 'audio' ? acquireAudioRef.current : acquireVideoRef.current;
+      window.setTimeout(() => {
+        if (ref.current !== stream) return;
+        reacquire?.('').catch(() => { /* Không còn thiết bị nào, thông báo lỗi đã hiện ở acquire */ });
+      }, 400);
+    });
+  };
 
   const stopStreamRef = (ref: React.MutableRefObject<MediaStream | null>) => {
     if (ref.current) {
@@ -284,10 +315,57 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         syncRemoteList();
       };
 
+      // Auto-reconnect: if the network drops, the side that sent the first offer restarts ICE
+      // (after 3s of "disconnected", at once on "failed"); give up after 30s without recovery.
+      let restartTimer: ReturnType<typeof setTimeout> | undefined;
+      let giveUpTimer: ReturnType<typeof setTimeout> | undefined;
+      const clearRecoveryTimers = () => {
+        if (restartTimer) clearTimeout(restartTimer);
+        if (giveUpTimer) clearTimeout(giveUpTimer);
+        restartTimer = undefined;
+        giveUpTimer = undefined;
+      };
+      const restartIceNow = async () => {
+        const entry = peersRef.current.get(peerId);
+        if (!entry || entry.pc !== pc || pc.signalingState === 'closed' || !entry.isOfferer) return;
+        try {
+          if (typeof pc.restartIce === 'function') pc.restartIce();
+          const offer = await pc.createOffer({ iceRestart: true });
+          await pc.setLocalDescription(offer);
+          emitWs('rtc:offer', { huddleId: roomHuddleId, targetPeerId: peerId, sdp: offer });
+        } catch (err) {
+          console.warn('ICE restart failed', err);
+        }
+      };
+      pc.oniceconnectionstatechange = () => {
+        const st = pc.iceConnectionState;
+        if (st === 'connected' || st === 'completed') {
+          clearRecoveryTimers();
+          return;
+        }
+        if (st === 'disconnected' || st === 'failed') {
+          if (restartTimer) clearTimeout(restartTimer);
+          restartTimer = setTimeout(() => { void restartIceNow(); }, st === 'failed' ? 0 : 3000);
+          if (!giveUpTimer) {
+            giveUpTimer = setTimeout(() => {
+              const entry = peersRef.current.get(peerId);
+              if (entry && entry.pc === pc && !['connected', 'completed'].includes(pc.iceConnectionState)) {
+                pc.close();
+                peersRef.current.delete(peerId);
+                syncRemoteList();
+                onNoticeRef.current?.(i18n.t('call.reconnectFailed', { name: entry.name }));
+              }
+            }, 30000);
+          }
+        }
+      };
       pc.onconnectionstatechange = () => {
-        if (['failed', 'closed'].includes(pc.connectionState)) {
-          peersRef.current.delete(peerId);
-          syncRemoteList();
+        if (pc.connectionState === 'closed') {
+          clearRecoveryTimers();
+          if (peersRef.current.get(peerId)?.pc === pc) {
+            peersRef.current.delete(peerId);
+            syncRemoteList();
+          }
         }
       };
 
@@ -323,6 +401,8 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         for (const p of peers) {
           try {
             const pc = createPeerConnection(p.peerId, p.userId, p.name, huddleId);
+            const entry = peersRef.current.get(p.peerId);
+            if (entry) entry.isOfferer = true;
             const offer = await pc.createOffer();
             await pc.setLocalDescription(offer);
             emitWs('rtc:offer', { huddleId, targetPeerId: p.peerId, sdp: offer });
@@ -422,6 +502,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
             : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
         audioStreamRef.current = stream;
+        watchDeviceLoss(stream, 'audio');
         setHasRealMic(true);
         setLastError(null);
         startAudioMeter(stream);
@@ -434,6 +515,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           try {
             const fallback = await navigator.mediaDevices.getUserMedia({ audio: true });
             audioStreamRef.current = fallback;
+            watchDeviceLoss(fallback, 'audio');
             setHasRealMic(true);
             setLastError(null);
             startAudioMeter(fallback);
@@ -458,6 +540,8 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     },
     [selectedMicId, onNotice, refreshDevices, refreshPermissionSnapshot, startAudioMeter, syncTrackToPeers],
   );
+
+  acquireAudioRef.current = acquireAudio;
 
   // Auto-acquire microphone when joining room unmuted
   useEffect(() => {
@@ -490,6 +574,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
             : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
         });
         videoStreamRef.current = stream;
+        watchDeviceLoss(stream, 'video');
         setLocalVideoStream(stream);
         setHasRealCam(true);
         setLastError(null);
@@ -504,6 +589,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           try {
             const fallback = await navigator.mediaDevices.getUserMedia({ video: true });
             videoStreamRef.current = fallback;
+            watchDeviceLoss(fallback, 'video');
             setLocalVideoStream(fallback);
             setHasRealCam(true);
             setLastError(null);
@@ -531,6 +617,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     },
     [selectedCamId, onNotice, refreshDevices, refreshPermissionSnapshot, syncTrackToPeers],
   );
+  acquireVideoRef.current = acquireVideo;
 
   const toggleMic = useCallback(async () => {
     if (!huddleId) return;

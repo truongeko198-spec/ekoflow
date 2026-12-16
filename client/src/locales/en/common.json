@@ -1,4 +1,7 @@
 {
+  "call": {
+    "reconnectFailed": "Lost connection to {{name}}. Leave and rejoin the call to try again."
+  },
   "brand": {
     "name": "EkoFlow",
     "company": "EkoTech"

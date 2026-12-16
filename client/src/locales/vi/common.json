@@ -1,4 +1,7 @@
 {
+  "call": {
+    "reconnectFailed": "Mất kết nối với {{name}}. Hãy rời phòng và vào lại để thử lại."
+  },
   "brand": {
     "name": "EkoFlow",
     "company": "EkoTech"
