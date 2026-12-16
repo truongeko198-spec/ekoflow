@@ -52,6 +52,7 @@ import type {
   ThemeMode,
   User,
 } from '../types';
+import { CALL_MISSED_EVENT } from '../utils/callEvents';
 
 export function useWorkspace() {
   const [loading, setLoading] = useState(true);
@@ -832,6 +833,14 @@ export function useWorkspace() {
                 setIncomingCall((prev) =>
                   prev && (!payload?.huddle_id || prev.huddle_id === payload.huddle_id) ? null : prev,
                 );
+              }
+              break;
+            case 'call:missed':
+              if (payload?.user_id === currentUser?.id) {
+                setIncomingCall((prev) => (prev && prev.huddle_id === payload.huddle_id ? null : prev));
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent(CALL_MISSED_EVENT, { detail: payload }));
+                }
               }
               break;
             case 'call:declined':

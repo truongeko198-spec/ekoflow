@@ -151,7 +151,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       setRemainingSec(rem);
       if (rem <= 600 && rem > 300 && !warned10mRef.current) {
         warned10mRef.current = true;
-        showNotice('Còn 10 phút trước khi cuộc họp tự động kết thúc (tối đa 60 phút).');
+        showNotice(`Còn 10 phút trước khi cuộc họp tự động kết thúc (tối đa ${maxMins} phút).`);
       } else if (rem <= 300 && rem > 0 && !warned5mRef.current) {
         warned5mRef.current = true;
         showNotice('Còn 5 phút — vui lòng chốt biên bản họp.');
@@ -743,7 +743,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                       ? 'bg-[#D97706]/85 text-white'
                       : 'bg-white/10 text-[#B2CBFF]'
                 }`}
-                title="Giới hạn tối đa 60 phút mỗi phiên họp"
+                title={`Giới hạn tối đa ${Number(huddle?.max_duration_minutes || 60)} phút mỗi phiên họp`}
               >
                 Còn {String(Math.floor(remainingSec / 60)).padStart(2, '0')}:{String(remainingSec % 60).padStart(2, '0')}
               </span>

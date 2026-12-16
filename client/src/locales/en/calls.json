@@ -1,0 +1,28 @@
+{
+  "title": "Recent calls",
+  "count": "{{count}} calls",
+  "missedBadge": "{{count}} missed",
+  "empty": "No calls yet. Call a colleague from Contacts or a chat channel.",
+  "loadFailed": "Couldn't load call history.",
+  "incoming": "Incoming",
+  "outgoing": "Outgoing",
+  "status": {
+    "ringing": "Ringing",
+    "answered": "Answered",
+    "declined": "Declined",
+    "missed": "Missed"
+  },
+  "outgoingMissed": "No answer",
+  "outgoingDeclined": "Declined",
+  "withPeople": "{{name}} and {{count}} others",
+  "callBack": "Call back",
+  "calling": "Calling…",
+  "join": "Join call",
+  "callBackTitle": "Call {{name}} back",
+  "markSeen": "Mark all seen",
+  "more": "Show more",
+  "missedToast": "Missed call from {{name}}",
+  "usage": "This month your company used {{used}}/{{total}} call minutes · up to {{people}} people, {{minutes}} minutes per call",
+  "usageUnlimited": "This month your company used {{used}} call minutes · up to {{people}} people, {{minutes}} minutes per call",
+  "usageLow": "Call minutes are almost used up for this month: {{left}} left."
+}
