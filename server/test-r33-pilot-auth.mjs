@@ -8,13 +8,13 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { generateTotpCode } from './utils/totp.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const require = createRequire(import.meta.url);
 const desktopHelpers = require(path.join(ROOT_DIR, 'desktop', 'desktopHelpers.cjs'));
 import { getClientIp } from './utils/clientIp.mjs';
+import { generateTotpCode } from './utils/totp.mjs';
 
 const GB = 1024 * 1024 * 1024;
 const FIVE_GB = 5 * GB;
