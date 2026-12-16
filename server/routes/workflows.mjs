@@ -2,6 +2,7 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import {
   addVnCalendarDays,
+  canAccessChannel,
   canUserDecideStep,
   computeShiftMetrics,
   enrichMessageForUser,
@@ -1442,9 +1443,9 @@ export function createWorkflowsRouter({ db, broadcast }) {
     let validChannelId = null;
     if (channel_id) {
       const ch = db
-        .prepare("SELECT id FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
+        .prepare("SELECT * FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
         .get(String(channel_id), orgId);
-      if (ch) validChannelId = ch.id;
+      if (ch && canAccessChannel(ch, user)) validChannelId = ch.id;
     }
 
     const id = `app-${uuid().slice(0, 8)}`;
