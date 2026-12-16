@@ -88,13 +88,30 @@ async function run() {
     const delRes = await fetch(`${BASE}/api/scheduled/${cancelItem.id}`, { method: 'DELETE', headers: hdr });
     assert.equal(delRes.status, 200);
 
-    // 3. Live Translate VI -> EN & EN -> VI
+    // 3. Translate: no AI key -> clear error, never a fake "[EN] text" translation
+    const noKey = await fetch(`${BASE}/api/translate`, {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({ text: 'xin chào gửi báo cáo họp', target_lang: 'en' }),
+    });
+    assert.equal(noKey.status, 503);
+    assert.equal((await noKey.json()).code, 'AI_NOT_CONFIGURED');
+
+    // Admin turns on dictionary mode -> labelled, approximate phrase swap (vi <-> en only)
+    const dictOn = await fetch(`${BASE}/api/admin/org-config/ai`, {
+      method: 'PUT',
+      headers: hdr,
+      body: JSON.stringify({ dictionary_mode: true }),
+    });
+    assert.equal(dictOn.status, 200);
     const viEn = await fetch(`${BASE}/api/translate`, {
       method: 'POST',
       headers: hdr,
       body: JSON.stringify({ text: 'xin chào gửi báo cáo họp', target_lang: 'en' }),
     }).then((r) => r.json());
     assert.equal(viEn.target_lang, 'en');
+    assert.equal(viEn.source, 'dictionary');
+    assert.equal(viEn.approximate, true);
     assert.ok(viEn.translated.toLowerCase().includes('hello') || viEn.translated.toLowerCase().includes('report'));
 
     const enVi = await fetch(`${BASE}/api/translate`, {
@@ -104,6 +121,15 @@ async function run() {
     }).then((r) => r.json());
     assert.equal(enVi.target_lang, 'vi');
     assert.ok(enVi.translated.length > 0);
+
+    const noMatch = await fetch(`${BASE}/api/translate`, {
+      method: 'POST',
+      headers: hdr,
+      body: JSON.stringify({ text: 'zzqx plorb', target_lang: 'en' }),
+    });
+    assert.equal(noMatch.status, 422);
+    assert.equal((await noMatch.json()).code, 'TRANSLATE_NO_MATCH');
+    await fetch(`${BASE}/api/admin/org-config/ai`, { method: 'PUT', headers: hdr, body: JSON.stringify({ dictionary_mode: false }) });
 
     // 4. Sticker, Contact & Event Card Persistence
     const stickerRes = await fetch(`${BASE}/api/channels/ch-general/messages`, {

@@ -1365,7 +1365,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                 .filter(Boolean);
               await api.adminUpdateOrganization({
                 name: orgNameDraft.trim(),
-                plan: orgPlanDraft.trim(),
                 default_locale: orgDefaultLocaleDraft,
                 allowed_domains: domainsList,
                 domain_join_mode: orgDomainJoinModeDraft,
@@ -1398,10 +1397,12 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
             <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>{t('orgSettings.orgPlanLabel')}</label>
             <input
               value={orgPlanDraft}
-              onChange={(e) => setOrgPlanDraft(e.target.value)}
-              disabled={!isAdmin || orgSaving}
+              readOnly
+              disabled
+              title={t('orgSettings.planManagedHint')}
               className="studio-input w-full rounded-lg px-3 py-2"
             />
+            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>{t('orgSettings.planManagedHint')}</p>
           </div>
           <div>
             <label

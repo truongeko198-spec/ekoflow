@@ -217,7 +217,7 @@ export function withAuthUrl(url: string): string {
 }
 
 function formatApiErrorMessage(status: number, errData: any, fallback: string): string {
-  if (status === 413 || errData?.code === 'STORAGE_QUOTA_EXCEEDED') {
+  if (errData?.code === 'STORAGE_QUOTA_EXCEEDED' || (status === 413 && !errData?.code)) {
     return i18n.t('common:errors.storageQuotaExceeded');
   }
   return errData?.error || fallback;
@@ -721,7 +721,19 @@ export const api = {
   getMessageReads: (id: string) => request<any>(`/api/messages/${id}/reads`),
   getSavedMessages: () => request<any[]>('/api/saved-messages'),
   toggleSavedMessage: (messageId: string) => request<any>(`/api/saved-messages/${messageId}/toggle`, { method: 'POST' }),
+  getAdminDiagnostics: () => request<AdminDiagnosticsReport>('/api/admin/diagnostics'),
+  sendDiagnosticsTestMail: () =>
+    request<{ ok: boolean; driver: string; to: string }>('/api/admin/diagnostics/test-mail', { method: 'POST', body: '{}' }),
   getBotSettings: () => request<{ has_gemini_key: boolean }>('/api/bot/settings'),
+  getOrgConfig: () => request<OrgConfig>('/api/admin/org-config'),
+  updateOrgAiConfig: (body: { api_key?: string; dictionary_mode?: boolean }) =>
+    request<OrgConfig>('/api/admin/org-config/ai', { method: 'PUT', body: JSON.stringify(body) }),
+  removeOrgGeminiKey: () => request<OrgConfig>('/api/admin/org-config/ai/key', { method: 'DELETE' }),
+  testOrgGeminiKey: (api_key?: string) =>
+    request<{ ok: boolean; model?: string; latency_ms?: number }>('/api/admin/org-config/ai/test', {
+      method: 'POST',
+      body: JSON.stringify(api_key ? { api_key } : {}),
+    }),
   updateBotSettings: (gemini_api_key: string) =>
     request<{ has_gemini_key: boolean }>('/api/bot/settings', { method: 'PATCH', body: JSON.stringify({ gemini_api_key }) }),
   deleteMessage: (id: string) => request(`/api/messages/${id}`, { method: 'DELETE' }),
@@ -1162,8 +1174,8 @@ export const api = {
     request<any>(`/api/scheduled/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   sendScheduledNow: (id: string) => request<any>(`/api/scheduled/${id}/send-now`, { method: 'POST' }),
   cancelScheduledMessage: (id: string) => request<any>(`/api/scheduled/${id}`, { method: 'DELETE' }),
-  translateText: (text: string, target_lang: 'en' | 'vi') =>
-    request<{ translated: string; source: string; target_lang: string }>('/api/translate', {
+  translateText: (text: string, target_lang: 'en' | 'vi' | 'zh') =>
+    request<{ translated: string; source: string; target_lang: string; approximate?: boolean; ai_error?: string }>('/api/translate', {
       method: 'POST',
       body: JSON.stringify({ text, target_lang }),
     }),
@@ -2001,6 +2013,37 @@ export async function compressImageFile(file: File): Promise<File> {
     };
     img.src = objectUrl;
   });
+}
+
+export type OrgConfig = {
+  ai: {
+    provider: 'gemini';
+    model: string;
+    key: { configured: boolean; masked: string; updated_at: string | null; readable: boolean };
+    dictionary_mode: boolean;
+  };
+  mail: {
+    company_account: { configured: boolean; email?: string; status?: string; smtp_host?: string; has_error?: boolean; updated_at?: string };
+    system_driver: 'resend' | 'smtp' | null;
+  };
+  storage: { plan: string | null; quota_bytes: number; used_bytes: number; can_change_plan: boolean };
+};
+
+export type DiagnosticStatus = 'ok' | 'warn' | 'error' | 'info';
+export interface DiagnosticRow {
+  key: string;
+  status: DiagnosticStatus;
+  value: any;
+  detail: string | null;
+}
+export interface AdminDiagnosticsReport {
+  generated_at: string;
+  version: string;
+  uptime_sec: number;
+  node: string;
+  summary: Record<DiagnosticStatus, number>;
+  rows: DiagnosticRow[];
+  google_setup: { javascript_origin: string; redirect_uri: string };
 }
 
 export function formatBytes(bytes: number): string {

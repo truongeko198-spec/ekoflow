@@ -1,0 +1,135 @@
+{
+  "nav": "System diagnostics",
+  "title": "System diagnostics",
+  "subtitle": "A quick check of the EkoFlow server: connectivity, mail, Google sign-in, calls, backups, disk and system time.",
+  "running": "Checking…",
+  "runAgain": "Run again",
+  "loadFailed": "Couldn't load diagnostics",
+  "copyReport": "Copy report",
+  "reportCopied": "Report copied (no passwords or keys included)",
+  "copyFailed": "Couldn't copy",
+  "copied": "Copied",
+  "copy": "Copy",
+  "reportGenerated": "Checked at",
+  "sendTestMail": "Send me a test email",
+  "testMailSent": "Test email sent to {{to}}",
+  "testMailFailed": "Test email failed",
+  "relayTest": "Test TURN connection",
+  "relayRunning": "Testing…",
+  "status": {
+    "ok": "Good",
+    "warn": "Check",
+    "error": "Error",
+    "info": "Info"
+  },
+  "summary": {
+    "ok": "{{count}} good",
+    "warn": "{{count}} to check",
+    "error": "{{count}} errors",
+    "info": "{{count}} info"
+  },
+  "label": {
+    "database": "Database",
+    "https": "HTTPS",
+    "public_url": "Public URL",
+    "mail": "System mail (OTP codes, password reset)",
+    "google": "Google sign-in",
+    "turn": "TURN server for calls",
+    "relay": "TURN can relay calls",
+    "ai": "AI key (Gemini)",
+    "backup": "Latest backup",
+    "disk": "Data disk",
+    "smart": "Disk health (SMART)",
+    "clock": "Server clock drift"
+  },
+  "turnSource": {
+    "cloudflare": "Cloudflare TURN (environment)",
+    "env_json": "ICE list in environment",
+    "admin_saved": "Saved by an admin in Calls/video",
+    "platform_saved": "EkoTech shared configuration",
+    "env": "EKOFLOW_TURN_URL environment variable",
+    "stun_only": "STUN only"
+  },
+  "value": {
+    "backup": "{{at}} · {{size}} · {{files}} files",
+    "disk": "{{free}} free of {{total}} ({{pct}}%)",
+    "clock": "{{sec}} seconds off",
+    "google": {
+      "env": "Using environment variables"
+    },
+    "ai": {
+      "org_key": "Company key is set"
+    }
+  },
+  "hint": {
+    "database": {
+      "default": "The database can't be read. Check the server log now."
+    },
+    "https": {
+      "default": "Running on http. People on other machines need HTTPS (Cloudflare Tunnel or Caddy) for Google sign-in, video calls and notifications."
+    },
+    "public_url": {
+      "not_set": "PUBLIC_BASE_URL isn't set. Links in emails, meeting links and Google sign-in will depend on the address each person opened.",
+      "bad_format": "PUBLIC_BASE_URL must start with https:// or http://.",
+      "timeout": "The server couldn't reach its public URL within 4 seconds. Check the tunnel or domain.",
+      "unreachable": "The public URL can't be reached. Check the tunnel, domain and firewall.",
+      "not_ekoflow": "The public URL returns a page that isn't EkoFlow.",
+      "default": "The public URL returned an error. Check the tunnel or reverse proxy."
+    },
+    "mail": {
+      "not_configured": "Outgoing mail isn't set up (RESEND_API_KEY or SMTP_HOST). Email-code sign-in and password reset won't work.",
+      "no_from": "Set MAIL_FROM to an address on a verified domain so mail doesn't land in spam."
+    },
+    "google": {
+      "not_configured": "Google sign-in is off. It needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from the business owner's Google account.",
+      "missing_id": "GOOGLE_CLIENT_ID is missing.",
+      "missing_secret": "GOOGLE_CLIENT_SECRET is missing.",
+      "id_format": "GOOGLE_CLIENT_ID doesn't look like …apps.googleusercontent.com."
+    },
+    "turn": {
+      "no_turn": "No TURN server. Calls between mobile data and office networks may fail to connect.",
+      "bad_json": "EKOFLOW_ICE_SERVERS_JSON isn't valid JSON."
+    },
+    "relay": {
+      "relay_failed": "Couldn't get a relay path through TURN. Check the TURN key and ports 3478/5349.",
+      "no_turn": "There is no TURN server to test.",
+      "unsupported": "This browser doesn't support WebRTC."
+    },
+    "ai": {
+      "no_key": "The company has no Gemini key. AI and translation will say they aren't set up."
+    },
+    "backup": {
+      "never": "No backup yet. Turn on the daily backup schedule.",
+      "stale": "The latest backup is more than 36 hours old. Check the backup schedule.",
+      "failed": "The latest backup failed. Check the backup log."
+    },
+    "disk": {
+      "default": "The disk is nearly full. Clean up data or move it to a bigger disk.",
+      "unknown": "Disk space can't be read on this operating system."
+    },
+    "smart": {
+      "not_set": "SMART monitoring is off. Set EKOFLOW_SMART_DEVICE (e.g. /dev/sda) and install smartmontools.",
+      "no_smartctl": "smartctl (smartmontools) isn't installed on the server.",
+      "failing": "The disk reports it is failing. Back up now and replace it.",
+      "unreadable": "SMART can't be read. It may need admin rights or the device may not support it.",
+      "bad_device": "EKOFLOW_SMART_DEVICE isn't valid."
+    },
+    "clock": {
+      "disabled": "The time check is turned off.",
+      "unreachable": "Couldn't get a reference time from the internet.",
+      "no_date": "Couldn't read a reference time.",
+      "default": "The server clock is far off. 2-step codes and attendance may be wrong. Turn on time sync (NTP) on the server."
+    }
+  },
+  "google": {
+    "guideButton": "Guide",
+    "step1": "Open console.cloud.google.com with the business owner's Google account and create or pick a project.",
+    "step2": "Go to APIs & Services → Credentials → Create credentials → OAuth client ID, and choose Web application.",
+    "step3": "Paste the two values below into Authorized JavaScript origins and Authorized redirect URIs.",
+    "step4": "Copy the Client ID and Client secret into GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the server's .env file, then restart.",
+    "origin": "JavaScript origin",
+    "redirect": "Redirect URI",
+    "httpsNote": "http://localhost works when testing on the server itself. For staff on other machines you need HTTPS and a domain.",
+    "envNote": "This reads the server's environment variables, so edit the .env file and restart EkoFlow."
+  }
+}

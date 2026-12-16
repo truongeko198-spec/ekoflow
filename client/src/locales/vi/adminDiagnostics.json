@@ -1,0 +1,135 @@
+{
+  "nav": "Chẩn đoán hệ thống",
+  "title": "Chẩn đoán hệ thống",
+  "subtitle": "Kiểm tra nhanh máy chủ EkoFlow: kết nối, mail, đăng nhập Google, cuộc gọi, sao lưu, ổ đĩa và giờ hệ thống.",
+  "running": "Đang kiểm tra…",
+  "runAgain": "Kiểm tra lại",
+  "loadFailed": "Không tải được kết quả chẩn đoán",
+  "copyReport": "Sao chép báo cáo",
+  "reportCopied": "Đã sao chép báo cáo (không kèm mật khẩu hay khóa)",
+  "copyFailed": "Không sao chép được",
+  "copied": "Đã sao chép",
+  "copy": "Sao chép",
+  "reportGenerated": "Lúc kiểm tra",
+  "sendTestMail": "Gửi thư thử cho tôi",
+  "testMailSent": "Đã gửi thư thử tới {{to}}",
+  "testMailFailed": "Gửi thư thử thất bại",
+  "relayTest": "Thử kết nối TURN",
+  "relayRunning": "Đang thử…",
+  "status": {
+    "ok": "Tốt",
+    "warn": "Cần xem",
+    "error": "Lỗi",
+    "info": "Thông tin"
+  },
+  "summary": {
+    "ok": "{{count}} tốt",
+    "warn": "{{count}} cần xem",
+    "error": "{{count}} lỗi",
+    "info": "{{count}} thông tin"
+  },
+  "label": {
+    "database": "Cơ sở dữ liệu",
+    "https": "HTTPS",
+    "public_url": "Địa chỉ công khai (Public URL)",
+    "mail": "Mail hệ thống (mã OTP, quên mật khẩu)",
+    "google": "Đăng nhập Google",
+    "turn": "Máy chủ TURN cho cuộc gọi",
+    "relay": "TURN chuyển tiếp được cuộc gọi",
+    "ai": "Khóa AI (Gemini)",
+    "backup": "Sao lưu gần nhất",
+    "disk": "Ổ đĩa dữ liệu",
+    "smart": "Sức khỏe ổ cứng (SMART)",
+    "clock": "Độ lệch giờ máy chủ"
+  },
+  "turnSource": {
+    "cloudflare": "Cloudflare TURN (biến môi trường)",
+    "env_json": "Danh sách ICE trong biến môi trường",
+    "admin_saved": "Admin đã lưu trong phần Gọi/video",
+    "platform_saved": "Cấu hình chung của EkoTech",
+    "env": "Biến môi trường EKOFLOW_TURN_URL",
+    "stun_only": "Chỉ có STUN"
+  },
+  "value": {
+    "backup": "{{at}} · {{size}} · {{files}} tệp",
+    "disk": "Còn trống {{free}} / {{total}} ({{pct}}%)",
+    "clock": "Lệch {{sec}} giây",
+    "google": {
+      "env": "Đang dùng biến môi trường"
+    },
+    "ai": {
+      "org_key": "Công ty đã có khóa"
+    }
+  },
+  "hint": {
+    "database": {
+      "default": "Không đọc được cơ sở dữ liệu. Xem log máy chủ ngay."
+    },
+    "https": {
+      "default": "Đang chạy http. Người dùng ở máy khác cần HTTPS (qua Cloudflare Tunnel hoặc Caddy) để đăng nhập Google, gọi video và nhận thông báo."
+    },
+    "public_url": {
+      "not_set": "Chưa đặt PUBLIC_BASE_URL. Link trong mail, link họp và đăng nhập Google sẽ phụ thuộc địa chỉ người dùng đang mở.",
+      "bad_format": "PUBLIC_BASE_URL phải bắt đầu bằng https:// hoặc http://.",
+      "timeout": "Máy chủ không tự gọi được địa chỉ công khai trong 4 giây. Kiểm tra tunnel hoặc tên miền.",
+      "unreachable": "Không truy cập được địa chỉ công khai. Kiểm tra tunnel, tên miền và tường lửa.",
+      "not_ekoflow": "Địa chỉ công khai trả về một trang không phải EkoFlow.",
+      "default": "Địa chỉ công khai trả lỗi. Kiểm tra tunnel hoặc reverse proxy."
+    },
+    "mail": {
+      "not_configured": "Chưa cấu hình gửi mail (RESEND_API_KEY hoặc SMTP_HOST). Đăng nhập bằng mã email và quên mật khẩu sẽ không dùng được.",
+      "no_from": "Nên đặt MAIL_FROM bằng địa chỉ thuộc tên miền đã xác minh để thư không vào spam."
+    },
+    "google": {
+      "not_configured": "Chưa bật đăng nhập Google. Cần GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET từ tài khoản Google của chủ doanh nghiệp.",
+      "missing_id": "Thiếu GOOGLE_CLIENT_ID.",
+      "missing_secret": "Thiếu GOOGLE_CLIENT_SECRET.",
+      "id_format": "GOOGLE_CLIENT_ID không giống định dạng …apps.googleusercontent.com."
+    },
+    "turn": {
+      "no_turn": "Chưa có TURN. Cuộc gọi giữa mạng 4G và mạng công ty có thể không kết nối được.",
+      "bad_json": "EKOFLOW_ICE_SERVERS_JSON không phải JSON hợp lệ."
+    },
+    "relay": {
+      "relay_failed": "Không lấy được đường chuyển tiếp qua TURN. Kiểm tra khóa TURN và cổng 3478/5349.",
+      "no_turn": "Chưa có TURN để thử.",
+      "unsupported": "Trình duyệt này không hỗ trợ WebRTC."
+    },
+    "ai": {
+      "no_key": "Công ty chưa có khóa Gemini. Tính năng AI và dịch sẽ báo chưa cấu hình."
+    },
+    "backup": {
+      "never": "Chưa có bản sao lưu nào. Hãy bật lịch sao lưu hằng ngày.",
+      "stale": "Bản sao lưu gần nhất đã cũ hơn 36 giờ. Kiểm tra lịch sao lưu.",
+      "failed": "Lần sao lưu gần nhất bị lỗi. Xem log sao lưu."
+    },
+    "disk": {
+      "default": "Ổ đĩa sắp đầy. Dọn bớt dữ liệu hoặc chuyển dữ liệu sang ổ lớn hơn.",
+      "unknown": "Không đọc được dung lượng ổ đĩa trên hệ điều hành này."
+    },
+    "smart": {
+      "not_set": "Chưa bật theo dõi SMART. Đặt EKOFLOW_SMART_DEVICE (ví dụ /dev/sda) và cài smartmontools để kiểm tra.",
+      "no_smartctl": "Máy chủ chưa cài smartctl (gói smartmontools).",
+      "failing": "Ổ cứng báo sắp hỏng. Sao lưu ngay và thay ổ.",
+      "unreadable": "Không đọc được SMART. Có thể cần quyền quản trị hoặc thiết bị không hỗ trợ.",
+      "bad_device": "EKOFLOW_SMART_DEVICE không hợp lệ."
+    },
+    "clock": {
+      "disabled": "Đã tắt kiểm tra giờ.",
+      "unreachable": "Không lấy được giờ chuẩn từ internet để so sánh.",
+      "no_date": "Không đọc được giờ chuẩn để so sánh.",
+      "default": "Giờ máy chủ lệch nhiều. Mã 2 lớp và chấm công có thể sai. Bật đồng bộ giờ (NTP) trên máy chủ."
+    }
+  },
+  "google": {
+    "guideButton": "Hướng dẫn",
+    "step1": "Mở console.cloud.google.com bằng tài khoản Google của chủ doanh nghiệp, tạo hoặc chọn một project.",
+    "step2": "Vào APIs & Services → Credentials → Create credentials → OAuth client ID, chọn loại Web application.",
+    "step3": "Dán hai giá trị bên dưới vào Authorized JavaScript origins và Authorized redirect URIs.",
+    "step4": "Chép Client ID và Client secret vào GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trong file .env của máy chủ rồi khởi động lại.",
+    "origin": "JavaScript origin",
+    "redirect": "Redirect URI",
+    "httpsNote": "Thử trên chính máy chủ thì http://localhost dùng được. Cho nhân viên dùng từ máy khác thì cần HTTPS và tên miền.",
+    "envNote": "Mục này đọc từ biến môi trường của máy chủ, nên phải sửa file .env rồi khởi động lại EkoFlow."
+  }
+}

@@ -90,6 +90,8 @@ import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccess
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
 import { getDiskStatus, getLatestBackupRun } from './utils/pilotBackup.mjs';
 import { createMeetingsRouter } from './routes/meetings.mjs';
+import { createSystemDiagnosticsRouter } from './routes/systemDiagnostics.mjs';
+import { createOrgConfigRouter } from './routes/orgConfig.mjs';
 import { createVaultRouter } from './routes/vault.mjs';
 import { createMailGatewayRouter } from './routes/mailGateway.mjs';
 import { createNotificationsRouter } from './routes/notifications.mjs';
@@ -210,6 +212,19 @@ import {
   purgeExpiredCloudTrash,
 } from './utils/cloudAcl.mjs';
 import { runUnifiedGlobalSearch } from './utils/searchEngine.mjs';
+import { GeminiError } from './utils/gemini.mjs';
+import {
+  getOrgGeminiCipher,
+  getTranslateDictionaryMode,
+  isPlausibleGeminiKey,
+  setOrgGeminiCipher,
+} from './utils/orgAiSettings.mjs';
+import {
+  normalizeTranslateLang,
+  translateWithDictionary,
+  translateWithGemini,
+  TRANSLATE_MAX_CHARS,
+} from './utils/translate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = process.env.EKOFLOW_CLIENT_DIST
@@ -404,6 +419,8 @@ app.use('/api', createEnterpriseRouter({ db, broadcast }));
 app.use('/api', createVaultRouter({ db }));
 app.use('/api', createMailGatewayRouter({ db, broadcast, createNotification }));
 app.use('/api', createNotificationsRouter({ db, broadcast, createNotification }));
+app.use('/api', createSystemDiagnosticsRouter({ db, dataDir: DATA_DIR }));
+app.use('/api', createOrgConfigRouter({ db }));
 app.use('/api/billing', createBillingRouter({ db, broadcast }));
 app.use('/api/ads', createAdsRouter({ db }));
 if (!DISABLE_PUBLIC_OPS) {
@@ -2436,14 +2453,7 @@ app.post('/api/saved-messages/:messageId/toggle', requireAuth, (req, res) => {
 });
 
 function getOrgGeminiKey(orgId) {
-  const oid = orgId || 'org-ekotech';
-  const scoped = db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(`${oid}:gemini_api_key`);
-  if (scoped?.value) return scoped.value;
-  if (oid === 'org-ekotech') {
-    const legacy = db.prepare("SELECT value FROM bot_settings WHERE key = 'gemini_api_key'").get();
-    if (legacy?.value) return legacy.value;
-  }
-  return '';
+  return getOrgGeminiCipher(db, orgId);
 }
 
 app.get('/api/bot/settings', requireAuth, (req, res) => {
@@ -2454,17 +2464,10 @@ app.get('/api/bot/settings', requireAuth, (req, res) => {
 app.patch('/api/bot/settings', requirePermission(db, '*'), (req, res) => {
   const orgId = getUserOrgId(req);
   const keyVal = String(req.body?.gemini_api_key || '').trim();
-  const scopedKey = `${orgId}:gemini_api_key`;
-  if (!keyVal) {
-    db.prepare('DELETE FROM bot_settings WHERE key = ?').run(scopedKey);
-    if (orgId === 'org-ekotech') {
-      db.prepare("DELETE FROM bot_settings WHERE key = 'gemini_api_key'").run();
-    }
-  } else {
-    const cipherVal = encryptSecret(keyVal, { db, orgId });
-    db.prepare('INSERT INTO bot_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at')
-      .run(scopedKey, cipherVal, new Date().toISOString());
+  if (keyVal && !isPlausibleGeminiKey(keyVal)) {
+    return res.status(400).json({ error: 'Khóa Gemini không đúng định dạng', code: 'GEMINI_KEY_INVALID' });
   }
+  setOrgGeminiCipher(db, orgId, keyVal ? encryptSecret(keyVal, { db, orgId }) : null);
   writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'bot.settings_update', target_type: 'bot', detail: { has_gemini_key: Boolean(keyVal) } });
   res.json({ has_gemini_key: Boolean(keyVal) });
 });
@@ -7765,85 +7768,69 @@ app.delete('/api/scheduled/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-const VI_EN_PHRASES = [
-  ['xin chào', 'Hello'],
-  ['chào mọi người', 'Hello everyone'],
-  ['chào bạn', 'Hi there'],
-  ['cảm ơn bạn', 'Thank you'],
-  ['cảm ơn anh', 'Thank you'],
-  ['cảm ơn chị', 'Thank you'],
-  ['cảm ơn', 'Thank you'],
-  ['cuộc họp', 'meeting'],
-  ['họp nhanh', 'quick meeting'],
-  ['giao việc', 'assign task'],
-  ['công việc', 'task'],
-  ['báo cáo', 'report'],
-  ['tiến độ', 'progress'],
-  ['hoàn thành', 'completed'],
-  ['khách hàng', 'client'],
-  ['hợp đồng', 'contract'],
-  ['hóa đơn', 'invoice'],
-  ['ngân sách', 'budget'],
-  ['tài liệu', 'document'],
-  ['gửi giúp tôi', 'please send me'],
-  ['vui lòng kiểm tra', 'please check'],
-  ['kiểm tra giúp', 'please review'],
-  ['xác nhận', 'confirm'],
-  ['phê duyệt', 'approve'],
-  ['đã duyệt', 'approved'],
-  ['hôm nay', 'today'],
-  ['ngày mai', 'tomorrow'],
-  ['tuần này', 'this week'],
-  ['bảng công', 'timesheet'],
-  ['chấm công', 'attendance'],
-  ['tăng ca', 'overtime'],
-  ['nghỉ phép', 'leave request'],
-  ['triển khai', 'deploy'],
-  ['gấp', 'urgent'],
-];
-
-const EN_VI_PHRASES = VI_EN_PHRASES.map(([vi, en]) => [en.toLowerCase(), vi]);
+function isTranslateDictionaryMode(orgId) {
+  return getTranslateDictionaryMode(db, orgId);
+}
 
 app.post('/api/translate', requireAuth, async (req, res) => {
   const text = String(req.body?.text || '').trim();
-  const targetLang = req.body?.target_lang === 'vi' ? 'vi' : 'en';
+  const requested = req.body?.target_lang;
+  let targetLang = normalizeTranslateLang(requested);
+  if (requested && !targetLang) {
+    return res.status(400).json({ error: 'Ngôn ngữ đích không hợp lệ (chỉ hỗ trợ vi, en, zh)', code: 'TRANSLATE_LANG_INVALID' });
+  }
+  if (!targetLang) {
+    const row = db.prepare('SELECT locale FROM users WHERE id = ?').get(req.user.id);
+    targetLang = normalizeTranslateLang(row?.locale) || 'vi';
+  }
   if (!text) return res.json({ translated: '', source: 'empty', target_lang: targetLang });
+  if (text.length > TRANSLATE_MAX_CHARS) {
+    return res.status(413).json({ error: `Đoạn cần dịch quá dài (tối đa ${TRANSLATE_MAX_CHARS} ký tự)`, code: 'TRANSLATE_TOO_LONG', target_lang: targetLang });
+  }
 
   const orgId = getUserOrgId(req);
+  const dictionaryMode = isTranslateDictionaryMode(orgId);
   const gemCipher = getOrgGeminiKey(orgId);
+  let aiError = null;
+
   if (gemCipher) {
     try {
       const gemKey = decryptSecret(gemCipher, { db, orgId });
-      const prompt =
-        targetLang === 'en'
-          ? `Translate this Vietnamese business chat message to concise natural English. Reply with ONLY the translation:\n${text}`
-          : `Translate this English business chat message to concise natural Vietnamese. Reply with ONLY the translation:\n${text}`;
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(gemKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        },
-      );
-      if (r.ok) {
-        const j = await r.json();
-        const out = j?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (out) return res.json({ translated: out, source: 'gemini', target_lang: targetLang });
-      }
-    } catch {
-      // Fallback to local SME bilingual translator below
+      const translated = await translateWithGemini({ apiKey: gemKey, text, targetLang });
+      return res.json({ translated, source: 'gemini', target_lang: targetLang });
+    } catch (err) {
+      aiError = err instanceof GeminiError ? err : new GeminiError('không đọc được khóa Gemini đã lưu, hãy nhập lại khóa');
     }
   }
 
-  let result = text;
-  const dict = targetLang === 'en' ? VI_EN_PHRASES : EN_VI_PHRASES;
-  for (const [src, dst] of dict) {
-    const escaped = src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    result = result.replace(new RegExp(escaped, 'gi'), dst);
+  if (dictionaryMode) {
+    const translated = translateWithDictionary(text, targetLang);
+    if (translated) {
+      return res.json({
+        translated,
+        source: 'dictionary',
+        approximate: true,
+        target_lang: targetLang,
+        ...(aiError ? { ai_error: aiError.message } : {}),
+      });
+    }
+    if (!aiError) {
+      return res.status(422).json({
+        error: 'Từ điển nội bộ không có cụm từ này, cần bật AI để dịch',
+        code: 'TRANSLATE_NO_MATCH',
+        target_lang: targetLang,
+      });
+    }
   }
-  const translated = result === text ? `[${targetLang.toUpperCase()}] ${text}` : result;
-  res.json({ translated, source: 'local-sme', target_lang: targetLang });
+
+  if (aiError) {
+    return res.status(502).json({ error: `Dịch vụ AI lỗi: ${aiError.message}`, code: 'AI_SERVICE_ERROR', target_lang: targetLang });
+  }
+  return res.status(503).json({
+    error: 'Chưa cấu hình AI để dịch. Quản trị viên nhập khóa Gemini trong Quản trị > Cấu hình công ty.',
+    code: 'AI_NOT_CONFIGURED',
+    target_lang: targetLang,
+  });
 });
 
 app.get('/api/search', requireAuth, (req, res) => {

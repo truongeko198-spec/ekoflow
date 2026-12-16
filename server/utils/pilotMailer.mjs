@@ -65,9 +65,9 @@ export function buildOtpEmailTemplate({ code, locale = 'vi' }) {
 }
 
 /**
- * Send an OTP verification email via Resend HTTP API or SMTP fallback.
+ * Send a plain email through the configured driver (Resend HTTP API or SMTP).
  */
-export async function sendPilotOtpMail({ to, code, locale = 'vi' }) {
+export async function sendPilotMail({ to, subject, text, html }) {
   const status = getPilotMailDriverStatus();
   if (!status.configured) {
     const err = new Error('Chưa cấu hình gửi mail');
@@ -77,7 +77,6 @@ export async function sendPilotOtpMail({ to, code, locale = 'vi' }) {
   }
 
   const from = String(process.env.MAIL_FROM || 'EkoFlow <noreply@ekoflow.vn>').trim();
-  const tpl = buildOtpEmailTemplate({ code, locale });
 
   if (status.driver === 'resend') {
     const apiBase = String(process.env.RESEND_API_BASE_URL || 'https://api.resend.com').replace(/\/+$/, '');
@@ -90,9 +89,9 @@ export async function sendPilotOtpMail({ to, code, locale = 'vi' }) {
       body: JSON.stringify({
         from,
         to: [to],
-        subject: tpl.subject,
-        html: tpl.html,
-        text: tpl.text,
+        subject,
+        ...(html ? { html } : {}),
+        text,
       }),
       signal: AbortSignal.timeout(10000),
     });
@@ -124,9 +123,17 @@ export async function sendPilotOtpMail({ to, code, locale = 'vi' }) {
   const info = await transporter.sendMail({
     from,
     to,
-    subject: tpl.subject,
-    text: tpl.text,
-    html: tpl.html,
+    subject,
+    text,
+    ...(html ? { html } : {}),
   });
   return { ok: true, driver: 'smtp', id: info?.messageId || null };
+}
+
+/**
+ * Send an OTP verification email via Resend HTTP API or SMTP fallback.
+ */
+export async function sendPilotOtpMail({ to, code, locale = 'vi' }) {
+  const tpl = buildOtpEmailTemplate({ code, locale });
+  return sendPilotMail({ to, subject: tpl.subject, text: tpl.text, html: tpl.html });
 }

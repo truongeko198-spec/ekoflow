@@ -1,0 +1,135 @@
+{
+  "nav": "系统诊断",
+  "title": "系统诊断",
+  "subtitle": "快速检查 EkoFlow 服务器：连接、邮件、Google 登录、通话、备份、磁盘和系统时间。",
+  "running": "正在检查…",
+  "runAgain": "重新检查",
+  "loadFailed": "无法加载诊断结果",
+  "copyReport": "复制报告",
+  "reportCopied": "报告已复制（不含密码或密钥）",
+  "copyFailed": "复制失败",
+  "copied": "已复制",
+  "copy": "复制",
+  "reportGenerated": "检查时间",
+  "sendTestMail": "给我发送测试邮件",
+  "testMailSent": "测试邮件已发送至 {{to}}",
+  "testMailFailed": "测试邮件发送失败",
+  "relayTest": "测试 TURN 连接",
+  "relayRunning": "正在测试…",
+  "status": {
+    "ok": "正常",
+    "warn": "需检查",
+    "error": "错误",
+    "info": "信息"
+  },
+  "summary": {
+    "ok": "{{count}} 项正常",
+    "warn": "{{count}} 项需检查",
+    "error": "{{count}} 项错误",
+    "info": "{{count}} 项信息"
+  },
+  "label": {
+    "database": "数据库",
+    "https": "HTTPS",
+    "public_url": "公开地址 (Public URL)",
+    "mail": "系统邮件（验证码、找回密码）",
+    "google": "Google 登录",
+    "turn": "通话 TURN 服务器",
+    "relay": "TURN 可中继通话",
+    "ai": "AI 密钥 (Gemini)",
+    "backup": "最近一次备份",
+    "disk": "数据磁盘",
+    "smart": "硬盘健康 (SMART)",
+    "clock": "服务器时间偏差"
+  },
+  "turnSource": {
+    "cloudflare": "Cloudflare TURN（环境变量）",
+    "env_json": "环境变量中的 ICE 列表",
+    "admin_saved": "管理员在通话/视频中保存",
+    "platform_saved": "EkoTech 通用配置",
+    "env": "环境变量 EKOFLOW_TURN_URL",
+    "stun_only": "仅 STUN"
+  },
+  "value": {
+    "backup": "{{at}} · {{size}} · {{files}} 个文件",
+    "disk": "剩余 {{free}} / {{total}}（{{pct}}%）",
+    "clock": "偏差 {{sec}} 秒",
+    "google": {
+      "env": "正在使用环境变量"
+    },
+    "ai": {
+      "org_key": "公司已设置密钥"
+    }
+  },
+  "hint": {
+    "database": {
+      "default": "无法读取数据库，请立即查看服务器日志。"
+    },
+    "https": {
+      "default": "当前为 http。其他电脑上的用户需要 HTTPS（Cloudflare Tunnel 或 Caddy）才能使用 Google 登录、视频通话和通知。"
+    },
+    "public_url": {
+      "not_set": "未设置 PUBLIC_BASE_URL。邮件链接、会议链接和 Google 登录将取决于用户打开的地址。",
+      "bad_format": "PUBLIC_BASE_URL 必须以 https:// 或 http:// 开头。",
+      "timeout": "服务器 4 秒内无法访问公开地址，请检查隧道或域名。",
+      "unreachable": "无法访问公开地址，请检查隧道、域名和防火墙。",
+      "not_ekoflow": "公开地址返回的不是 EkoFlow 页面。",
+      "default": "公开地址返回错误，请检查隧道或反向代理。"
+    },
+    "mail": {
+      "not_configured": "未配置发信（RESEND_API_KEY 或 SMTP_HOST）。邮箱验证码登录和找回密码将无法使用。",
+      "no_from": "请将 MAIL_FROM 设为已验证域名下的地址，避免进入垃圾箱。"
+    },
+    "google": {
+      "not_configured": "未开启 Google 登录。需要企业主 Google 账号创建的 GOOGLE_CLIENT_ID 和 GOOGLE_CLIENT_SECRET。",
+      "missing_id": "缺少 GOOGLE_CLIENT_ID。",
+      "missing_secret": "缺少 GOOGLE_CLIENT_SECRET。",
+      "id_format": "GOOGLE_CLIENT_ID 不符合 …apps.googleusercontent.com 格式。"
+    },
+    "turn": {
+      "no_turn": "没有 TURN 服务器。移动网络与公司网络之间的通话可能无法连接。",
+      "bad_json": "EKOFLOW_ICE_SERVERS_JSON 不是有效的 JSON。"
+    },
+    "relay": {
+      "relay_failed": "无法通过 TURN 获取中继路径，请检查 TURN 密钥和 3478/5349 端口。",
+      "no_turn": "没有可测试的 TURN 服务器。",
+      "unsupported": "此浏览器不支持 WebRTC。"
+    },
+    "ai": {
+      "no_key": "公司尚未设置 Gemini 密钥，AI 和翻译功能会提示未配置。"
+    },
+    "backup": {
+      "never": "尚无备份，请开启每日备份计划。",
+      "stale": "最近一次备份已超过 36 小时，请检查备份计划。",
+      "failed": "最近一次备份失败，请查看备份日志。"
+    },
+    "disk": {
+      "default": "磁盘即将满，请清理数据或迁移到更大的磁盘。",
+      "unknown": "此操作系统无法读取磁盘空间。"
+    },
+    "smart": {
+      "not_set": "未开启 SMART 监控。请设置 EKOFLOW_SMART_DEVICE（如 /dev/sda）并安装 smartmontools。",
+      "no_smartctl": "服务器未安装 smartctl（smartmontools）。",
+      "failing": "硬盘报告即将损坏，请立即备份并更换。",
+      "unreadable": "无法读取 SMART，可能需要管理员权限或设备不支持。",
+      "bad_device": "EKOFLOW_SMART_DEVICE 无效。"
+    },
+    "clock": {
+      "disabled": "已关闭时间检查。",
+      "unreachable": "无法从互联网获取标准时间进行比较。",
+      "no_date": "无法读取标准时间。",
+      "default": "服务器时间偏差较大，两步验证码和考勤可能出错。请在服务器上开启时间同步 (NTP)。"
+    }
+  },
+  "google": {
+    "guideButton": "指南",
+    "step1": "用企业主的 Google 账号打开 console.cloud.google.com，创建或选择一个项目。",
+    "step2": "进入 APIs & Services → Credentials → Create credentials → OAuth client ID，类型选择 Web application。",
+    "step3": "将下面两个值粘贴到 Authorized JavaScript origins 和 Authorized redirect URIs。",
+    "step4": "把 Client ID 和 Client secret 填入服务器 .env 文件的 GOOGLE_CLIENT_ID 和 GOOGLE_CLIENT_SECRET，然后重启。",
+    "origin": "JavaScript origin",
+    "redirect": "Redirect URI",
+    "httpsNote": "在服务器本机测试时可使用 http://localhost；员工从其他电脑使用则需要 HTTPS 和域名。",
+    "envNote": "此项读取服务器环境变量，需修改 .env 文件并重启 EkoFlow。"
+  }
+}

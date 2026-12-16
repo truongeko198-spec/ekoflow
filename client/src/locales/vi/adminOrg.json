@@ -158,6 +158,7 @@
     "defaultOrgName": "Tổ chức của bạn",
     "orgNameLabel": "Tên tổ chức",
     "orgPlanLabel": "Gói dịch vụ tổ chức",
+    "planManagedHint": "Gói và hạn mức do EkoTech thay đổi. Liên hệ EkoTech để nâng cấp.",
     "defaultLocaleLabel": "Ngôn ngữ mặc định của tổ chức",
     "defaultLocaleDesc": "Áp dụng cho thành viên trong tổ chức chưa tự chọn ngôn ngữ cá nhân.",
     "allowedDomainsLabel": "Tên miền email công ty được phép tham gia",

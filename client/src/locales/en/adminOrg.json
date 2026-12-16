@@ -158,6 +158,7 @@
     "defaultOrgName": "Your Organization",
     "orgNameLabel": "Organization name",
     "orgPlanLabel": "Organization plan",
+    "planManagedHint": "Plans and quotas are changed by EkoTech. Contact EkoTech to upgrade.",
     "defaultLocaleLabel": "Organization default language",
     "defaultLocaleDesc": "Applies to organization members who haven't explicitly picked a personal language.",
     "allowedDomainsLabel": "Allowed company email domains",
