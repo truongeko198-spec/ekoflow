@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { decorateChatStream } from '../utils/chatTimeline';
+import { sortChatChannels } from '../utils/chatList';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -674,7 +675,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   const filteredChannels = useMemo(() => {
     const activeFolder = activeChatFolderId ? chatFolders.find((f) => f.id === activeChatFolderId) : null;
-    return channels.filter((c) => {
+    const rows = channels.filter((c) => {
       if (sidebarTab === 'unread' && c.unread_count <= 0) return false;
       if (sidebarTab === 'groups' && c.type !== 'channel') return false;
       if (sidebarTab === 'dm' && c.type !== 'dm') return false;
@@ -682,6 +683,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       if (channelQuery.trim() && !c.name.toLowerCase().includes(channelQuery.toLowerCase())) return false;
       return true;
     });
+    return sortChatChannels(rows);
   }, [channels, sidebarTab, channelQuery, activeChatFolderId, chatFolders]);
 
   const visibleMessages = useMemo(() => {
