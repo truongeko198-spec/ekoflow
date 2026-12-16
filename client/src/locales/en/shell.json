@@ -212,6 +212,7 @@
   "forcePassword": {
     "title": "Password change required",
     "description": "Your administrator requires you to change your password before continuing.",
+    "resetDescription": "You signed in with a code sent by email. Set a new password; your other devices will be signed out.",
     "currentPlaceholder": "Current temporary password",
     "newPlaceholder": "New password (minimum 6 characters)",
     "submit": "Save password & Continue",

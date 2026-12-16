@@ -269,10 +269,11 @@ export function createSession(db, userId, meta = {}) {
   const expiresAt = new Date(now.getTime() + 14 * 24 * 3600 * 1000).toISOString();
   const deviceInfo = String(meta.deviceInfo || 'Web Browser').slice(0, 120);
   const ipAddress = String(meta.ipAddress || 'local').slice(0, 64);
+  const authMethod = meta.authMethod ? String(meta.authMethod).slice(0, 32) : null;
 
   db.prepare(
-    'INSERT INTO sessions (token, token_prefix, user_id, expires_at, created_at, device_info, ip_address, last_active_at) VALUES (?,?,?,?,?,?,?,?)',
-  ).run(storedToken, tokenPrefix, userId, expiresAt, nowIso, deviceInfo, ipAddress, nowIso);
+    'INSERT INTO sessions (token, token_prefix, user_id, expires_at, created_at, device_info, ip_address, last_active_at, auth_method) VALUES (?,?,?,?,?,?,?,?,?)',
+  ).run(storedToken, tokenPrefix, userId, expiresAt, nowIso, deviceInfo, ipAddress, nowIso, authMethod);
   return token;
 }
 

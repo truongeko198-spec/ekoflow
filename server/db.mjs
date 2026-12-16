@@ -1385,6 +1385,7 @@ try {
 ensureColumn('audit_logs', 'prev_hash', 'TEXT');
 ensureColumn('audit_logs', 'entry_hash', 'TEXT');
 ensureColumn('sessions', 'token_prefix', 'TEXT');
+ensureColumn('sessions', 'auth_method', 'TEXT');
 
 ensureColumn('emails', 'bcc_emails_json', "TEXT NOT NULL DEFAULT '[]'");
 ensureColumn('emails', 'message_id', 'TEXT');

@@ -22,6 +22,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { SegmentedTabs } from './ui';
 import { QrCodeSvg } from './QrCodeSvg';
 import type { User } from '../types';
+import { setPasswordResetSession } from '../utils/passwordReset';
 
 interface LoginViewProps {
   onLogin: (email: string, password: string) => Promise<void>;
@@ -48,6 +49,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
   const [showPass, setShowPass] = useState(false);
   const [remember, setRemember] = useState(true);
   const [forgotTip, setForgotTip] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
   const [demoExpanded, setDemoExpanded] = useState(false);
   const [error, setError] = useState<string | null>(initialAuthError);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -203,6 +205,25 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
     return () => window.clearInterval(timer);
   }, [mode, qrId, qrStatus, onTokenLogin]);
 
+  // Quên mật khẩu: đăng nhập bằng mã OTP qua email rồi đặt mật khẩu mới.
+  // Máy chủ chưa cấu hình gửi mail thì chỉ có thể nhờ quản trị viên.
+  function startForgotPassword() {
+    setError(null);
+    if (!otpConfigured) {
+      setForgotTip((v) => !v);
+      return;
+    }
+    setResetMode(true);
+    setOtpEmail(email.trim());
+    setOtpCode('');
+    setOtpStep('email');
+    setMode('otp');
+  }
+
+  useEffect(() => {
+    if (mode !== 'otp') setResetMode(false);
+  }, [mode]);
+
   async function handleRequestOtp(e?: React.FormEvent) {
     if (e) e.preventDefault();
     setError(null);
@@ -233,7 +254,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
         ...(otpName.trim() ? { name: otpName.trim() } : {}),
         ...(otpInviteCode.trim() ? { invite_code: otpInviteCode.trim() } : {}),
         locale: i18n.language,
+        ...(resetMode ? { purpose: 'reset_password' as const } : {}),
       });
+      setPasswordResetSession(Boolean(res.password_reset_via_otp));
       await onTokenLogin(res.token, res.user, Boolean(res.needs_onboarding));
     } catch (err: any) {
       setError(err?.message || t('errors.otpVerifyFailed'));
@@ -435,6 +458,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                 </div>
               )}
 
+              {resetMode && (
+                <div
+                  data-testid="login-reset-banner"
+                  className="text-[11.5px] rounded-xl border px-3 py-2.5 leading-relaxed"
+                  style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  {t('otp.resetBanner')}
+                </div>
+              )}
+
               {otpStep === 'email' ? (
                 <form onSubmit={handleRequestOtp} className="space-y-3.5">
                   <div>
@@ -598,7 +631,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                   </label>
                   <button
                     type="button"
-                    onClick={() => setForgotTip((v) => !v)}
+                    onClick={startForgotPassword}
                     className="text-[11px] font-medium text-[#0052FF] hover:underline cursor-pointer"
                   >
                     {t('login.forgotPassword')}
@@ -632,7 +665,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                   className="text-[11.5px] rounded-xl border px-3 py-2.5 leading-relaxed"
                   style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
                 >
-                  <Trans t={t} i18nKey="login.forgotTip" components={{ b: <b /> }} />
+                  <Trans t={t} i18nKey="login.forgotNoMail" components={{ b: <b /> }} />
                 </div>
               )}
 
