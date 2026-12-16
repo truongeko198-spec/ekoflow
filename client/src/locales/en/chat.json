@@ -148,7 +148,8 @@
     "compressFast": "Compressed",
     "sendOriginalHd": "Original HD",
     "removeStaged": "Remove",
-    "replyingTo": "Replying to {{name}}: {{content}}"
+    "replyingTo": "Replying to {{name}}: {{content}}",
+    "unreadSeam": "Unread messages"
   },
   "message": {
     "memberFallback": "Member",
