@@ -146,7 +146,8 @@
     "compressFast": "标准压缩",
     "sendOriginalHd": "原图/原文件",
     "removeStaged": "移除",
-    "replyingTo": "回复 {{name}}：{{content}}"
+    "replyingTo": "回复 {{name}}：{{content}}",
+    "unreadSeam": "未读消息"
   },
   "message": {
     "memberFallback": "成员",
