@@ -759,6 +759,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         sender_id: m.sender_id,
         created_at: m.created_at,
         breakBefore: m.msg_type === 'system' || Boolean(m.reply_to_id),
+        countsAsUnread: m.msg_type !== 'system' && !m.recalled,
       })),
       {
         locale: i18n.resolvedLanguage || i18n.language,

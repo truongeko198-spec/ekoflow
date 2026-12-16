@@ -7,6 +7,7 @@ import {
   coveredHours,
   placeTasks,
   slotPatch,
+  taskDay,
   weekDays,
   weekStartMonday,
   WORKDAY_HOURS,
@@ -57,8 +58,8 @@ function draftFrom(task: TaskItem): Draft {
     description: task.description || '',
     status: task.status,
     priority: task.priority,
-    due_date: task.due_date || '',
-    due_time: task.due_time || '',
+    due_date: taskDay(task.due_date) || '',
+    due_time: task.due_time && /^\d{2}:\d{2}/.test(task.due_time) ? task.due_time.slice(0, 5) : '',
   };
 }
 
@@ -100,6 +101,23 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
     () => (currentUser ? merged.filter((task) => mine(task, currentUser.id)) : []),
     [merged, currentUser],
   );
+
+  useEffect(() => {
+    setOverrides((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const [id, patch] of Object.entries(prev)) {
+        const task = tasks.find((item) => item.id === id);
+        if (!task) continue;
+        const caughtUp = (Object.keys(patch) as (keyof TaskItem)[]).every((key) => task[key] === patch[key]);
+        if (caughtUp) {
+          delete next[id];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [tasks]);
   const placed = useMemo(() => placeTasks(myTasks, days), [myTasks, days]);
   const selected = myTasks.find((task) => task.id === selectedId) || null;
 
@@ -175,6 +193,14 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
       });
       setError(err?.message || t('workday.errorPatch'));
     }
+  }
+
+  function openEvent(eventId: string) {
+    window.dispatchEvent(
+      new CustomEvent('ekoflow:open-notification', {
+        detail: { target_tab: 'calendar', target_type: 'event', target_id: eventId },
+      }),
+    );
   }
 
   function onDropSlot(event: React.DragEvent, slot: DaySlot) {
@@ -406,7 +432,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                   {events
                     .filter((ev) => ev.event_date === day && (ev.all_day || coveredHours(ev.start_time, ev.end_time).length === 0))
                     .map((ev) => (
-                      <button key={ev.id} type="button" onClick={() => onNavigateTab('calendar')} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
+                      <button key={ev.id} type="button" onClick={() => openEvent(ev.id)} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
                         {ev.title}
                       </button>
                     ))}
@@ -438,7 +464,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                             key={`${ev.id}-${hour}`}
                             type="button"
                             title={`${range} ${ev.title}`}
-                            onClick={() => onNavigateTab('calendar')}
+                            onClick={() => openEvent(ev.id)}
                             className={`w-full text-left cursor-pointer ${
                               first
                                 ? 'text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15'

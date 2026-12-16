@@ -10,6 +10,8 @@ export type TimelineMessage = {
   created_at: string;
   /** Reply or system row: do not glue this bubble to the one above. */
   breakBefore?: boolean;
+  /** Server unread count ignores system and recalled rows. Default true. */
+  countsAsUnread?: boolean;
 };
 
 export type ClusterPos = 'single' | 'start' | 'middle' | 'end';
@@ -141,23 +143,28 @@ export function decorateChatStream(
   let lastReadAt: string | null = null;
   const unread = opts.unreadCount || 0;
   const selfId = opts.selfId || '';
-  if (unread > 0 && messages.length) {
+  const ordered = messages
+    .filter((m) => m && m.id && Number.isFinite(Date.parse(m.created_at)))
+    .slice()
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
+  if (unread > 0 && ordered.length) {
     let left = unread;
-    for (let i = messages.length - 1; i >= 0 && left > 0; i -= 1) {
-      if (messages[i].sender_id === selfId) continue;
+    for (let i = ordered.length - 1; i >= 0 && left > 0; i -= 1) {
+      if (ordered[i].countsAsUnread === false) continue;
+      if (ordered[i].sender_id === selfId) continue;
       left -= 1;
       if (left === 0) {
-        const at = Date.parse(messages[i].created_at);
+        const at = Date.parse(ordered[i].created_at);
         lastReadAt = new Date(at - 1).toISOString();
       }
     }
     if (left > 0) {
-      const at = Date.parse(messages[0].created_at);
+      const at = Date.parse(ordered[0].created_at);
       if (Number.isFinite(at)) lastReadAt = new Date(at - 1).toISOString();
     }
   }
 
-  const rows = buildChatTimeline(messages, {
+  const rows = buildChatTimeline(ordered, {
     now: opts.now,
     locale: opts.locale,
     lastReadAt,

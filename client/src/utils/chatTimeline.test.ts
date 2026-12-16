@@ -74,4 +74,18 @@ describe('buildChatTimeline', () => {
     assert.equal(decor.get('c')?.unreadBefore, false);
     assert.equal(decor.get('a')?.dateLabel, 'Hôm nay');
   });
+
+  it('does not spend an unread count on a system row', () => {
+    const decor = decorateChatStream(
+      [
+        { id: 'a', sender_id: 'u1', created_at: '2026-12-16T02:00:00.000Z' },
+        { id: 'sys', sender_id: 'bot', created_at: '2026-12-16T02:04:00.000Z', countsAsUnread: false },
+        { id: 'd', sender_id: 'u2', created_at: '2026-12-16T02:05:00.000Z' },
+      ],
+      { now: NOW, locale: 'vi', unreadCount: 1, selfId: 'me' },
+    );
+    assert.equal(decor.get('d')?.unreadBefore, true);
+    assert.equal(decor.get('sys')?.unreadBefore, false);
+    assert.equal(decor.get('a')?.unreadBefore, false);
+  });
 });
