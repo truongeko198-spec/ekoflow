@@ -149,7 +149,7 @@ export function decorateChatStream(
     .slice()
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.id < b.id ? -1 : 1));
   const cursor = opts.lastReadAt && Number.isFinite(Date.parse(opts.lastReadAt)) ? opts.lastReadAt : null;
-  if (cursor && unread > 0) {
+  if (cursor) {
     lastReadAt = cursor;
   } else if (unread > 0 && ordered.length) {
     let left = unread;

@@ -182,6 +182,13 @@ export function filterFocusItems(items: FocusItem[], filter: FocusFilter): Focus
 
 export const FOCUS_SECTION_ORDER: FocusReason[] = ['overdue', 'approval', 'due_today', 'mention', 'due_soon', 'unscheduled', 'later'];
 
+const TRIAGE_REASONS = new Set<FocusReason>(['overdue', 'approval', 'due_today', 'mention', 'due_soon']);
+
+/** Home desk stays a short triage list. The week planner still shows the rest. */
+export function triageFocusItems(items: FocusItem[]): FocusItem[] {
+  return items.filter((item) => TRIAGE_REASONS.has(item.reason));
+}
+
 export function groupFocusItems(items: FocusItem[]): { reason: FocusReason; items: FocusItem[] }[] {
   return FOCUS_SECTION_ORDER.map((reason) => ({
     reason,

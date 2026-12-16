@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFocusInbox, filterFocusItems, focusOpenTarget, groupFocusItems } from './focusInbox.ts';
+import { buildFocusInbox, filterFocusItems, focusOpenTarget, groupFocusItems, triageFocusItems } from './focusInbox.ts';
 
 const NOW = new Date('2026-12-16T04:00:00.000Z'); // 11:00 Vietnam, 16 Dec
 const ME = 'u-me';
@@ -36,6 +36,10 @@ describe('buildFocusInbox', () => {
     assert.equal(items[1].reason, 'approval');
     assert.equal(items[5].reason, 'later');
     assert.ok(items[0].score > items[1].score);
+    assert.deepEqual(
+      triageFocusItems(items).map((item) => item.source_id),
+      ['late', 'leave', 'today', 'm1', 'soon'],
+    );
   });
 
   it('treats a UTC timestamp that is still yesterday in Vietnam as overdue', () => {

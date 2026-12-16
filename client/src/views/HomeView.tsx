@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { api, formatBytes, formatTimeShort, formatVnd } from '../api';
 import { formatDate as fmtDate, formatTime as fmtTime } from '../utils/fmt';
-import { buildFocusInbox, filterFocusItems, focusOpenTarget, FOCUS_FILTERS, type FocusFilter, type FocusItem } from '../utils/focusInbox';
+import { buildFocusInbox, filterFocusItems, focusOpenTarget, triageFocusItems, FOCUS_FILTERS, type FocusFilter, type FocusItem } from '../utils/focusInbox';
 import { isMyTask, isOpenTask } from '../utils/myWork';
 import { PulseCommandHero } from '../components/home/PulseCommandHero';
 import { WorkDesk } from '../components/home/WorkDesk';
@@ -295,7 +295,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const focusItems = useMemo(() => {
     if (!currentUser?.id) return [] as FocusItem[];
     const me = currentUser.id;
-    return buildFocusInbox(
+    return triageFocusItems(
+      buildFocusInbox(
       {
         tasks: tasks
           .filter((task) => isOpenTask(task.status) && isMyTask(task, me))
@@ -329,6 +330,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           })),
       },
       { userId: me, now: new Date(), limit: 80 },
+    ),
     );
   }, [tasks, pendingApprovals, channels, currentUser?.id]);
 

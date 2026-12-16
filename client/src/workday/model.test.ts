@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { coveredHours, eventBlock, hourFromTime, placeTasks, slotPatch, weekDays, weekStartMonday } from './model.ts';
+import { coveredHours, eventBlock, hourAtOffset, hourFromTime, placeTasks, slotPatch, weekDays, weekStartMonday } from './model.ts';
 
 describe('workday model', () => {
   it('starts the week on Monday, including when today is Sunday', () => {
@@ -52,6 +52,9 @@ describe('workday model', () => {
     assert.equal(block.top, 1.5 * 52);
     assert.equal(block.height, 1.5 * 52);
     assert.equal(eventBlock('19:00', '20:00'), null);
+    assert.equal(hourAtOffset(0), 8);
+    assert.equal(hourAtOffset(52), 9);
+    assert.equal(hourAtOffset(52 * 20), 17);
     assert.deepEqual(coveredHours('09:30', '11:00'), [9, 10]);
     assert.deepEqual(coveredHours('09:00', '10:00'), [9]);
     assert.deepEqual(coveredHours('07:30', '09:15'), [8, 9]);

@@ -470,6 +470,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const prevChannelIdRef = useRef<string>(activeChannelId);
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) || channels[0];
+  const seamHold = useRef<{ id: string; lastReadAt: string | null; unreadCount: number } | null>(null);
+  if (activeChannel && seamHold.current?.id !== activeChannel.id) {
+    seamHold.current = {
+      id: activeChannel.id,
+      lastReadAt: activeChannel.last_read_at || null,
+      unreadCount: activeChannel.unread_count || 0,
+    };
+  }
+  const seam = seamHold.current?.id === activeChannel?.id ? seamHold.current : null;
   const canCreateChannel = hasPerm('channel:create');
   const canDecideApproval = hasPerm('approval:decide');
   const isGlobalAdmin = hasPerm('*');
@@ -763,8 +772,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
       })),
       {
         locale: i18n.resolvedLanguage || i18n.language,
-        unreadCount: showUnread ? activeChannel?.unread_count || 0 : 0,
-        lastReadAt: showUnread ? activeChannel?.last_read_at || null : null,
+        unreadCount: showUnread ? seam?.unreadCount || 0 : 0,
+        lastReadAt: showUnread ? seam?.lastReadAt || null : null,
         selfId: currentUserId,
       },
     );
@@ -773,8 +782,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
     streamFilter,
     inSearchQuery,
     activeTopicId,
-    activeChannel?.unread_count,
-    activeChannel?.last_read_at,
+    activeChannel?.id,
+    seam?.lastReadAt,
+    seam?.unreadCount,
     currentUserId,
     i18n.language,
     i18n.resolvedLanguage,

@@ -85,6 +85,13 @@ export function slotPatch(slot: DaySlot, keepTime?: string | null): { due_date: 
 
 export const WORKDAY_HOUR_PX = 52;
 
+export function hourAtOffset(offsetPx: number, hourPx = WORKDAY_HOUR_PX): number {
+  const raw = WORKDAY_START_HOUR + Math.floor(offsetPx / hourPx);
+  if (raw < WORKDAY_START_HOUR) return WORKDAY_START_HOUR;
+  if (raw >= WORKDAY_END_HOUR) return WORKDAY_END_HOUR - 1;
+  return raw;
+}
+
 export function eventBlock(start?: string | null, end?: string | null): { top: number; height: number } | null {
   const startMatch = /^(\d{2}):(\d{2})/.exec(String(start || ''));
   if (!startMatch) return null;

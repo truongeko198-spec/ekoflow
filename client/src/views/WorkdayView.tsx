@@ -8,6 +8,7 @@ import { isMyTask, isOnlyFollowing } from '../utils/myWork';
 import {
   coversDay,
   eventBlock,
+  hourAtOffset,
   placeTasks,
   slotPatch,
   taskDay,
@@ -250,12 +251,13 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
     const id = event.dataTransfer.getData('text/task-id') || event.dataTransfer.getData('text/plain');
     if (!id) return;
     const task = merged.find((item) => item.id === id);
+    if (task && currentUser && isOnlyFollowing(task, currentUser.id)) return;
     const body = slotPatch(slot, task?.due_time);
     void patch(id, body);
     setSelectedId(id);
     setDraft((prev) =>
       prev && selectedId === id
-        ? { ...prev, due_date: body.due_date, due_time: body.due_time || '' }
+        ? { ...prev, due_date: body.due_date || '', due_time: body.due_time || '' }
         : prev,
     );
   }
@@ -269,8 +271,12 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
         description: draft.description,
         status: draft.status,
         priority: draft.priority,
-        due_date: (draft.due_date || '').slice(0, 10) || null,
-        due_time: /^\d{2}:\d{2}/.test(draft.due_time || '') ? draft.due_time.slice(0, 5) : null,
+        ...(currentUser && isOnlyFollowing(selected, currentUser.id)
+          ? {}
+          : {
+              due_date: (draft.due_date || '').slice(0, 10) || null,
+              due_time: /^\d{2}:\d{2}/.test(draft.due_time || '') ? draft.due_time.slice(0, 5) : null,
+            }),
       } as Partial<TaskItem>);
     } finally {
       setBusy(false);
@@ -300,14 +306,19 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
   const weekday = new Intl.DateTimeFormat(i18n.language || 'vi', { weekday: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
   function chip(task: TaskItem, compact = false) {
+    const followingOnly = Boolean(currentUser && isOnlyFollowing(task, currentUser.id));
     return (
       <button
         key={task.id}
         type="button"
-        draggable
+        draggable={!followingOnly}
         onDragStart={(event) => {
+          if (followingOnly) {
+            event.preventDefault();
+            return;
+          }
           event.dataTransfer.setData('text/task-id', task.id);
-        event.dataTransfer.setData('text/plain', task.id);
+          event.dataTransfer.setData('text/plain', task.id);
           event.dataTransfer.effectAllowed = 'move';
         }}
         onClick={() => setSelectedId(task.id)}
@@ -498,16 +509,21 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                   key={day}
                   className={`relative border-l border-[var(--border-hairline)] ${day === today ? 'bg-[#0052FF]/5' : ''}`}
                   style={{ height: WORKDAY_HOURS.length * WORKDAY_HOUR_PX }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    onDropSlot(event, { day, hour: hourAtOffset(event.clientY - rect.top) });
+                  }}
                 >
                   {WORKDAY_HOURS.map((hour) => (
                     <div
                       key={hour}
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => onDropSlot(event, { day, hour })}
-                      className="absolute inset-x-0 border-b border-[var(--border-hairline)] p-0.5"
+                      className="absolute inset-x-0 border-b border-[var(--border-hairline)] p-0.5 pointer-events-none"
                       style={{ top: (hour - WORKDAY_HOURS[0]) * WORKDAY_HOUR_PX, height: WORKDAY_HOUR_PX }}
                     >
-                      {(placed.cells.get(`${day}|${hour}`) || []).map((task) => chip(task as TaskItem, true))}
+                      <div className="pointer-events-auto relative z-30">
+                        {(placed.cells.get(`${day}|${hour}`) || []).map((task) => chip(task as TaskItem, true))}
+                      </div>
                     </div>
                   ))}
                   {events
@@ -521,16 +537,20 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                       if (!box) return null;
                       const range = `${(ev.start_time || '').slice(0, 5)}–${(ev.end_time || '').slice(0, 5)}`;
                       return (
-                        <button
+                        <div
                           key={ev.occurrence_id || `${ev.id}-${ev.event_date}`}
-                          type="button"
-                          title={`${range} ${ev.title}`}
-                          onClick={() => openEvent(ev)}
-                          className="absolute z-20 left-0.5 right-0.5 overflow-hidden rounded bg-amber-500/20 px-1 text-left text-[11px] leading-tight cursor-pointer"
+                          className="absolute z-20 left-0.5 right-0.5 overflow-hidden rounded bg-amber-500/20 px-1 text-[11px] leading-tight pointer-events-none"
                           style={{ top: box.top, height: box.height }}
                         >
-                          <span className="font-semibold tabular-nums">{range}</span> {ev.title}
-                        </button>
+                          <button
+                            type="button"
+                            title={`${range} ${ev.title}`}
+                            onClick={() => openEvent(ev)}
+                            className="pointer-events-auto block w-full truncate text-left cursor-pointer"
+                          >
+                            <span className="font-semibold tabular-nums">{range}</span> {ev.title}
+                          </button>
+                        </div>
                       );
                     })}
                 </div>
@@ -584,6 +604,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                   <input
                     type="date"
                     value={draft.due_date}
+                    disabled={Boolean(currentUser && isOnlyFollowing(selected, currentUser.id))}
                     onChange={(event) => setDraft({ ...draft, due_date: event.target.value })}
                     className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
                   />
@@ -593,6 +614,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                   <input
                     type="time"
                     value={draft.due_time?.slice(0, 5) || ''}
+                    disabled={Boolean(currentUser && isOnlyFollowing(selected, currentUser.id))}
                     onChange={(event) => setDraft({ ...draft, due_time: event.target.value })}
                     className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-transparent px-2 py-1.5 text-xs"
                   />
