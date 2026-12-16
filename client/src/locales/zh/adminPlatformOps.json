@@ -180,7 +180,7 @@
   "rtc": {
     "title": "全局默认视频会议基础设施（全平台 WebRTC TURN / SFU）",
     "turnActiveBadge": "TURN 凭据已启用",
-    "subtitle": "租户无需单独配置音视频；所有会议（人数与时长按套餐限制：免费版 5 人 · 60 分钟）自动使用免费 STUN 或此处配置的 TURN/SFU。",
+    "subtitle": "租户无需单独配置音视频；所有会议（人数与时长按套餐限制：免费版 5 人 · 45 分钟）自动使用免费 STUN 或此处配置的 TURN/SFU。",
     "turnUserPlaceholder": "TURN 用户名",
     "turnPassKeepPlaceholder": "••••••••（保持不变）",
     "turnPassPlaceholder": "TURN 密码",

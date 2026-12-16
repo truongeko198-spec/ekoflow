@@ -1361,7 +1361,7 @@ ensureColumn('huddles', 'ended_at', 'TEXT');
 ensureColumn('huddles', 'duration_text', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('huddles', 'expires_at', 'TEXT');
 ensureColumn('huddles', 'max_participants', 'INTEGER NOT NULL DEFAULT 5');
-ensureColumn('huddles', 'max_duration_minutes', 'INTEGER NOT NULL DEFAULT 60');
+ensureColumn('huddles', 'max_duration_minutes', 'INTEGER NOT NULL DEFAULT 45');
 
 ensureColumn('organizations', 'status', "TEXT NOT NULL DEFAULT 'active'");
 ensureColumn('organizations', 'max_users', 'INTEGER NOT NULL DEFAULT 500');
@@ -3236,7 +3236,7 @@ export function serializeSkill(row) {
 export function serializeHuddle(row) {
   if (!row) return null;
   const startedMs = row.started_at ? new Date(row.started_at).getTime() : Date.now();
-  const maxDurMin = Number(row.max_duration_minutes || 60);
+  const maxDurMin = Number(row.max_duration_minutes || 45);
   const expiresAt = row.expires_at || new Date(startedMs + maxDurMin * 60 * 1000).toISOString();
   return {
     ...row,

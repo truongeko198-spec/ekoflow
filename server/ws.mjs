@@ -523,7 +523,7 @@ export function attachWebSocket(server, deps = {}) {
           const huddleId = String(msg.payload?.huddleId || '').trim();
           if (!huddleId) return;
           if (wsDeps.db) {
-            const hRow = wsDeps.db.prepare('SELECT org_id, active, expires_at, participants_json FROM huddles WHERE id = ?').get(huddleId);
+            const hRow = wsDeps.db.prepare('SELECT org_id, active, expires_at, participants_json, max_duration_minutes FROM huddles WHERE id = ?').get(huddleId);
             const peerOrg = socket.user?.active_org_id || 'org-ekotech';
             if (!hRow || (hRow.org_id || 'org-ekotech') !== peerOrg) {
               sendJson(socket, 'rtc:room-full', {
@@ -550,7 +550,7 @@ export function attachWebSocket(server, deps = {}) {
             if (!hRow.active || (hRow.expires_at && new Date(hRow.expires_at).getTime() <= Date.now())) {
               sendJson(socket, 'huddle:expired', {
                 huddleId,
-                reason: 'Cuộc họp đã đạt giới hạn tối đa 60 phút',
+                reason: `Cuộc họp đã đạt giới hạn tối đa ${Number(hRow.max_duration_minutes || 45)} phút`,
               });
               return;
             }
@@ -852,7 +852,7 @@ export function sendToUsers(userIds, type, payload) {
   return delivered;
 }
 
-export function closeRtcRoom(huddleId, reason = 'Cuộc họp đã đạt giới hạn 60 phút') {
+export function closeRtcRoom(huddleId, reason = 'Cuộc họp đã đạt giới hạn thời lượng') {
   if (!huddleId) return;
   const room = rtcRooms.get(huddleId);
   if (!room) return;

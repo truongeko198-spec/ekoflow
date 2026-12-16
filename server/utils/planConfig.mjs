@@ -21,7 +21,7 @@ export function getPlanStorageQuotaBytes(planName) {
  * directly, so the monthly cap keeps relay costs predictable on cheap plans.
  */
 export const CALL_PLAN_LIMITS = {
-  free: { tier: 'free', maxParticipants: 5, maxMinutes: 60, monthlyMinutes: 1500 },
+  free: { tier: 'free', maxParticipants: 5, maxMinutes: 45, monthlyMinutes: 1500 },
   standard: { tier: 'standard', maxParticipants: 10, maxMinutes: 120, monthlyMinutes: 6000 },
   pro: { tier: 'pro', maxParticipants: 25, maxMinutes: 240, monthlyMinutes: 30000 },
   enterprise: { tier: 'enterprise', maxParticipants: 50, maxMinutes: 480, monthlyMinutes: null },

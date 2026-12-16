@@ -82,7 +82,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
   onOpenDocs,
 }) => {
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [remainingSec, setRemainingSec] = useState(3600);
+  const [remainingSec, setRemainingSec] = useState(2700);
   const warned10mRef = useRef(false);
   const warned5mRef = useRef(false);
   const [sideTab, setSideTab] = useState<'chat' | 'notes' | 'members'>('chat');
@@ -139,7 +139,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     if (!huddle?.active) return;
     warned10mRef.current = false;
     warned5mRef.current = false;
-    const maxMins = Number(huddle.max_duration_minutes || 60);
+    const maxMins = Number(huddle.max_duration_minutes || 45);
     const expiresMs = huddle.expires_at
       ? new Date(huddle.expires_at).getTime()
       : new Date(huddle.started_at).getTime() + maxMins * 60 * 1000;
@@ -743,7 +743,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                       ? 'bg-[#D97706]/85 text-white'
                       : 'bg-white/10 text-[#B2CBFF]'
                 }`}
-                title={`Giới hạn tối đa ${Number(huddle?.max_duration_minutes || 60)} phút mỗi phiên họp`}
+                title={`Giới hạn tối đa ${Number(huddle?.max_duration_minutes || 45)} phút mỗi phiên họp`}
               >
                 Còn {String(Math.floor(remainingSec / 60)).padStart(2, '0')}:{String(remainingSec % 60).padStart(2, '0')}
               </span>

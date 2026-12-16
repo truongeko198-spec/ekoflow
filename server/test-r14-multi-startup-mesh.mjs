@@ -243,7 +243,7 @@ async function run() {
       }
     });
 
-    await step('Huddles enforce max 5 participants, max 60 minutes expiry, and cross-org 404 isolation', async () => {
+    await step('Huddles enforce max 5 participants, max 45 minutes expiry, and cross-org 404 isolation', async () => {
       // Create 5 teammates inside Startup A (so total 6 users in Startup A)
       const teammates = [];
       for (let i = 1; i <= 5; i++) {
@@ -266,10 +266,10 @@ async function run() {
       assert.equal(startRes.status, 201);
       const hid = startRes.data.id;
       assert.equal(startRes.data.max_participants, 5);
-      assert.equal(startRes.data.max_duration_minutes, 60);
+      assert.equal(startRes.data.max_duration_minutes, 45);
       assert.ok(startRes.data.expires_at);
       const diffMin = (new Date(startRes.data.expires_at).getTime() - new Date(startRes.data.started_at).getTime()) / 60000;
-      assert.ok(diffMin >= 59 && diffMin <= 61, `Expected 60m expiry window, got ${diffMin}`);
+      assert.ok(diffMin >= 44 && diffMin <= 46, `Expected 45m expiry window, got ${diffMin}`);
 
       // Users 2..5 join OK
       for (let i = 0; i < 4; i++) {

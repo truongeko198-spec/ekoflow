@@ -89,7 +89,7 @@ async function run() {
 
   try {
     await test('Unit: plan names map to call limits, month starts in Vietnam time', async () => {
-      assert.deepEqual(getPlanCallLimits('Startup Free'), { tier: 'free', maxParticipants: 5, maxMinutes: 60, monthlyMinutes: 1500 });
+      assert.deepEqual(getPlanCallLimits('Startup Free'), { tier: 'free', maxParticipants: 5, maxMinutes: 45, monthlyMinutes: 1500 });
       assert.equal(getPlanCallLimits('').tier, 'free');
       assert.equal(getPlanCallLimits('Standard F3').maxParticipants, 10);
       assert.equal(getPlanCallLimits('Business').maxMinutes, 240);
@@ -174,21 +174,21 @@ async function run() {
       const c = new DatabaseSync(dbPath);
       const startedAt = new Date(Date.now() - 2 * 60 * 1000).toISOString();
       const ins = c.prepare(
-        "INSERT INTO huddles (id, org_id, channel_id, title, host_id, participants_json, active, started_at, ended_at, max_participants, max_duration_minutes, status_json) VALUES (?, 'org-ekotech', 'ch-general', 'Fake', 'u-minhanh', '[]', 0, ?, ?, 5, 60, '{}')",
+        "INSERT INTO huddles (id, org_id, channel_id, title, host_id, participants_json, active, started_at, ended_at, max_participants, max_duration_minutes, status_json) VALUES (?, 'org-ekotech', 'ch-general', 'Fake', 'u-minhanh', '[]', 0, ?, ?, 5, 45, '{}')",
       );
-      // 26 past calls of 60 minutes = 1560 minutes, over the 1500 free allowance.
-      for (let i = 0; i < 26; i++) {
-        const s = new Date(Date.now() - (i + 2) * 61 * 60 * 1000).toISOString();
+      // 35 past calls of 45 minutes = 1575 minutes, over the 1500 free allowance.
+      for (let i = 0; i < 35; i++) {
+        const s = new Date(Date.now() - (i + 2) * 46 * 60 * 1000).toISOString();
         if (s < vnMonthStartIso()) break;
-        ins.run(`hud-r36-fake-${i}`, s, new Date(Date.parse(s) + 60 * 60 * 1000).toISOString());
+        ins.run(`hud-r36-fake-${i}`, s, new Date(Date.parse(s) + 45 * 60 * 1000).toISOString());
       }
       // Calls from last month never count.
       ins.run('hud-r36-old', new Date(Date.parse(vnMonthStartIso()) - 3 * 3600 * 1000).toISOString(), startedAt);
       const used = c.prepare("SELECT COUNT(*) AS n FROM huddles WHERE id LIKE 'hud-r36-fake-%'").get().n;
       c.close();
       const u = await admin.req('GET', '/api/calls/usage');
-      assert.ok(u.data.used_minutes >= used * 60, `used ${u.data.used_minutes}`);
-      if (used * 60 < 1500) return; // Too early in the month to fit 1500 minutes; the counting check above still ran.
+      assert.ok(u.data.used_minutes >= used * 45, `used ${u.data.used_minutes}`);
+      if (used * 45 < 1500) return; // Too early in the month to fit 1500 minutes; the counting check above still ran.
       assert.equal(u.data.remaining_minutes, 0);
       const r = await start('Hop khi het phut');
       assert.equal(r.status, 429, r.text);

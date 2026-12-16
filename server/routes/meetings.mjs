@@ -24,7 +24,7 @@ import {
 const DEFAULT_WORKPLACE_FAVORITES = ['approvals', 'attendance', 'tasks', 'goals'];
 const ALLOWED_REACTIONS = new Set(['👍', '👏', '❤️', '😂', '🎉', '🔥']);
 export const MAX_MEETING_PARTICIPANTS = 5;
-export const MAX_MEETING_DURATION_MINUTES = 60;
+export const MAX_MEETING_DURATION_MINUTES = 45;
 
 function genMeetingCode() {
   const n = () => String(Math.floor(100 + Math.random() * 900));
