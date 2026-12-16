@@ -37,6 +37,7 @@
     "draftBadge": "[Draft]",
     "pinChat": "Pin chat to top",
     "unpinChat": "Unpin chat",
+    "markRead": "Mark as read",
     "channelListAria": "Chat list"
   },
   "dnd": {
@@ -270,6 +271,7 @@
     "sendMessage": "Could not send message",
     "refreshTopicMessages": "Could not refresh topic messages",
     "markAllRead": "Could not mark all as read",
+    "markRead": "Could not mark this chat as read",
     "saveDnd": "Could not save Do Not Disturb schedule",
     "changeChannelMode": "Could not change channel mode",
     "pinTab": "Could not pin tab",

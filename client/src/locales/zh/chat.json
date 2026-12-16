@@ -37,6 +37,7 @@
     "draftBadge": "[草稿]",
     "pinChat": "置顶会话",
     "unpinChat": "取消置顶",
+    "markRead": "标为已读",
     "channelListAria": "会话列表"
   },
   "dnd": {
@@ -264,6 +265,7 @@
     "sendMessage": "无法发送消息",
     "refreshTopicMessages": "无法刷新话题消息列表",
     "markAllRead": "无法全部标为已读",
+    "markRead": "无法将此会话标为已读",
     "saveDnd": "无法保存免打扰设置",
     "changeChannelMode": "无法切换群聊模式",
     "pinTab": "无法固定标签页",

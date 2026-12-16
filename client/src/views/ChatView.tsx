@@ -382,6 +382,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   // Search & filter in channel (FTS5 server-side)
   const [showInSearch, setShowInSearch] = useState(false);
   const [pinningChannelId, setPinningChannelId] = useState<string | null>(null);
+  const [markingReadId, setMarkingReadId] = useState<string | null>(null);
   const [inSearchQuery, setInSearchQuery] = useState('');
   const [inSearchSenderId, setInSearchSenderId] = useState('');
   const [inSearchDateFrom, setInSearchDateFrom] = useState('');
@@ -684,6 +685,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
       showNotice(err instanceof Error ? err.message : t('errors.pinChat'));
     } finally {
       setPinningChannelId(null);
+    }
+  }
+
+  async function markChatRead(ch: { id: string }) {
+    if (markingReadId) return;
+    setMarkingReadId(ch.id);
+    try {
+      await api.markChannelRead(ch.id);
+      await onRefreshChannels();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.markRead'));
+    } finally {
+      setMarkingReadId(null);
     }
   }
 
@@ -1316,6 +1330,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         </div>
                       </div>
                     </button>
+                    {(unread || mentionUnread) && (
+                      <button
+                        type="button"
+                        data-testid={`channel-read-${ch.id}`}
+                        title={t('sidebar.markRead')}
+                        disabled={markingReadId === ch.id}
+                        onClick={() => void markChatRead(ch)}
+                        className="shrink-0 px-1.5 cursor-pointer text-[#0052FF] disabled:opacity-40"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       data-testid={`channel-pin-${ch.id}`}
