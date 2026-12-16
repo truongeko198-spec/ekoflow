@@ -463,6 +463,9 @@ async function main() {
       plainClient.setToken(plain.data.token);
       const noSkip = await plainClient.req('POST', '/api/auth/change-password', { current_password: '', new_password: 'Skip!2026xx' });
       assert.equal(noSkip.status, 400);
+
+      // Keep the shared 10-minute per-IP OTP budget free for the tests that follow.
+      dbConn.prepare('UPDATE email_otps SET created_at = ? WHERE email = ?').run(new Date(Date.now() - 11 * 60_000).toISOString(), email);
     });
 
     await test('P2: Google OAuth PKCE + Login CSRF cookie + app_verifier + JWKS RS256 + merge', async () => {
