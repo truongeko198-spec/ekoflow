@@ -323,6 +323,7 @@ export const api = {
     invite_code?: string;
     locale?: string;
     purpose?: 'reset_password';
+    totp_code?: string;
   }) => request<any>('/api/auth/otp/verify', { method: 'POST', body: JSON.stringify(body) }),
   exchangeAuthCode: (code: string, app_verifier?: string) =>
     request<any>('/api/auth/exchange-code', {

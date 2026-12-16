@@ -815,6 +815,36 @@ export function createAuthRouter({ db }) {
         return res.status(400).json({ error: 'Mã OTP không chính xác', code: 'OTP_INVALID' });
       }
 
+      // Tài khoản đã bật 2FA thì mã email thôi chưa đủ: phải nhập thêm mã TOTP, như đăng nhập bằng mật khẩu.
+      // Thiếu mã TOTP thì giữ nguyên mã email để người dùng gửi lại kèm TOTP; sai mã TOTP thì tính là một lần thử sai.
+      const twoFactorUser = db
+        .prepare('SELECT id, totp_enabled, totp_secret_enc FROM users WHERE lower(email) = lower(?)')
+        .get(cleanEmail);
+      if (twoFactorUser && Number(twoFactorUser.totp_enabled) === 1 && twoFactorUser.totp_secret_enc) {
+        const totpCode = String(req.body?.totp_code || '').trim();
+        if (!totpCode) {
+          return res.status(400).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true, code: 'TOTP_REQUIRED' });
+        }
+        const totpSecret = decryptSecret(twoFactorUser.totp_secret_enc, { db });
+        if (!totpSecret || !verifyTotpCode(totpSecret, totpCode)) {
+          const nextAttempts = Number(otpRow.attempts || 0) + 1;
+          const burned = nextAttempts >= Number(otpRow.max_attempts || 5);
+          db.prepare('UPDATE email_otps SET attempts = ?, used_at = ? WHERE id = ?').run(nextAttempts, burned ? nowIso : null, otpRow.id);
+          writeAudit(db, {
+            actor_id: twoFactorUser.id,
+            action: 'auth.otp_2fa_failed',
+            target_type: 'user',
+            target_id: twoFactorUser.id,
+            detail: { ip_address: getClientIp(req), burned },
+          });
+          return res.status(400).json({
+            error: burned ? 'Sai quá 5 lần, mã email đã bị huỷ. Vui lòng yêu cầu mã mới.' : 'Mã xác thực 2FA không hợp lệ',
+            requires_2fa: !burned,
+            code: burned ? 'OTP_MAX_ATTEMPTS' : 'TOTP_INVALID',
+          });
+        }
+      }
+
       db.prepare('UPDATE email_otps SET used_at = ? WHERE id = ?').run(nowIso, otpRow.id);
 
       const authResult = completeVerifiedEmailLogin({
