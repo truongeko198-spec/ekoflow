@@ -81,12 +81,15 @@ import type {
   SavedMessageItem,
   SkillConfig,
   TaskProject,
+  TaskItem,
+  ApprovalItem,
   User,
 } from '../types';
 import { SkillCardMessage } from '../components/SkillCardMessage';
 import { QuickTaskModal } from '../components/QuickTaskModal';
 import { RichComposerBar } from '../components/chat/RichComposerBar';
 import { GroupMembersDrawer } from '../components/chat/GroupMembersDrawer';
+import { ChannelWorkRail } from '../components/chat/ChannelWorkRail';
 import { ThreadDrawer } from '../components/chat/ThreadDrawer';
 import { NewChatModal } from '../components/chat/NewChatModal';
 import { ForwardModal } from '../components/chat/ForwardModal';
@@ -157,6 +160,8 @@ interface ChatViewProps {
   notificationPrefs?: NotificationPreferences | null;
   onNotificationPrefsUpdated?: (prefs: NotificationPreferences) => void;
   projects?: TaskProject[];
+  tasks?: TaskItem[];
+  approvals?: ApprovalItem[];
   pendingJumpMessageId?: string | null;
   onClearPendingJumpMessage?: () => void;
 }
@@ -345,6 +350,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   notificationPrefs = null,
   onNotificationPrefsUpdated,
   projects = [],
+  tasks = [],
+  approvals = [],
   pendingJumpMessageId = null,
   onClearPendingJumpMessage,
 }) => {
@@ -365,6 +372,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [cloudPickerOpen, setCloudPickerOpen] = useState(false);
   const [readsMsgId, setReadsMsgId] = useState<string | null>(null);
   const [taskFromMsg, setTaskFromMsg] = useState<ChatMessage | null>(null);
+  const [channelTaskOpen, setChannelTaskOpen] = useState(false);
 
   useEffect(() => {
     if (!pendingJumpMessageId) return;
@@ -1841,6 +1849,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
               </button>
             )}
           </div>
+        )}
+
+        {activeChannel && (
+          <ChannelWorkRail
+            channelId={activeChannel.id}
+            tasks={tasks}
+            approvals={approvals}
+            onCreateTask={() => setChannelTaskOpen(true)}
+          />
         )}
 
         {/* Sticky Pinned Message Banner */}
@@ -3342,12 +3359,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
       )}
 
       <QuickTaskModal
-        open={Boolean(taskFromMsg)}
-        onClose={() => setTaskFromMsg(null)}
+        open={Boolean(taskFromMsg) || channelTaskOpen}
+        onClose={() => {
+          setTaskFromMsg(null);
+          setChannelTaskOpen(false);
+        }}
         users={users}
         projects={projects}
         channels={channels}
-        defaultChannelId={taskFromMsg?.channel_id}
+        defaultChannelId={taskFromMsg?.channel_id || (channelTaskOpen ? activeChannelId : undefined)}
         cloudFiles={cloudFiles}
         currentUserId={currentUserId}
         initialTitle={taskFromMsg?.content ? taskFromMsg.content.slice(0, 120) : t('actions.taskFromChatDefault')}

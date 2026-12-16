@@ -88,6 +88,8 @@
       "high": "Cao",
       "medium": "Vừa",
       "low": "Thấp"
-    }
+    },
+    "channelWork": "Việc gắn kênh này",
+    "createChannelTask": "Tạo việc từ kênh"
   }
 }

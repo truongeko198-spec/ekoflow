@@ -693,6 +693,8 @@ function MainWorkspaceApp() {
           users={ws.users}
           cloudFiles={ws.cloudFiles}
           docs={ws.docs}
+          tasks={ws.tasks}
+          approvals={ws.approvals}
           currentUserId={ws.currentUserId}
           getUser={ws.getUser}
           hasPerm={ws.hasPerm}

@@ -90,6 +90,8 @@
       "high": "High",
       "medium": "Medium",
       "low": "Low"
-    }
+    },
+    "channelWork": "Work in this chat",
+    "createChannelTask": "New task from chat"
   }
 }
