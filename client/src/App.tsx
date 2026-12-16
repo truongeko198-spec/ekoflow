@@ -26,6 +26,7 @@ const MediaLightbox = lazy(() => import('./components/MediaLightbox').then((m) =
 const SlashSkillModal = lazy(() => import('./components/SlashSkillModal').then((m) => ({ default: m.SlashSkillModal })));
 
 const HomeView = lazy(() => import('./views/HomeView').then((m) => ({ default: m.HomeView })));
+const WorkdayView = lazy(() => import('./views/WorkdayView').then((m) => ({ default: m.WorkdayView })));
 const CloudView = lazy(() => import('./views/CloudView').then((m) => ({ default: m.CloudView })));
 const ChatView = lazy(() => import('./views/ChatView').then((m) => ({ default: m.ChatView })));
 const MailView = lazy(() => import('./views/MailView').then((m) => ({ default: m.MailView })));
@@ -118,6 +119,7 @@ function MainWorkspaceApp() {
   const [pendingOpenEventId, setPendingOpenEventId] = useState<string | null>(null);
   const [pendingOpenEmailId, setPendingOpenEmailId] = useState<string | null>(null);
   const [pendingOpenFileId, setPendingOpenFileId] = useState<string | null>(null);
+  const [homePane, setHomePane] = useState<'workday' | 'overview'>('workday');
 
   useEffect(() => {
     if (!ws.activeHuddle || !ws.activeHuddle.active) {
@@ -640,7 +642,25 @@ function MainWorkspaceApp() {
       outboxCount={ws.outboxCount}
     >
       <Suspense fallback={<ViewSkeleton />}>
-      {ws.activeTab === 'home' && (
+      {ws.activeTab === 'home' && homePane === 'workday' && (
+        <WorkdayView
+          currentUser={ws.currentUser}
+          tasks={ws.tasks}
+          approvals={ws.approvals}
+          channels={ws.channels}
+          canDecideApproval={ws.hasPerm('approval:decide')}
+          onDecideApproval={async (id, status, comment) => {
+            await api.decideApprovalStep(id, {
+              decision: status,
+              comment: comment?.trim() || (status === 'approved' ? t('approvals.defaultApproveComment') : ''),
+            });
+          }}
+          onOpenChannel={(chId) => ws.selectChannel(chId)}
+          onNavigateTab={ws.setActiveTab}
+          onShowOverview={() => setHomePane('overview')}
+        />
+      )}
+      {ws.activeTab === 'home' && homePane === 'overview' && (
         <HomeView
           currentUser={ws.currentUser}
           organizationName={ws.organization?.name}
@@ -675,6 +695,7 @@ function MainWorkspaceApp() {
           onToggleReminder={handleToggleReminder}
           onOpenSkill={(key) => setSkillModalKey(key)}
           onQuickCreate={handleQuickCreate}
+          onOpenWorkday={() => setHomePane('workday')}
         />
       )}
 
@@ -762,6 +783,8 @@ function MainWorkspaceApp() {
           users={ws.users}
           cloudFiles={ws.cloudFiles}
           docs={ws.docs}
+          tasks={ws.tasks}
+          approvals={ws.approvals}
           currentUserId={ws.currentUserId}
           getUser={ws.getUser}
           hasPerm={ws.hasPerm}

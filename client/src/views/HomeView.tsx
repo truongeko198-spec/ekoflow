@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Activity,
   AlertCircle,
@@ -23,7 +24,10 @@ import {
 } from 'lucide-react';
 import { api, formatBytes, formatTimeShort, formatVnd } from '../api';
 import { formatDate as fmtDate, formatTime as fmtTime } from '../utils/fmt';
+import { buildFocusInbox, filterFocusItems, focusOpenTarget, triageFocusItems, FOCUS_FILTERS, type FocusFilter, type FocusItem } from '../utils/focusInbox';
+import { isMyTask, isOpenTask } from '../utils/myWork';
 import { PulseCommandHero } from '../components/home/PulseCommandHero';
+import { WorkDesk } from '../components/home/WorkDesk';
 import { EmptyState, SectionCard, SegmentedTabs, StatusBadge } from '../components/ui';
 import type { StatusTone } from '../components/ui';
 import type {
@@ -80,6 +84,7 @@ interface HomeViewProps {
   onToggleReminder: (id: string, nextDone?: boolean) => Promise<void>;
   onOpenSkill: (skillKey: string) => void;
   onQuickCreate: (kind: 'mail' | 'sheet' | 'base' | 'doc' | 'task') => void;
+  onOpenWorkday?: () => void;
 }
 
 const PRIORITY_META: Record<TaskItem['priority'], { label: string; tone: StatusTone }> = {
@@ -157,11 +162,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onToggleReminder,
   onOpenSkill,
   onQuickCreate,
+  onOpenWorkday,
 }) => {
+  const { t } = useTranslation('common');
   const [vnDateStr, setVnDateStr] = useState(() => VN_DATE_FMT.format(new Date()));
   const [checkinMode, setCheckinMode] = useState<'onsite' | 'wfh' | 'remote'>('onsite');
   const [checkinBusy, setCheckinBusy] = useState(false);
   const [workTab, setWorkTab] = useState<'tasks' | 'reminders'>('tasks');
+  const [focusFilter, setFocusFilter] = useState<FocusFilter>('all');
+  const [focusExpanded, setFocusExpanded] = useState(false);
+  const [showDesk, setShowDesk] = useState(true);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [rejectingApprovalId, setRejectingApprovalId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -263,7 +273,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       low: 3,
     };
     return [...tasks]
-      .filter((t) => t.status !== 'done' && (t.assignee_id === currentUser?.id || (Array.isArray(t.assignee_ids) && t.assignee_ids.includes(currentUser?.id || ''))))
+      .filter((t) => isOpenTask(t.status) && isMyTask(t, currentUser?.id || ''))
       .sort((a, b) => {
         const aDueTodayOrLate = a.due_date && a.due_date <= vnDateStr ? 0 : 1;
         const bDueTodayOrLate = b.due_date && b.due_date <= vnDateStr ? 0 : 1;
@@ -281,6 +291,87 @@ export const HomeView: React.FC<HomeViewProps> = ({
     () => channels.reduce((sum, ch) => sum + (ch.unread_count || 0), 0),
     [channels],
   );
+
+  const focusItems = useMemo(() => {
+    if (!currentUser?.id) return [] as FocusItem[];
+    const me = currentUser.id;
+    return triageFocusItems(
+      buildFocusInbox(
+      {
+        tasks: tasks
+          .filter((task) => isOpenTask(task.status) && isMyTask(task, me))
+          .map((task) => ({
+            id: task.id,
+            title: task.title,
+            status: task.status,
+            assignee_id: task.assignee_id,
+            mine: true,
+            due_at: task.due_date
+              ? task.due_date.includes('T')
+                ? task.due_date
+                : `${task.due_date}T12:00:00+07:00`
+              : null,
+            priority: task.priority,
+          })),
+        approvals: pendingApprovals.map((item) => ({
+          id: item.id,
+          title: item.title,
+          status: item.status,
+          waiting_user_id: me,
+          created_at: item.created_at,
+        })),
+        mentions: channels
+          .filter((ch) => (ch.mention_count || 0) > 0)
+          .map((ch) => ({
+            id: ch.id,
+            title: ch.type === 'dm' ? ch.name : `#${ch.name}`,
+            unread: true,
+            created_at: ch.last_message_at || new Date().toISOString(),
+          })),
+      },
+      { userId: me, now: new Date(), limit: 80 },
+    ),
+    );
+  }, [tasks, pendingApprovals, channels, currentUser?.id]);
+
+  const filteredFocus = useMemo(
+    () => filterFocusItems(focusItems, focusFilter),
+    [focusItems, focusFilter],
+  );
+  const visibleFocus = focusExpanded ? filteredFocus : filteredFocus.slice(0, 6);
+
+  useEffect(() => {
+    if (focusFilter === 'all') return;
+    if (!focusItems.some((item) => item.reason === focusFilter)) setFocusFilter('all');
+  }, [focusItems, focusFilter]);
+
+  function openFocusItem(item: FocusItem) {
+    window.dispatchEvent(new CustomEvent('ekoflow:open-notification', { detail: focusOpenTarget(item) }));
+  }
+
+  function openTask(taskId: string) {
+    window.dispatchEvent(
+      new CustomEvent('ekoflow:open-notification', {
+        detail: focusOpenTarget({ kind: 'task', source_id: taskId }),
+      }),
+    );
+  }
+
+  function openEvent(eventId: string) {
+    window.dispatchEvent(
+      new CustomEvent('ekoflow:open-notification', {
+        detail: { target_tab: 'calendar', target_type: 'event', target_id: eventId },
+      }),
+    );
+  }
+
+  async function completeTasks(ids: string[]) {
+    for (const id of ids) {
+      const task = tasks.find((item) => item.id === id);
+      if (!task || task.status === 'done') continue;
+      await handleToggleTask(task);
+    }
+  }
 
   const resolvedReminders = useMemo(
     () =>
@@ -434,6 +525,36 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </header>
 
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowDesk(true)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              showDesk ? 'bg-[#0052FF] text-white' : 'border border-[var(--border-hairline)] text-[var(--text-primary)]'
+            }`}
+          >
+            {t('focus.deskTitle')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDesk(false)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              !showDesk ? 'bg-[#0052FF] text-white' : 'border border-[var(--border-hairline)] text-[var(--text-primary)]'
+            }`}
+          >
+            {t('focus.overview')}
+          </button>
+          {onOpenWorkday && (
+            <button
+              type="button"
+              onClick={onOpenWorkday}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border border-[var(--border-hairline)] text-[var(--text-primary)]"
+            >
+              {t('workday.openWorkday')}
+            </button>
+          )}
+        </div>
+
         {actionError && (
           <div
             role="alert"
@@ -454,6 +575,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
 
+        {showDesk && (
+          <WorkDesk
+            items={focusItems}
+            tasks={tasks}
+            approvals={pendingApprovals}
+            events={todayEvents.map((ev) => ({ id: ev.id, title: ev.title, start_time: ev.start_time }))}
+            busyTaskId={taskBusyId}
+            busyApprovalId={approvalBusyId}
+            onOpen={openFocusItem}
+            onOpenEvent={openEvent}
+            onToggleTask={handleToggleTask}
+            onCompleteTasks={completeTasks}
+            onDecide={handleDecide}
+          />
+        )}
+
+        {!showDesk && (
+        <>
         {/* Live Attendance & Telemetry Strip */}
         <section className="bg-[var(--bg-surface-1)] border border-[var(--border-hairline)] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
@@ -700,6 +839,61 @@ export const HomeView: React.FC<HomeViewProps> = ({
               )}
             </SectionCard>
 
+            {focusItems.length > 0 && (
+              <SectionCard title={t('focus.title')} subtitle={t('focus.subtitle')}>
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {FOCUS_FILTERS.map((key) => {
+                    const count = key === 'all' ? focusItems.length : focusItems.filter((item) => item.reason === key).length;
+                    if (key !== 'all' && count === 0) return null;
+                    const active = focusFilter === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setFocusFilter(key);
+                          setFocusExpanded(false);
+                        }}
+                        className={`px-2 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition ${
+                          active
+                            ? 'bg-[#F54A45] text-white'
+                            : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
+                        }`}
+                      >
+                        {t(`focus.${key}`)} {count}
+                      </button>
+                    );
+                  })}
+                </div>
+                {visibleFocus.length === 0 ? (
+                  <p className="px-2.5 py-3 text-xs text-[var(--text-muted)]">{t('focus.empty')}</p>
+                ) : (
+                  <div className="space-y-1">
+                    {visibleFocus.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openFocusItem(item)}
+                        className="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg hover:bg-[var(--bg-surface-hover)] text-left cursor-pointer transition"
+                      >
+                        <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">{item.title}</span>
+                        <span className="text-[11px] font-semibold shrink-0 text-[#F54A45]">{t(`focus.${item.reason}`)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {filteredFocus.length > 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setFocusExpanded((open) => !open)}
+                    className="mt-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#0052FF] hover:underline cursor-pointer"
+                  >
+                    {focusExpanded ? t('focus.collapse') : t('focus.more', { count: filteredFocus.length - 6 })}
+                  </button>
+                )}
+              </SectionCard>
+            )}
+
             {/* My Tasks Today & Personal Reminders */}
             <SectionCard
               title="Việc của tôi hôm nay"
@@ -756,9 +950,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                               className="w-4 h-4 rounded border border-[var(--border-strong)] hover:border-[var(--accent)] flex items-center justify-center shrink-0 cursor-pointer transition disabled:opacity-50 eko-focus"
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="text-[13px] font-medium text-[var(--text-primary)] truncate">
+                              <button
+                                type="button"
+                                onClick={() => openTask(task.id)}
+                                className="block w-full text-left text-[13px] font-medium text-[var(--text-primary)] truncate cursor-pointer"
+                              >
                                 {task.title}
-                              </div>
+                              </button>
                               <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-2 tabular-nums">
                                 <span>{isMine ? 'Của bạn' : assignee?.name || 'Chưa phân công'}</span>
                                 {task.due_date && <span>· Hạn {task.due_date}</span>}
@@ -982,6 +1180,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </SectionCard>
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );

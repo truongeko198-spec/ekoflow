@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { decorateChatStream } from '../utils/chatTimeline';
+import { sortChatChannels } from '../utils/chatList';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -28,6 +30,7 @@ import {
   Users,
   AlertTriangle,
   CheckCheck,
+  Bell,
   BellOff,
   CheckCircle2,
   Circle,
@@ -78,12 +81,15 @@ import type {
   SavedMessageItem,
   SkillConfig,
   TaskProject,
+  TaskItem,
+  ApprovalItem,
   User,
 } from '../types';
 import { SkillCardMessage } from '../components/SkillCardMessage';
 import { QuickTaskModal } from '../components/QuickTaskModal';
 import { RichComposerBar } from '../components/chat/RichComposerBar';
 import { GroupMembersDrawer } from '../components/chat/GroupMembersDrawer';
+import { ChannelWorkRail } from '../components/chat/ChannelWorkRail';
 import { ThreadDrawer } from '../components/chat/ThreadDrawer';
 import { NewChatModal } from '../components/chat/NewChatModal';
 import { ForwardModal } from '../components/chat/ForwardModal';
@@ -154,6 +160,8 @@ interface ChatViewProps {
   notificationPrefs?: NotificationPreferences | null;
   onNotificationPrefsUpdated?: (prefs: NotificationPreferences) => void;
   projects?: TaskProject[];
+  tasks?: TaskItem[];
+  approvals?: ApprovalItem[];
   pendingJumpMessageId?: string | null;
   onClearPendingJumpMessage?: () => void;
 }
@@ -342,10 +350,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
   notificationPrefs = null,
   onNotificationPrefsUpdated,
   projects = [],
+  tasks = [],
+  approvals = [],
   pendingJumpMessageId = null,
   onClearPendingJumpMessage,
 }) => {
-  const { t } = useTranslation('chat');
+  const { t, i18n } = useTranslation('chat');
   const [sidebarTab, setSidebarTab] = useState<'all' | 'unread' | 'groups' | 'dm' | 'saved'>('all');
   const [channelQuery, setChannelQuery] = useState('');
   const [mobileShowStream, setMobileShowStream] = useState(() =>
@@ -362,6 +372,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [cloudPickerOpen, setCloudPickerOpen] = useState(false);
   const [readsMsgId, setReadsMsgId] = useState<string | null>(null);
   const [taskFromMsg, setTaskFromMsg] = useState<ChatMessage | null>(null);
+  const [channelTaskOpen, setChannelTaskOpen] = useState(false);
 
   useEffect(() => {
     if (!pendingJumpMessageId) return;
@@ -379,6 +390,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   // Search & filter in channel (FTS5 server-side)
   const [showInSearch, setShowInSearch] = useState(false);
+  const [pinningChannelId, setPinningChannelId] = useState<string | null>(null);
+  const [markingReadId, setMarkingReadId] = useState<string | null>(null);
+  const [mutingChannelId, setMutingChannelId] = useState<string | null>(null);
   const [inSearchQuery, setInSearchQuery] = useState('');
   const [inSearchSenderId, setInSearchSenderId] = useState('');
   const [inSearchDateFrom, setInSearchDateFrom] = useState('');
@@ -456,6 +470,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const prevChannelIdRef = useRef<string>(activeChannelId);
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) || channels[0];
+  const seamHold = useRef<{ id: string; lastReadAt: string | null; unreadCount: number } | null>(null);
+  if (activeChannel && seamHold.current?.id !== activeChannel.id) {
+    seamHold.current = {
+      id: activeChannel.id,
+      lastReadAt: activeChannel.last_read_at || null,
+      unreadCount: activeChannel.unread_count || 0,
+    };
+  }
+  const seam = seamHold.current?.id === activeChannel?.id ? seamHold.current : null;
   const canCreateChannel = hasPerm('channel:create');
   const canDecideApproval = hasPerm('approval:decide');
   const isGlobalAdmin = hasPerm('*');
@@ -671,9 +694,51 @@ export const ChatView: React.FC<ChatViewProps> = ({
     window.setTimeout(() => setToast(null), 2400);
   }
 
+  async function togglePinChat(ch: { id: string; pinned_chat?: boolean }) {
+    if (pinningChannelId) return;
+    setPinningChannelId(ch.id);
+    try {
+      await api.updateChannelMember(ch.id, currentUserId, { pinned_chat: !ch.pinned_chat });
+      await onRefreshChannels();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.pinChat'));
+    } finally {
+      setPinningChannelId(null);
+    }
+  }
+
+  async function markChatRead(ch: { id: string }) {
+    if (markingReadId) return;
+    setMarkingReadId(ch.id);
+    try {
+      await api.markChannelRead(ch.id);
+      await onRefreshChannels();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.markRead'));
+    } finally {
+      setMarkingReadId(null);
+    }
+  }
+
+  async function cycleChatNotify(ch: { id: string; notification_mode?: string; muted?: boolean }) {
+    if (mutingChannelId) return;
+    const order = ['all', 'mentions', 'mute'] as const;
+    const current = (ch.notification_mode || (ch.muted ? 'mute' : 'all')) as (typeof order)[number];
+    const next = order[(Math.max(0, order.indexOf(current)) + 1) % order.length];
+    setMutingChannelId(ch.id);
+    try {
+      await api.updateChannelMember(ch.id, currentUserId, { notification_mode: next });
+      await onRefreshChannels();
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.muteChat'));
+    } finally {
+      setMutingChannelId(null);
+    }
+  }
+
   const filteredChannels = useMemo(() => {
     const activeFolder = activeChatFolderId ? chatFolders.find((f) => f.id === activeChatFolderId) : null;
-    return channels.filter((c) => {
+    const rows = channels.filter((c) => {
       if (sidebarTab === 'unread' && c.unread_count <= 0) return false;
       if (sidebarTab === 'groups' && c.type !== 'channel') return false;
       if (sidebarTab === 'dm' && c.type !== 'dm') return false;
@@ -681,6 +746,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       if (channelQuery.trim() && !c.name.toLowerCase().includes(channelQuery.toLowerCase())) return false;
       return true;
     });
+    return sortChatChannels(rows);
   }, [channels, sidebarTab, channelQuery, activeChatFolderId, chatFolders]);
 
   const visibleMessages = useMemo(() => {
@@ -693,6 +759,36 @@ export const ChatView: React.FC<ChatViewProps> = ({
       return true;
     });
   }, [messages, topicMessages, activeTopicId, streamFilter, inSearchQuery]);
+
+  const streamDecor = useMemo(() => {
+    const showUnread = streamFilter === 'all' && !inSearchQuery.trim() && !activeTopicId;
+    return decorateChatStream(
+      visibleMessages.map((m) => ({
+        id: m.id,
+        sender_id: m.sender_id,
+        created_at: m.created_at,
+        breakBefore: m.msg_type === 'system' || Boolean(m.reply_to_id),
+        countsAsUnread: m.msg_type !== 'system' && !m.recalled,
+      })),
+      {
+        locale: i18n.resolvedLanguage || i18n.language,
+        unreadCount: showUnread ? seam?.unreadCount || 0 : 0,
+        lastReadAt: showUnread ? seam?.lastReadAt || null : null,
+        selfId: currentUserId,
+      },
+    );
+  }, [
+    visibleMessages,
+    streamFilter,
+    inSearchQuery,
+    activeTopicId,
+    activeChannel?.id,
+    seam?.lastReadAt,
+    seam?.unreadCount,
+    currentUserId,
+    i18n.language,
+    i18n.resolvedLanguage,
+  ]);
 
   const useVirtualStream = visibleMessages.length > 80;
   const messageVirtualizer = useVirtualizer({
@@ -1171,15 +1267,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                 return (
                   <React.Fragment key={ch.id}>
+                    <div
+                      className={`w-full flex items-stretch rounded-xl transition ${
+                        active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
                     <button
                       onClick={() => {
                         onSelectChannel(ch.id);
                         setMobileShowStream(true);
                       }}
                       data-testid={`channel-${ch.id}`}
-                      className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-left cursor-pointer transition ${
-                        active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
-                      }`}
+                      className="min-w-0 flex-1 flex items-center gap-3 px-2.5 py-2 text-left cursor-pointer"
                     >
                       {/* 40px Enterprise Tonal Avatar with Corner Unread / Lock / Online Status Badge */}
                       <div className="relative shrink-0">
@@ -1230,17 +1329,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 BOT
                               </span>
                             )}
-                            {ch.pinned_chat && <Pin className="w-3 h-3 text-[#0052FF] shrink-0" />}
-                            {chNotifMode === 'mute' && (
-                              <span title={t('sidebar.mutedChannelTitle')} className="inline-flex shrink-0">
-                                <BellOff className="w-3 h-3 opacity-45" />
-                              </span>
-                            )}
-                            {chNotifMode === 'mentions' && (
-                              <span title={t('sidebar.mentionsOnlyTitle')} className="inline-flex shrink-0">
-                                <AtSign className="w-3 h-3 text-[#0052FF] opacity-75" />
-                              </span>
-                            )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             {mentionUnread && (
@@ -1271,6 +1359,52 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         </div>
                       </div>
                     </button>
+                    {(unread || mentionUnread) && (
+                      <button
+                        type="button"
+                        data-testid={`channel-read-${ch.id}`}
+                        title={t('sidebar.markRead')}
+                        disabled={markingReadId === ch.id}
+                        onClick={() => void markChatRead(ch)}
+                        className="shrink-0 px-1.5 cursor-pointer text-[#0052FF] disabled:opacity-40"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-testid={`channel-pin-${ch.id}`}
+                      title={ch.pinned_chat ? t('sidebar.unpinChat') : t('sidebar.pinChat')}
+                      aria-pressed={Boolean(ch.pinned_chat)}
+                      disabled={pinningChannelId === ch.id}
+                      onClick={() => void togglePinChat(ch)}
+                      className="shrink-0 px-2 cursor-pointer disabled:opacity-40"
+                    >
+                      <Pin className={`w-3.5 h-3.5 ${ch.pinned_chat ? 'text-[#0052FF]' : 'opacity-35'}`} />
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`channel-notify-${ch.id}`}
+                      title={
+                        chNotifMode === 'mute'
+                          ? t('sidebar.unmuteChat')
+                          : chNotifMode === 'mentions'
+                            ? t('sidebar.muteChat')
+                            : t('sidebar.mentionsOnlyAction')
+                      }
+                      disabled={mutingChannelId === ch.id}
+                      onClick={() => void cycleChatNotify(ch)}
+                      className="shrink-0 px-1.5 cursor-pointer disabled:opacity-40"
+                    >
+                      {chNotifMode === 'mute' ? (
+                        <BellOff className="w-3.5 h-3.5 opacity-70" />
+                      ) : chNotifMode === 'mentions' ? (
+                        <AtSign className="w-3.5 h-3.5 text-[#0052FF]" />
+                      ) : (
+                        <Bell className="w-3.5 h-3.5 opacity-35" />
+                      )}
+                    </button>
+                    </div>
 
                     {renderAdAfterThis && (
                       <ChatSponsoredCard
@@ -1730,6 +1864,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
         )}
 
+        {activeChannel && (
+          <ChannelWorkRail
+            channelId={activeChannel.id}
+            tasks={tasks}
+            approvals={approvals}
+            onCreateTask={() => setChannelTaskOpen(true)}
+          />
+        )}
+
         {/* Sticky Pinned Message Banner */}
         {pinnedMsgs.length > 0 && (
           <div
@@ -1907,7 +2050,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         )}
 
         {/* Messages Stream */}
-        <div ref={streamScrollRef} className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-3">
+        <div ref={streamScrollRef} className="flex-1 overflow-y-auto px-4 sm:px-6 py-4">
           {hasMoreMessages && !inSearchQuery && streamFilter === 'all' && !activeTopicId && (
             <div className="flex justify-center pb-2">
               <button
@@ -1924,20 +2067,44 @@ export const ChatView: React.FC<ChatViewProps> = ({
           )}
           {(() => {
             const renderMessageNode = (m: ChatMessage, idx: number) => {
+            const decor = streamDecor.get(m.id);
+            const chrome = (
+              <>
+                {decor?.dateLabel ? (
+                  <div className="flex justify-center pt-3 pb-1" data-testid="chat-date-chip">
+                    <span
+                      className="text-[11px] px-3 py-1 rounded-full bg-[var(--bg-subtle)]"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {decor.dateLabel}
+                    </span>
+                  </div>
+                ) : null}
+                {decor?.unreadBefore ? (
+                  <div className="flex items-center gap-3 py-1.5" data-testid="chat-unread-seam">
+                    <div className="h-px flex-1" style={{ background: 'rgba(245,74,69,0.45)' }} />
+                    <span className="text-[11px] font-semibold text-[#F54A45]">{t('stream.unreadSeam')}</span>
+                    <div className="h-px flex-1" style={{ background: 'rgba(245,74,69,0.45)' }} />
+                  </div>
+                ) : null}
+              </>
+            );
             if (m.msg_type === 'system') {
               return (
-                <div key={m.id} className="flex justify-center py-1">
-                  <span className="text-[11px] px-3 py-1 rounded-full bg-[var(--bg-subtle)]" style={{ color: 'var(--text-muted)' }}>
-                    {m.content}
-                  </span>
+                <div key={m.id}>
+                  {chrome}
+                  <div className="flex justify-center py-1">
+                    <span className="text-[11px] px-3 py-1 rounded-full bg-[var(--bg-subtle)]" style={{ color: 'var(--text-muted)' }}>
+                      {m.content}
+                    </span>
+                  </div>
                 </div>
               );
             }
 
             const sender = getUser(m.sender_id);
             const isMe = m.sender_id === currentUserId;
-            const prev = visibleMessages[idx - 1];
-            const sameAuthor = prev && prev.msg_type !== 'system' && prev.sender_id === m.sender_id && !m.reply_to_id;
+            const grouped = decor ? !decor.showAvatar : false;
             const replyTarget = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
             const imageFiles = (m.attachments || []).filter((f) => f.mime_type.startsWith('image/'));
             const otherFiles = (m.attachments || []).filter((f) => !f.mime_type.startsWith('image/'));
@@ -1946,8 +2113,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
             const isSelected = selectedMsgIds.includes(m.id);
 
             return (
+              <div key={m.id}>
+              {chrome}
               <div
-                key={m.id}
                 data-msg-id={m.id}
                 onContextMenu={(e) => {
                   if (m.recalled) return;
@@ -1958,7 +2126,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     y: Math.min(e.clientY, window.innerHeight - 360),
                   });
                 }}
-                className={`group flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''} ${sameAuthor ? 'mt-1' : 'mt-3'} ${
+                className={`group flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''} ${grouped ? 'mt-0.5' : 'mt-3'} ${
                   isSelected || highlightedMsgId === m.id ? 'bg-[var(--accent-soft)]/50 rounded-xl p-1 -mx-1 transition' : ''
                 }`}
               >
@@ -1978,7 +2146,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 )}
 
                 <div className="w-8 shrink-0">
-                  {!sameAuthor && (
+                  {!grouped && (
                     <div
                       className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[11px] font-bold"
                       style={{ background: sender?.avatar_color || '#0052FF' }}
@@ -1989,7 +2157,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 </div>
 
                 <div className={`max-w-[78%] min-w-0 flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                  {!sameAuthor && (
+                  {!grouped && (
                     <div className={`flex items-center gap-2 mb-1 ${isMe ? 'flex-row-reverse' : ''}`}>
                       <span className="text-xs font-bold">{sender?.name || t('message.memberFallback')}</span>
                       <span className="text-[10px] font-num" style={{ color: 'var(--text-muted)' }}>
@@ -2443,6 +2611,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     )}
                   </div>
                 </div>
+              </div>
               </div>
             );
             };
@@ -3203,12 +3372,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
       )}
 
       <QuickTaskModal
-        open={Boolean(taskFromMsg)}
-        onClose={() => setTaskFromMsg(null)}
+        open={Boolean(taskFromMsg) || channelTaskOpen}
+        onClose={() => {
+          setTaskFromMsg(null);
+          setChannelTaskOpen(false);
+        }}
         users={users}
         projects={projects}
         channels={channels}
-        defaultChannelId={taskFromMsg?.channel_id}
+        defaultChannelId={taskFromMsg?.channel_id || (channelTaskOpen ? activeChannelId : undefined)}
         cloudFiles={cloudFiles}
         currentUserId={currentUserId}
         initialTitle={taskFromMsg?.content ? taskFromMsg.content.slice(0, 120) : t('actions.taskFromChatDefault')}

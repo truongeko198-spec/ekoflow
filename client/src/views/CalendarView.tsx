@@ -30,6 +30,7 @@ import { api } from '../api';
 import { MotionModal, SegmentedTabs } from '../components/ui';
 import { QuickTaskModal, vnTodayIso } from '../components/QuickTaskModal';
 import { formatDate, formatTime, getMonthNames, getWeekdayNames } from '../utils/fmt';
+import { vnDayKey } from '../utils/vnCalendar';
 import type { CalendarEvent, Channel, CloudFile, MeetingRoom, NavTab, TaskItem, TaskProject, User } from '../types';
 
 interface CalendarViewProps {
@@ -342,8 +343,21 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   }, [visibleRange.from, visibleRange.to, overlayUserIds.join(',')]);
 
   useEffect(() => {
+    if (!initialEventId) return;
+    const stamp = initialEventId.includes('::') ? initialEventId.split('::').slice(1).join('::') : '';
+    const parsed = stamp ? Date.parse(stamp) : NaN;
+    if (!Number.isFinite(parsed)) return;
+    const day = vnDayKey(new Date(parsed));
+    setSelectedDate(day);
+    setMonth(day.slice(0, 7));
+  }, [initialEventId]);
+
+  useEffect(() => {
     if (!initialEventId || events.length === 0) return;
-    const ev = events.find((e) => e.id === initialEventId || e.master_id === initialEventId);
+    const ev =
+      events.find((e) => e.occurrence_id === initialEventId) ||
+      events.find((e) => e.id === initialEventId) ||
+      events.find((e) => !initialEventId.includes('::') && e.master_id === initialEventId);
     if (!ev) return;
     if (ev.event_date) {
       setSelectedDate(ev.event_date);

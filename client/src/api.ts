@@ -631,7 +631,7 @@ export const api = {
   removeChannelMember: (id: string, userId: string) =>
     request<any>(`/api/channels/${id}/members/${userId}`, { method: 'DELETE' }),
   markRead: (channelId: string, messageIds?: string[]) =>
-    request<{ ok: boolean; count?: number; unread_count?: number; mention_count?: number }>(
+    request<{ ok: boolean; count?: number; unread_count?: number; mention_count?: number; last_read_at?: string }>(
       `/api/channels/${channelId}/read`,
       { method: 'POST', body: JSON.stringify(messageIds?.length ? { message_ids: messageIds } : {}) },
     ),

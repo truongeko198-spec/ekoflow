@@ -35,6 +35,12 @@
     "mutedChannelTitle": "Channel notifications muted",
     "mentionsOnlyTitle": "Notify only on @mentions",
     "draftBadge": "[Draft]",
+    "pinChat": "Pin chat to top",
+    "unpinChat": "Unpin chat",
+    "markRead": "Mark as read",
+    "mentionsOnlyAction": "Mentions only",
+    "muteChat": "Mute",
+    "unmuteChat": "Unmute",
     "channelListAria": "Chat list"
   },
   "dnd": {
@@ -148,7 +154,8 @@
     "compressFast": "Compressed",
     "sendOriginalHd": "Original HD",
     "removeStaged": "Remove",
-    "replyingTo": "Replying to {{name}}: {{content}}"
+    "replyingTo": "Replying to {{name}}: {{content}}",
+    "unreadSeam": "Unread messages"
   },
   "message": {
     "memberFallback": "Member",
@@ -267,6 +274,8 @@
     "sendMessage": "Could not send message",
     "refreshTopicMessages": "Could not refresh topic messages",
     "markAllRead": "Could not mark all as read",
+    "markRead": "Could not mark this chat as read",
+    "muteChat": "Could not change notification mode",
     "saveDnd": "Could not save Do Not Disturb schedule",
     "changeChannelMode": "Could not change channel mode",
     "pinTab": "Could not pin tab",
@@ -274,6 +283,7 @@
     "saveMessage": "Could not save message",
     "sendDing": "Could not send urgent DING",
     "pinMessage": "Could not pin or unpin message",
+    "pinChat": "Could not pin or unpin this chat",
     "recallMessage": "Could not recall message",
     "ackDing": "Could not acknowledge DING",
     "approvalAction": "Could not process approval",

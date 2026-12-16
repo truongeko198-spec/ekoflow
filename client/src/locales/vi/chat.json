@@ -35,6 +35,12 @@
     "mutedChannelTitle": "Đang tắt thông báo kênh",
     "mentionsOnlyTitle": "Chỉ nhận thông báo khi được @nhắc",
     "draftBadge": "[Nháp]",
+    "pinChat": "Ghim hội thoại lên đầu",
+    "unpinChat": "Bỏ ghim hội thoại",
+    "markRead": "Đánh dấu đã đọc",
+    "mentionsOnlyAction": "Chỉ nhận khi được nhắc",
+    "muteChat": "Tắt thông báo",
+    "unmuteChat": "Bật lại thông báo",
     "channelListAria": "Danh sách kênh"
   },
   "dnd": {
@@ -146,7 +152,8 @@
     "compressFast": "Nén nhanh",
     "sendOriginalHd": "Gửi gốc HD",
     "removeStaged": "Xóa",
-    "replyingTo": "Trả lời {{name}}: {{content}}"
+    "replyingTo": "Trả lời {{name}}: {{content}}",
+    "unreadSeam": "Tin nhắn chưa đọc"
   },
   "message": {
     "memberFallback": "Thành viên",
@@ -261,6 +268,8 @@
     "sendMessage": "Không thể gửi tin nhắn",
     "refreshTopicMessages": "Không thể làm mới danh sách tin theo chủ đề",
     "markAllRead": "Không thể đánh dấu tất cả là đã đọc",
+    "markRead": "Không thể đánh dấu hội thoại này đã đọc",
+    "muteChat": "Không thể đổi thông báo hội thoại",
     "saveDnd": "Không thể lưu lịch Không làm phiền",
     "changeChannelMode": "Không thể đổi chế độ kênh",
     "pinTab": "Không thể ghim tab",
@@ -268,6 +277,7 @@
     "saveMessage": "Không thể lưu tin nhắn",
     "sendDing": "Không thể gửi DING khẩn cấp",
     "pinMessage": "Không thể ghim/bỏ ghim tin nhắn",
+    "pinChat": "Không thể ghim/bỏ ghim hội thoại",
     "recallMessage": "Không thể thu hồi tin nhắn",
     "ackDing": "Không thể xác nhận DING",
     "approvalAction": "Không thể xử lý phê duyệt",

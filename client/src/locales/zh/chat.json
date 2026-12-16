@@ -35,6 +35,12 @@
     "mutedChannelTitle": "已开启消息免打扰",
     "mentionsOnlyTitle": "仅接收 @提及通知",
     "draftBadge": "[草稿]",
+    "pinChat": "置顶会话",
+    "unpinChat": "取消置顶",
+    "markRead": "标为已读",
+    "mentionsOnlyAction": "仅接收提及",
+    "muteChat": "关闭通知",
+    "unmuteChat": "恢复通知",
     "channelListAria": "会话列表"
   },
   "dnd": {
@@ -146,7 +152,8 @@
     "compressFast": "标准压缩",
     "sendOriginalHd": "原图/原文件",
     "removeStaged": "移除",
-    "replyingTo": "回复 {{name}}：{{content}}"
+    "replyingTo": "回复 {{name}}：{{content}}",
+    "unreadSeam": "未读消息"
   },
   "message": {
     "memberFallback": "成员",
@@ -261,6 +268,8 @@
     "sendMessage": "无法发送消息",
     "refreshTopicMessages": "无法刷新话题消息列表",
     "markAllRead": "无法全部标为已读",
+    "markRead": "无法将此会话标为已读",
+    "muteChat": "无法更改会话通知",
     "saveDnd": "无法保存免打扰设置",
     "changeChannelMode": "无法切换群聊模式",
     "pinTab": "无法固定标签页",
@@ -268,6 +277,7 @@
     "saveMessage": "无法收藏消息",
     "sendDing": "无法发送加急 DING",
     "pinMessage": "无法置顶或取消置顶消息",
+    "pinChat": "无法置顶或取消置顶会话",
     "recallMessage": "无法撤回消息",
     "ackDing": "无法确认收到加急消息",
     "approvalAction": "无法处理审批",

@@ -1806,7 +1806,7 @@ function markChannelReadForUser(req, res) {
     Number(latestMsg?.rowid || 0) >= prevRowid
       ? latestMsg?.id || existingCr?.last_read_message_id || null
       : existingCr?.last_read_message_id || null;
-  const lastReadAt = existingCr?.last_read_at && existingCr.last_read_at > now ? existingCr.last_read_at : now;
+  const lastReadAt = latestMsg?.created_at || now;
 
   db.prepare(
     `INSERT INTO channel_reads (user_id, channel_id, last_read_message_id, last_read_at, last_read_rowid)
@@ -3105,6 +3105,15 @@ app.post('/api/tasks/:id/duplicate', requirePermission(db, 'task:write'), (req, 
   res.status(201).json(cloned);
 });
 
+function userCanScheduleTask(user, existing) {
+  if (!user || !existing) return false;
+  if (hasPermission(db, user, '*') || ['admin', 'owner', 'manager'].includes(user.role_key)) return true;
+  if (existing.created_by && existing.created_by === user.id) return true;
+  const parsed = parseJson(existing.assignee_ids_json, []);
+  const ids = Array.isArray(parsed) && parsed.length > 0 ? parsed : (existing.assignee_id ? [existing.assignee_id] : []);
+  return ids.includes(user.id);
+}
+
 app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
@@ -3131,6 +3140,9 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
     if (!/^\d{4}-\d{2}-\d{2}(T.*)?$/.test(dueStr) || Number.isNaN(Date.parse(dueStr.slice(0, 10)))) {
       return res.status(400).json({ error: 'Định dạng hạn chót (due_date) phải là YYYY-MM-DD' });
     }
+  }
+  if ((b.due_date !== undefined || b.due_time !== undefined) && !userCanScheduleTask(req.user, existing)) {
+    return res.status(403).json({ error: 'Chỉ người được giao, người tạo hoặc quản lý mới đổi được hạn' });
   }
   if (b.project_id !== undefined && b.project_id !== null && String(b.project_id) !== '') {
     const projRow = requireOrgRow(db, 'task_projects', String(b.project_id), orgId);

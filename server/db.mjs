@@ -2803,11 +2803,13 @@ export function enrichChannelForUser(channel, userId) {
   let threadUnreadCount = 0;
   let draftContent = '';
 
+  let lastReadAt = null;
   if (userId) {
     const cr = db
       .prepare('SELECT last_read_message_id, last_read_at, last_read_rowid FROM channel_reads WHERE user_id = ? AND channel_id = ?')
       .get(userId, channel.id);
     const lastReadRowid = Number(cr?.last_read_rowid || 0);
+    lastReadAt = cr?.last_read_at || null;
     const unreadRows = db
       .prepare(
         `SELECT rowid, id, sender_id, content, mentions_json FROM messages
@@ -2861,6 +2863,7 @@ export function enrichChannelForUser(channel, userId) {
     draft_content: draftContent,
     last_message_preview: lastPreview,
     last_message_at: lastMsg?.created_at || channel.created_at,
+    last_read_at: lastReadAt,
   };
 }
 

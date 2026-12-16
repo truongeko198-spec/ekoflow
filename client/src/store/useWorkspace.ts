@@ -224,7 +224,12 @@ export function useWorkspace() {
         prev.map((c) => (c.id === channelId ? { ...c, unread_count: 0, mention_count: 0 } : c)),
       );
       try {
-        await api.markRead(channelId, visibleIds);
+        const res = await api.markRead(channelId, visibleIds);
+        if (res?.last_read_at) {
+          setChannels((prev) =>
+            prev.map((c) => (c.id === channelId ? { ...c, last_read_at: res.last_read_at, unread_count: 0, mention_count: 0 } : c)),
+          );
+        }
       } catch (err) {
         setChannels((prev) =>
           prev.map((c) =>
