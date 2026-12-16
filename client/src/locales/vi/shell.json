@@ -210,6 +210,7 @@
   "forcePassword": {
     "title": "Yêu cầu đổi mật khẩu lần đầu",
     "description": "Quản trị viên yêu cầu bạn đổi mật khẩu trước khi tiếp tục sử dụng tài khoản.",
+    "resetDescription": "Bạn vừa vào bằng mã gửi qua email. Hãy đặt mật khẩu mới; các thiết bị khác sẽ bị đăng xuất.",
     "currentPlaceholder": "Mật khẩu tạm thời hiện tại",
     "newPlaceholder": "Mật khẩu mới (tối thiểu 6 ký tự)",
     "submit": "Lưu mật khẩu & Tiếp tục",

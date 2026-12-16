@@ -153,13 +153,26 @@ async function run() {
       body: JSON.stringify({ current_password: qaTempPw, new_password: 'NewPass!2026' }),
     });
     assert.equal(chgPw.status, 200);
-    assert.equal((await loginAs(qaEmail2, 'NewPass!2026')).status, 200);
+    // Đổi mật khẩu thu hồi các phiên khác của người dùng (R32 mục 3).
+    assert.ok((await chgPw.json()).revoked_sessions >= 1);
+    const oldSessionMe = await fetch(`${BASE}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${qaToken2}` },
+    });
+    assert.equal(oldSessionMe.status, 401);
+    const stillCurrent = await fetch(`${BASE}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${qaToken1}` },
+    });
+    assert.equal(stillCurrent.status, 200);
+
+    const qaLogin3 = await loginAs(qaEmail2, 'NewPass!2026');
+    assert.equal(qaLogin3.status, 200);
+    const qaToken3 = qaLogin3.body.token;
 
     const sessionsList = await fetch(`${BASE}/api/auth/sessions`, {
       headers: { Authorization: `Bearer ${qaToken1}` },
     }).then((r) => r.json());
     assert.ok(sessionsList.length >= 2);
-    const targetPrefix = qaToken2.slice(0, 12);
+    const targetPrefix = qaToken3.slice(0, 12);
     assert.ok(sessionsList.some((s) => s.token_prefix === targetPrefix && !s.is_current));
     const revRes = await fetch(`${BASE}/api/auth/sessions/${targetPrefix}`, {
       method: 'DELETE',
@@ -168,7 +181,7 @@ async function run() {
     assert.equal(revRes.status, 200);
 
     const checkRevoked = await fetch(`${BASE}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${qaToken2}` },
+      headers: { Authorization: `Bearer ${qaToken3}` },
     });
     assert.equal(checkRevoked.status, 401);
 

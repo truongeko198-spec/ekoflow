@@ -22,9 +22,10 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { SegmentedTabs } from './ui';
 import { QrCodeSvg } from './QrCodeSvg';
 import type { User } from '../types';
+import { setPasswordResetSession } from '../utils/passwordReset';
 
 interface LoginViewProps {
-  onLogin: (email: string, password: string) => Promise<void>;
+  onLogin: (email: string, password: string, totpCode?: string) => Promise<void>;
   onDemoSwitch: (userId: string) => Promise<void>;
   onTokenLogin: (token: string, user?: User, onboarding?: boolean) => Promise<void>;
   initialAuthError?: string | null;
@@ -48,6 +49,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
   const [showPass, setShowPass] = useState(false);
   const [remember, setRemember] = useState(true);
   const [forgotTip, setForgotTip] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  // Mã xác thực 2FA (TOTP): chỉ hiện khi máy chủ báo tài khoản đã bật 2FA.
+  const [needsTotp, setNeedsTotp] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
   const [demoExpanded, setDemoExpanded] = useState(false);
   const [error, setError] = useState<string | null>(initialAuthError);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -203,6 +208,52 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
     return () => window.clearInterval(timer);
   }, [mode, qrId, qrStatus, onTokenLogin]);
 
+  // Quên mật khẩu: đăng nhập bằng mã OTP qua email rồi đặt mật khẩu mới.
+  // Máy chủ chưa cấu hình gửi mail thì chỉ có thể nhờ quản trị viên.
+  function startForgotPassword() {
+    setError(null);
+    if (!otpConfigured) {
+      setForgotTip((v) => !v);
+      return;
+    }
+    setResetMode(true);
+    setOtpEmail(email.trim());
+    setOtpCode('');
+    setOtpStep('email');
+    setMode('otp');
+  }
+
+  useEffect(() => {
+    if (mode !== 'otp') setResetMode(false);
+    setNeedsTotp(false);
+    setTotpCode('');
+  }, [mode]);
+
+  const totpField = needsTotp ? (
+    <div>
+      <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
+        {t('login.totpLabel')}
+      </label>
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxLength={6}
+        required
+        autoFocus
+        value={totpCode}
+        onChange={(e) => setTotpCode(e.target.value.replace(/\D+/g, '').slice(0, 6))}
+        data-testid="login-totp-code"
+        className="studio-input w-full rounded-xl px-3.5 py-2.5 text-center text-lg font-mono tracking-[0.35em] font-bold"
+        placeholder="000000"
+      />
+      <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
+        {t('login.totpHint')}
+      </p>
+    </div>
+  ) : null;
+
   async function handleRequestOtp(e?: React.FormEvent) {
     if (e) e.preventDefault();
     setError(null);
@@ -233,9 +284,17 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
         ...(otpName.trim() ? { name: otpName.trim() } : {}),
         ...(otpInviteCode.trim() ? { invite_code: otpInviteCode.trim() } : {}),
         locale: i18n.language,
+        ...(resetMode ? { purpose: 'reset_password' as const } : {}),
+        ...(needsTotp && totpCode ? { totp_code: totpCode } : {}),
       });
+      setPasswordResetSession(Boolean(res.password_reset_via_otp));
       await onTokenLogin(res.token, res.user, Boolean(res.needs_onboarding));
     } catch (err: any) {
+      if (err?.requires_2fa) setNeedsTotp(true);
+      if (err?.code === 'OTP_MAX_ATTEMPTS') {
+        setNeedsTotp(false);
+        setTotpCode('');
+      }
       setError(err?.message || t('errors.otpVerifyFailed'));
     } finally {
       setBusy(false);
@@ -247,8 +306,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
     setError(null);
     setBusy(true);
     try {
-      await onLogin(email.trim(), password);
+      await onLogin(email.trim(), password, needsTotp && totpCode ? totpCode : undefined);
     } catch (err: any) {
+      if (err?.requires_2fa) setNeedsTotp(true);
       setError(err?.message || t('errors.loginFailed'));
     } finally {
       setBusy(false);
@@ -435,6 +495,16 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                 </div>
               )}
 
+              {resetMode && (
+                <div
+                  data-testid="login-reset-banner"
+                  className="text-[11.5px] rounded-xl border px-3 py-2.5 leading-relaxed"
+                  style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+                >
+                  {t('otp.resetBanner')}
+                </div>
+              )}
+
               {otpStep === 'email' ? (
                 <form onSubmit={handleRequestOtp} className="space-y-3.5">
                   <div>
@@ -513,6 +583,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                     />
                   </div>
 
+                  {totpField}
+
                   <div>
                     <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
                       {t('otp.nameLabel')}
@@ -534,7 +606,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
 
                   <button
                     type="submit"
-                    disabled={busy || otpCode.length !== 6}
+                    disabled={busy || otpCode.length !== 6 || (needsTotp && totpCode.length !== 6)}
                     data-testid="login-otp-submit"
                     className="studio-btn-primary w-full rounded-xl py-2.5 px-4 text-[13.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
@@ -598,7 +670,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                   </label>
                   <button
                     type="button"
-                    onClick={() => setForgotTip((v) => !v)}
+                    onClick={startForgotPassword}
                     className="text-[11px] font-medium text-[#0052FF] hover:underline cursor-pointer"
                   >
                     {t('login.forgotPassword')}
@@ -627,12 +699,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                 </div>
               </div>
 
+              {totpField}
+
               {forgotTip && (
                 <div
                   className="text-[11.5px] rounded-xl border px-3 py-2.5 leading-relaxed"
                   style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
                 >
-                  <Trans t={t} i18nKey="login.forgotTip" components={{ b: <b /> }} />
+                  <Trans t={t} i18nKey="login.forgotNoMail" components={{ b: <b /> }} />
                 </div>
               )}
 

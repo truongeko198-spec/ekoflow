@@ -885,8 +885,8 @@ export function useWorkspace() {
   }, [authenticated, currentUser?.id, refreshCloud]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const res = await api.login(email, password);
+    async (email: string, password: string, totpCode?: string) => {
+      const res = await api.login(email, password, totpCode);
       setAuthToken(res.token);
       if (res.user?.locale) setAppLocale(res.user.locale);
       if (res.user) setSavedAccounts(upsertSavedAccount(res.token, res.user));

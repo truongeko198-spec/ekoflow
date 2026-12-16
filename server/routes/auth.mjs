@@ -127,6 +127,15 @@ export function createAuthRouter({ db }) {
     res.json({ ok: true });
   });
 
+  // Phiên đăng nhập bằng OTP email với mục đích quên mật khẩu được đặt mật khẩu mới
+  // mà không cần mật khẩu cũ, chỉ trong 30 phút đầu.
+  const OTP_RESET_WINDOW_MS = 30 * 60 * 1000;
+  function isRecentOtpResetSession(session) {
+    if (!session || session.auth_method !== 'otp_reset') return false;
+    const created = new Date(session.created_at).getTime();
+    return Number.isFinite(created) && Date.now() - created <= OTP_RESET_WINDOW_MS;
+  }
+
   router.post('/change-password', requireAuth, (req, res) => {
     const { current_password = '', new_password = '' } = req.body || {};
     const policies = getOrgPolicies(req.user?.active_org_id || 'org-ekotech');
@@ -137,15 +146,30 @@ export function createAuthRouter({ db }) {
     const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     if (!userRow) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
     const hasPw = userRow.has_password === undefined ? true : Boolean(userRow.has_password);
-    if (hasPw && !verifyPassword(String(current_password), userRow.password_hash)) {
+    const resetViaOtp = isRecentOtpResetSession(req.session);
+    if (hasPw && !resetViaOtp && !verifyPassword(String(current_password), userRow.password_hash)) {
       return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng' });
     }
     db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0, has_password = 1 WHERE id = ?').run(
       hashPassword(String(new_password)),
       req.user.id,
     );
-    writeAudit(db, { actor_id: req.user.id, org_id: req.user?.active_org_id || null, action: 'auth.change_password', target_type: 'user', target_id: req.user.id });
-    res.json({ ok: true });
+    // Đổi mật khẩu thì thu hồi mọi phiên khác; phiên hiện tại không còn là phiên đặt lại mật khẩu.
+    let revoked = 0;
+    const currentToken = req.session?.token || null;
+    if (currentToken) {
+      revoked = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token <> ?').run(req.user.id, currentToken).changes;
+      db.prepare("UPDATE sessions SET auth_method = 'otp' WHERE token = ? AND auth_method = 'otp_reset'").run(currentToken);
+    }
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: req.user?.active_org_id || null,
+      action: resetViaOtp ? 'auth.reset_password_otp' : 'auth.change_password',
+      target_type: 'user',
+      target_id: req.user.id,
+      detail: { revoked_sessions: revoked },
+    });
+    res.json({ ok: true, revoked_sessions: revoked });
   });
 
   router.get('/sessions', requireAuth, (req, res) => {
@@ -762,6 +786,7 @@ export function createAuthRouter({ db }) {
       const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
       const rawCode = String(req.body?.code || '').trim();
       const { name = '', company_name = '', invite_code = '', locale = 'vi' } = req.body || {};
+      const isPasswordReset = req.body?.purpose === 'reset_password';
 
       if (!cleanEmail || !/^\d{6}$/.test(rawCode)) {
         return res.status(400).json({ error: 'Vui lòng nhập email và mã OTP gồm 6 chữ số', code: 'OTP_INVALID_INPUT' });
@@ -795,6 +820,36 @@ export function createAuthRouter({ db }) {
         return res.status(400).json({ error: 'Mã OTP không chính xác', code: 'OTP_INVALID' });
       }
 
+      // Tài khoản đã bật 2FA thì mã email thôi chưa đủ: phải nhập thêm mã TOTP, như đăng nhập bằng mật khẩu.
+      // Thiếu mã TOTP thì giữ nguyên mã email để người dùng gửi lại kèm TOTP; sai mã TOTP thì tính là một lần thử sai.
+      const twoFactorUser = db
+        .prepare('SELECT id, totp_enabled, totp_secret_enc FROM users WHERE lower(email) = lower(?)')
+        .get(cleanEmail);
+      if (twoFactorUser && Number(twoFactorUser.totp_enabled) === 1 && twoFactorUser.totp_secret_enc) {
+        const totpCode = String(req.body?.totp_code || '').trim();
+        if (!totpCode) {
+          return res.status(400).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true, code: 'TOTP_REQUIRED' });
+        }
+        const totpSecret = decryptSecret(twoFactorUser.totp_secret_enc, { db });
+        if (!totpSecret || !verifyTotpCode(totpSecret, totpCode)) {
+          const nextAttempts = Number(otpRow.attempts || 0) + 1;
+          const burned = nextAttempts >= Number(otpRow.max_attempts || 5);
+          db.prepare('UPDATE email_otps SET attempts = ?, used_at = ? WHERE id = ?').run(nextAttempts, burned ? nowIso : null, otpRow.id);
+          writeAudit(db, {
+            actor_id: twoFactorUser.id,
+            action: 'auth.otp_2fa_failed',
+            target_type: 'user',
+            target_id: twoFactorUser.id,
+            detail: { ip_address: getClientIp(req), burned },
+          });
+          return res.status(400).json({
+            error: burned ? 'Sai quá 5 lần, mã email đã bị huỷ. Vui lòng yêu cầu mã mới.' : 'Mã xác thực 2FA không hợp lệ',
+            requires_2fa: !burned,
+            code: burned ? 'OTP_MAX_ATTEMPTS' : 'TOTP_INVALID',
+          });
+        }
+      }
+
       db.prepare('UPDATE email_otps SET used_at = ? WHERE id = ?').run(nowIso, otpRow.id);
 
       const authResult = completeVerifiedEmailLogin({
@@ -806,21 +861,28 @@ export function createAuthRouter({ db }) {
         locale: VALID_LOCALES.has(locale) ? locale : otpRow.locale || 'vi',
       });
 
+      // Quên mật khẩu: chỉ áp dụng cho tài khoản đã có mật khẩu. Bắt đặt mật khẩu mới ngay sau khi vào.
+      const resetApplies = isPasswordReset && authResult.user?.has_password !== false;
+      if (resetApplies) {
+        db.prepare('UPDATE users SET must_change_password = 1 WHERE id = ?').run(authResult.user.id);
+        authResult.user = { ...authResult.user, must_change_password: true };
+      }
       const token = createSession(db, authResult.user.id, {
         deviceInfo: req.headers['user-agent'] || 'Email OTP Client',
         ipAddress: getClientIp(req),
+        authMethod: resetApplies ? 'otp_reset' : 'otp',
       });
       setSessionCookie(res, token);
       writeAudit(db, {
         actor_id: authResult.user.id,
         org_id: authResult.user.active_org_id || null,
-        action: 'auth.otp_login',
+        action: resetApplies ? 'auth.otp_password_reset_login' : 'auth.otp_login',
         target_type: 'user',
         target_id: authResult.user.id,
         detail: { email: cleanEmail, onboarding_state: authResult.onboarding_state, ip_address: getClientIp(req) },
       });
 
-      return res.json({ token, ...authResult });
+      return res.json({ token, ...authResult, password_reset_via_otp: resetApplies });
     } catch (err) {
       return res.status(err?.status || 500).json({ error: err?.message || 'Lỗi xác thực OTP' });
     }

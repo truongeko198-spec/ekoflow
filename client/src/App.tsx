@@ -6,6 +6,7 @@ import { api, consumeOAuthAppVerifier } from './api';
 import { formatDate, formatTime } from './utils/fmt';
 import { useWorkspace } from './store/useWorkspace';
 import { LoginView } from './components/LoginView';
+import { isPasswordResetSession, setPasswordResetSession } from './utils/passwordReset';
 import { UninvitedOnboardingView } from './components/UninvitedOnboardingView';
 import { AppShell } from './components/AppShell';
 import { WorkspaceModal } from './components/WorkspaceModal';
@@ -1074,7 +1075,8 @@ function MainWorkspaceApp() {
               e.preventDefault();
               setForceErr(null);
               try {
-                await api.changePassword(forceCurPw, forceNewPw);
+                await api.changePassword(isPasswordResetSession() ? '' : forceCurPw, forceNewPw);
+                setPasswordResetSession(false);
                 setForceCurPw('');
                 setForceNewPw('');
                 await ws.refreshBootstrap();
@@ -1086,16 +1088,18 @@ function MainWorkspaceApp() {
           >
             <h3 className="text-sm font-bold">{t('forcePassword.title')}</h3>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {t('forcePassword.description')}
+              {isPasswordResetSession() ? t('forcePassword.resetDescription') : t('forcePassword.description')}
             </p>
-            <input
-              type="password"
-              required
-              value={forceCurPw}
-              onChange={(e) => setForceCurPw(e.target.value)}
-              placeholder={t('forcePassword.currentPlaceholder')}
-              className="studio-input w-full rounded-lg px-3 py-2 text-xs"
-            />
+            {!isPasswordResetSession() && (
+              <input
+                type="password"
+                required
+                value={forceCurPw}
+                onChange={(e) => setForceCurPw(e.target.value)}
+                placeholder={t('forcePassword.currentPlaceholder')}
+                className="studio-input w-full rounded-lg px-3 py-2 text-xs"
+              />
+            )}
             <input
               type="password"
               required
