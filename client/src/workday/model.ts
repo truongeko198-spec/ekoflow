@@ -24,6 +24,12 @@ export function weekDays(monday: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addCalendarDays(monday, i));
 }
 
+export function taskDay(due?: string | null): string | null {
+  if (!due) return null;
+  const match = String(due).match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : null;
+}
+
 export function hourFromTime(dueTime?: string | null): number | null {
   if (!dueTime || dueTime.length < 2) return null;
   const hour = Number(dueTime.slice(0, 2));
@@ -45,18 +51,19 @@ export function placeTasks(tasks: WorkdayTask[], days: string[]) {
 
   for (const task of tasks) {
     if (closed.has(String(task.status || '').toLowerCase())) continue;
-    if (!task.due_date || !open.has(task.due_date)) {
+    const day = taskDay(task.due_date);
+    if (!day || !open.has(day)) {
       backlog.push(task);
       continue;
     }
     const hour = hourFromTime(task.due_time);
     if (hour == null) {
-      const list = allDay.get(task.due_date) || [];
+      const list = allDay.get(day) || [];
       list.push(task);
-      allDay.set(task.due_date, list);
+      allDay.set(day, list);
       continue;
     }
-    const key = slotKey(task.due_date, hour);
+    const key = slotKey(day, hour);
     const list = cells.get(key) || [];
     list.push(task);
     cells.set(key, list);

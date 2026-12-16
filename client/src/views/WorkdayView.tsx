@@ -69,7 +69,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Partial<TaskItem>>>({});
-  const [events, setEvents] = useState<{ id: string; title: string; event_date: string; start_time?: string | null }[]>([]);
+  const [events, setEvents] = useState<{ id: string; title: string; event_date: string; start_time?: string | null; all_day?: boolean }[]>([]);
   const [comments, setComments] = useState<{ id: string; author_name?: string; content: string; created_at?: string }[]>([]);
   const [commentText, setCommentText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -167,11 +167,16 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
 
   function onDropSlot(event: React.DragEvent, slot: DaySlot) {
     event.preventDefault();
-    const id = event.dataTransfer.getData('text/task-id');
+    const id = event.dataTransfer.getData('text/task-id') || event.dataTransfer.getData('text/plain');
     if (!id) return;
     const body = slotPatch(slot);
     void patch(id, body);
     setSelectedId(id);
+    setDraft((prev) =>
+      prev && selectedId === id
+        ? { ...prev, due_date: body.due_date, due_time: body.due_time || '' }
+        : prev,
+    );
   }
 
   async function saveDraft() {
@@ -183,8 +188,8 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
         description: draft.description,
         status: draft.status,
         priority: draft.priority,
-        due_date: draft.due_date || null,
-        due_time: draft.due_time || null,
+        due_date: (draft.due_date || '').slice(0, 10) || null,
+        due_time: /^\d{2}:\d{2}/.test(draft.due_time || '') ? draft.due_time.slice(0, 5) : null,
       } as Partial<TaskItem>);
     } finally {
       setBusy(false);
@@ -221,6 +226,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
         draggable
         onDragStart={(event) => {
           event.dataTransfer.setData('text/task-id', task.id);
+        event.dataTransfer.setData('text/plain', task.id);
           event.dataTransfer.effectAllowed = 'move';
         }}
         onClick={() => setSelectedId(task.id)}
@@ -379,7 +385,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                 >
                   {(placed.allDay.get(day) || []).map((task) => chip(task as TaskItem, true))}
                   {events
-                    .filter((ev) => ev.event_date === day && !ev.start_time)
+                    .filter((ev) => ev.event_date === day && (ev.all_day || hourFrom(ev.start_time) == null))
                     .map((ev) => (
                       <button key={ev.id} type="button" onClick={() => onNavigateTab('calendar')} className="w-full text-left text-[11px] truncate px-1 py-0.5 rounded bg-amber-500/15 cursor-pointer">
                         {ev.title}
@@ -393,7 +399,9 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
                 <div className="text-[10px] tabular-nums text-[var(--text-muted)] px-1 py-2">{String(hour).padStart(2, '0')}:00</div>
                 {days.map((day) => {
                   const slotTasks = placed.cells.get(`${day}|${hour}`) || [];
-                  const slotEvents = events.filter((ev) => ev.event_date === day && hourFrom(ev.start_time) === hour);
+                  const slotEvents = events.filter(
+                    (ev) => ev.event_date === day && !ev.all_day && hourFrom(ev.start_time) === hour,
+                  );
                   return (
                     <div
                       key={`${day}-${hour}`}

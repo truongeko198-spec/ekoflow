@@ -35,6 +35,11 @@ describe('workday model', () => {
     assert.equal(hourFromTime('22:00'), null);
     assert.deepEqual(placed.allDay.get('2026-12-16')?.map((t) => t.id), ['b', 'f']);
     assert.deepEqual(placed.backlog.map((t) => t.id), ['c', 'e']);
+    const iso = placeTasks(
+      [{ id: 'iso', title: 'Có giờ ISO', status: 'todo', due_date: '2026-12-16T05:00:00.000Z', due_time: '09:30' }],
+      days,
+    );
+    assert.deepEqual(iso.cells.get('2026-12-16|9')?.map((t) => t.id), ['iso']);
   });
 
   it('turns a drop slot into a task patch', () => {
