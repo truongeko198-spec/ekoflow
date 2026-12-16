@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFocusInbox, focusOpenTarget } from './focusInbox.ts';
+import { buildFocusInbox, filterFocusItems, focusOpenTarget } from './focusInbox.ts';
 
 const NOW = new Date('2026-12-16T04:00:00.000Z'); // 11:00 Vietnam, 16 Dec
 const ME = 'u-me';
@@ -67,5 +67,23 @@ describe('buildFocusInbox', () => {
       target_id: 'ch1',
       channel_id: 'ch1',
     });
+  });
+
+  it('filters one reason and leaves the full list on all', () => {
+    const items = buildFocusInbox(
+      {
+        tasks: [
+          { id: 'late', title: 'Báo cáo', status: 'open', assignee_id: ME, due_at: '2026-12-15T10:00:00.000Z' },
+          { id: 'today', title: 'Gọi', status: 'open', assignee_id: ME, due_at: '2026-12-16T08:00:00.000Z' },
+        ],
+        approvals: [
+          { id: 'leave', title: 'Nghỉ', status: 'pending', waiting_user_id: ME, created_at: '2026-12-14T02:00:00.000Z' },
+        ],
+      },
+      { userId: ME, now: NOW },
+    );
+    assert.deepEqual(filterFocusItems(items, 'all').map((i) => i.source_id), ['late', 'leave', 'today']);
+    assert.deepEqual(filterFocusItems(items, 'approval').map((i) => i.source_id), ['leave']);
+    assert.deepEqual(filterFocusItems(items, 'mention'), []);
   });
 });

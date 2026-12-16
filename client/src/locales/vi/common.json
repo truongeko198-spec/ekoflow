@@ -62,6 +62,10 @@
     "approval": "Chờ bạn duyệt",
     "due_today": "Hạn hôm nay",
     "mention": "Nhắc bạn",
-    "due_soon": "Sắp đến hạn"
+    "due_soon": "Sắp đến hạn",
+    "all": "Tất cả",
+    "empty": "Không có mục nào ở bộ lọc này",
+    "more": "Xem thêm {{count}}",
+    "collapse": "Thu gọn"
   }
 }

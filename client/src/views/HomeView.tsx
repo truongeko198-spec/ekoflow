@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { api, formatBytes, formatTimeShort, formatVnd } from '../api';
 import { formatDate as fmtDate, formatTime as fmtTime } from '../utils/fmt';
-import { buildFocusInbox, focusOpenTarget, type FocusItem } from '../utils/focusInbox';
+import { buildFocusInbox, filterFocusItems, focusOpenTarget, FOCUS_FILTERS, type FocusFilter, type FocusItem } from '../utils/focusInbox';
 import { PulseCommandHero } from '../components/home/PulseCommandHero';
 import { EmptyState, SectionCard, SegmentedTabs, StatusBadge } from '../components/ui';
 import type { StatusTone } from '../components/ui';
@@ -165,6 +165,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [checkinMode, setCheckinMode] = useState<'onsite' | 'wfh' | 'remote'>('onsite');
   const [checkinBusy, setCheckinBusy] = useState(false);
   const [workTab, setWorkTab] = useState<'tasks' | 'reminders'>('tasks');
+  const [focusFilter, setFocusFilter] = useState<FocusFilter>('all');
+  const [focusExpanded, setFocusExpanded] = useState(false);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [rejectingApprovalId, setRejectingApprovalId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -324,9 +326,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
             created_at: ch.last_message_at || new Date().toISOString(),
           })),
       },
-      { userId: me, now: new Date(), limit: 5 },
+      { userId: me, now: new Date(), limit: 40 },
     );
   }, [tasks, pendingApprovals, channels, currentUser?.id]);
+
+  const filteredFocus = useMemo(
+    () => filterFocusItems(focusItems, focusFilter),
+    [focusItems, focusFilter],
+  );
+  const visibleFocus = focusExpanded ? filteredFocus : filteredFocus.slice(0, 6);
+
+  useEffect(() => {
+    if (focusFilter === 'all') return;
+    if (!focusItems.some((item) => item.reason === focusFilter)) setFocusFilter('all');
+  }, [focusItems, focusFilter]);
 
   function openFocusItem(item: FocusItem) {
     window.dispatchEvent(new CustomEvent('ekoflow:open-notification', { detail: focusOpenTarget(item) }));
@@ -752,19 +765,56 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {focusItems.length > 0 && (
               <SectionCard title={t('focus.title')} subtitle={t('focus.subtitle')}>
-                <div className="space-y-1">
-                  {focusItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => openFocusItem(item)}
-                      className="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg hover:bg-[var(--bg-surface-hover)] text-left cursor-pointer transition"
-                    >
-                      <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">{item.title}</span>
-                      <span className="text-[11px] font-semibold shrink-0 text-[#F54A45]">{t(`focus.${item.reason}`)}</span>
-                    </button>
-                  ))}
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {FOCUS_FILTERS.map((key) => {
+                    const count = key === 'all' ? focusItems.length : focusItems.filter((item) => item.reason === key).length;
+                    if (key !== 'all' && count === 0) return null;
+                    const active = focusFilter === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setFocusFilter(key);
+                          setFocusExpanded(false);
+                        }}
+                        className={`px-2 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition ${
+                          active
+                            ? 'bg-[#F54A45] text-white'
+                            : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
+                        }`}
+                      >
+                        {t(`focus.${key}`)} {count}
+                      </button>
+                    );
+                  })}
                 </div>
+                {visibleFocus.length === 0 ? (
+                  <p className="px-2.5 py-3 text-xs text-[var(--text-muted)]">{t('focus.empty')}</p>
+                ) : (
+                  <div className="space-y-1">
+                    {visibleFocus.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openFocusItem(item)}
+                        className="w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-lg hover:bg-[var(--bg-surface-hover)] text-left cursor-pointer transition"
+                      >
+                        <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">{item.title}</span>
+                        <span className="text-[11px] font-semibold shrink-0 text-[#F54A45]">{t(`focus.${item.reason}`)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {filteredFocus.length > 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setFocusExpanded((open) => !open)}
+                    className="mt-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#0052FF] hover:underline cursor-pointer"
+                  >
+                    {focusExpanded ? t('focus.collapse') : t('focus.more', { count: filteredFocus.length - 6 })}
+                  </button>
+                )}
               </SectionCard>
             )}
 

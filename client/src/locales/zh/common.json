@@ -62,6 +62,10 @@
     "approval": "待你审批",
     "due_today": "今天到期",
     "mention": "提到了你",
-    "due_soon": "即将到期"
+    "due_soon": "即将到期",
+    "all": "全部",
+    "empty": "这个筛选下没有事项",
+    "more": "再看 {{count}} 项",
+    "collapse": "收起"
   }
 }

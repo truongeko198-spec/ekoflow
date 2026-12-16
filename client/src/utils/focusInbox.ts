@@ -150,3 +150,11 @@ export function buildFocusInbox(
   items.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
   return items.slice(0, opts.limit ?? 12);
 }
+
+export const FOCUS_FILTERS = ['all', 'overdue', 'approval', 'due_today', 'mention', 'due_soon'] as const;
+export type FocusFilter = (typeof FOCUS_FILTERS)[number];
+
+export function filterFocusItems(items: FocusItem[], filter: FocusFilter): FocusItem[] {
+  if (filter === 'all') return items;
+  return items.filter((item) => item.reason === filter);
+}

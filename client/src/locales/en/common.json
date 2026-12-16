@@ -64,6 +64,10 @@
     "approval": "Waiting on you",
     "due_today": "Due today",
     "mention": "Mentioned you",
-    "due_soon": "Due soon"
+    "due_soon": "Due soon",
+    "all": "All",
+    "empty": "Nothing in this filter",
+    "more": "Show {{count}} more",
+    "collapse": "Show less"
   }
 }
