@@ -2898,9 +2898,9 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
 
   if (post_to_channel && source_channel_id) {
     const ch = db
-      .prepare("SELECT id FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
+      .prepare("SELECT * FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
       .get(source_channel_id, orgId);
-    if (ch) {
+    if (ch && canAccessChannel(ch, req.user)) {
       const msgId = `msg-${uuid().slice(0, 8)}`;
       db.prepare(`INSERT INTO messages (id,channel_id,sender_id,content,card_type,card_payload_json,attachments_json,reactions_json,is_pinned,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
         .run(
@@ -4353,17 +4353,46 @@ app.patch('/api/approvals/:id/decide', requireNonGuest, (req, res) => {
   }
 });
 
+// A user may post a card (poll, standup, kudos) into a channel only if they can read it and,
+// in an announcement channel, they are its owner/admin or an org admin.
+function resolveCardChannel(user, channelId) {
+  const access = requireChannelAccess(db, user, channelId, canAccessChannel);
+  if (!access.ok) return access;
+  const ch = access.channel;
+  if ((ch.channel_mode || 'standard') === 'announcement' && !hasPermission(db, user, '*')) {
+    const memberRole = db.prepare('SELECT member_role FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, user.id)?.member_role;
+    if (!['owner', 'admin'].includes(memberRole)) {
+      return { ok: false, status: 403, error: 'Kênh thông báo: chỉ quản trị kênh mới được đăng bài' };
+    }
+  }
+  return access;
+}
+
+const POLL_MAX_OPTIONS = 12;
+const KUDOS_DAILY_LIMIT = 10;
+
 app.post('/api/polls', requirePermission(db, 'chat:write'), (req, res) => {
   const { question, options = [], anonymous = false, multi_select = false, channel_id = 'ch-general' } = req.body || {};
-  if (!question?.trim() || !Array.isArray(options) || options.length < 2) return res.status(400).json({ error: 'Cần câu hỏi và ít nhất 2 lựa chọn' });
+  const cleanQuestion = String(question || '').trim();
+  const optionTexts = Array.isArray(options)
+    ? options.map((opt) => String((typeof opt === 'string' ? opt : opt?.text) || '').trim()).filter(Boolean)
+    : [];
+  if (!cleanQuestion || optionTexts.length < 2) return res.status(400).json({ error: 'Cần câu hỏi và ít nhất 2 lựa chọn' });
+  if (cleanQuestion.length > 300) return res.status(400).json({ error: 'Câu hỏi bình chọn tối đa 300 ký tự' });
+  if (optionTexts.length > POLL_MAX_OPTIONS) return res.status(400).json({ error: `Bình chọn tối đa ${POLL_MAX_OPTIONS} lựa chọn` });
+  if (optionTexts.some((t) => t.length > 200)) return res.status(400).json({ error: 'Mỗi lựa chọn tối đa 200 ký tự' });
+  const access = resolveCardChannel(req.user, channel_id);
+  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  const channelId = access.channel.id;
+  const orgId = getUserOrgId(req);
   const pollId = `poll-${uuid().slice(0, 8)}`;
   const msgId = `msg-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
-  const normalizedOpts = options.map((opt, idx) => ({ id: `opt-${idx + 1}`, text: typeof opt === 'string' ? opt : opt.text, votes: [] }));
-  db.prepare(`INSERT INTO polls (id,question,options_json,anonymous,multi_select,creator_id,channel_id,message_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)`)
-    .run(pollId, question.trim(), JSON.stringify(normalizedOpts), anonymous ? 1 : 0, multi_select ? 1 : 0, req.user.id, channel_id, msgId, now);
+  const normalizedOpts = optionTexts.map((text, idx) => ({ id: `opt-${idx + 1}`, text, votes: [] }));
+  db.prepare(`INSERT INTO polls (id,org_id,question,options_json,anonymous,multi_select,creator_id,channel_id,message_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(pollId, orgId, cleanQuestion, JSON.stringify(normalizedOpts), anonymous ? 1 : 0, multi_select ? 1 : 0, req.user.id, channelId, msgId, now);
   db.prepare(`INSERT INTO messages (id,channel_id,sender_id,content,card_type,card_payload_json,attachments_json,reactions_json,is_pinned,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
-    .run(msgId, channel_id, req.user.id, `Bình chọn: ${question.trim()}`, 'poll', JSON.stringify({ pollId, question: question.trim(), options: normalizedOpts, anonymous: Boolean(anonymous), multiSelect: Boolean(multi_select) }), '[]', '{}', 0, now);
+    .run(msgId, channelId, req.user.id, `Bình chọn: ${cleanQuestion}`, 'poll', JSON.stringify({ pollId, question: cleanQuestion, options: normalizedOpts, anonymous: Boolean(anonymous), multiSelect: Boolean(multi_select) }), '[]', '{}', 0, now);
   const rawPollMsg = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(msgId);
   const msg = enrichMessageForUser(rawPollMsg, req.user.id);
   broadcast('message:created', serializeMessageForBroadcast(rawPollMsg), null, { orgId: getUserOrgId(req) });
@@ -4373,8 +4402,15 @@ app.post('/api/polls', requirePermission(db, 'chat:write'), (req, res) => {
 app.post('/api/polls/:id/vote', requirePermission(db, 'chat:write'), (req, res) => {
   const pollRow = db.prepare('SELECT * FROM polls WHERE id = ?').get(req.params.id);
   if (!pollRow) return res.status(404).json({ error: 'Không tìm thấy bình chọn' });
+  if (pollRow.channel_id) {
+    const access = requireChannelAccess(db, req.user, pollRow.channel_id, canAccessChannel);
+    if (!access.ok) return res.status(access.status === 403 ? 403 : 404).json({ error: access.status === 403 ? access.error : 'Không tìm thấy bình chọn' });
+  } else if ((pollRow.org_id || 'org-ekotech') !== getUserOrgId(req)) {
+    return res.status(404).json({ error: 'Không tìm thấy bình chọn' });
+  }
   const { option_id } = req.body || {};
   const options = parseJson(pollRow.options_json, []);
+  if (!options.some((opt) => opt.id === option_id)) return res.status(400).json({ error: 'Lựa chọn không hợp lệ' });
   const multi = Boolean(pollRow.multi_select);
   const nextOptions = options.map((opt) => {
     const votes = Array.isArray(opt.votes) ? [...opt.votes] : [];
@@ -4398,11 +4434,20 @@ app.post('/api/polls/:id/vote', requirePermission(db, 'chat:write'), (req, res) 
 });
 
 app.post('/api/standups', requireAuth, (req, res) => {
-  const { yesterday = '', today = '', blockers = 'Không có', mood = '⚡', channel_id = 'ch-standup' } = req.body || {};
-  if (!today.trim()) return res.status(400).json({ error: 'Vui lòng nhập mục tiêu hôm nay' });
+  const { yesterday = '', today = '', blockers = 'Không có', mood = '⚡' } = req.body || {};
+  const channelGiven = req.body?.channel_id !== undefined;
+  const requestedChannel = channelGiven ? req.body.channel_id : 'ch-standup';
+  if (!String(today || '').trim()) return res.status(400).json({ error: 'Vui lòng nhập mục tiêu hôm nay' });
+  // An explicit channel must be one the user can post to; the default standup channel is skipped quietly when it is not.
+  let channel_id = null;
+  if (requestedChannel) {
+    const access = resolveCardChannel(req.user, requestedChannel);
+    if (access.ok) channel_id = access.channel.id;
+    else if (channelGiven) return res.status(access.status).json({ error: access.error });
+  }
   const id = `st-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
-  db.prepare('INSERT INTO standups (id,user_id,yesterday,today,blockers,mood,created_at) VALUES (?,?,?,?,?,?,?)').run(id, req.user.id, yesterday, today, blockers, mood, now);
+  db.prepare('INSERT INTO standups (id,org_id,user_id,yesterday,today,blockers,mood,created_at) VALUES (?,?,?,?,?,?,?,?)').run(id, getUserOrgId(req), req.user.id, yesterday, today, blockers, mood, now);
   const created = db.prepare('SELECT * FROM standups WHERE id = ?').get(id);
   broadcast('standup:created', created, null, { orgId: getUserOrgId(req) });
   if (channel_id) {
@@ -4954,12 +4999,29 @@ app.get('/api/attendance/export/csv', requireAuth, (req, res) => {
 });
 
 app.post('/api/kudos', requireAuth, (req, res) => {
-  const { to_user_id, badge = 'Ship thần tốc', message, xp_amount = 25, channel_id = 'ch-general' } = req.body || {};
-  if (!to_user_id || !message?.trim()) return res.status(400).json({ error: 'Thiếu người nhận hoặc lời khen' });
+  const { to_user_id, badge = 'Ship thần tốc', message, xp_amount = 25 } = req.body || {};
+  const channelGiven = req.body?.channel_id !== undefined;
+  const requestedChannel = channelGiven ? req.body.channel_id : 'ch-general';
+  if (!to_user_id || !String(message || '').trim()) return res.status(400).json({ error: 'Thiếu người nhận hoặc lời khen' });
+  const orgId = getUserOrgId(req);
+  if (to_user_id === req.user.id) return res.status(400).json({ error: 'Không thể tự gửi Kudos cho chính mình' });
+  if (!isUserInOrg(db, String(to_user_id), orgId)) return res.status(404).json({ error: 'Không tìm thấy người nhận trong công ty' });
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const sentToday = db.prepare('SELECT COUNT(*) AS c FROM kudos WHERE from_user_id = ? AND created_at >= ?').get(req.user.id, dayAgo)?.c || 0;
+  if (sentToday >= KUDOS_DAILY_LIMIT) {
+    return res.status(429).json({ error: `Mỗi người gửi tối đa ${KUDOS_DAILY_LIMIT} Kudos trong 24 giờ` });
+  }
+  let channel_id = null;
+  if (requestedChannel) {
+    const access = resolveCardChannel(req.user, requestedChannel);
+    if (access.ok) channel_id = access.channel.id;
+    else if (channelGiven) return res.status(access.status).json({ error: access.error });
+  }
   const id = `kud-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
   const xp = Math.max(5, Math.min(100, Number(xp_amount) || 25));
-  db.prepare('INSERT INTO kudos (id,from_user_id,to_user_id,badge,message,xp_amount,created_at) VALUES (?,?,?,?,?,?,?)').run(id, req.user.id, to_user_id, badge, message.trim(), xp, now);
+  const cleanMessage = String(message).trim().slice(0, 1000);
+  db.prepare('INSERT INTO kudos (id,org_id,from_user_id,to_user_id,badge,message,xp_amount,created_at) VALUES (?,?,?,?,?,?,?,?)').run(id, orgId, req.user.id, to_user_id, String(badge || '').slice(0, 60), cleanMessage, xp, now);
   db.prepare('UPDATE users SET xp = xp + ? WHERE id = ?').run(xp, to_user_id);
   const recipient = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(to_user_id));
   if (recipient) broadcast('user:updated', recipient, null, { orgId: recipient.active_org_id || getUserOrgId(req) });
@@ -4968,7 +5030,7 @@ app.post('/api/kudos', requireAuth, (req, res) => {
   if (channel_id) {
     const msgId = `msg-${uuid().slice(0, 8)}`;
     db.prepare(`INSERT INTO messages (id,channel_id,sender_id,content,card_type,card_payload_json,attachments_json,reactions_json,is_pinned,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
-      .run(msgId, channel_id, req.user.id, `Gửi Kudos cho ${recipient?.name || 'đồng đội'}`, 'kudos', JSON.stringify({ kudosId: id, fromUserId: req.user.id, toUserId: to_user_id, badge, message: message.trim(), xp }), '[]', '{}', 0, now);
+      .run(msgId, channel_id, req.user.id, `Gửi Kudos cho ${recipient?.name || 'đồng đội'}`, 'kudos', JSON.stringify({ kudosId: id, fromUserId: req.user.id, toUserId: to_user_id, badge: String(badge || '').slice(0, 60), message: cleanMessage, xp }), '[]', '{}', 0, now);
     broadcast('message:created', serializeMessageForBroadcast(db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(msgId)), null, {
       orgId: getUserOrgId(req),
     });
@@ -4980,8 +5042,8 @@ app.post('/api/deals', requireAuth, (req, res) => {
   const { brand_name, campaign_title, value_vnd = 0, stage = 'lead', koc_count = 10, deadline = '' } = req.body || {};
   if (!brand_name?.trim() || !campaign_title?.trim()) return res.status(400).json({ error: 'Thiếu thông tin deal' });
   const id = `deal-${uuid().slice(0, 8)}`;
-  db.prepare('INSERT INTO deals (id,brand_name,campaign_title,value_vnd,stage,owner_id,koc_count,deadline,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, brand_name.trim(), campaign_title.trim(), Number(value_vnd) || 0, stage, req.user.id, Number(koc_count) || 10, deadline, new Date().toISOString());
+  db.prepare('INSERT INTO deals (id,org_id,brand_name,campaign_title,value_vnd,stage,owner_id,koc_count,deadline,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run(id, getUserOrgId(req), brand_name.trim(), campaign_title.trim(), Number(value_vnd) || 0, stage, req.user.id, Number(koc_count) || 10, deadline, new Date().toISOString());
   const created = db.prepare('SELECT * FROM deals WHERE id = ?').get(id);
   broadcast('deal:created', created, null, { orgId: getUserOrgId(req) });
   res.status(201).json(created);
@@ -4989,7 +5051,7 @@ app.post('/api/deals', requireAuth, (req, res) => {
 
 app.patch('/api/deals/:id', requireAuth, (req, res) => {
   const existing = db.prepare('SELECT * FROM deals WHERE id = ?').get(req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy deal' });
+  if (!existing || (existing.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy deal' });
   const b = req.body || {};
   db.prepare('UPDATE deals SET stage=?, value_vnd=?, koc_count=?, campaign_title=? WHERE id=?')
     .run(b.stage ?? existing.stage, b.value_vnd !== undefined ? Number(b.value_vnd) : existing.value_vnd, b.koc_count !== undefined ? Number(b.koc_count) : existing.koc_count, b.campaign_title ?? existing.campaign_title, req.params.id);
@@ -7623,8 +7685,10 @@ app.post('/api/channels/:id/scheduled', requirePermission(db, 'chat:write'), (re
 app.patch('/api/scheduled/:id', requireAuth, (req, res) => {
   const row = db.prepare("SELECT * FROM scheduled_messages WHERE id = ? AND status = 'pending'").get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hẹn giờ đang chờ' });
-  if (row.sender_id !== req.user.id && req.user.role_key !== 'admin') return res.status(403).json({ error: 'Không có quyền' });
   const access = requireChannelAccess(db, req.user, row.channel_id, canAccessChannel);
+  if (row.sender_id !== req.user.id && (!access.ok || !hasPermission(db, req.user, '*'))) {
+    return res.status(access.ok ? 403 : 404).json({ error: access.ok ? 'Không có quyền' : 'Không tìm thấy tin nhắn hẹn giờ đang chờ' });
+  }
   if (!access.ok) return res.status(access.status).json({ error: access.error });
 
   const nextContent = req.body?.content !== undefined ? String(req.body.content).trim() : row.content;
@@ -7642,7 +7706,12 @@ app.patch('/api/scheduled/:id', requireAuth, (req, res) => {
 app.post('/api/scheduled/:id/send-now', requireAuth, (req, res) => {
   const row = db.prepare("SELECT * FROM scheduled_messages WHERE id = ? AND status = 'pending'").get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hẹn giờ' });
-  if (row.sender_id !== req.user.id && req.user.role_key !== 'admin') return res.status(403).json({ error: 'Không có quyền' });
+  if (row.sender_id !== req.user.id) {
+    // Only an org admin of the channel's own company may act on someone else's scheduled message.
+    const access = requireChannelAccess(db, req.user, row.channel_id, canAccessChannel);
+    if (!access.ok) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hẹn giờ' });
+    if (!hasPermission(db, req.user, '*')) return res.status(403).json({ error: 'Không có quyền' });
+  }
   const result = dispatchScheduledRow(row);
   if (!result?.ok) {
     return res.status(result?.status || 403).json({ error: result?.error || 'Không thể gửi tin nhắn hẹn giờ' });
@@ -7653,7 +7722,12 @@ app.post('/api/scheduled/:id/send-now', requireAuth, (req, res) => {
 app.delete('/api/scheduled/:id', requireAuth, (req, res) => {
   const row = db.prepare('SELECT * FROM scheduled_messages WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hẹn giờ' });
-  if (row.sender_id !== req.user.id && req.user.role_key !== 'admin') return res.status(403).json({ error: 'Không có quyền' });
+  if (row.sender_id !== req.user.id) {
+    // Only an org admin of the channel's own company may act on someone else's scheduled message.
+    const access = requireChannelAccess(db, req.user, row.channel_id, canAccessChannel);
+    if (!access.ok) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hẹn giờ' });
+    if (!hasPermission(db, req.user, '*')) return res.status(403).json({ error: 'Không có quyền' });
+  }
   db.prepare('DELETE FROM scheduled_messages WHERE id = ?').run(req.params.id);
   res.json({ ok: true });
 });
