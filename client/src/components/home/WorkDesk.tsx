@@ -9,6 +9,7 @@ import {
   type FocusItem,
   type FocusReason,
 } from '../../utils/focusInbox';
+import { formatCurrencyVnd } from '../../utils/fmt';
 import type { ApprovalItem, TaskItem } from '../../types';
 
 export type DeskEvent = {
@@ -200,7 +201,7 @@ export const WorkDesk: React.FC<WorkDeskProps> = ({
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--text-muted)]">
                             {task?.due_date && <span className="tabular-nums">{task.due_date}</span>}
                             {task?.priority && <span>{t(`focus.prio.${task.priority}`, { defaultValue: task.priority })}</span>}
-                            {approval?.amount_vnd ? <span className="tabular-nums">{approval.amount_vnd.toLocaleString('vi-VN')} đ</span> : null}
+                            {approval?.amount_vnd ? <span className="tabular-nums">{formatCurrencyVnd(approval.amount_vnd, { symbol: 'đ' })}</span> : null}
                             {task?.source_channel_name && <span>#{task.source_channel_name}</span>}
                           </div>
                           {approval && rejectId === approval.id && (

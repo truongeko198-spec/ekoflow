@@ -253,7 +253,7 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
     const task = merged.find((item) => item.id === id);
     if (task && currentUser && isOnlyFollowing(task, currentUser.id)) return;
     const body = slotPatch(slot, task?.due_time);
-    void patch(id, body);
+    void patch(id, body as Partial<TaskItem>);
     setSelectedId(id);
     setDraft((prev) =>
       prev && selectedId === id

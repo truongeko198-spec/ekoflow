@@ -461,7 +461,13 @@ async function run() {
         env: { HEALTH_URL: `${APP_BASE}/api/health` },
       });
       assert.equal(workerRes.ok, true);
-      assert.equal(workerRes.alertsSent.length, 0);
+      const unexpectedAlerts = workerRes.alertsSent.filter((a) => a.type !== 'disk_low');
+      assert.equal(unexpectedAlerts.length, 0, `Unexpected worker alerts: ${JSON.stringify(unexpectedAlerts)}`);
+      if (hMain.data.disk.free_pct >= 15) {
+        assert.equal(workerRes.alertsSent.length, 0);
+      } else {
+        assert.equal(workerRes.alertsSent[0]?.type, 'disk_low');
+      }
     });
   } finally {
     await stopProc(serverProc);
