@@ -298,9 +298,21 @@ app.get('/uploads/:storedName', requireAuth, (req, res) => {
   if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   const fileRec = db.prepare('SELECT original_name, mime_type FROM files WHERE stored_name = ?').get(safeName);
   if (fileRec?.mime_type) res.setHeader('Content-Type', fileRec.mime_type);
-  if (req.query.download === '1') {
+  // Uploaded files are user content served from the app's own origin. Only plain media and
+  // PDF may open inline; anything else (HTML, SVG, JS...) is forced to download and sandboxed
+  // so an uploaded page cannot run script as the viewer (stored XSS).
+  const effectiveType = String(fileRec?.mime_type || '').toLowerCase();
+  const ext = path.extname(safeName).toLowerCase();
+  const inlineSafe = effectiveType
+    ? /^(image\/(png|jpe?g|gif|webp|avif|bmp)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/pdf)$/.test(effectiveType)
+    : ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp', '.mp4', '.webm', '.mp3', '.wav', '.ogg', '.m4a', '.pdf'].includes(ext);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (req.query.download === '1' || !inlineSafe) {
     const downloadName = fileRec?.original_name || safeName;
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(downloadName)}`);
+  }
+  if (!inlineSafe) {
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
   }
   return res.sendFile(fullPath);
 });
@@ -7773,7 +7785,8 @@ attachWebSocket(server, { db, validateSessionToken, canAccessChannel, docAccessL
 let opsServer = null;
 const activeIntervals = [];
 
-server.listen(PORT, '0.0.0.0', () => {
+const LISTEN_HOST = String(process.env.EKOFLOW_HOST || '0.0.0.0').trim() || '0.0.0.0';
+server.listen(PORT, LISTEN_HOST, () => {
   const infraHandles = initReadyInfrastructure({ db, dataDir: DATA_DIR, ensureVapidKeys });
   if (infraHandles?.backupTimer) activeIntervals.push(infraHandles.backupTimer);
   startMailBackgroundWorker(db, broadcast, createNotification);
@@ -7791,7 +7804,7 @@ server.listen(PORT, '0.0.0.0', () => {
   }, 60_000);
   if (typeof remTimer.unref === 'function') remTimer.unref();
   activeIntervals.push(remTimer);
-  console.log(`EkoFlow v3 Server running on http://0.0.0.0:${PORT}`);
+  console.log(`EkoFlow v3 Server running on http://${LISTEN_HOST}:${PORT}`);
 });
 
 if (Number.isFinite(OPS_PORT) && OPS_PORT > 0 && OPS_PORT !== PORT) {

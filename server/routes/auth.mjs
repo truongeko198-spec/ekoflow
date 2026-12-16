@@ -247,7 +247,7 @@ export function createAuthRouter({ db }) {
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(row.user_id);
       if (user && user.active) {
         setSessionCookie(res, row.session_token);
-        db.prepare("UPDATE qr_login_challenges SET status = 'consumed' WHERE id = ?").run(row.id);
+        db.prepare("UPDATE qr_login_challenges SET status = 'consumed', session_token = NULL WHERE id = ?").run(row.id);
         return res.json({
           status: 'confirmed',
           token: row.session_token,

@@ -410,11 +410,9 @@ export function requirePermission(db, perm) {
 
 export function getPlatformOpsKey() {
   const configured = String(process.env.EKOFLOW_PLATFORM_OPS_KEY || '').trim();
-  if (configured) return configured;
-  if (process.env.NODE_ENV !== 'production') {
-    return 'ekoflow-dev-platform-ops-key';
-  }
-  return '';
+  // No built-in fallback key: a public default would let any signed-in user act as a
+  // platform operator on any server started without NODE_ENV=production (e.g. desktop).
+  return configured;
 }
 
 export function hasPlatformOpsHeader(req) {
