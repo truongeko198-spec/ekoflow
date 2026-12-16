@@ -56,5 +56,8 @@
     "select": "Display language",
     "updated": "Display language updated",
     "updateError": "Could not save language preference"
+  },
+  "call": {
+    "reconnectFailed": "Lost connection to {{name}}. Leave and rejoin the call to try again."
   }
 }

@@ -54,5 +54,8 @@
     "select": "界面语言",
     "updated": "已切换界面语言",
     "updateError": "无法保存语言设置"
+  },
+  "call": {
+    "reconnectFailed": "与 {{name}} 的连接已断开。请退出后重新加入通话再试。"
   }
 }

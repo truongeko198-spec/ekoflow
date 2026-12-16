@@ -54,5 +54,8 @@
     "select": "Chọn ngôn ngữ hiển thị",
     "updated": "Đã chuyển ngôn ngữ giao diện",
     "updateError": "Không thể lưu tuỳ chọn ngôn ngữ"
+  },
+  "call": {
+    "reconnectFailed": "Mất kết nối với {{name}}. Hãy rời phòng và vào lại để thử lại."
   }
 }
