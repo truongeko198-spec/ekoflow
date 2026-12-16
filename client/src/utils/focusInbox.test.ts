@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFocusInbox, filterFocusItems, focusOpenTarget } from './focusInbox.ts';
+import { buildFocusInbox, filterFocusItems, focusOpenTarget, groupFocusItems } from './focusInbox.ts';
 
 const NOW = new Date('2026-12-16T04:00:00.000Z'); // 11:00 Vietnam, 16 Dec
 const ME = 'u-me';
@@ -85,5 +85,9 @@ describe('buildFocusInbox', () => {
     assert.deepEqual(filterFocusItems(items, 'all').map((i) => i.source_id), ['late', 'leave', 'today']);
     assert.deepEqual(filterFocusItems(items, 'approval').map((i) => i.source_id), ['leave']);
     assert.deepEqual(filterFocusItems(items, 'mention'), []);
+    assert.deepEqual(
+      groupFocusItems(items).map((group) => group.reason),
+      ['overdue', 'approval', 'due_today'],
+    );
   });
 });

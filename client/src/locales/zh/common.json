@@ -66,6 +66,28 @@
     "all": "全部",
     "empty": "这个筛选下没有事项",
     "more": "再看 {{count}} 项",
-    "collapse": "收起"
+    "collapse": "收起",
+    "deskTitle": "工作台",
+    "deskHint": "逾期、待审批和提醒。在这里处理，不用 AI。",
+    "overview": "总览",
+    "search": "在工作台中搜索",
+    "done": "标为完成",
+    "approve": "同意",
+    "reject": "拒绝",
+    "rejectHint": "拒绝原因",
+    "confirmReject": "确认拒绝",
+    "cancel": "取消",
+    "openChat": "打开来源会话",
+    "bulkDone": "标为完成（{{count}}）",
+    "clearPick": "取消选择",
+    "todayCalendar": "今天的日程",
+    "noWork": "现在没有需要你处理的事。",
+    "noSearch": "没有符合筛选的事项。",
+    "prio": {
+      "urgent": "紧急",
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    }
   }
 }

@@ -68,6 +68,28 @@
     "all": "All",
     "empty": "Nothing in this filter",
     "more": "Show {{count}} more",
-    "collapse": "Show less"
+    "collapse": "Show less",
+    "deskTitle": "Work desk",
+    "deskHint": "Overdue work, approvals and mentions. Act here, no AI.",
+    "overview": "Overview",
+    "search": "Search this desk",
+    "done": "Mark done",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectHint": "Reason for rejecting",
+    "confirmReject": "Reject request",
+    "cancel": "Cancel",
+    "openChat": "Open source chat",
+    "bulkDone": "Mark done ({{count}})",
+    "clearPick": "Clear selection",
+    "todayCalendar": "Today",
+    "noWork": "Nothing needs you right now.",
+    "noSearch": "Nothing matches this filter.",
+    "prio": {
+      "urgent": "Urgent",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    }
   }
 }

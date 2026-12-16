@@ -158,3 +158,12 @@ export function filterFocusItems(items: FocusItem[], filter: FocusFilter): Focus
   if (filter === 'all') return items;
   return items.filter((item) => item.reason === filter);
 }
+
+export const FOCUS_SECTION_ORDER: FocusReason[] = ['overdue', 'approval', 'due_today', 'mention', 'due_soon'];
+
+export function groupFocusItems(items: FocusItem[]): { reason: FocusReason; items: FocusItem[] }[] {
+  return FOCUS_SECTION_ORDER.map((reason) => ({
+    reason,
+    items: items.filter((item) => item.reason === reason),
+  })).filter((group) => group.items.length > 0);
+}

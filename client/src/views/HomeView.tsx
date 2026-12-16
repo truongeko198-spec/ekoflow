@@ -26,6 +26,7 @@ import { api, formatBytes, formatTimeShort, formatVnd } from '../api';
 import { formatDate as fmtDate, formatTime as fmtTime } from '../utils/fmt';
 import { buildFocusInbox, filterFocusItems, focusOpenTarget, FOCUS_FILTERS, type FocusFilter, type FocusItem } from '../utils/focusInbox';
 import { PulseCommandHero } from '../components/home/PulseCommandHero';
+import { WorkDesk } from '../components/home/WorkDesk';
 import { EmptyState, SectionCard, SegmentedTabs, StatusBadge } from '../components/ui';
 import type { StatusTone } from '../components/ui';
 import type {
@@ -167,6 +168,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [workTab, setWorkTab] = useState<'tasks' | 'reminders'>('tasks');
   const [focusFilter, setFocusFilter] = useState<FocusFilter>('all');
   const [focusExpanded, setFocusExpanded] = useState(false);
+  const [showDesk, setShowDesk] = useState(true);
   const [approvalBusyId, setApprovalBusyId] = useState<string | null>(null);
   const [rejectingApprovalId, setRejectingApprovalId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -326,7 +328,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             created_at: ch.last_message_at || new Date().toISOString(),
           })),
       },
-      { userId: me, now: new Date(), limit: 40 },
+      { userId: me, now: new Date(), limit: 80 },
     );
   }, [tasks, pendingApprovals, channels, currentUser?.id]);
 
@@ -351,6 +353,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
         detail: focusOpenTarget({ kind: 'task', source_id: taskId }),
       }),
     );
+  }
+
+  function openEvent(eventId: string) {
+    window.dispatchEvent(
+      new CustomEvent('ekoflow:open-notification', {
+        detail: { target_tab: 'calendar', target_type: 'event', target_id: eventId },
+      }),
+    );
+  }
+
+  async function completeTasks(ids: string[]) {
+    for (const id of ids) {
+      const task = tasks.find((item) => item.id === id);
+      if (!task || task.status === 'done') continue;
+      await handleToggleTask(task);
+    }
   }
 
   const resolvedReminders = useMemo(
@@ -505,6 +523,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </header>
 
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowDesk(true)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              showDesk ? 'bg-[#0052FF] text-white' : 'border border-[var(--border-hairline)] text-[var(--text-primary)]'
+            }`}
+          >
+            {t('focus.deskTitle')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDesk(false)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              !showDesk ? 'bg-[#0052FF] text-white' : 'border border-[var(--border-hairline)] text-[var(--text-primary)]'
+            }`}
+          >
+            {t('focus.overview')}
+          </button>
+        </div>
+
         {actionError && (
           <div
             role="alert"
@@ -525,6 +564,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         )}
 
+        {showDesk && (
+          <WorkDesk
+            items={focusItems}
+            tasks={tasks}
+            approvals={pendingApprovals}
+            events={todayEvents.map((ev) => ({ id: ev.id, title: ev.title, start_time: ev.start_time }))}
+            busyTaskId={taskBusyId}
+            busyApprovalId={approvalBusyId}
+            onOpen={openFocusItem}
+            onOpenEvent={openEvent}
+            onToggleTask={handleToggleTask}
+            onCompleteTasks={completeTasks}
+            onDecide={handleDecide}
+          />
+        )}
+
+        {!showDesk && (
+        <>
         {/* Live Attendance & Telemetry Strip */}
         <section className="bg-[var(--bg-surface-1)] border border-[var(--border-hairline)] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
@@ -1112,6 +1169,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </SectionCard>
           </div>
         </div>
+        </>
+        )}
       </div>
     </div>
   );
