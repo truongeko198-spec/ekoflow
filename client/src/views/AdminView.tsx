@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  SlidersHorizontal,
   Building2,
   CalendarDays,
   CheckSquare,
@@ -37,6 +38,7 @@ import { AdminWorkflowsSection } from './admin/AdminWorkflowsSection';
 import { AdminWebhooksSection } from './admin/AdminWebhooksSection';
 import { AdminBillingSection } from './admin/AdminBillingSection';
 import { AdminDiagnosticsSection } from './admin/AdminDiagnosticsSection';
+import { AdminOrgConfigSection } from './admin/AdminOrgConfigSection';
 import type { AdminConsolePayload, User } from '../types';
 
 interface AdminViewProps {
@@ -58,6 +60,7 @@ const ORG_NAV = [
   { id: 'billing', label: 'Gói cước & Thanh toán', icon: CreditCard },
   { id: 'security', label: 'Bảo mật & tuân thủ', icon: ShieldCheck },
   { id: 'org-settings', label: 'Cài đặt tổ chức', icon: Settings },
+  { id: 'company-config', label: 'Cấu hình công ty', labelNs: 'adminConfig', labelKey: 'nav', icon: SlidersHorizontal },
   { id: 'diagnostics', label: 'Chẩn đoán hệ thống', labelKey: 'nav', icon: Activity },
 ] as const;
 
@@ -89,7 +92,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   const isAdmin = hasPerm('*');
   const { t: tDiag } = useTranslation('adminDiagnostics');
-  const navLabel = (item: { label: string; labelKey?: string }) => (item.labelKey ? tDiag(item.labelKey) : item.label);
+  const { t: tCfg } = useTranslation('adminConfig');
+  const navLabel = (item: { label: string; labelKey?: string; labelNs?: string }) =>
+    item.labelKey ? (item.labelNs === 'adminConfig' ? tCfg(item.labelKey) : tDiag(item.labelKey)) : item.label;
 
   async function loadConsole() {
     setLoading(true);
@@ -183,7 +188,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     );
   }
 
-  const sideItems = mode === 'org' ? ORG_NAV.filter((n) => n.id !== 'diagnostics' || isAdmin) : EMAIL_NAV;
+  const sideItems = mode === 'org' ? ORG_NAV.filter((n) => (n.id !== 'diagnostics' && n.id !== 'company-config') || isAdmin) : EMAIL_NAV;
   const activeSide = mode === 'org' ? orgSection : emailSection;
 
   const sidebarList = (
@@ -469,6 +474,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 />
               ) : orgSection === 'diagnostics' ? (
                 <AdminDiagnosticsSection onNotice={flash} />
+              ) : orgSection === 'company-config' ? (
+                <AdminOrgConfigSection
+                  onNotice={flash}
+                  onGeminiKeyChange={setHasGeminiKey}
+                  onOpenMailGateway={() => {
+                    setMode('email');
+                    setEmailSection('gateway');
+                  }}
+                />
               ) : orgSection === 'billing' ? (
                 <AdminBillingSection
                   onRefreshBootstrap={() => {

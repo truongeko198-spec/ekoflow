@@ -2,6 +2,7 @@ import { v4 as uuid } from 'uuid';
 import { getCloudStats } from './cloud.mjs';
 import { formatJsonSafe } from './bot_helpers.mjs';
 import { decryptSecret } from './cryptoVault.mjs';
+import { generateGeminiText } from './utils/gemini.mjs';
 
 export function shouldTriggerBot(channel, content = '') {
   if (!channel) return false;
@@ -22,28 +23,10 @@ function cleanPrompt(text = '') {
 
 async function tryGeminiReply(apiKey, prompt, contextText) {
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: `Bạn là @EkoBot, trợ lý nội bộ của EkoTech Agency trong ứng dụng EkoFlow. Trả lời ngắn gọn, thực chiến bằng tiếng Việt dựa trên dữ liệu thực tế sau:\n${contextText}\n\nYêu cầu của nhân sự: ${prompt}`,
-                },
-              ],
-            },
-          ],
-        }),
-      },
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+    return await generateGeminiText({
+      apiKey,
+      prompt: `Bạn là @EkoBot, trợ lý nội bộ của EkoTech Agency trong ứng dụng EkoFlow. Trả lời ngắn gọn, thực chiến bằng tiếng Việt dựa trên dữ liệu thực tế sau:\n${contextText}\n\nYêu cầu của nhân sự: ${prompt}`,
+    });
   } catch {
     return null;
   }

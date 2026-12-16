@@ -158,6 +158,7 @@
     "defaultOrgName": "您的组织",
     "orgNameLabel": "组织名称",
     "orgPlanLabel": "组织服务套餐",
+    "planManagedHint": "套餐和配额由 EkoTech 调整，如需升级请联系 EkoTech。",
     "defaultLocaleLabel": "组织默认语言",
     "defaultLocaleDesc": "适用于尚未单独选择个人界面语言的组织成员。",
     "allowedDomainsLabel": "允许加入的企业邮箱域名",

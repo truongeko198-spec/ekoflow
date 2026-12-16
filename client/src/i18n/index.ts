@@ -29,6 +29,7 @@ import viAdminWorkflow from '../locales/vi/adminWorkflow.json';
 import viAdminAttendanceWizard from '../locales/vi/adminAttendanceWizard.json';
 import viAdminPlatformOps from '../locales/vi/adminPlatformOps.json';
 import viAdminDiagnostics from '../locales/vi/adminDiagnostics.json';
+import viAdminConfig from '../locales/vi/adminConfig.json';
 import viAdminOrg from '../locales/vi/adminOrg.json';
 
 import enCommon from '../locales/en/common.json';
@@ -49,6 +50,7 @@ import enAdminWorkflow from '../locales/en/adminWorkflow.json';
 import enAdminAttendanceWizard from '../locales/en/adminAttendanceWizard.json';
 import enAdminPlatformOps from '../locales/en/adminPlatformOps.json';
 import enAdminDiagnostics from '../locales/en/adminDiagnostics.json';
+import enAdminConfig from '../locales/en/adminConfig.json';
 import enAdminOrg from '../locales/en/adminOrg.json';
 
 import zhCommon from '../locales/zh/common.json';
@@ -69,6 +71,7 @@ import zhAdminWorkflow from '../locales/zh/adminWorkflow.json';
 import zhAdminAttendanceWizard from '../locales/zh/adminAttendanceWizard.json';
 import zhAdminPlatformOps from '../locales/zh/adminPlatformOps.json';
 import zhAdminDiagnostics from '../locales/zh/adminDiagnostics.json';
+import zhAdminConfig from '../locales/zh/adminConfig.json';
 import zhAdminOrg from '../locales/zh/adminOrg.json';
 
 export const resources = {
@@ -91,6 +94,7 @@ export const resources = {
     adminAttendanceWizard: viAdminAttendanceWizard,
     adminPlatformOps: viAdminPlatformOps,
     adminDiagnostics: viAdminDiagnostics,
+    adminConfig: viAdminConfig,
     adminOrg: viAdminOrg,
   },
   en: {
@@ -112,6 +116,7 @@ export const resources = {
     adminAttendanceWizard: enAdminAttendanceWizard,
     adminPlatformOps: enAdminPlatformOps,
     adminDiagnostics: enAdminDiagnostics,
+    adminConfig: enAdminConfig,
     adminOrg: enAdminOrg,
   },
   zh: {
@@ -133,6 +138,7 @@ export const resources = {
     adminAttendanceWizard: zhAdminAttendanceWizard,
     adminPlatformOps: zhAdminPlatformOps,
     adminDiagnostics: zhAdminDiagnostics,
+    adminConfig: zhAdminConfig,
     adminOrg: zhAdminOrg,
   },
 } as const;

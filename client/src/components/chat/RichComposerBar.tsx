@@ -88,8 +88,10 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
 
   // Live Translate-as-you-type
   const [translateEnabled, setTranslateEnabled] = useState(false);
-  const [targetLang, setTargetLang] = useState<'en' | 'vi'>('en');
+  const [targetLang, setTargetLang] = useState<'en' | 'vi' | 'zh'>('en');
   const [translatedPreview, setTranslatedPreview] = useState('');
+  const [translateError, setTranslateError] = useState('');
+  const [translateApprox, setTranslateApprox] = useState(false);
 
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -115,17 +117,29 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
   useEffect(() => {
     if (!translateEnabled || !draft.trim()) {
       setTranslatedPreview('');
+      setTranslateError('');
+      setTranslateApprox(false);
       return;
     }
+    let cancelled = false;
     const t = window.setTimeout(async () => {
       try {
         const res = await api.translateText(draft, targetLang);
+        if (cancelled) return;
         setTranslatedPreview(res.translated || '');
-      } catch {
+        setTranslateApprox(res.source === 'dictionary');
+        setTranslateError('');
+      } catch (err) {
+        if (cancelled) return;
         setTranslatedPreview('');
+        setTranslateApprox(false);
+        setTranslateError(err instanceof Error ? err.message : 'Không dịch được');
       }
-    }, 280);
-    return () => clearTimeout(t);
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [translateEnabled, draft, targetLang]);
 
   function applyFormat(prefix: string, suffix = '', fallback = 'nội dung') {
@@ -257,13 +271,29 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
             <Languages className="w-4 h-4 text-[#0052FF] shrink-0" />
             <button
               type="button"
-              onClick={() => setTargetLang((l) => (l === 'en' ? 'vi' : 'en'))}
+              data-testid="translate-target"
+              onClick={() => setTargetLang((l) => (l === 'en' ? 'zh' : l === 'zh' ? 'vi' : 'en'))}
+              title="Đổi ngôn ngữ đích"
               className="px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[#0052FF] font-bold shrink-0 cursor-pointer"
             >
-              {targetLang === 'en' ? 'VI → EN' : 'EN → VI'}
+              {targetLang === 'en' ? '→ EN' : targetLang === 'zh' ? '→ 中文' : '→ VI'}
             </button>
-            <span className="truncate font-medium" style={{ color: 'var(--text-secondary)' }}>
-              {translatedPreview || 'Gõ tin nhắn bên dưới để dịch tự động...'}
+            {translateApprox && translatedPreview && (
+              <span
+                className="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0"
+                style={{ background: 'var(--bg-hover)', color: 'var(--text-muted)' }}
+                title="Bản dịch gần đúng bằng từ điển nội bộ, chưa qua AI"
+              >
+                Gần đúng
+              </span>
+            )}
+            <span
+              data-testid="translate-preview"
+              className="truncate font-medium"
+              style={{ color: translateError ? 'var(--danger, #DC2626)' : 'var(--text-secondary)' }}
+              title={translateError || translatedPreview || undefined}
+            >
+              {translateError || translatedPreview || 'Gõ tin nhắn bên dưới để dịch tự động...'}
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">

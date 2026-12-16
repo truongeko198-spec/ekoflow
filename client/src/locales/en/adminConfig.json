@@ -1,0 +1,46 @@
+{
+  "nav": "Company settings",
+  "title": "Company settings",
+  "subtitle": "Your company's AI key, mail and storage in one place.",
+  "reload": "Reload",
+  "loadFailed": "Couldn't load settings",
+  "saveFailed": "Couldn't save the change",
+  "ai": {
+    "title": "AI (Gemini) for translation and EkoBot",
+    "description": "The company's Gemini key powers message translation and EkoBot replies. It is encrypted when saved and only the last 4 characters are shown.",
+    "keySaved": "Key saved {{masked}}",
+    "noKey": "No Gemini key yet: translation will say AI isn't set up.",
+    "unreadable": "The saved key can't be read (the server encryption key may have changed). Please enter the key again.",
+    "placeholder": "Paste the Gemini key (starts with AIza...)",
+    "replacePlaceholder": "Paste a new key to replace the current one",
+    "test": "Test key",
+    "testing": "Testing...",
+    "save": "Save key",
+    "remove": "Remove key",
+    "removeConfirm": "Remove the company Gemini key? Translation and EkoBot AI stop until a new key is entered.",
+    "saved": "Gemini key saved",
+    "removed": "Gemini key removed",
+    "testOk": "The key works, Gemini replied in {{ms}} ms.",
+    "testFailed": "Key test failed",
+    "badFormat": "Invalid key format: letters, digits, - or _ only, at least 20 characters.",
+    "getKeyHint": "Get a free key in Google AI Studio (aistudio.google.com) under Get API key.",
+    "dictionaryLabel": "Allow the built-in dictionary when AI isn't available",
+    "dictionaryHint": "Only swaps common work phrases between Vietnamese and English. Results are always marked as approximate."
+  },
+  "mail": {
+    "title": "Mail",
+    "company": "Company mailbox",
+    "companyNone": "Not set up",
+    "system": "System mail (OTP codes, password reset)",
+    "systemNone": "Not set up on the server",
+    "hasError": "last send failed",
+    "hint": "The company mailbox (SMTP/IMAP) is set up under Email > Send/receive gateway. System mail is set by the server administrator.",
+    "open": "Open SMTP/IMAP settings"
+  },
+  "storage": {
+    "title": "Storage",
+    "used": "Used {{used}} of {{quota}}",
+    "plan": "Plan: {{plan}}",
+    "hint": "To get more storage, contact EkoTech to change plans."
+  }
+}

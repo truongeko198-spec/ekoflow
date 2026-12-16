@@ -1,0 +1,46 @@
+{
+  "nav": "Cấu hình công ty",
+  "title": "Cấu hình công ty",
+  "subtitle": "Khóa AI, mail và dung lượng lưu trữ của công ty ở một chỗ.",
+  "reload": "Tải lại",
+  "loadFailed": "Không tải được cấu hình",
+  "saveFailed": "Không lưu được thay đổi",
+  "ai": {
+    "title": "AI (Gemini) cho dịch và EkoBot",
+    "description": "Khóa Gemini của công ty dùng để dịch tin nhắn và trả lời EkoBot. Khóa được mã hóa khi lưu và chỉ hiện 4 ký tự cuối.",
+    "keySaved": "Đã lưu khóa {{masked}}",
+    "noKey": "Chưa có khóa Gemini: dịch tin nhắn sẽ báo chưa cấu hình AI.",
+    "unreadable": "Không đọc được khóa đã lưu (có thể do đổi khóa mã hóa máy chủ). Hãy nhập lại khóa.",
+    "placeholder": "Dán khóa Gemini (bắt đầu bằng AIza...)",
+    "replacePlaceholder": "Dán khóa mới để thay khóa đang dùng",
+    "test": "Thử khóa",
+    "testing": "Đang thử...",
+    "save": "Lưu khóa",
+    "remove": "Xóa khóa",
+    "removeConfirm": "Xóa khóa Gemini của công ty? Dịch tin nhắn và EkoBot AI sẽ ngừng cho tới khi nhập khóa mới.",
+    "saved": "Đã lưu khóa Gemini",
+    "removed": "Đã xóa khóa Gemini",
+    "testOk": "Khóa hoạt động, Gemini trả lời sau {{ms}} ms.",
+    "testFailed": "Thử khóa thất bại",
+    "badFormat": "Khóa không đúng định dạng: chỉ gồm chữ, số, - hoặc _, dài từ 20 ký tự.",
+    "getKeyHint": "Lấy khóa miễn phí tại Google AI Studio (aistudio.google.com), mục Get API key.",
+    "dictionaryLabel": "Cho phép từ điển nội bộ khi AI không dùng được",
+    "dictionaryHint": "Chỉ thay các cụm từ công việc quen thuộc giữa tiếng Việt và tiếng Anh. Kết quả luôn được ghi là bản gần đúng."
+  },
+  "mail": {
+    "title": "Mail",
+    "company": "Hộp thư công ty",
+    "companyNone": "Chưa cấu hình",
+    "system": "Mail hệ thống (mã OTP, quên mật khẩu)",
+    "systemNone": "Chưa cấu hình trên máy chủ",
+    "hasError": "lần gửi gần nhất bị lỗi",
+    "hint": "Hộp thư công ty (SMTP/IMAP) cấu hình ở mục Email > Cổng gửi/nhận. Mail hệ thống do người quản trị máy chủ đặt.",
+    "open": "Mở cấu hình SMTP/IMAP"
+  },
+  "storage": {
+    "title": "Dung lượng lưu trữ",
+    "used": "Đã dùng {{used}} / {{quota}}",
+    "plan": "Gói: {{plan}}",
+    "hint": "Muốn tăng dung lượng, liên hệ EkoTech để đổi gói."
+  }
+}

@@ -11,6 +11,7 @@ import {
   sanitizeUser,
   VALID_LOCALES,
   writeAudit,
+  isPlatformOperator,
 } from '../auth.mjs';
 import { parseJson } from '../db.mjs';
 import { getCloudStats } from '../cloud.mjs';
@@ -249,6 +250,20 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const existing = db.prepare('SELECT * FROM organizations WHERE id = ?').get(orgId);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy tổ chức' });
     const { name, plan, storage_quota_bytes, api_quota_monthly, policies, default_locale, allowed_domains, domain_join_mode } = req.body || {};
+    // Gói và hạn mức gắn với tiền: chỉ EkoTech (người vận hành nền tảng) được đổi.
+    if (!isPlatformOperator(req)) {
+      const planChanged = plan !== undefined && String(plan || '').trim() && String(plan).trim() !== String(existing.plan || '');
+      const storageChanged =
+        storage_quota_bytes !== undefined && Number(storage_quota_bytes) && Number(storage_quota_bytes) !== Number(existing.storage_quota_bytes);
+      const apiChanged =
+        api_quota_monthly !== undefined && Number(api_quota_monthly) && Number(api_quota_monthly) !== Number(existing.api_quota_monthly);
+      if (planChanged || storageChanged || apiChanged) {
+        return res.status(403).json({
+          error: 'Đổi gói, hạn mức lưu trữ hoặc hạn mức API do EkoTech thực hiện. Vui lòng liên hệ EkoTech để nâng cấp.',
+          code: 'PLAN_CHANGE_FORBIDDEN',
+        });
+      }
+    }
     const curPolicies = parseJson(existing.policies_json, {});
     const rawLocaleInput =
       default_locale !== undefined

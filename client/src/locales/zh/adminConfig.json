@@ -1,0 +1,46 @@
+{
+  "nav": "公司配置",
+  "title": "公司配置",
+  "subtitle": "在一处管理公司的 AI 密钥、邮件和存储空间。",
+  "reload": "重新加载",
+  "loadFailed": "无法加载配置",
+  "saveFailed": "无法保存更改",
+  "ai": {
+    "title": "用于翻译和 EkoBot 的 AI（Gemini）",
+    "description": "公司的 Gemini 密钥用于消息翻译和 EkoBot 回复。保存时会加密，只显示最后 4 个字符。",
+    "keySaved": "已保存密钥 {{masked}}",
+    "noKey": "尚未设置 Gemini 密钥：翻译会提示未配置 AI。",
+    "unreadable": "无法读取已保存的密钥（服务器加密密钥可能已更换），请重新输入。",
+    "placeholder": "粘贴 Gemini 密钥（以 AIza 开头）",
+    "replacePlaceholder": "粘贴新密钥以替换当前密钥",
+    "test": "测试密钥",
+    "testing": "测试中...",
+    "save": "保存密钥",
+    "remove": "删除密钥",
+    "removeConfirm": "删除公司的 Gemini 密钥？在输入新密钥之前，翻译和 EkoBot AI 将停止工作。",
+    "saved": "已保存 Gemini 密钥",
+    "removed": "已删除 Gemini 密钥",
+    "testOk": "密钥可用，Gemini 在 {{ms}} 毫秒内回复。",
+    "testFailed": "密钥测试失败",
+    "badFormat": "密钥格式不正确：只能包含字母、数字、- 或 _，至少 20 个字符。",
+    "getKeyHint": "可在 Google AI Studio（aistudio.google.com）的 Get API key 免费获取密钥。",
+    "dictionaryLabel": "AI 不可用时允许使用内置词典",
+    "dictionaryHint": "只在越南语和英语之间替换常见工作用语，结果始终标注为近似翻译。"
+  },
+  "mail": {
+    "title": "邮件",
+    "company": "公司邮箱",
+    "companyNone": "未配置",
+    "system": "系统邮件（验证码、找回密码）",
+    "systemNone": "服务器未配置",
+    "hasError": "最近一次发送失败",
+    "hint": "公司邮箱（SMTP/IMAP）在 邮件 > 收发网关 中配置。系统邮件由服务器管理员设置。",
+    "open": "打开 SMTP/IMAP 设置"
+  },
+  "storage": {
+    "title": "存储空间",
+    "used": "已用 {{used}} / {{quota}}",
+    "plan": "套餐：{{plan}}",
+    "hint": "如需更多空间，请联系 EkoTech 更换套餐。"
+  }
+}
