@@ -22,7 +22,7 @@
     "removed": "已删除 Gemini 密钥",
     "testOk": "密钥可用，Gemini 在 {{ms}} 毫秒内回复。",
     "testFailed": "密钥测试失败",
-    "badFormat": "密钥格式不正确：只能包含字母、数字、- 或 _，至少 20 个字符。",
+    "badFormat": "密钥格式不正确：只能包含字母、数字、- 或 _，至少 16 个字符。",
     "getKeyHint": "可在 Google AI Studio（aistudio.google.com）的 Get API key 免费获取密钥。",
     "dictionaryLabel": "AI 不可用时允许使用内置词典",
     "dictionaryHint": "只在越南语和英语之间替换常见工作用语，结果始终标注为近似翻译。"

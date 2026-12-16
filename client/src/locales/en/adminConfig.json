@@ -22,7 +22,7 @@
     "removed": "Gemini key removed",
     "testOk": "The key works, Gemini replied in {{ms}} ms.",
     "testFailed": "Key test failed",
-    "badFormat": "Invalid key format: letters, digits, - or _ only, at least 20 characters.",
+    "badFormat": "Invalid key format: letters, digits, - or _ only, at least 16 characters.",
     "getKeyHint": "Get a free key in Google AI Studio (aistudio.google.com) under Get API key.",
     "dictionaryLabel": "Allow the built-in dictionary when AI isn't available",
     "dictionaryHint": "Only swaps common work phrases between Vietnamese and English. Results are always marked as approximate."

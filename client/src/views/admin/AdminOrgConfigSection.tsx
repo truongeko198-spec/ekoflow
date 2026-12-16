@@ -109,7 +109,7 @@ export const AdminOrgConfigSection: React.FC<Props> = ({ onNotice, onGeminiKeyCh
   );
 
   const muted = { color: 'var(--text-muted)' } as const;
-  const draftOk = /^[A-Za-z0-9_-]{20,200}$/.test(keyDraft.trim());
+  const draftOk = /^[A-Za-z0-9_-]{16,200}$/.test(keyDraft.trim());
   const usedPct =
     cfg && cfg.storage.quota_bytes > 0 ? Math.min(100, Math.round((cfg.storage.used_bytes / cfg.storage.quota_bytes) * 100)) : 0;
 

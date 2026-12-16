@@ -22,7 +22,7 @@
     "removed": "Đã xóa khóa Gemini",
     "testOk": "Khóa hoạt động, Gemini trả lời sau {{ms}} ms.",
     "testFailed": "Thử khóa thất bại",
-    "badFormat": "Khóa không đúng định dạng: chỉ gồm chữ, số, - hoặc _, dài từ 20 ký tự.",
+    "badFormat": "Khóa không đúng định dạng: chỉ gồm chữ, số, - hoặc _, dài từ 16 ký tự.",
     "getKeyHint": "Lấy khóa miễn phí tại Google AI Studio (aistudio.google.com), mục Get API key.",
     "dictionaryLabel": "Cho phép từ điển nội bộ khi AI không dùng được",
     "dictionaryHint": "Chỉ thay các cụm từ công việc quen thuộc giữa tiếng Việt và tiếng Anh. Kết quả luôn được ghi là bản gần đúng."

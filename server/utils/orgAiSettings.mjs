@@ -50,5 +50,5 @@ export function setTranslateDictionaryMode(db, orgId, enabled) {
 /** A Gemini key is one token of letters, digits, '-' or '_' (Google keys start with "AIza"). */
 export function isPlausibleGeminiKey(value) {
   const s = String(value || '').trim();
-  return s.length >= 20 && s.length <= 200 && /^[A-Za-z0-9_-]+$/.test(s);
+  return s.length >= 16 && s.length <= 200 && /^[A-Za-z0-9_-]+$/.test(s);
 }
