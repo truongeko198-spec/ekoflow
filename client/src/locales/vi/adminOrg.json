@@ -27,9 +27,9 @@
     "statusActive": "Hoạt động",
     "statusLocked": "Đã khóa",
     "statusUpdateError": "Không thể cập nhật trạng thái nhân sự",
-    "passwordReset": "Đã đặt lại mật khẩu {{name}} về 123456",
+    "passwordReset": "Đã đặt lại mật khẩu {{name}}. Mật khẩu tạm: {{password}} (đã chép vào bộ nhớ tạm). Nhân sự sẽ phải đổi mật khẩu khi đăng nhập.",
     "passwordResetError": "Không thể đặt lại mật khẩu",
-    "resetPasswordTitle": "Đặt lại mật khẩu mặc định (123456)",
+    "resetPasswordTitle": "Đặt lại mật khẩu và tạo mật khẩu tạm ngẫu nhiên",
     "resetPasswordBtn": "Reset PW",
     "seatsUnlockedNotice": "Đã mở khóa thêm nhân sự cho công ty",
     "defaults": {
@@ -50,7 +50,7 @@
       },
       "cancel": "Hủy",
       "submit": "Tạo tài khoản",
-      "createdNotice": "Đã tạo tài khoản nhân sự mới (mật khẩu mặc định: 123456)",
+      "createdNotice": "Đã tạo tài khoản nhân sự mới. Mật khẩu tạm: {{password}} (đã chép vào bộ nhớ tạm). Nhân sự sẽ phải đổi mật khẩu khi đăng nhập.",
       "seatLimitExceeded": "Đã đạt giới hạn 15 nhân sự miễn phí. Vui lòng thanh toán để mở rộng.",
       "createError": "Không thể tạo nhân sự"
     }

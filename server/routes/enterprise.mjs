@@ -32,6 +32,15 @@ function inferTargetType(targetTab, type, targetId) {
   return targetId ? targetTab || type : type || 'info';
 }
 
+const TEMP_PASSWORD_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+
+function generateTemporaryPassword(length = 12) {
+  const bytes = crypto.randomBytes(length);
+  let out = '';
+  for (let i = 0; i < length; i += 1) out += TEMP_PASSWORD_ALPHABET[bytes[i] % TEMP_PASSWORD_ALPHABET.length];
+  return out;
+}
+
 export function createNotification(
   db,
   broadcast,
@@ -493,8 +502,12 @@ export function createEnterpriseRouter({ db, broadcast }) {
       Boolean(db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, existing.id)) ||
       (existing.active_org_id || 'org-ekotech') === orgId;
     if (!isOrgMember) return res.status(403).json({ error: 'Nhân sự không thuộc công ty hiện tại' });
-    const newPassword = String(req.body?.password || '123456');
-    const mustChange = req.body?.must_change_password !== false ? 1 : 0;
+    // Never fall back to a shared default like 123456: when the admin gives no password (or a
+    // weak one), generate a random temporary password and force a change at next sign-in.
+    const requested = String(req.body?.password || '');
+    const generated = requested.length < 8;
+    const newPassword = generated ? generateTemporaryPassword() : requested;
+    const mustChange = generated || req.body?.must_change_password !== false ? 1 : 0;
     db.prepare('UPDATE users SET password_hash = ?, must_change_password = ? WHERE id = ?').run(
       hashPassword(newPassword),
       mustChange,
@@ -502,7 +515,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
     );
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.id);
     writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'admin.reset_password', target_type: 'user', target_id: req.params.id });
-    res.json({ ok: true });
+    res.json(generated ? { ok: true, temporary_password: newPassword, must_change_password: true } : { ok: true });
   });
 
   router.get('/admin/sessions', requirePermission(db, '*'), (req, res) => {

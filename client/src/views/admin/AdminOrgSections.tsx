@@ -455,8 +455,16 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                             type="button"
                             onClick={async () => {
                               try {
-                                await api.adminResetUserPassword(u.id, { password: '123456', must_change_password: false });
-                                onNotice(t('members.passwordReset', { name: u.name }));
+                                const result = await api.adminResetUserPassword(u.id, { must_change_password: true });
+                                const temp = String(result?.temporary_password || '');
+                                if (temp) {
+                                  try {
+                                    await navigator.clipboard.writeText(temp);
+                                  } catch {
+                                    // clipboard may be blocked; the password is still shown in the notice
+                                  }
+                                }
+                                onNotice(t('members.passwordReset', { name: u.name, password: temp }));
                               } catch (err: any) {
                                 onNotice(err?.message || t('members.passwordResetError'));
                               }
@@ -485,7 +493,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               onSubmit={async (e) => {
                 e.preventDefault();
                 try {
-                  await api.adminCreateUser({
+                  const createdUser: any = await api.adminCreateUser({
                     name: uName,
                     email: uEmail,
                     role: uRoleTitle,
@@ -497,7 +505,15 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                   setNewUserOpen(false);
                   await onReload();
                   onRefreshBootstrap();
-                  onNotice(t('members.createModal.createdNotice'));
+                  const tempPw = String(createdUser?.temp_password || '');
+                  if (tempPw) {
+                    try {
+                      await navigator.clipboard.writeText(tempPw);
+                    } catch {
+                      // clipboard may be blocked; the password is still shown in the notice
+                    }
+                  }
+                  onNotice(t('members.createModal.createdNotice', { password: tempPw }));
                 } catch (err: any) {
                   if (err?.status === 402 || err?.code === 'SEAT_LIMIT_EXCEEDED') {
                     setNewUserOpen(false);
