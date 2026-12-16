@@ -925,6 +925,7 @@ export const api = {
     return request<{ items: CallHistoryItem[]; missed_unseen: number }>(`/api/calls/history${qs ? `?${qs}` : ''}`);
   },
   getMissedCallCount: () => request<{ missed_unseen: number }>('/api/calls/missed-count'),
+  getCallUsage: () => request<CallUsage>('/api/calls/usage'),
   markMissedCallsSeen: () => request<{ ok: boolean; marked: number; missed_unseen: number }>('/api/calls/missed/seen', { method: 'POST' }),
   endHuddle: (id: string, body: any) => request<any>(`/api/huddles/${id}/end`, { method: 'POST', body: JSON.stringify(body) }),
   getWorkplaceFavorites: () => request<{ favorites: string[] }>('/api/workplace/favorites'),
@@ -1762,6 +1763,17 @@ export interface CallHistoryPeer {
   avatar_initials?: string;
   avatar_color?: string;
   status?: CallHistoryStatus;
+}
+
+export interface CallUsage {
+  plan: string;
+  tier: 'free' | 'standard' | 'pro' | 'enterprise';
+  max_participants: number;
+  max_duration_minutes: number;
+  monthly_minutes: number | null;
+  used_minutes: number;
+  remaining_minutes: number | null;
+  period_start: string;
 }
 
 export interface CallHistoryItem {

@@ -180,7 +180,7 @@
   "rtc": {
     "title": "Global Default Video Call Infrastructure (WebRTC TURN / SFU)",
     "turnActiveBadge": "TURN Credential Active",
-    "subtitle": "Tenants need zero video setup; all meetings (up to 5 participants · 60 min) automatically use free STUN or the TURN/SFU configured here.",
+    "subtitle": "Tenants need zero video setup; all meetings (people and minutes limited by plan: Free 5 people · 60 min) automatically use free STUN or the TURN/SFU configured here.",
     "turnUserPlaceholder": "TURN Username",
     "turnPassKeepPlaceholder": "•••••••• (Keep existing)",
     "turnPassPlaceholder": "TURN Password",

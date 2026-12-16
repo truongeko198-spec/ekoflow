@@ -9,6 +9,7 @@ import { decryptSecret, encryptFileInPlace, encryptSecret, getEncryptedFileMeta,
 import { assertOrgStorageQuota } from '../cloud.mjs';
 import { autoLinkEntities, docBroadcastMeta } from './knowledgePro.mjs';
 import { canAccessHuddle, requireHuddleMember, requireOrgRow } from '../utils/guards.mjs';
+import { getPlanCallLimits, vnMonthStartIso } from '../utils/planConfig.mjs';
 import {
   countUnseenMissedCalls,
   ensureCallInvitesTable,
@@ -130,6 +131,42 @@ export function createMeetingsRouter({
     if ((row.org_id || 'org-ekotech') !== resolveOrgId(req)) return null;
     return row;
   };
+  const getOrgCallLimits = (orgId) => {
+    const org = db.prepare('SELECT plan FROM organizations WHERE id = ?').get(orgId);
+    return { plan: org?.plan || '', ...getPlanCallLimits(org?.plan) };
+  };
+  // Call minutes this month for one company: wall-clock length of each call, capped at its limit.
+  const monthlyCallMinutesUsed = (orgId, nowMs = Date.now()) => {
+    const since = vnMonthStartIso(nowMs);
+    const nowIso = new Date(nowMs).toISOString();
+    const row = db
+      .prepare(
+        `SELECT COALESCE(SUM(MAX(0, MIN(
+            (julianday(COALESCE(ended_at, ?)) - julianday(started_at)) * 1440,
+            COALESCE(max_duration_minutes, ?)
+          ))), 0) AS m
+         FROM huddles WHERE COALESCE(org_id, 'org-ekotech') = ? AND started_at >= ?`,
+      )
+      .get(nowIso, MAX_MEETING_DURATION_MINUTES, orgId, since);
+    return Math.ceil(Number(row?.m || 0));
+  };
+  const callUsageFor = (orgId) => {
+    const limits = getOrgCallLimits(orgId);
+    const used = monthlyCallMinutesUsed(orgId);
+    return {
+      plan: limits.plan,
+      tier: limits.tier,
+      max_participants: limits.maxParticipants,
+      max_duration_minutes: limits.maxMinutes,
+      monthly_minutes: limits.monthlyMinutes,
+      used_minutes: used,
+      remaining_minutes: limits.monthlyMinutes == null ? null : Math.max(0, limits.monthlyMinutes - used),
+      period_start: vnMonthStartIso(),
+    };
+  };
+  const expiredMessage = (row) =>
+    `Cuộc họp đã hết thời lượng tối đa ${Number(row?.max_duration_minutes || MAX_MEETING_DURATION_MINUTES)} phút`;
+
   const isHuddleExpired = (row) => {
     if (!row) return false;
     const expMs = row.expires_at
@@ -137,8 +174,9 @@ export function createMeetingsRouter({
       : new Date(row.started_at || Date.now()).getTime() + Number(row.max_duration_minutes || MAX_MEETING_DURATION_MINUTES) * 60 * 1000;
     return Number.isFinite(expMs) && expMs <= Date.now();
   };
-  const closeExpiredHuddle = (row, reason = 'Cuộc họp đã đạt giới hạn tối đa 60 phút') => {
+  const closeExpiredHuddle = (row, reason = null) => {
     if (!row) return;
+    reason = reason || `Cuộc họp đã đạt giới hạn tối đa ${Number(row.max_duration_minutes || MAX_MEETING_DURATION_MINUTES)} phút`;
     const nowIso = new Date().toISOString();
     const orgId = row.org_id || 'org-ekotech';
     db.prepare('UPDATE huddles SET active = 0, ended_at = COALESCE(ended_at, ?) WHERE id = ?').run(nowIso, row.id);
@@ -202,6 +240,10 @@ export function createMeetingsRouter({
       before: req.query.before ? String(req.query.before) : null,
     });
     res.json({ items, missed_unseen: countUnseenMissedCalls(db, req.user.id, orgId) });
+  });
+
+  router.get('/api/calls/usage', requireAuth, (req, res) => {
+    res.json(callUsageFor(resolveOrgId(req)));
   });
 
   router.get('/api/calls/missed-count', requireAuth, (req, res) => {
@@ -275,9 +317,22 @@ export function createMeetingsRouter({
       }
     }
 
+    const callLimits = getOrgCallLimits(orgId);
+    if (callLimits.monthlyMinutes != null) {
+      const usedMinutes = monthlyCallMinutesUsed(orgId);
+      if (usedMinutes >= callLimits.monthlyMinutes) {
+        return res.status(429).json({
+          code: 'CALL_MINUTES_EXHAUSTED',
+          error: `Công ty đã dùng hết ${callLimits.monthlyMinutes} phút gọi của tháng này theo gói ${callLimits.plan || 'hiện tại'}. Hãy nâng gói hoặc chờ sang tháng sau.`,
+          used_minutes: usedMinutes,
+          monthly_minutes: callLimits.monthlyMinutes,
+        });
+      }
+    }
+
     const nowMs = Date.now();
     const now = new Date(nowMs).toISOString();
-    const expiresAt = new Date(nowMs + MAX_MEETING_DURATION_MINUTES * 60 * 1000).toISOString();
+    const expiresAt = new Date(nowMs + callLimits.maxMinutes * 60 * 1000).toISOString();
     // Only remove caller from their own previous active huddles so other org huddles stay running concurrently
     const priorActive = db
       .prepare("SELECT * FROM huddles WHERE active = 1 AND COALESCE(org_id, 'org-ekotech') = ?")
@@ -354,8 +409,8 @@ export function createMeetingsRouter({
       1,
       now,
       expiresAt,
-      MAX_MEETING_PARTICIPANTS,
-      MAX_MEETING_DURATION_MINUTES,
+      callLimits.maxParticipants,
+      callLimits.maxMinutes,
       meetingCode,
       JSON.stringify(initialStates),
       initialNotes,
@@ -430,7 +485,7 @@ export function createMeetingsRouter({
     }
     if (isHuddleExpired(match)) {
       closeExpiredHuddle(match);
-      return res.status(410).json({ error: 'Cuộc họp đã hết thời lượng tối đa 60 phút' });
+      return res.status(410).json({ error: expiredMessage(match) });
     }
 
     const participants = parseJson(match.participants_json, []);
@@ -464,7 +519,7 @@ export function createMeetingsRouter({
     if (!access.ok) return res.status(access.status).json({ error: access.error });
     if (!existing.active || isHuddleExpired(existing)) {
       if (existing.active) closeExpiredHuddle(existing);
-      return res.status(410).json({ error: 'Cuộc họp đã hết thời lượng tối đa 60 phút' });
+      return res.status(410).json({ error: expiredMessage(existing) });
     }
     const orgId = existing.org_id || 'org-ekotech';
     const participants = parseJson(existing.participants_json, []);

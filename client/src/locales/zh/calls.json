@@ -21,5 +21,8 @@
   "callBackTitle": "回拨给 {{name}}",
   "markSeen": "全部标为已读",
   "more": "查看更多",
-  "missedToast": "{{name}} 的未接来电"
+  "missedToast": "{{name}} 的未接来电",
+  "usage": "本月公司已通话 {{used}}/{{total}} 分钟 · 每次最多 {{people}} 人、{{minutes}} 分钟",
+  "usageUnlimited": "本月公司已通话 {{used}} 分钟 · 每次最多 {{people}} 人、{{minutes}} 分钟",
+  "usageLow": "本月通话分钟即将用完，剩余 {{left}} 分钟。"
 }

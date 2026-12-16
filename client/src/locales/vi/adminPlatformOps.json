@@ -180,7 +180,7 @@
   "rtc": {
     "title": "Hạ tầng Video Call mặc định (WebRTC TURN / SFU toàn sàn)",
     "turnActiveBadge": "TURN Credential đang bật",
-    "subtitle": "Startup không cần cài đặt gọi video; toàn bộ phòng họp (tối đa 5 người · 60 phút) tự động dùng STUN miễn phí hoặc TURN/SFU cấu hình tại đây.",
+    "subtitle": "Startup không cần cài đặt gọi video; toàn bộ phòng họp (giới hạn người và phút theo gói: Free 5 người · 60 phút) tự động dùng STUN miễn phí hoặc TURN/SFU cấu hình tại đây.",
     "turnUserPlaceholder": "TURN Username",
     "turnPassKeepPlaceholder": "•••••••• (Giữ nguyên)",
     "turnPassPlaceholder": "TURN Password",

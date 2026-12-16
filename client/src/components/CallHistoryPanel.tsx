@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PhoneCall, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, Video } from 'lucide-react';
-import { api, formatDateShort, formatTimeShort, type CallHistoryItem } from '../api';
+import { api, formatDateShort, formatTimeShort, type CallHistoryItem, type CallUsage } from '../api';
 import i18n from '../i18n';
 import { CALL_MISSED_EVENT } from '../utils/callEvents';
 import viCalls from '../locales/vi/calls.json';
@@ -40,6 +40,7 @@ export const CallHistoryPanel: React.FC<CallHistoryPanelProps> = ({ currentUserI
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [usage, setUsage] = useState<CallUsage | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -54,6 +55,13 @@ export const CallHistoryPanel: React.FC<CallHistoryPanelProps> = ({ currentUserI
       setLoading(false);
     }
   }, [t]);
+
+  useEffect(() => {
+    api
+      .getCallUsage()
+      .then(setUsage)
+      .catch(() => setUsage(null));
+  }, [items.length]);
 
   useEffect(() => {
     void load();
@@ -146,6 +154,24 @@ export const CallHistoryPanel: React.FC<CallHistoryPanelProps> = ({ currentUserI
           </button>
         )}
       </div>
+
+      {usage && (
+        <div className="text-[11px] font-num" style={{ color: 'var(--text-muted)' }} data-testid="call-usage-line">
+          {usage.monthly_minutes == null
+            ? t('usageUnlimited', { used: usage.used_minutes, people: usage.max_participants, minutes: usage.max_duration_minutes })
+            : t('usage', {
+                used: usage.used_minutes,
+                total: usage.monthly_minutes,
+                people: usage.max_participants,
+                minutes: usage.max_duration_minutes,
+              })}
+          {usage.remaining_minutes != null && usage.monthly_minutes != null && usage.remaining_minutes <= usage.monthly_minutes * 0.1 && (
+            <span className="ml-1 font-semibold" style={{ color: 'var(--danger, #DC2626)' }}>
+              {t('usageLow', { left: usage.remaining_minutes })}
+            </span>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="text-[11px] font-semibold" style={{ color: 'var(--danger, #DC2626)' }} role="alert">

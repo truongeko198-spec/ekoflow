@@ -21,5 +21,8 @@
   "callBackTitle": "Gọi lại {{name}}",
   "markSeen": "Đã xem hết",
   "more": "Xem thêm",
-  "missedToast": "Cuộc gọi nhỡ từ {{name}}"
+  "missedToast": "Cuộc gọi nhỡ từ {{name}}",
+  "usage": "Tháng này công ty đã gọi {{used}}/{{total}} phút · tối đa {{people}} người, {{minutes}} phút mỗi cuộc",
+  "usageUnlimited": "Tháng này công ty đã gọi {{used}} phút · tối đa {{people}} người, {{minutes}} phút mỗi cuộc",
+  "usageLow": "Sắp hết phút gọi của tháng, còn {{left}} phút."
 }
