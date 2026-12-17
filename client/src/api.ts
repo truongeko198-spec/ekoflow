@@ -228,17 +228,29 @@ export function withAuthUrl(url: string): string {
   return `${resolved}${sep}token=${encodeURIComponent(token)}`;
 }
 
-function formatApiErrorMessage(status: number, errData: any, fallback: string): string {
-  if (errData?.code === 'STORAGE_QUOTA_EXCEEDED' || (status === 413 && !errData?.code)) {
+export function formatApiErrorMessage(status: number, errData: any, fallback: string): string {
+  const code = typeof errData?.code === 'string' ? errData.code.trim() : '';
+  if (code && i18n.exists(`common:serverErrors.${code}`)) {
+    const translated = i18n.t(`common:serverErrors.${code}`, errData?.params || {});
+    if (translated && translated !== `serverErrors.${code}`) {
+      return String(translated);
+    }
+  }
+  if (code === 'STORAGE_QUOTA_EXCEEDED' || (status === 413 && !code)) {
     return i18n.t('common:errors.storageQuotaExceeded');
   }
   return errData?.error || fallback;
+}
+
+export function getAcceptLanguageHeader(): string {
+  return String(i18n.language || 'vi');
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'Accept-Language': getAcceptLanguageHeader(),
     ...((options?.headers as Record<string, string>) || {}),
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -258,6 +270,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     if (err?.current_version !== undefined) errorObj.current_version = err.current_version;
     if (err?.code) errorObj.code = err.code;
     if (err?.retry_after !== undefined) errorObj.retry_after = err.retry_after;
+    if (err?.params) errorObj.params = err.params;
     if (err?.max_users !== undefined) errorObj.max_users = err.max_users;
     if (err?.current_users !== undefined) errorObj.current_users = err.current_users;
     if (err?.pricing) errorObj.pricing = err.pricing;

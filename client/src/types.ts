@@ -1989,6 +1989,8 @@ export interface EkoflowDesktopApi {
     allowedOrigin?: string;
     isPackaged?: boolean;
   }>;
+  getLocale?: () => Promise<{ locale: 'vi' | 'en' | 'zh' }>;
+  setLocale?: (locale: 'vi' | 'en' | 'zh') => Promise<{ ok: boolean; locale: 'vi' | 'en' | 'zh' }>;
   setServerConfig?: (payload: { mode: 'remote' | 'local'; serverUrl?: string }) => Promise<{
     ok: boolean;
     mode: 'remote' | 'local';

@@ -126,6 +126,7 @@ import { createAdsRouter } from './routes/ads.mjs';
 import { createLarkDesktopRouter, maybeTriggerOooAutoReply } from './routes/larkDesktop.mjs';
 import { createLarkPowerRouter } from './routes/larkPower.mjs';
 import { createPulseRouter } from './routes/pulse.mjs';
+import { createApiI18nMiddleware } from './utils/i18n.mjs';
 import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, startNotificationScheduler } from './pushEngine.mjs';
 import { closeAllSockets, flushAllCollabRooms, sendToUser } from './ws.mjs';
 import { startMeshHealthWorker } from './meshStorage.mjs';
@@ -537,6 +538,7 @@ app.get('/api/system/network-info', (_req, res) => {
   });
 });
 
+app.use('/api', createApiI18nMiddleware(db));
 app.use('/api', apiRateLimit());
 app.use('/api/auth', createAuthRouter({ db, broadcast }));
 app.use('/api/orgs', createOrgRouter({ db, broadcast }));
@@ -1779,7 +1781,7 @@ app.post('/api/share/:token/download', (req, res) => {
 app.patch('/api/users/me/locale', requireAuth, (req, res) => {
   const loc = String(req.body?.locale ?? '').trim().toLowerCase();
   if (!VALID_LOCALES.has(loc)) {
-    return res.status(400).json({ error: 'Ngôn ngữ không hợp lệ (chỉ hỗ trợ vi, en, zh)' });
+    return res.status(400).json({ error: 'Ngôn ngữ không hợp lệ (chỉ hỗ trợ vi, en, zh)', code: 'INVALID_LOCALE' });
   }
   db.prepare('UPDATE users SET locale = ?, locale_explicit = 1 WHERE id = ?').run(loc, req.user.id);
   const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id), loc);
@@ -9383,6 +9385,7 @@ if (Number.isFinite(OPS_PORT) && OPS_PORT > 0 && OPS_PORT !== PORT) {
       backup: getLatestBackupRun(db),
     });
   });
+  opsApp.use('/api', createApiI18nMiddleware(db));
   opsApp.use('/api', apiRateLimit());
   opsApp.use('/api/auth', createAuthRouter({ db, broadcast }));
   opsApp.use('/api/platform', createPlatformOpsRouter({ db, broadcast, createNotification }));

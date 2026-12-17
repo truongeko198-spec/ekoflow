@@ -4,6 +4,7 @@ import { encryptSecret, decryptSecret } from './cryptoVault.mjs';
 import { parseJson, toVnDateParts } from './db.mjs';
 import { expandEventsInRange, normalizeReminders } from './utils/calendarEngine.mjs';
 import { assertPublicHostAsync, checkOutboundUrl, privateWebhooksAllowed } from './utils/safeOutbound.mjs';
+import { getUserLocale, t as tServer } from './utils/i18n.mjs';
 
 let configuredVapid = null;
 
@@ -212,26 +213,23 @@ const HIDDEN_PREVIEW = {
   zh: { title: 'EkoFlow', body: '你有一条新通知' },
 };
 
-function hiddenPreviewText(db, userId) {
-  let locale = 'vi';
-  try {
-    locale = String(db.prepare('SELECT locale FROM users WHERE id = ?').get(userId)?.locale || 'vi').slice(0, 2);
-  } catch {}
-  return HIDDEN_PREVIEW[locale] || HIDDEN_PREVIEW.vi;
-}
-
 // With previews off, a phone's lock screen shows only that something arrived, not who or what.
-export function buildPushPayload(db, userId, notification, prefs = getUserNotificationPrefs(db, userId)) {
-  const hidden = prefs.show_preview === false ? hiddenPreviewText(db, userId) : null;
+export function buildPushPayload(db, userId, notification = {}, prefs = getUserNotificationPrefs(db, userId)) {
+  const locale = notification?.locale || getUserLocale(db, userId);
+  const hidden = prefs?.show_preview === false ? HIDDEN_PREVIEW[locale] || HIDDEN_PREVIEW.vi : null;
+  const baseTitle = notification?.title || tServer(locale, 'push.defaultTitle');
+  const title = notification?.urgent ? tServer(locale, 'push.urgentPrefix', { title: baseTitle }) : baseTitle;
+  const body = notification?.body || tServer(locale, 'push.defaultBody');
   return {
-    notification_id: notification.id,
-    type: notification.type,
-    title: hidden ? hidden.title : notification.title,
-    body: hidden ? hidden.body : notification.body || '',
-    target_tab: notification.target_tab || 'home',
-    target_id: notification.target_id || null,
-    urgent: Boolean(notification.urgent),
-    created_at: notification.created_at,
+    notification_id: notification?.id || null,
+    type: notification?.type || 'info',
+    locale,
+    title: hidden ? hidden.title : title,
+    body: hidden ? hidden.body : body,
+    target_tab: notification?.target_tab || 'home',
+    target_id: notification?.target_id || null,
+    urgent: Boolean(notification?.urgent),
+    created_at: notification?.created_at || new Date().toISOString(),
   };
 }
 
@@ -317,8 +315,10 @@ export function runNotificationSchedulerTick(db, broadcast, createNotification, 
       user_id: t.assignee_id,
       org_id: t.org_id || 'org-ekotech',
       type: 'task_overdue',
-      title: `Trễ hạn công việc: ${t.title}`,
-      body: `Hạn chót ${dueLabel} đã qua. Vui lòng cập nhật tiến độ hoặc hoàn tất.`,
+      title_key: 'notifications.taskOverdueTitle',
+      title_params: { title: t.title },
+      body_key: 'notifications.taskOverdueBody',
+      body_params: { dueDate: dueLabel },
       target_tab: 'tasks',
       target_id: t.id,
       urgent: true,
@@ -337,8 +337,10 @@ export function runNotificationSchedulerTick(db, broadcast, createNotification, 
           user_id: mgr.id,
           org_id: t.org_id || 'org-ekotech',
           type: 'task_overdue',
-          title: `Cảnh báo việc ưu tiên bị trễ: ${t.title}`,
-          body: `Hạn ${dueLabel} đã quá hạn.`,
+          title_key: 'notifications.taskOverdueMgrTitle',
+          title_params: { title: t.title },
+          body_key: 'notifications.taskOverdueMgrBody',
+          body_params: { dueDate: dueLabel },
           target_tab: 'tasks',
           target_id: t.id,
           urgent: true,
@@ -368,8 +370,10 @@ export function runNotificationSchedulerTick(db, broadcast, createNotification, 
       user_id: t.assignee_id,
       org_id: t.org_id || 'org-ekotech',
       type: 'task_due_soon',
-      title: `Hôm nay đến hạn: ${t.title}`,
-      body: `Công việc đến hạn trong ngày ${todayVn}.`,
+      title_key: 'notifications.taskDueTodayTitle',
+      title_params: { title: t.title },
+      body_key: 'notifications.taskDueTodayBody',
+      body_params: { dueDate: todayVn },
       target_tab: 'tasks',
       target_id: t.id,
       dedup_key: `task_due_today:${t.id}:${t.assignee_id}:${todayVn}`,
@@ -413,19 +417,29 @@ export function runNotificationSchedulerTick(db, broadcast, createNotification, 
         (u) => u && u !== 'u-ekobot' && !declinedSet.has(u),
       ),
     );
-    const whenText =
-      diffMins === 0
-        ? 'ngay bây giờ'
-        : diffMins >= 1400
-        ? `trong ${Math.round(diffMins / 60)} giờ nữa (${ev.event_date} ${ev.start_time})`
-        : `sau ${diffMins} phút (${ev.start_time})`;
     for (const uid of targets) {
+      const recLocale = getUserLocale(db, uid);
+      const whenText =
+        diffMins === 0
+          ? tServer(recLocale, 'notifications.calendarWhenNow')
+          : diffMins >= 1400
+          ? tServer(recLocale, 'notifications.calendarWhenHours', {
+              hours: Math.round(diffMins / 60),
+              date: ev.event_date,
+              time: ev.start_time,
+            })
+          : tServer(recLocale, 'notifications.calendarWhenMinutes', {
+              minutes: diffMins,
+              time: ev.start_time,
+            });
       const created = createNotification(db, broadcast, {
         user_id: uid,
         org_id: ev.org_id || 'org-ekotech',
         type: 'calendar',
-        title: `Sắp họp ${whenText}: ${ev.title}`,
-        body: ev.room_or_link ? `Địa điểm / liên kết: ${ev.room_or_link}` : 'Chuẩn bị tham gia cuộc họp.',
+        title_key: 'notifications.calendarReminderTitle',
+        title_params: { when: whenText, title: ev.title },
+        body_key: ev.room_or_link ? 'notifications.calendarReminderLocationBody' : 'notifications.calendarReminderDefaultBody',
+        body_params: ev.room_or_link ? { location: ev.room_or_link } : {},
         target_tab: 'calendar',
         target_id: eventKeyId,
         urgent: triggeredRem <= 30,

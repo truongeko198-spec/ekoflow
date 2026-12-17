@@ -126,3 +126,26 @@ Vai trò: đội code. Làm theo README.md cùng thư mục. Round này chia 3 l
   - `cloud/health-worker`: `node cloud/health-worker/test/worker.test.mjs` → **6 scenarios pass**.
   - `npm.cmd run build` & `npm.cmd run build:ops`: cả 2 Pass (exit 0).
 - *(Lượt C: mã lỗi `code` cho mọi API route, dịch thông báo/push/mail/bot theo locale người nhận và menu khay/native desktop sẽ thực hiện ở nhánh riêng tiếp theo.)*
+
+### Lượt C (Mã lỗi API phía server, thông báo/push/bot/mail theo locale, Desktop tray/native) — Hoàn thành
+- **Hạ tầng i18n Server & Mã lỗi (`server/i18n/{vi,en,zh}.json`, `server/utils/i18n.mjs`, `server/index.mjs`, `server/auth.mjs`):**
+  - Tạo từ điển server 3 ngôn ngữ (`vi`, `en`, `zh`) và module `server/utils/i18n.mjs` (`normalizeLocale`, `parseAcceptLanguage`, `getUserLocale`, `getRequestLocale`, `t`, `inferErrorCodeAndParams`, `createApiI18nMiddleware`, `translateNotificationFields`).
+  - Gắn `createApiI18nMiddleware(db)` trên cả `/api` app chính lẫn `/api` cổng Ops standalone (`server/index.mjs`): mọi phản hồi lỗi `>= 400` đều trả kèm mã lỗi `code` ổn định (và `params` khi có biến), dịch `error` theo `req.user.locale` (hoặc `Accept-Language` khi chưa đăng nhập), đồng thời giữ nguyên thông báo tiếng Việt mặc định khi `locale === 'vi'` để tương thích toàn bộ test cũ.
+  - Gắn `code`/`params` tường minh trên các route trọng yếu: `auth.mjs`, `routes/auth.mjs`, `routes/attendanceGroups.mjs`, `routes/meetings.mjs`, `PATCH /api/users/me/locale` (`INVALID_LOCALE`).
+- **Thông báo, Push, Nhắc việc, Bot & Mail hệ thống theo ngôn ngữ người nhận:**
+  - `routes/enterprise.mjs` (`createNotification`): hỗ trợ `title_key`/`body_key`/`params`, tự tra `getUserLocale(db, user_id)` (legacy `NULL` mặc định `vi`), dịch và lưu bản ghi riêng đúng ngôn ngữ từng người nhận, đẩy sang WebSocket & Push.
+  - `pushEngine.mjs`: bổ sung `buildPushPayload(db, userId, notification)` theo locale người nhận; cập nhật `runNotificationSchedulerTick` (nhắc task trễ hạn, task ưu tiên cho manager, task đến hạn hôm nay, nhắc lịch họp `calendarWhenNow`/`Hours`/`Minutes`).
+  - `utils/guards.mjs` (`runScheduledOkrReminders`), `routes/workflows.mjs` (thông báo duyệt bước, chuyển bước, SLA 1x/2x, thêm/chuyển người duyệt, bình luận), `routes/meetings.mjs` (cuộc gọi nhỡ & hết giờ họp) đều gửi thông báo/nhắc nhở theo locale từng người nhận.
+  - `bot.mjs`: hỗ trợ lệnh `@bot` bằng tiếng Việt/Anh/Trung và trả lời đúng ngôn ngữ người gọi (`getUserLocale(db, user.id)`). `routes/auth.mjs` & `pilotMailer.mjs` giữ/chuẩn hoá gửi OTP theo `Accept-Language` / `locale`.
+- **Client dịch mã lỗi API (`client/src/locales/{vi,en,zh}/common.json`, `client/src/api.ts`, `client/src/api/{commsExt,contentExt,workExt}.ts`):**
+  - Thêm bảng `serverErrors` (58 mã lỗi) đủ `vi/en/zh`; `request()` và các helper API mở rộng gửi header `Accept-Language` và dịch lỗi qua `formatApiErrorMessage` ưu tiên `common:serverErrors.<code>` (với `params`), fallback `err.error`.
+- **Desktop Electron (`desktop/desktopI18n.cjs`, `desktop/preload.cjs`, `desktop/main.cjs`, `client/src/i18n/index.ts`, `client/src/types.ts`):**
+  - Tạo từ điển `desktop/desktopI18n.cjs` (`vi/en/zh`), expose `desktop:get-locale` và `desktop:set-locale` qua `preload.cjs`, gọi `rebuildTrayMenu()` + cập nhật `tray.setToolTip(...)` + lưu `locale` vào `desktop-config.json` ngay khi đổi ngôn ngữ, đồng bộ cả tiêu đề/nội dung native notification mặc định và thông báo kiểm tra cập nhật.
+- **Kiểm thử & Build sau lần sửa cuối:**
+  - `node server/test-r30-i18n.mjs`: **11/11 pass** (`A1`–`A4` + `C1`–`C7`: error codes 3 ngôn ngữ, `Accept-Language`, multi-recipient OKR/task notifications, `buildPushPayload`, `@bot` vi/en/zh, OTP mail templates, Desktop tray i18n & `rebuildTrayMenu`).
+  - `node server/test-r29-desktop-notify-search.mjs`: **14/14 pass** (đã cập nhật kiểm tra `desktop/desktopI18n.cjs` cùng `desktop/main.cjs`).
+  - Toàn bộ server suite: **62/62 pass, 0 failed**.
+  - `cloud/health-worker/test/worker.test.mjs`: **6 scenarios pass**.
+  - `node tools/i18n-check.mjs`: Key parity errors: 0, Missing code keys: 0, Interpolation mismatches: 0 (`REMAINING_VI_LINES=2447` giữ nguyên so với `main`, không thêm dòng tiếng Việt UI cứng mới).
+  - `npm.cmd run build` & `npm.cmd run build:ops`: cả 2 Pass (exit 0).
+- *(Ghi chú: trên nhánh `feat/r30c-server-desktop-i18n` chỉ gồm hạ tầng Lượt A + Lượt C; phần dịch UI client còn lại nằm ở nhánh Lượt B `feat/r30b-client-i18n-sweep` tách từ `main`.)*
