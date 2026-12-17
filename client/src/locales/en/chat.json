@@ -289,5 +289,56 @@
     "approvalAction": "Could not process approval",
     "clipboardUnsupported": "Browser does not support automatic clipboard copy",
     "copyFailed": "Could not copy message text"
+  },
+  "contacts": {
+    "tab": "Friends",
+    "search": {
+      "placeholder": "Email or phone number",
+      "button": "Find",
+      "hint": "Enter an exact email or phone number. There is no list to browse.",
+      "noMatch": "No match, or that person has turned off search.",
+      "self": "That's your own account.",
+      "sent": "Friend request sent."
+    },
+    "labels": {
+      "colleague": "Same company",
+      "outside": "Outside your company",
+      "pending": "Request sent",
+      "blocked": "Blocked"
+    },
+    "actions": {
+      "add": "Add friend",
+      "accept": "Accept",
+      "decline": "Decline",
+      "cancel": "Cancel request",
+      "message": "Message",
+      "remove": "Remove friend",
+      "block": "Block",
+      "unblock": "Unblock"
+    },
+    "sections": {
+      "incoming": "Requests received ({{count}})",
+      "outgoing": "Requests sent ({{count}})",
+      "contacts": "Friends ({{count}})",
+      "blocked": "Blocked ({{count}})"
+    },
+    "empty": "No friends yet. Find people by email or phone number.",
+    "notices": {
+      "accepted": "You're now friends and can message each other."
+    },
+    "confirm": {
+      "remove": "Remove {{name}} from friends?",
+      "block": "Block {{name}}? They won't be able to message you or send requests."
+    },
+    "settings": {
+      "title": "Let people outside my company find me",
+      "byEmail": "By email",
+      "byPhone": "By phone number",
+      "phoneUnverified": "Your phone number isn't verified by SMS code.",
+      "noPhone": "You haven't added a phone number to your profile."
+    },
+    "errors": {
+      "generic": "That didn't work, please try again."
+    }
   }
 }

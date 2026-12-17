@@ -1406,6 +1406,48 @@ ensureColumn('base_tables', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('base_records', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'totp_secret_enc', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
+
+// Contacts / friend requests (inside and outside the company)
+ensureColumn('users', 'phone_normalized', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('users', 'discover_by_email', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('users', 'discover_by_phone', 'INTEGER NOT NULL DEFAULT 1');
+db.exec(`
+  CREATE TABLE IF NOT EXISTS contact_requests (
+    id TEXT PRIMARY KEY,
+    from_user_id TEXT NOT NULL,
+    to_user_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    message TEXT NOT NULL DEFAULT '',
+    suppressed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    responded_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_contact_requests_to ON contact_requests(to_user_id, status);
+  CREATE INDEX IF NOT EXISTS idx_contact_requests_from ON contact_requests(from_user_id, status);
+  CREATE TABLE IF NOT EXISTS user_contacts (
+    user_id TEXT NOT NULL,
+    contact_user_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, contact_user_id)
+  );
+  CREATE TABLE IF NOT EXISTS user_blocks (
+    user_id TEXT NOT NULL,
+    blocked_user_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, blocked_user_id)
+  );
+  CREATE TABLE IF NOT EXISTS contact_rate_events (
+    user_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_contact_rate_events ON contact_rate_events(user_id, kind, created_at);
+`);
+{
+  const rows = db.prepare("SELECT id, phone FROM users WHERE COALESCE(phone,'') != '' AND COALESCE(phone_normalized,'') = ''").all();
+  const upd = db.prepare('UPDATE users SET phone_normalized = ? WHERE id = ?');
+  for (const r of rows) upd.run(normalizePhoneNumber(r.phone), r.id);
+}
 ensureColumn('mesh_manifests', 'e2ee_mode', "TEXT NOT NULL DEFAULT 'server'");
 ensureColumn('mesh_manifests', 'client_wrap_meta_json', "TEXT NOT NULL DEFAULT '{}'");
 try {
@@ -2798,9 +2840,17 @@ export function enrichMessageForUser(row, userId) {
   };
 }
 
+export const PERSONAL_CHANNEL_ORG = 'personal';
+
 export function canAccessChannel(channel, user) {
   if (!channel || !user) return false;
   const chOrg = channel.org_id || 'org-ekotech';
+  if (chOrg === PERSONAL_CHANNEL_ORG) {
+    // Personal DMs between contacts live outside any company and follow the
+    // users across orgs: only the two members can see them.
+    if (channel.type !== 'dm') return false;
+    return Boolean(db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?').get(channel.id, user.id));
+  }
   const userOrg = user.active_org_id || 'org-ekotech';
   if (chOrg !== userOrg) return false;
   const isMember = Boolean(db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?').get(channel.id, user.id));
@@ -2918,7 +2968,33 @@ export function enrichChannelForUser(channel, userId) {
     last_message_preview: lastPreview,
     last_message_at: lastMsg?.created_at || channel.created_at,
     last_read_at: lastReadAt,
+    ...(channel.org_id === PERSONAL_CHANNEL_ORG ? personalDmFields(channel, members, userId) : {}),
   };
+}
+
+function personalDmFields(channel, members, userId) {
+  const peer = personalDmPeer(members, userId);
+  // Show the other person's name, as a DM inside a company does.
+  return { is_personal: true, dm_peer: peer, name: peer?.name || channel.name };
+}
+
+function personalDmPeer(members, userId) {
+  const peerId = members.find((m) => m.user_id !== userId)?.user_id;
+  if (!peerId) return null;
+  const u = db.prepare('SELECT id, name, avatar_initials, avatar_color, vibe_emoji, status FROM users WHERE id = ?').get(peerId);
+  return u || null;
+}
+
+// Channels a user sees in the org they have open, plus their personal DMs with contacts.
+export function listChannelRowsForUser(orgId, userId) {
+  return db
+    .prepare(
+      `SELECT * FROM channels
+       WHERE COALESCE(org_id, 'org-ekotech') = ?
+          OR (org_id = 'personal' AND id IN (SELECT channel_id FROM channel_members WHERE user_id = ?))
+       ORDER BY type ASC, created_at ASC`,
+    )
+    .all(orgId, userId || '');
 }
 
 export function serializeTask(row) {
@@ -5321,9 +5397,7 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     .all(activeOrgId, activeOrgId)
     .map(sanitizeUser);
 
-  const allChannels = db
-    .prepare("SELECT * FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY type ASC, created_at ASC")
-    .all(activeOrgId);
+  const allChannels = listChannelRowsForUser(activeOrgId, currentUser?.id);
   const channels = allChannels
     .filter((c) => canAccessChannel(c, currentUser))
     .map((c) => enrichChannelForUser(c, currentUser?.id))
@@ -5854,4 +5928,17 @@ export function withTransaction(dbInstance, fn) {
     } catch {}
     throw err;
   }
+}
+
+// Digits-only phone key used for exact contact lookup. Vietnamese local numbers
+// (0xxxxxxxxx) and +84 / 84 prefixes map to the same key.
+export function normalizePhoneNumber(raw) {
+  let d = String(raw || '').replace(/[^0-9+]/g, '');
+  if (!d) return '';
+  if (d.startsWith('+')) d = d.slice(1);
+  else if (d.startsWith('00')) d = d.slice(2);
+  else if (d.startsWith('0')) d = `84${d.slice(1)}`;
+  d = d.replace(/[^0-9]/g, '');
+  if (d.length < 8 || d.length > 15) return '';
+  return d;
 }
