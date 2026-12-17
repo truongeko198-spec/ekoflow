@@ -2,6 +2,7 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { db as sharedDb, parseJson } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
+import { adminPrivateLevel, isPrivateVisibility, recordAdminPrivateAccess } from '../utils/adminPrivateAccess.mjs';
 import { isUserInOrg } from '../utils/guards.mjs';
 import { createNotification } from './enterprise.mjs';
 
@@ -109,7 +110,10 @@ export function docAccessLevel(doc, user, db = sharedDb) {
   if (!doc || !user || doc.deleted_at) return null;
   if ((doc.org_id || 'org-ekotech') !== (user.active_org_id || 'org-ekotech')) return null;
   if (doc.author_id === user.id) return 'owner';
-  if (hasPermission(db, user, '*')) return 'edit';
+  const isAdmin = hasPermission(db, user, '*');
+  // Admins keep edit on shared docs; on someone else's private / restricted doc
+  // they get adminPrivateLevel() (read-only by default) unless granted more.
+  if (isAdmin && !isPrivateVisibility(doc.visibility)) return 'edit';
   const perms = db.prepare('SELECT subject_type, subject_id, access_level FROM doc_permissions WHERE doc_id = ?').all(doc.id);
   const groupIds = db
     .prepare('SELECT group_id FROM user_group_members WHERE user_id = ?')
@@ -124,8 +128,11 @@ export function docAccessLevel(doc, user, db = sharedDb) {
     if (match && (!best || LEVEL_RANK[p.access_level] > LEVEL_RANK[best])) best = p.access_level;
   }
   const visibility = doc.visibility || 'org';
-  if (visibility === 'private') return best;
-  if (visibility === 'restricted') return best;
+  if (visibility === 'private' || visibility === 'restricted') {
+    if (!isAdmin) return best;
+    const adminLevel = adminPrivateLevel();
+    return best && LEVEL_RANK[best] > LEVEL_RANK[adminLevel] ? best : adminLevel;
+  }
   if (user.role_key === 'guest') return best;
   const orgDefault = doc.org_access === 'edit' ? 'edit' : 'view';
   if (best && LEVEL_RANK[best] > LEVEL_RANK[orgDefault]) return best;
@@ -137,7 +144,9 @@ export function sheetAccessLevel(sheet, user, db = sharedDb) {
   if (!sheet || !user) return null;
   if ((sheet.org_id || 'org-ekotech') !== (user.active_org_id || 'org-ekotech')) return null;
   if (sheet.owner_id === user.id) return 'owner';
-  if (hasPermission(db, user, '*')) return 'edit';
+  // Admins: edit on shared sheets, adminPrivateLevel() (read-only by default)
+  // on someone else's private / restricted sheet.
+  if (hasPermission(db, user, '*')) return isPrivateVisibility(sheet.visibility) ? adminPrivateLevel() : 'edit';
   const visibility = sheet.visibility || 'org';
   if (visibility === 'private' || visibility === 'restricted') return null;
   if (user.role_key === 'guest') return 'view';
@@ -202,6 +211,17 @@ export function createKnowledgeProRouter({ db, broadcast }) {
     }
     const now = new Date().toISOString();
     const orgId = doc.org_id || 'org-ekotech';
+    // An admin re-sharing someone else's private doc (e.g. to give themselves edit)
+    // is logged and the owner is told.
+    recordAdminPrivateAccess(db, {
+      kind: 'doc',
+      row: doc,
+      user: req.user,
+      mode: 'share',
+      via: 'permissions',
+      notify: ({ user_id, org_id, title, body, id }) =>
+        createNotification(db, broadcast, { user_id, org_id, type: 'warning', title, body, target_tab: 'notes', target_type: 'doc', target_id: id }),
+    });
     if (visibility) db.prepare('UPDATE docs SET visibility = ? WHERE id = ?').run(visibility, doc.id);
     if (org_access) db.prepare('UPDATE docs SET org_access = ? WHERE id = ?').run(org_access, doc.id);
     if (Array.isArray(entries)) {

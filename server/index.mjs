@@ -72,6 +72,7 @@ import {
 import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
 import { createEnterpriseRouter, createNotification } from './routes/enterprise.mjs';
+import { recordAdminPrivateAccess, recordAdminPrivateListing } from './utils/adminPrivateAccess.mjs';
 import { createOrgRouter } from './routes/orgs.mjs';
 import { createMeshRouter } from './routes/mesh.mjs';
 import { createWorkflowsRouter } from './routes/workflows.mjs';
@@ -3910,6 +3911,19 @@ app.delete('/api/tasks/:id', requirePermission(db, 'task:delete'), (req, res) =>
 
 // ===================== PHASE 3: NOTES & WIKI PRO =====================
 
+function notifyAdminPrivateEdit({ user_id, org_id, title, body, kind, id }) {
+  createNotification(db, broadcast, {
+    user_id,
+    org_id,
+    type: 'warning',
+    title,
+    body,
+    target_tab: kind === 'doc' ? 'notes' : 'sheets',
+    target_type: kind === 'doc' ? 'doc' : 'spreadsheet',
+    target_id: id,
+  });
+}
+
 app.get('/api/docs', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const docType = req.query.type;
@@ -3927,11 +3941,13 @@ app.get('/api/docs', requireAuth, (req, res) => {
     }
     return res.json(trashRows);
   }
-  let rows = db
+  const visibleDocs = db
     .prepare("SELECT * FROM docs WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY pinned DESC, updated_at DESC")
     .all(orgId)
-    .filter((d) => docAccessLevel(d, req.user, db) !== null)
-    .map(serializeDoc);
+    .filter((d) => docAccessLevel(d, req.user, db) !== null);
+  // The list carries each doc's content, so log admins seeing others' private docs here.
+  recordAdminPrivateListing(db, { kind: 'doc', rows: visibleDocs, user: req.user });
+  let rows = visibleDocs.map(serializeDoc);
   if (docType === 'note' || docType === 'wiki') {
     rows = rows.filter((d) => d.doc_type === docType);
   }
@@ -4303,6 +4319,7 @@ app.patch('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => {
   if (level !== 'edit' && level !== 'owner') {
     return res.status(403).json({ error: 'Bạn chỉ có quyền xem/bình luận, không được chỉnh sửa tài liệu này' });
   }
+  recordAdminPrivateAccess(db, { kind: 'doc', row: existing, user: req.user, mode: 'edit', via: 'api', notify: notifyAdminPrivateEdit });
   const b = req.body || {};
   const currVer = Number(existing.current_version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVer) {
@@ -6236,6 +6253,7 @@ app.get('/api/sheets/:id', requireAuth, (req, res) => {
   const row = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
   if (!row || (row.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   if (!sheetAccessLevel(row, req.user, db)) return res.status(403).json({ error: 'Bạn không có quyền xem bảng tính này' });
+  recordAdminPrivateAccess(db, { kind: 'sheet', row, user: req.user, mode: 'view', via: 'api' });
   const serialized = serializeSpreadsheet(row);
   const liveTabs = getLiveSheetTabs({ orgId, sheetId: req.params.id, fallbackTabs: serialized.tabs });
   if (liveTabs) {
@@ -6289,6 +6307,7 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
   if (level !== 'owner' && level !== 'edit') {
     return res.status(403).json({ error: 'Bạn chỉ có quyền xem bảng tính này' });
   }
+  recordAdminPrivateAccess(db, { kind: 'sheet', row: existing, user: req.user, mode: 'edit', via: 'api', notify: notifyAdminPrivateEdit });
   const b = req.body || {};
   const currVersion = Number(existing.version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVersion) {
@@ -7959,7 +7978,7 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.use(errorHandler);
 
 const server = http.createServer(app);
-attachWebSocket(server, { db, validateSessionToken, canAccessChannel, docAccessLevel, sheetAccessLevel, serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta });
+attachWebSocket(server, { db, validateSessionToken, canAccessChannel, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta });
 
 let opsServer = null;
 const activeIntervals = [];

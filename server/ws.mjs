@@ -281,6 +281,15 @@ export function resetDocYjsRoom({ db, orgId = 'org-ekotech', docId, title = null
   return { resetEpoch: nextEpoch, updateB64: stateB64 };
 }
 
+function notifyCollabJoin(kind, row, user, canWrite) {
+  if (typeof wsDeps.onCollabJoin !== 'function') return;
+  try {
+    wsDeps.onCollabJoin({ kind, row, user, canWrite });
+  } catch {
+    // auditing must never block a join
+  }
+}
+
 function authorizeCollabJoin(socket, roomType, entityId) {
   const user = socket.user;
   const orgId = user?.active_org_id || user?.org_id || 'org-ekotech';
@@ -299,7 +308,9 @@ function authorizeCollabJoin(socket, roomType, entityId) {
       if (!level) {
         return { allowed: false, error: 'Bạn không có quyền truy cập tài liệu này' };
       }
-      return { allowed: true, canWrite: level === 'edit' || level === 'owner', orgId };
+      const canWrite = level === 'edit' || level === 'owner';
+      notifyCollabJoin('doc', row, user, canWrite);
+      return { allowed: true, canWrite, orgId };
     }
   } else if (roomType === 'sheet') {
     const row = wsDeps.db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(entityId);
@@ -314,7 +325,9 @@ function authorizeCollabJoin(socket, roomType, entityId) {
       if (!level) {
         return { allowed: false, error: 'Bạn không có quyền truy cập bảng tính này' };
       }
-      return { allowed: true, canWrite: (level === 'edit' || level === 'owner') && user?.role_key !== 'guest', orgId };
+      const canWrite = (level === 'edit' || level === 'owner') && user?.role_key !== 'guest';
+      notifyCollabJoin('sheet', row, user, canWrite);
+      return { allowed: true, canWrite, orgId };
     }
   } else if (roomType === 'base') {
     const row = wsDeps.db.prepare('SELECT id, org_id FROM base_tables WHERE id = ?').get(entityId);
@@ -432,6 +445,7 @@ export function attachWebSocket(server, deps = {}) {
     validateSessionToken: deps.validateSessionToken || null,
     canAccessChannel: deps.canAccessChannel || null,
     docAccessLevel: deps.docAccessLevel || null,
+    onCollabJoin: deps.onCollabJoin || null,
     sheetAccessLevel: deps.sheetAccessLevel || null,
     serializeDoc: deps.serializeDoc || null,
     serializeSpreadsheet: deps.serializeSpreadsheet || null,
