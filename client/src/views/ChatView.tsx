@@ -1253,7 +1253,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 const active = ch.id === activeChannelId;
                 const isBot = ch.id === 'dm-ekobot';
                 const dmUser = ch.type === 'dm' && !isBot
-                  ? users.find((u) => u.id !== currentUserId && ch.members?.some((m) => m.user_id === u.id))
+                  ? users.find((u) => u.id !== currentUserId && ch.members?.some((m) => m.user_id === u.id)) ||
+                    (ch.is_personal ? ch.dm_peer : null)
                   : null;
                 const avatarBg = isBot
                   ? '#0B1F5C'

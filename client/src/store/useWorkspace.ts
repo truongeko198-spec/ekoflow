@@ -779,6 +779,9 @@ export function useWorkspace() {
             case 'base:updated':
               api.getBaseTables().then(setBaseTables).catch((err: unknown) => console.error('Refresh base tables error:', err));
               break;
+            case 'contacts:changed':
+              window.dispatchEvent(new CustomEvent('ekoflow:contacts-changed', { detail: payload }));
+              break;
             case 'moments:updated':
               window.dispatchEvent(new CustomEvent('ekoflow:moments-updated'));
               break;

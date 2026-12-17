@@ -13,7 +13,7 @@ import {
   writeAudit,
   isPlatformOperator,
 } from '../auth.mjs';
-import { canAccessChannel, parseJson } from '../db.mjs';
+import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
 import { getCloudStats } from '../cloud.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
 
@@ -126,8 +126,8 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const nextExp = status_expires_at !== undefined ? status_expires_at : existing.status_expires_at;
 
     db.prepare(
-      'UPDATE users SET name = ?, bio = ?, phone = ?, vibe_emoji = ?, vibe_text = ?, status = ?, status_expires_at = ? WHERE id = ?',
-    ).run(nextName, nextBio, nextPhone, nextEmoji, nextVibe, nextStatus, nextExp, req.user.id);
+      'UPDATE users SET name = ?, bio = ?, phone = ?, phone_normalized = ?, vibe_emoji = ?, vibe_text = ?, status = ?, status_expires_at = ? WHERE id = ?',
+    ).run(nextName, nextBio, nextPhone, normalizePhoneNumber(nextPhone), nextEmoji, nextVibe, nextStatus, nextExp, req.user.id);
 
     const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
     broadcast('user:updated', updated, null, { orgId: updated?.active_org_id || getUserOrgId(req) });

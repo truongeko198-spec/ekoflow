@@ -283,5 +283,56 @@
     "approvalAction": "无法处理审批",
     "clipboardUnsupported": "浏览器不支持自动复制",
     "copyFailed": "无法复制消息内容"
+  },
+  "contacts": {
+    "tab": "好友",
+    "search": {
+      "placeholder": "邮箱或手机号",
+      "button": "查找",
+      "hint": "请输入完整的邮箱或手机号，不提供列表浏览。",
+      "noMatch": "未找到匹配的人，或对方已关闭搜索。",
+      "self": "这是你自己的账号。",
+      "sent": "好友请求已发送。"
+    },
+    "labels": {
+      "colleague": "同公司",
+      "outside": "公司外部",
+      "pending": "已发送请求",
+      "blocked": "已屏蔽"
+    },
+    "actions": {
+      "add": "加好友",
+      "accept": "同意",
+      "decline": "拒绝",
+      "cancel": "撤回请求",
+      "message": "发消息",
+      "remove": "删除好友",
+      "block": "屏蔽",
+      "unblock": "取消屏蔽"
+    },
+    "sections": {
+      "incoming": "收到的请求（{{count}}）",
+      "outgoing": "已发送的请求（{{count}}）",
+      "contacts": "好友（{{count}}）",
+      "blocked": "已屏蔽（{{count}}）"
+    },
+    "empty": "还没有好友。可通过邮箱或手机号查找。",
+    "notices": {
+      "accepted": "你们已成为好友，可以私聊了。"
+    },
+    "confirm": {
+      "remove": "删除好友 {{name}}？",
+      "block": "屏蔽 {{name}}？对方将无法给你发消息或好友请求。"
+    },
+    "settings": {
+      "title": "允许公司外的人找到我",
+      "byEmail": "通过邮箱",
+      "byPhone": "通过手机号",
+      "phoneUnverified": "手机号未经短信验证码验证。",
+      "noPhone": "你还没有在个人资料中添加手机号。"
+    },
+    "errors": {
+      "generic": "操作失败，请重试。"
+    }
   }
 }
