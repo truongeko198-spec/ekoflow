@@ -205,11 +205,26 @@
       "createTitle": "创建自动分类规则（服务端运行）",
       "namePlaceholder": "规则名称（例如：标记发票）",
       "fields": {
-        "subject": "主题包含",
-        "sender": "发件人包含",
-        "to": "收件人包含",
-        "body": "正文包含"
+        "subject": "主题",
+        "sender": "发件人",
+        "to": "收件人",
+        "body": "正文",
+        "has_attachment": "包含附件",
+        "attachment_name": "附件文件名"
       },
+      "matchModeLabel": "匹配：",
+      "matchModeAll": "满足所有条件（与 AND）",
+      "matchModeAny": "满足任一条件（或 OR）",
+      "operators": {
+        "contains": "包含",
+        "not_contains": "不包含",
+        "equals": "等于"
+      },
+      "attachmentYes": "有附件",
+      "attachmentNo": "无附件",
+      "addCondition": "+ 添加条件",
+      "addAction": "+ 添加操作",
+      "removeRow": "删除",
       "valuePlaceholder": "关键词...",
       "actions": {
         "label": "添加标签",

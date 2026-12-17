@@ -205,11 +205,26 @@
       "createTitle": "Tạo quy tắc phân loại tự động (chạy trên Server)",
       "namePlaceholder": "Tên quy tắc (vd: Gắn nhãn Hóa đơn)",
       "fields": {
-        "subject": "Tiêu đề chứa",
-        "sender": "Người gửi chứa",
-        "to": "Người nhận chứa",
-        "body": "Nội dung chứa"
+        "subject": "Tiêu đề",
+        "sender": "Người gửi",
+        "to": "Người nhận",
+        "body": "Nội dung",
+        "has_attachment": "Có tệp đính kèm",
+        "attachment_name": "Tên tệp đính kèm"
       },
+      "matchModeLabel": "Khớp:",
+      "matchModeAll": "Tất cả điều kiện (VÀ)",
+      "matchModeAny": "Bất kỳ điều kiện (HOẶC)",
+      "operators": {
+        "contains": "chứa",
+        "not_contains": "không chứa",
+        "equals": "bằng"
+      },
+      "attachmentYes": "Có đính kèm",
+      "attachmentNo": "Không có đính kèm",
+      "addCondition": "+ Thêm điều kiện",
+      "addAction": "+ Thêm hành động",
+      "removeRow": "Xóa dòng",
       "valuePlaceholder": "Từ khóa...",
       "actions": {
         "label": "Gắn nhãn",

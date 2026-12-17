@@ -27,10 +27,20 @@ export const commsExtApi = {
   getMailRules: () => commsReq<any[]>('/api/mail/rules'),
   createMailRule: (body: {
     name: string;
-    match_field: 'subject' | 'sender' | 'to' | 'body';
-    match_value: string;
-    action_type: 'label' | 'archive' | 'star' | 'mark_read' | 'pin' | 'spam' | 'folder';
-    action_value: string;
+    match_field?: 'subject' | 'sender' | 'to' | 'body' | 'has_attachment' | 'attachment_name';
+    match_value?: string;
+    action_type?: 'label' | 'archive' | 'star' | 'mark_read' | 'pin' | 'spam' | 'folder';
+    action_value?: string;
+    match_mode?: 'all' | 'any';
+    conditions?: Array<{
+      field: 'subject' | 'sender' | 'to' | 'body' | 'has_attachment' | 'attachment_name';
+      operator?: 'contains' | 'not_contains' | 'equals' | 'is';
+      value: string;
+    }>;
+    actions?: Array<{
+      type: 'label' | 'archive' | 'star' | 'mark_read' | 'pin' | 'spam' | 'folder';
+      value: string;
+    }>;
   }) => commsReq<any>('/api/mail/rules', { method: 'POST', body: JSON.stringify(body) }),
   patchMailRule: (id: string, body: any) =>
     commsReq<any>(`/api/mail/rules/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),

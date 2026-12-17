@@ -395,5 +395,90 @@ export function createOrgRouter({ db, broadcast }) {
     });
   });
 
+  function removeMemberFromOrg(orgId, targetUserId) {
+    db.prepare('DELETE FROM organization_members WHERE org_id = ? AND user_id = ?').run(orgId, targetUserId);
+    db.prepare('DELETE FROM calendar_subscriptions WHERE org_id = ? AND user_id = ?').run(orgId, targetUserId);
+    const nextOrg = db
+      .prepare('SELECT org_id, role_key FROM organization_members WHERE user_id = ? ORDER BY joined_at ASC LIMIT 1')
+      .get(targetUserId);
+    const userRow = db.prepare('SELECT active_org_id FROM users WHERE id = ?').get(targetUserId);
+    if (userRow && (userRow.active_org_id || 'org-ekotech') === orgId) {
+      db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(
+        nextOrg?.org_id || null,
+        nextOrg?.role_key || 'member',
+        targetUserId,
+      );
+    }
+    return nextOrg || null;
+  }
+
+  router.post('/leave', requireAuth, (req, res) => {
+    const orgId = String(req.body?.org_id || req.user.active_org_id || 'org-ekotech').trim();
+    const membership = db
+      .prepare('SELECT * FROM organization_members WHERE org_id = ? AND user_id = ?')
+      .get(orgId, req.user.id);
+    if (!membership) {
+      return res.status(404).json({ error: 'Bạn không phải thành viên của tổ chức này' });
+    }
+    if (membership.role_key === 'admin') {
+      const otherAdmins = db
+        .prepare("SELECT COUNT(*) as c FROM organization_members WHERE org_id = ? AND role_key = 'admin' AND user_id != ?")
+        .get(orgId, req.user.id)?.c || 0;
+      if (otherAdmins === 0) {
+        return res.status(400).json({ error: 'Không thể rời tổ chức khi bạn là quản trị viên cuối cùng' });
+      }
+    }
+    const nextOrg = removeMemberFromOrg(orgId, req.user.id);
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: orgId,
+      action: 'org.leave',
+      target_type: 'organization',
+      target_id: orgId,
+    });
+    res.json({ ok: true, left_org_id: orgId, active_org_id: nextOrg?.org_id || null });
+  });
+
+  router.delete('/members/:userId', requireAuth, (req, res) => {
+    const orgId = String(req.query?.org_id || req.user.active_org_id || 'org-ekotech').trim();
+    const actorMembership = db
+      .prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?')
+      .get(orgId, req.user.id);
+    const isOrgAdmin = actorMembership?.role_key === 'admin' || actorMembership?.role_key === 'owner';
+    if (!isOrgAdmin) return res.status(403).json({ error: 'Chỉ quản trị viên mới có quyền xóa thành viên khỏi tổ chức' });
+
+    const targetId = String(req.params.userId || '').trim();
+    if (targetId === req.user.id) {
+      return res.status(400).json({ error: 'Vui lòng dùng chức năng rời tổ chức nếu muốn tự rời' });
+    }
+    const orgRow = db.prepare('SELECT founder_user_id FROM organizations WHERE id = ?').get(orgId);
+    const targetMem = db
+      .prepare('SELECT * FROM organization_members WHERE org_id = ? AND user_id = ?')
+      .get(orgId, targetId);
+    if (!targetMem) return res.status(404).json({ error: 'Không tìm thấy thành viên trong tổ chức' });
+
+    if (orgRow?.founder_user_id && orgRow.founder_user_id === targetId) {
+      return res.status(400).json({ error: 'Không thể xóa chủ sở hữu của tổ chức' });
+    }
+    if (targetMem.role_key === 'admin' || targetMem.role_key === 'owner') {
+      const otherAdmins = db
+        .prepare("SELECT COUNT(*) as c FROM organization_members WHERE org_id = ? AND role_key IN ('admin', 'owner') AND user_id != ?")
+        .get(orgId, targetId)?.c || 0;
+      if (otherAdmins === 0) {
+        return res.status(400).json({ error: 'Không thể xóa quản trị viên cuối cùng của tổ chức' });
+      }
+    }
+
+    removeMemberFromOrg(orgId, targetId);
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: orgId,
+      action: 'org.member_removed',
+      target_type: 'user',
+      target_id: targetId,
+    });
+    res.json({ ok: true, removed_user_id: targetId });
+  });
+
   return router;
 }

@@ -788,17 +788,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <Link2 className="w-3.5 h-3.5" />
                 <span className="hidden xl:inline">{t('header.subscribeIcs')}</span>
               </button>
-              <a
+              <button
+                type="button"
                 data-testid="cal-export-ics-btn"
-                href={api.getCalendarExportIcsUrl()}
-                download="ekoflow-calendar.ics"
-                className="px-2 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-hover)] shrink-0"
+                onClick={() => {
+                  api.downloadCalendarIcs().catch((err) => showNotice(err?.message || t('errors.loadSubscribeLink')));
+                }}
+                className="px-2 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                 title={t('header.exportIcsTitle')}
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t('header.exportIcs')}</span>
-              </a>
+              </button>
               <button
                 onClick={() => openCreateModal(selectedDate)}
                 data-testid="calendar-new-btn"

@@ -739,6 +739,9 @@ app.patch('/api/admin/users/:id/role', requirePermission(db, '*'), (req, res) =>
   } else {
     db.prepare('UPDATE users SET active = ? WHERE id = ?').run(nextActive, req.params.id);
   }
+  if (nextActive === 0) {
+    db.prepare('DELETE FROM calendar_subscriptions WHERE user_id = ? AND org_id = ?').run(req.params.id, orgId);
+  }
 
   const updated = sanitizeUser({
     ...db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id),
@@ -8268,7 +8271,7 @@ app.get('/api/calendar/export.ics', (req, res) => {
   const cookies = parseCookies(req.headers.cookie || '');
   const authHeader = req.headers.authorization || '';
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const rawToken = bearer || String(req.query.token || '').trim() || cookies.ekoflow_session || '';
+  const rawToken = bearer || cookies.ekoflow_session || '';
   const validated = rawToken ? validateSessionToken(db, rawToken) : null;
   const authedUser = validated?.user || null;
   if (!authedUser) return res.status(401).json({ error: 'Chưa xác thực tải lịch (.ics)' });
@@ -8322,10 +8325,27 @@ app.get('/api/calendar/subscribe/:token', (req, res) => {
   if (!token) return res.status(404).json({ error: 'Liên kết đăng ký lịch không hợp lệ' });
   const sub = db.prepare('SELECT * FROM calendar_subscriptions WHERE token = ?').get(token);
   if (!sub) return res.status(404).json({ error: 'Liên kết đăng ký lịch không tồn tại hoặc đã bị thu hồi' });
-  const userRow = db.prepare('SELECT id, active FROM users WHERE id = ?').get(sub.user_id);
-  if (!userRow || userRow.active === 0) return res.status(404).json({ error: 'Tài khoản lịch không còn hoạt động' });
+  const subOrgId = sub.org_id || 'org-ekotech';
+  const userRow = db.prepare('SELECT id, active, active_org_id FROM users WHERE id = ?').get(sub.user_id);
+  if (!userRow || userRow.active === 0) {
+    db.prepare('DELETE FROM calendar_subscriptions WHERE user_id = ? AND org_id = ?').run(sub.user_id, subOrgId);
+    return res.status(404).json({ error: 'Tài khoản lịch không còn hoạt động' });
+  }
+  const hasOrgMembership = Boolean(
+    db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(subOrgId, sub.user_id),
+  );
+  if (!hasOrgMembership) {
+    const anyMemberships = Number(
+      db.prepare('SELECT COUNT(*) as c FROM organization_members WHERE user_id = ?').get(sub.user_id)?.c || 0,
+    );
+    const legacyMatch = anyMemberships === 0 && (userRow.active_org_id || 'org-ekotech') === subOrgId;
+    if (!legacyMatch) {
+      db.prepare('DELETE FROM calendar_subscriptions WHERE user_id = ? AND org_id = ?').run(sub.user_id, subOrgId);
+      return res.status(404).json({ error: 'Liên kết đăng ký lịch đã bị thu hồi do người dùng không còn thuộc tổ chức' });
+    }
+  }
 
-  const icsBody = buildUserIcsPayload(sub.org_id || 'org-ekotech', sub.user_id, true);
+  const icsBody = buildUserIcsPayload(subOrgId, sub.user_id, true);
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
   res.setHeader('Content-Disposition', 'inline; filename="ekoflow-personal.ics"');
   res.send(icsBody);

@@ -252,10 +252,20 @@ export const MailView: React.FC<MailViewProps> = ({
   const [oooSubject, setOooSubject] = useState(() => t('settings.ooo.defaultSubject'));
   const [oooMessageHtml, setOooMessageHtml] = useState('');
   const [ruleName, setRuleName] = useState('');
-  const [ruleField, setRuleField] = useState<'subject' | 'sender' | 'to' | 'body'>('subject');
-  const [ruleValue, setRuleValue] = useState('');
-  const [ruleAction, setRuleAction] = useState<'label' | 'archive' | 'star' | 'mark_read' | 'pin' | 'spam' | 'folder'>('label');
-  const [ruleActionVal, setRuleActionVal] = useState(() => t('settings.rules.defaultLabelValue'));
+  const [ruleMatchMode, setRuleMatchMode] = useState<'all' | 'any'>('all');
+  const [ruleConditions, setRuleConditions] = useState<
+    Array<{
+      field: 'subject' | 'sender' | 'to' | 'body' | 'has_attachment' | 'attachment_name';
+      operator: 'contains' | 'not_contains' | 'equals' | 'is';
+      value: string;
+    }>
+  >([{ field: 'subject', operator: 'contains', value: '' }]);
+  const [ruleActions, setRuleActions] = useState<
+    Array<{
+      type: 'label' | 'archive' | 'star' | 'mark_read' | 'pin' | 'spam' | 'folder';
+      value: string;
+    }>
+  >(() => [{ type: 'label', value: t('settings.rules.defaultLabelValue') }]);
   const [sigName, setSigName] = useState('');
   const [sigContent, setSigContent] = useState('');
   const [sigDefault, setSigDefault] = useState(true);
@@ -2776,18 +2786,24 @@ export const MailView: React.FC<MailViewProps> = ({
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  if (!ruleName.trim() || !ruleValue.trim()) return;
+                  const validConds = ruleConditions.filter((c) => c.field === 'has_attachment' || c.value.trim());
+                  if (!ruleName.trim() || validConds.length === 0 || ruleActions.length === 0) return;
                   try {
                     const created = await commsExtApi.createMailRule({
                       name: ruleName.trim(),
-                      match_field: ruleField,
-                      match_value: ruleValue.trim(),
-                      action_type: ruleAction,
-                      action_value: ruleActionVal.trim(),
+                      match_mode: ruleMatchMode,
+                      conditions: validConds.map((c) => ({
+                        field: c.field,
+                        operator: c.field === 'has_attachment' ? 'is' : c.operator,
+                        value: c.field === 'has_attachment' ? (c.value || 'true') : c.value.trim(),
+                      })),
+                      actions: ruleActions.map((a) => ({ type: a.type, value: a.value.trim() })),
                     });
                     setRules((prev) => [created, ...prev]);
                     setRuleName('');
-                    setRuleValue('');
+                    setRuleMatchMode('all');
+                    setRuleConditions([{ field: 'subject', operator: 'contains', value: '' }]);
+                    setRuleActions([{ type: 'label', value: t('settings.rules.defaultLabelValue') }]);
                     showToast(t('toasts.ruleCreated'));
                   } catch (err: unknown) {
                     showToast(err instanceof Error ? err.message : t('errors.createRuleFailed'));
@@ -2796,7 +2812,21 @@ export const MailView: React.FC<MailViewProps> = ({
                 className="rounded-[8px] border p-3 space-y-2"
                 style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
               >
-                <div className="font-bold">{t('settings.rules.createTitle')}</div>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="font-bold">{t('settings.rules.createTitle')}</div>
+                  <div className="flex items-center gap-1 text-[11px]">
+                    <span style={{ color: 'var(--text-muted)' }}>{t('settings.rules.matchModeLabel')}</span>
+                    <select
+                      data-testid="mail-rule-match-mode"
+                      value={ruleMatchMode}
+                      onChange={(e) => setRuleMatchMode(e.target.value as 'all' | 'any')}
+                      className="studio-input px-2 py-1 text-[11px]"
+                    >
+                      <option value="all">{t('settings.rules.matchModeAll')}</option>
+                      <option value="any">{t('settings.rules.matchModeAny')}</option>
+                    </select>
+                  </div>
+                </div>
                 <input
                   required
                   value={ruleName}
@@ -2804,50 +2834,162 @@ export const MailView: React.FC<MailViewProps> = ({
                   placeholder={t('settings.rules.namePlaceholder')}
                   className="studio-input w-full px-2.5 py-1.5"
                 />
-                <div className="grid grid-cols-3 gap-1.5">
-                  <select value={ruleField} onChange={(e) => setRuleField(e.target.value as any)} className="studio-input px-2 py-1.5">
-                    <option value="subject">{t('settings.rules.fields.subject')}</option>
-                    <option value="sender">{t('settings.rules.fields.sender')}</option>
-                    <option value="to">{t('settings.rules.fields.to')}</option>
-                    <option value="body">{t('settings.rules.fields.body')}</option>
-                  </select>
-                  <input
-                    required
-                    value={ruleValue}
-                    onChange={(e) => setRuleValue(e.target.value)}
-                    placeholder={t('settings.rules.valuePlaceholder')}
-                    className="studio-input col-span-2 px-2.5 py-1.5"
-                  />
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  <select value={ruleAction} onChange={(e) => setRuleAction(e.target.value as any)} className="studio-input px-2 py-1.5">
-                    <option value="label">{t('settings.rules.actions.label')}</option>
-                    <option value="archive">{t('settings.rules.actions.archive')}</option>
-                    <option value="star">{t('settings.rules.actions.star')}</option>
-                    <option value="pin">{t('settings.rules.actions.pin')}</option>
-                    <option value="mark_read">{t('settings.rules.actions.markRead')}</option>
-                    <option value="spam">{t('settings.rules.actions.spam')}</option>
-                    {customFolders.length > 0 && <option value="folder">{t('settings.rules.actions.folder')}</option>}
-                  </select>
-                  {ruleAction === 'folder' ? (
-                    <select
-                      value={ruleActionVal}
-                      onChange={(e) => setRuleActionVal(e.target.value)}
-                      className="studio-input col-span-2 px-2 py-1.5"
+                <div className="space-y-1.5">
+                  {ruleConditions.map((cond, cIdx) => (
+                    <div key={cIdx} className="grid grid-cols-12 gap-1.5 items-center">
+                      <select
+                        value={cond.field}
+                        onChange={(e) => {
+                          const nextField = e.target.value as any;
+                          setRuleConditions((prev) =>
+                            prev.map((x, i) =>
+                              i === cIdx
+                                ? {
+                                    ...x,
+                                    field: nextField,
+                                    operator: nextField === 'has_attachment' ? 'is' : x.operator === 'is' ? 'contains' : x.operator,
+                                    value: nextField === 'has_attachment' ? 'true' : x.field === 'has_attachment' ? '' : x.value,
+                                  }
+                                : x,
+                            ),
+                          );
+                        }}
+                        className="studio-input col-span-4 px-2 py-1.5"
+                      >
+                        <option value="subject">{t('settings.rules.fields.subject')}</option>
+                        <option value="sender">{t('settings.rules.fields.sender')}</option>
+                        <option value="to">{t('settings.rules.fields.to')}</option>
+                        <option value="body">{t('settings.rules.fields.body')}</option>
+                        <option value="has_attachment">{t('settings.rules.fields.has_attachment')}</option>
+                        <option value="attachment_name">{t('settings.rules.fields.attachment_name')}</option>
+                      </select>
+                      {cond.field === 'has_attachment' ? (
+                        <select
+                          value={cond.value || 'true'}
+                          onChange={(e) =>
+                            setRuleConditions((prev) => prev.map((x, i) => (i === cIdx ? { ...x, value: e.target.value } : x)))
+                          }
+                          className="studio-input col-span-7 px-2 py-1.5"
+                        >
+                          <option value="true">{t('settings.rules.attachmentYes')}</option>
+                          <option value="false">{t('settings.rules.attachmentNo')}</option>
+                        </select>
+                      ) : (
+                        <>
+                          <select
+                            value={cond.operator}
+                            onChange={(e) =>
+                              setRuleConditions((prev) =>
+                                prev.map((x, i) => (i === cIdx ? { ...x, operator: e.target.value as any } : x)),
+                              )
+                            }
+                            className="studio-input col-span-3 px-1.5 py-1.5"
+                          >
+                            <option value="contains">{t('settings.rules.operators.contains')}</option>
+                            <option value="not_contains">{t('settings.rules.operators.not_contains')}</option>
+                            <option value="equals">{t('settings.rules.operators.equals')}</option>
+                          </select>
+                          <input
+                            required
+                            value={cond.value}
+                            onChange={(e) =>
+                              setRuleConditions((prev) => prev.map((x, i) => (i === cIdx ? { ...x, value: e.target.value } : x)))
+                            }
+                            placeholder={t('settings.rules.valuePlaceholder')}
+                            className="studio-input col-span-4 px-2 py-1.5"
+                          />
+                        </>
+                      )}
+                      {ruleConditions.length > 1 && (
+                        <button
+                          type="button"
+                          title={t('settings.rules.removeRow')}
+                          onClick={() => setRuleConditions((prev) => prev.filter((_, i) => i !== cIdx))}
+                          className="col-span-1 p-1 text-[#DC2626] hover:bg-red-500/10 rounded cursor-pointer flex justify-center"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {ruleConditions.length < 10 && (
+                    <button
+                      type="button"
+                      data-testid="mail-rule-add-cond-btn"
+                      onClick={() =>
+                        setRuleConditions((prev) => [...prev, { field: 'subject', operator: 'contains', value: '' }])
+                      }
+                      className="text-[11px] font-semibold text-[#0052FF] hover:underline cursor-pointer"
                     >
-                      <option value="">{t('settings.rules.selectFolderPlaceholder')}</option>
-                      {customFolders.map((cf) => (
-                        <option key={cf.id} value={cf.id}>{cf.name}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      value={ruleActionVal}
-                      onChange={(e) => setRuleActionVal(e.target.value)}
-                      placeholder={t('settings.rules.labelNamePlaceholder')}
-                      disabled={ruleAction !== 'label'}
-                      className="studio-input col-span-2 px-2.5 py-1.5"
-                    />
+                      {t('settings.rules.addCondition')}
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-1.5 pt-1 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
+                  {ruleActions.map((act, aIdx) => (
+                    <div key={aIdx} className="grid grid-cols-12 gap-1.5 items-center">
+                      <select
+                        value={act.type}
+                        onChange={(e) =>
+                          setRuleActions((prev) =>
+                            prev.map((x, i) => (i === aIdx ? { ...x, type: e.target.value as any } : x)),
+                          )
+                        }
+                        className="studio-input col-span-5 px-2 py-1.5"
+                      >
+                        <option value="label">{t('settings.rules.actions.label')}</option>
+                        <option value="archive">{t('settings.rules.actions.archive')}</option>
+                        <option value="star">{t('settings.rules.actions.star')}</option>
+                        <option value="pin">{t('settings.rules.actions.pin')}</option>
+                        <option value="mark_read">{t('settings.rules.actions.markRead')}</option>
+                        <option value="spam">{t('settings.rules.actions.spam')}</option>
+                        {customFolders.length > 0 && <option value="folder">{t('settings.rules.actions.folder')}</option>}
+                      </select>
+                      {act.type === 'folder' ? (
+                        <select
+                          value={act.value}
+                          onChange={(e) =>
+                            setRuleActions((prev) => prev.map((x, i) => (i === aIdx ? { ...x, value: e.target.value } : x)))
+                          }
+                          className="studio-input col-span-6 px-2 py-1.5"
+                        >
+                          <option value="">{t('settings.rules.selectFolderPlaceholder')}</option>
+                          {customFolders.map((cf) => (
+                            <option key={cf.id} value={cf.id}>{cf.name}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          value={act.value}
+                          onChange={(e) =>
+                            setRuleActions((prev) => prev.map((x, i) => (i === aIdx ? { ...x, value: e.target.value } : x)))
+                          }
+                          placeholder={t('settings.rules.labelNamePlaceholder')}
+                          disabled={act.type !== 'label'}
+                          className="studio-input col-span-6 px-2.5 py-1.5"
+                        />
+                      )}
+                      {ruleActions.length > 1 && (
+                        <button
+                          type="button"
+                          title={t('settings.rules.removeRow')}
+                          onClick={() => setRuleActions((prev) => prev.filter((_, i) => i !== aIdx))}
+                          className="col-span-1 p-1 text-[#DC2626] hover:bg-red-500/10 rounded cursor-pointer flex justify-center"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {ruleActions.length < 10 && (
+                    <button
+                      type="button"
+                      data-testid="mail-rule-add-action-btn"
+                      onClick={() => setRuleActions((prev) => [...prev, { type: 'star', value: '' }])}
+                      className="text-[11px] font-semibold text-[#0052FF] hover:underline cursor-pointer"
+                    >
+                      {t('settings.rules.addAction')}
+                    </button>
                   )}
                 </div>
                 <button type="submit" className="studio-btn-primary w-full py-1.5 font-semibold cursor-pointer">
@@ -2889,17 +3031,38 @@ export const MailView: React.FC<MailViewProps> = ({
                     <div className="min-w-0">
                       <div className="font-bold truncate">{r.name}</div>
                       <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                        {t('settings.rules.summary', {
-                          field:
-                            r.match_field === 'sender'
-                              ? t('settings.rules.fieldShort.sender')
-                              : t('settings.rules.fieldShort.subject'),
-                          value: r.match_value,
-                          action:
-                            r.action_type === 'archive'
-                              ? t('settings.rules.actionSummary.archive')
-                              : t('settings.rules.actionSummary.label', { value: r.action_value }),
-                        })}
+                        {Array.isArray(r.conditions) && r.conditions.length > 0
+                          ? `${r.conditions
+                              .map((c: any) =>
+                                c.field === 'has_attachment'
+                                  ? c.value === 'false'
+                                    ? t('settings.rules.attachmentNo')
+                                    : t('settings.rules.attachmentYes')
+                                  : `${t(`settings.rules.fields.${c.field}`)} ${t(`settings.rules.operators.${c.operator || 'contains'}`)} “${c.value}”`,
+                              )
+                              .join(r.match_mode === 'any' ? ' OR ' : ' AND ')} → ${(Array.isArray(r.actions) && r.actions.length > 0
+                              ? r.actions
+                              : [{ type: r.action_type, value: r.action_value }]
+                            )
+                              .map((a: any) =>
+                                a.type === 'label'
+                                  ? t('settings.rules.actionSummary.label', { value: a.value })
+                                  : a.type === 'archive'
+                                    ? t('settings.rules.actionSummary.archive')
+                                    : t(`settings.rules.actions.${a.type === 'mark_read' ? 'markRead' : a.type}`),
+                              )
+                              .join(', ')}`
+                          : t('settings.rules.summary', {
+                              field:
+                                r.match_field === 'sender'
+                                  ? t('settings.rules.fieldShort.sender')
+                                  : t('settings.rules.fieldShort.subject'),
+                              value: r.match_value,
+                              action:
+                                r.action_type === 'archive'
+                                  ? t('settings.rules.actionSummary.archive')
+                                  : t('settings.rules.actionSummary.label', { value: r.action_value }),
+                            })}
                       </div>
                     </div>
                     <button

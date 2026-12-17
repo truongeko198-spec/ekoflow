@@ -321,7 +321,6 @@ const QUERY_TOKEN_PATHS = [
   /^\/api\/cloud\/files\/[^/]+\/(content|raw)$/,
   /^\/api\/mesh\/manifests\/[^/]+\/reconstruct$/,
   /^\/api\/huddles\/recordings\/[^/]+\/stream$/,
-  /^\/api\/calendar\/export\.ics$/,
   /^\/api\/admin\/audit-logs\/export$/,
   /^\/api\/admin\/vault\/backups\/[^/]+\/download$/,
 ];

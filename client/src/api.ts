@@ -1265,7 +1265,20 @@ export const api = {
     const qStr = qs.toString();
     return request<any>(`/api/calendar/${id}${qStr ? `?${qStr}` : ''}`, { method: 'DELETE' });
   },
-  getCalendarExportIcsUrl: () => withAuthUrl('/api/calendar/export.ics'),
+  downloadCalendarIcs: async () => {
+    const token = getAuthToken();
+    const res = await fetch(apiUrl('/api/calendar/export.ics'), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ekoflow-calendar.ics';
+    a.click();
+    URL.revokeObjectURL(url);
+  },
   getCalendarRooms: () => request<any[]>('/api/calendar/rooms'),
   createCalendarRoom: (body: { name: string; location?: string; capacity?: number; equipment?: string[] }) =>
     request<any>('/api/calendar/rooms', { method: 'POST', body: JSON.stringify(body) }),
