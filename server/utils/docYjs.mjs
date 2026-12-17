@@ -69,12 +69,20 @@ export function extractBlocksFromYdoc(ydoc) {
     const yt = yBlockTexts.get(bid);
     const textVal = yt instanceof Y.Text ? yt.toString() : yt !== undefined ? String(yt) : parsed?.text ?? '';
     if (!parsed && !yt) continue;
-    blocks.push({
+    const normalizedText = String(textVal);
+    const blk = {
       ...(parsed || { id: bid, type: 'p' }),
       id: bid,
       type: String(parsed?.type || 'p'),
-      text: String(textVal),
-    });
+      text: normalizedText,
+    };
+    if (Array.isArray(blk.runs)) {
+      const joined = blk.runs.map((r) => String(r?.text ?? '')).join('');
+      if (joined !== normalizedText || blk.runs.length === 0) {
+        delete blk.runs;
+      }
+    }
+    blocks.push(blk);
   }
 
   return blocks.length > 0 ? blocks : null;

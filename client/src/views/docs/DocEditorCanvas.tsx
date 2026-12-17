@@ -4,12 +4,15 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRightCircle,
+  Bold,
   Check,
   ChevronDown,
   ChevronRight,
   Columns2,
   Download,
   Edit3,
+  Eraser,
+  ExternalLink,
   FilePlus2,
   FileText,
   Film,
@@ -19,6 +22,7 @@ import {
   Heading3,
   History,
   Image as ImageIcon,
+  Italic,
   Link2,
   List,
   ListOrdered,
@@ -27,6 +31,7 @@ import {
   Minus,
   MoreHorizontal,
   MousePointerClick,
+  Palette,
   Paperclip,
   Pin,
   Plus,
@@ -38,6 +43,7 @@ import {
   Star,
   Table2,
   Trash2,
+  Underline,
   Upload,
   X,
   Code2,
@@ -56,6 +62,16 @@ import {
   computeDocStats,
   extractDocHeadings,
 } from '../../utils/docExport';
+import {
+  DOC_INLINE_COLORS,
+  applyInlineMarkToRange,
+  clearInlineMarksInRange,
+  hasRunFormatting,
+  normalizeRuns,
+  reconcileRunsWithTextEdit,
+  sanitizeHref,
+  splitRunsAtOffset,
+} from '../../utils/docInline';
 import type {
   BaseRecord,
   BaseTable,
@@ -63,6 +79,7 @@ import type {
   Department,
   DocBlock,
   DocBlockType,
+  DocInlineRun,
   DocItem,
   DocRevision,
   FileRecord,
@@ -283,6 +300,10 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
   const [linkTargetId, setLinkTargetId] = useState('');
   const [linkLabel, setLinkLabel] = useState('');
   const [tocOpen, setTocOpen] = useState(false);
+  const [focusedBlockId, setFocusedBlockId] = useState<string | null>(null);
+  const [colorMenuOpen, setColorMenuOpen] = useState(false);
+  const [linkInputOpen, setLinkInputOpen] = useState(false);
+  const [linkUrlDraft, setLinkUrlDraft] = useState('');
 
   const docHeadings = useMemo(() => extractDocHeadings(blocksDraft), [blocksDraft]);
   const docStats = useMemo(() => computeDocStats(titleDraft, blocksDraft), [titleDraft, blocksDraft]);
@@ -346,6 +367,9 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
       setSlashBlockIdx(null);
       setMentionPopup(null);
       setSelectionAnchor(null);
+      setFocusedBlockId(null);
+      setColorMenuOpen(false);
+      setLinkInputOpen(false);
       setCommentAnchorDraft(null);
       setReplyParentId(null);
       setTitleSaveState('saved');
@@ -597,6 +621,97 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
     } catch (err: any) {
       flash(err?.message || t('editor.errors.yjsSyncFailed'), 'err');
     }
+  }
+
+  function applyInlineFormattingToBlock(
+    blockId: string,
+    start: number,
+    end: number,
+    mark: Partial<Omit<DocInlineRun, 'text'>>,
+    toggle = false,
+  ) {
+    if (!canWrite || readOnly || end <= start) return;
+    const next = blocksDraft.map((blk) => {
+      if (blk.id !== blockId) return blk;
+      const updatedRuns = applyInlineMarkToRange(blk.text, blk.runs, start, end, mark, toggle);
+      if (hasRunFormatting(updatedRuns)) {
+        return { ...blk, runs: updatedRuns };
+      }
+      const copy = { ...blk };
+      delete copy.runs;
+      return copy;
+    });
+    updateBlocks(next, true);
+    requestAnimationFrame(() => {
+      const el = blockInputRefs.current[blockId];
+      if (el) {
+        el.focus({ preventScroll: true });
+        try {
+          el.setSelectionRange(start, end);
+        } catch {}
+      }
+    });
+  }
+
+  function clearInlineFormattingToBlock(blockId: string, start: number, end: number) {
+    if (!canWrite || readOnly || end <= start) return;
+    const next = blocksDraft.map((blk) => {
+      if (blk.id !== blockId) return blk;
+      const updatedRuns = clearInlineMarksInRange(blk.text, blk.runs, start, end);
+      if (hasRunFormatting(updatedRuns)) return { ...blk, runs: updatedRuns };
+      const copy = { ...blk };
+      delete copy.runs;
+      return copy;
+    });
+    updateBlocks(next, true);
+    requestAnimationFrame(() => {
+      const el = blockInputRefs.current[blockId];
+      if (el) {
+        el.focus({ preventScroll: true });
+        try {
+          el.setSelectionRange(start, end);
+        } catch {}
+      }
+    });
+  }
+
+  function renderInlineRuns(text: string, runs?: DocInlineRun[]) {
+    const norm = normalizeRuns(text, runs);
+    return norm.map((r, rIdx) => {
+      const href = sanitizeHref(r.href);
+      const style: React.CSSProperties = {
+        ...(r.color ? { color: r.color } : {}),
+        ...(r.bg ? { backgroundColor: r.bg, borderRadius: 3, padding: '0 2px' } : {}),
+        textDecoration: [r.underline || href ? 'underline' : '', r.strike ? 'line-through' : '']
+          .filter(Boolean)
+          .join(' ') || undefined,
+        fontWeight: r.bold ? 700 : undefined,
+        fontStyle: r.italic ? 'italic' : undefined,
+      };
+      const inner = r.code ? (
+        <code className="px-1 py-0.5 rounded bg-[var(--bg-subtle)] font-mono text-[0.9em]" style={style}>
+          {r.text}
+        </code>
+      ) : (
+        <span style={style}>{r.text}</span>
+      );
+      if (href) {
+        return (
+          <a
+            key={rIdx}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="text-[#0052FF] underline hover:opacity-80"
+            style={r.color ? { color: r.color } : undefined}
+          >
+            {inner}
+          </a>
+        );
+      }
+      return <React.Fragment key={rIdx}>{inner}</React.Fragment>;
+    });
   }
 
   async function uploadLocalFileForBlock(blockId: string, file: File, kind: 'image' | 'file') {
@@ -1212,25 +1327,184 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
                   </span>
                 )}
                 {selectionAnchor?.blockId === b.id && (
-                  <button
-                    type="button"
-                    data-testid={`anchor-comment-btn-${b.id}`}
+                  <div
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      setCommentAnchorDraft({
-                        blockId: b.id,
-                        anchorText: selectionAnchor.anchorText,
-                        anchorStart: selectionAnchor.anchorStart,
-                        anchorEnd: selectionAnchor.anchorEnd,
-                      });
-                      setSelectionAnchor(null);
-                      setCollabTab('comments');
-                      setCollabOpen(true);
-                    }}
-                    className="absolute -top-7 left-10 z-20 px-2.5 py-1 rounded-full bg-[#0B1F5C] text-white text-[11px] font-semibold shadow-md flex items-center gap-1 cursor-pointer"
+                    className="absolute -top-10 left-8 z-30 flex items-center gap-0.5 px-1.5 py-1 rounded-xl bg-[#0B1F5C] text-white shadow-lg border border-white/10"
                   >
-                    <MessageSquare className="w-3 h-3" /> {t('editor.comments.commentSelection', { text: selectionAnchor.anchorText.slice(0, 24) })}
-                  </button>
+                    {canWrite && !readOnly && b.type !== 'code' && (
+                      <>
+                        <button
+                          type="button"
+                          data-testid={`inline-bold-${b.id}`}
+                          title={t('editor.inline.bold')}
+                          onClick={() => applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { bold: true }, true)}
+                          className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                        >
+                          <Bold className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`inline-italic-${b.id}`}
+                          title={t('editor.inline.italic')}
+                          onClick={() => applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { italic: true }, true)}
+                          className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                        >
+                          <Italic className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`inline-underline-${b.id}`}
+                          title={t('editor.inline.underline')}
+                          onClick={() => applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { underline: true }, true)}
+                          className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                        >
+                          <Underline className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`inline-code-${b.id}`}
+                          title={t('editor.inline.code')}
+                          onClick={() => applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { code: true }, true)}
+                          className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                        >
+                          <Code2 className="w-3.5 h-3.5" />
+                        </button>
+                        <div className="relative">
+                          <button
+                            type="button"
+                            data-testid={`inline-color-${b.id}`}
+                            title={t('editor.inline.color')}
+                            onClick={() => {
+                              setColorMenuOpen((v) => !v);
+                              setLinkInputOpen(false);
+                            }}
+                            className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                          >
+                            <Palette className="w-3.5 h-3.5" />
+                          </button>
+                          {colorMenuOpen && (
+                            <div
+                              onMouseDown={(e) => e.preventDefault()}
+                              className="absolute top-9 left-0 z-40 p-2 rounded-xl shadow-lg border flex items-center gap-1.5"
+                              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                            >
+                              <button
+                                type="button"
+                                title={t('editor.inline.colorDefault')}
+                                onClick={() => {
+                                  applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { color: '' }, false);
+                                  setColorMenuOpen(false);
+                                }}
+                                className="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-500 cursor-pointer"
+                              >
+                                ×
+                              </button>
+                              {DOC_INLINE_COLORS.map((hex) => (
+                                <button
+                                  key={hex}
+                                  type="button"
+                                  title={hex}
+                                  onClick={() => {
+                                    applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { color: hex }, false);
+                                    setColorMenuOpen(false);
+                                  }}
+                                  className="w-5 h-5 rounded-full border border-black/15 cursor-pointer"
+                                  style={{ backgroundColor: hex }}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="relative">
+                          <button
+                            type="button"
+                            data-testid={`inline-link-${b.id}`}
+                            title={t('editor.inline.link')}
+                            onClick={() => {
+                              setLinkUrlDraft('https://');
+                              setLinkInputOpen((v) => !v);
+                              setColorMenuOpen(false);
+                            }}
+                            className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </button>
+                          {linkInputOpen && (
+                            <div
+                              onMouseDown={(e) => e.stopPropagation()}
+                              className="absolute top-9 left-0 z-40 p-2 rounded-xl shadow-lg border flex items-center gap-1.5 w-72"
+                              style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                            >
+                              <input
+                                type="url"
+                                value={linkUrlDraft}
+                                onChange={(e) => setLinkUrlDraft(e.target.value)}
+                                placeholder={t('editor.inline.linkPlaceholder')}
+                                className="flex-1 min-w-0 px-2 py-1 text-xs rounded-lg border bg-transparent outline-none"
+                                style={{ borderColor: 'var(--border-subtle)' }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const clean = sanitizeHref(linkUrlDraft);
+                                  if (!clean) {
+                                    flash(t('editor.toasts.invalidLinkUrl'), 'err');
+                                    return;
+                                  }
+                                  applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { href: clean }, false);
+                                  setLinkInputOpen(false);
+                                }}
+                                className="px-2 py-1 rounded-lg bg-[#0052FF] text-white text-[11px] font-semibold cursor-pointer"
+                              >
+                                {t('editor.inline.linkApply')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  applyInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd, { href: '' }, false);
+                                  setLinkInputOpen(false);
+                                }}
+                                className="px-2 py-1 rounded-lg border text-[11px] cursor-pointer"
+                                style={{ borderColor: 'var(--border-subtle)' }}
+                              >
+                                {t('editor.inline.linkRemove')}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          data-testid={`inline-clear-${b.id}`}
+                          title={t('editor.inline.clear')}
+                          onClick={() => clearInlineFormattingToBlock(b.id, selectionAnchor.anchorStart, selectionAnchor.anchorEnd)}
+                          className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                        >
+                          <Eraser className="w-3.5 h-3.5" />
+                        </button>
+                        <div className="w-px h-4 bg-white/20 mx-0.5" />
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      data-testid={`anchor-comment-btn-${b.id}`}
+                      onClick={() => {
+                        setCommentAnchorDraft({
+                          blockId: b.id,
+                          anchorText: selectionAnchor.anchorText,
+                          anchorStart: selectionAnchor.anchorStart,
+                          anchorEnd: selectionAnchor.anchorEnd,
+                        });
+                        setSelectionAnchor(null);
+                        setLinkInputOpen(false);
+                        setColorMenuOpen(false);
+                        setCollabTab('comments');
+                        setCollabOpen(true);
+                      }}
+                      className="px-2 py-1 rounded-lg hover:bg-white/15 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <MessageSquare className="w-3 h-3" /> {t('editor.comments.commentSelection', { text: selectionAnchor.anchorText.slice(0, 20) })}
+                    </button>
+                  </div>
                 )}
                 {canWrite && !readOnly && (
                   <button
@@ -1561,6 +1835,30 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
                       {b.type === 'bullet' && <span className="mt-1 text-sm font-bold text-[#646A73] shrink-0">•</span>}
                       {b.type === 'number' && <span className="mt-1.5 text-xs font-num font-semibold text-[#646A73] shrink-0">{idx + 1}.</span>}
 
+                      {b.type !== 'code' && hasRunFormatting(b.runs) && (focusedBlockId !== b.id || !canWrite || readOnly) ? (
+                        <div
+                          role={canWrite && !readOnly ? 'textbox' : undefined}
+                          tabIndex={canWrite && !readOnly ? 0 : undefined}
+                          onClick={() => {
+                            if (!canWrite || readOnly) return;
+                            setFocusedBlockId(b.id);
+                            requestAnimationFrame(() => blockInputRefs.current[b.id]?.focus());
+                          }}
+                          className={`flex-1 min-w-0 py-1 leading-relaxed whitespace-pre-wrap break-words ${
+                            canWrite && !readOnly ? 'cursor-text' : ''
+                          } ${
+                            b.type === 'h1'
+                              ? 'text-2xl font-bold'
+                              : b.type === 'h2'
+                              ? 'text-lg font-bold'
+                              : b.type === 'h3'
+                              ? 'text-base font-semibold'
+                              : 'text-[14px]'
+                          } ${b.type === 'todo' && b.checked ? 'line-through opacity-60' : ''}`}
+                        >
+                          {renderInlineRuns(b.text, b.runs)}
+                        </div>
+                      ) : (
                       <textarea
                         rows={1}
                         ref={(el) => {
@@ -1572,6 +1870,12 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
                         }}
                         disabled={!canWrite || readOnly}
                         value={b.text}
+                        onFocus={() => setFocusedBlockId(b.id)}
+                        onBlur={() => {
+                          if (!linkInputOpen && !colorMenuOpen) {
+                            setFocusedBlockId((cur) => (cur === b.id ? null : cur));
+                          }
+                        }}
                         style={{ fieldSizing: 'content' } as any}
                         onCompositionStart={() => {
                           isComposingRef.current = true;
@@ -1672,10 +1976,35 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
                               return;
                             }
                           }
-                          updateBlocks(blocksDraft.map((x, i) => (i === idx ? { ...x, text: val } : x)));
+                          updateBlocks(
+                            blocksDraft.map((x, i) => {
+                              if (i !== idx) return x;
+                              const nextRuns = reconcileRunsWithTextEdit(x.text, val, x.runs);
+                              const updated: DocBlock = { ...x, text: val };
+                              if (nextRuns) updated.runs = nextRuns;
+                              else delete updated.runs;
+                              return updated;
+                            }),
+                          );
                         }}
                         onKeyDown={(e) => {
                           const mod = e.ctrlKey || e.metaKey;
+                          if (mod && b.type !== 'code') {
+                            const keyLow = e.key.toLowerCase();
+                            const selS = e.currentTarget.selectionStart ?? 0;
+                            const selE = e.currentTarget.selectionEnd ?? 0;
+                            if (selE > selS && (keyLow === 'b' || keyLow === 'i' || keyLow === 'u')) {
+                              e.preventDefault();
+                              applyInlineFormattingToBlock(
+                                b.id,
+                                selS,
+                                selE,
+                                keyLow === 'b' ? { bold: true } : keyLow === 'i' ? { italic: true } : { underline: true },
+                                true,
+                              );
+                              return;
+                            }
+                          }
                           if (mod && e.key.toLowerCase() === 's') {
                             e.preventDefault();
                             flushSave().then(() => flash(t('editor.toasts.docSaved')));
@@ -1726,6 +2055,7 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
 
                             const before = b.text.slice(0, pos);
                             const after = b.text.slice(endPos);
+                            const { beforeRuns, afterRuns } = splitRunsAtOffset(b.text, b.runs, pos, endPos);
                             const nextId = `b-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
                             lastBlockSplitRef.current = { oldId: b.id, newId: nextId, ts: performance.now() };
                             pendingFocusBlockRef.current = { id: nextId, caret: 0 };
@@ -1733,11 +2063,15 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
                               id: nextId,
                               type: b.type === 'todo' || b.type === 'bullet' || b.type === 'number' ? b.type : 'p',
                               text: after,
+                              ...(afterRuns ? { runs: afterRuns } : {}),
                               ...(b.type === 'todo' ? { checked: false } : {}),
                             };
+                            const updatedPrev: DocBlock = { ...b, text: before };
+                            if (beforeRuns) updatedPrev.runs = beforeRuns;
+                            else delete updatedPrev.runs;
                             const next = [
                               ...blocksDraft.slice(0, idx),
-                              { ...b, text: before },
+                              updatedPrev,
                               created,
                               ...blocksDraft.slice(idx + 1),
                             ];
@@ -1761,8 +2095,21 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
                                 const curClean = b.text.replace(/^\n/, '');
                                 const caretAt = prevClean.length;
                                 pendingFocusBlockRef.current = { id: prev.id, caret: caretAt };
+                                const mergedRuns =
+                                  hasRunFormatting(prev.runs) || hasRunFormatting(b.runs)
+                                    ? [
+                                        ...(prev.runs || (prevClean ? [{ text: prevClean }] : [])),
+                                        ...(b.runs || (curClean ? [{ text: curClean }] : [])),
+                                      ]
+                                    : undefined;
                                 const next = blocksDraft
-                                  .map((x, i) => (i === idx - 1 ? { ...x, text: prevClean + curClean } : x))
+                                  .map((x, i) => {
+                                    if (i !== idx - 1) return x;
+                                    const out: DocBlock = { ...x, text: prevClean + curClean };
+                                    if (mergedRuns) out.runs = normalizeRuns(prevClean + curClean, mergedRuns);
+                                    else delete out.runs;
+                                    return out;
+                                  })
                                   .filter((_, i) => i !== idx);
                                 updateBlocks(next, true);
                               } else if (!b.text) {
@@ -1821,6 +2168,7 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
                             : 'text-[14px]'
                         } ${b.type === 'todo' && b.checked ? 'line-through opacity-60' : ''}`}
                       />
+                      )}
 
                       {b.type === 'todo' && b.text.trim() && (
                         <button

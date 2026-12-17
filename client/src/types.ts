@@ -695,10 +695,23 @@ export type DocBlockType =
   | 'columns'
   | 'button';
 
+export interface DocInlineRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  code?: boolean;
+  color?: string;
+  bg?: string;
+  href?: string;
+}
+
 export interface DocBlock {
   id: string;
   type: DocBlockType;
   text: string;
+  runs?: DocInlineRun[];
   checked?: boolean;
   open?: boolean;
   childrenText?: string;

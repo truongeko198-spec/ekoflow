@@ -103,7 +103,21 @@
       "docxSuccess": "Imported content from \"{{name}}\""
     },
     "toasts": {
-      "docSaved": "Document saved"
+      "docSaved": "Document saved",
+      "invalidLinkUrl": "Invalid URL (supports https://, http://, mailto:, /)"
+    },
+    "inline": {
+      "bold": "Bold (Ctrl+B)",
+      "italic": "Italic (Ctrl+I)",
+      "underline": "Underline (Ctrl+U)",
+      "code": "Inline code",
+      "color": "Text color",
+      "colorDefault": "Default",
+      "link": "Insert link",
+      "linkPlaceholder": "https://...",
+      "linkApply": "Apply",
+      "linkRemove": "Remove link",
+      "clear": "Clear formatting"
     },
     "blocks": {
       "insertTitle": "Insert block (+ or type /)",
