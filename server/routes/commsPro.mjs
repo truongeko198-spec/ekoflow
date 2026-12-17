@@ -243,6 +243,9 @@ export function createCommsProRouter({ db, broadcast }) {
     const ev = requireOrgRow(db, 'calendar_events', req.params.id, getUserOrgId(req));
     if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
     const attendees = parseJson(ev.attendees_json, []);
+    if (req.user.role_key === 'guest' && ev.creator_id !== req.user.id && !attendees.includes(req.user.id)) {
+      return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
+    }
     const rsvps = db.prepare('SELECT * FROM calendar_rsvps WHERE event_id = ?').all(ev.id);
     res.json(attendees.map((uid) => {
       const r = rsvps.find((x) => x.user_id === uid);

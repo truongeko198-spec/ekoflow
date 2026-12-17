@@ -11,6 +11,7 @@ import {
 } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { FREE_STORAGE_QUOTA_BYTES } from '../utils/planConfig.mjs';
+import { filterVisibleTasks } from '../utils/taskAccess.mjs';
 import { evaluateBaseRecordConditions, isDateReminderDue } from '../utils/baseAutomationEngine.mjs';
 import { autoLinkEntities, docBroadcastMeta, resolveEntityForOrg } from './knowledgePro.mjs';
 
@@ -31,17 +32,28 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
         .map((u) => [u.id, u]),
     );
 
-    const overdueTasks = db
-      .prepare(
-        `SELECT id, title, status, priority, assignee_id, due_date
-         FROM tasks
-         WHERE COALESCE(org_id, 'org-ekotech') = ? AND status != 'done' AND due_date IS NOT NULL AND due_date != '' AND due_date < ?
-         ORDER BY due_date ASC
-         LIMIT 8`,
-      )
-      .all(orgId, todayVnIso)
+    const overdueTasks = filterVisibleTasks(
+      db,
+      req.user,
+      db
+        .prepare(
+          `SELECT *
+           FROM tasks
+           WHERE COALESCE(org_id, 'org-ekotech') = ? AND status != 'done' AND due_date IS NOT NULL AND due_date != '' AND due_date < ?
+           ORDER BY due_date ASC
+           LIMIT 200`,
+        )
+        .all(orgId, todayVnIso),
+      orgId,
+    )
+      .slice(0, 8)
       .map((t) => ({
-        ...t,
+        id: t.id,
+        title: t.title,
+        status: t.status,
+        priority: t.priority,
+        assignee_id: t.assignee_id,
+        due_date: t.due_date,
         assignee_name: usersMap.get(t.assignee_id)?.name || 'Chưa phân công',
       }));
 

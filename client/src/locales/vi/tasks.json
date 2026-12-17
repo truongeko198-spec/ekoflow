@@ -24,6 +24,8 @@
     "taskLists": "Danh sách tác vụ",
     "createListTitle": "Tạo danh sách tác vụ mới",
     "noLists": "Chưa có danh sách nào",
+    "listPrivateOn": "Danh sách kín: chỉ thành viên thấy việc trong đây",
+    "listPrivateOff": "Bấm để chỉ thành viên danh sách thấy việc trong đây",
     "listPermissionsTitle": "Phân quyền danh sách"
   },
   "projectStrip": {
@@ -127,6 +129,10 @@
     "estimateLabel": "Ước tính:",
     "estimateUnit": "giờ",
     "ownersHeading": "Chủ sở hữu ({{count}})",
+    "visibilityPrivate": "Riêng tư",
+    "visibilityOrg": "Công khai nội bộ",
+    "visibilityPrivateHint": "Chỉ người trong việc này xem được",
+    "visibilityOrgHint": "Ai trong công ty cũng xem được",
     "modeAll": "Tất cả phải hoàn thành",
     "modeAny": "1 người xong là đạt",
     "addOwnerBtn": "Thêm",

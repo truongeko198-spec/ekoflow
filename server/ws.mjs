@@ -431,6 +431,7 @@ export function attachWebSocket(server, deps = {}) {
     db: deps.db || null,
     validateSessionToken: deps.validateSessionToken || null,
     canAccessChannel: deps.canAccessChannel || null,
+    canViewTask: deps.canViewTask || null,
     docAccessLevel: deps.docAccessLevel || null,
     sheetAccessLevel: deps.sheetAccessLevel || null,
     serializeDoc: deps.serializeDoc || null,
@@ -897,6 +898,18 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
     if (docId) scopedDoc = wsDeps.db.prepare('SELECT * FROM docs WHERE id = ?').get(docId) || null;
   }
 
+  // Task events only reach people who may see the task. Someone who could see a
+  // task before an update but no longer can (it went private) gets a delete.
+  let scopedTask = null;
+  if (type.startsWith('task:') && type !== 'task:deleted' && wsDeps.db && wsDeps.canViewTask) {
+    const taskId = type === 'task:created' || type === 'task:updated' ? payload?.id : payload?.task_id;
+    if (taskId) scopedTask = wsDeps.db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) || null;
+  }
+  const hiddenTaskPacket =
+    scopedTask && type === 'task:updated'
+      ? JSON.stringify({ type: 'task:deleted', payload: { id: scopedTask.id, reason: 'hidden' }, ts: Date.now() })
+      : null;
+
   const targetOrgId =
     options?.orgId ||
     payload?.org_id ||
@@ -915,6 +928,10 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
       continue;
     }
     if (scopedDoc && wsDeps.docAccessLevel && !wsDeps.docAccessLevel(scopedDoc, client.user, wsDeps.db)) {
+      continue;
+    }
+    if (scopedTask && !wsDeps.canViewTask(wsDeps.db, client.user, scopedTask)) {
+      if (hiddenTaskPacket) client.send(hiddenTaskPacket);
       continue;
     }
     client.send(packet);

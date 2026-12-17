@@ -4,6 +4,7 @@ import { parseJson, recordTaskActivity, serializeOkr, serializeTask, toVnDatePar
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { createNotification } from './enterprise.mjs';
 import { dispatchWebhookEvent } from '../utils/webhooks.mjs';
+import { TASK_READONLY_ERROR, buildTaskAccessContext, canEditTask, canViewTask, canViewTaskWith } from '../utils/taskAccess.mjs';
 import { VALID_RECURRENCE_RULES, spawnNextRecurringInstance } from '../utils/taskEngine.mjs';
 import {
   computeKrProgress,
@@ -51,6 +52,19 @@ function businessDaysBetween(startIso, endIso) {
 
 export function createWorkProRouter({ db, broadcast }) {
   const router = express.Router();
+
+  // 404 when the caller may not see the task, 403 when they may only view it.
+  function denyTaskEdit(req, res, task) {
+    if (!task || !canViewTask(db, req.user, task)) {
+      res.status(404).json({ error: 'Không tìm thấy công việc' });
+      return true;
+    }
+    if (!canEditTask(db, req.user, task)) {
+      res.status(403).json({ error: TASK_READONLY_ERROR, code: 'TASK_READ_ONLY' });
+      return true;
+    }
+    return false;
+  }
   const today = () => toVnDateParts(new Date().toISOString()).workDate;
 
   db.exec(`
@@ -200,6 +214,7 @@ export function createWorkProRouter({ db, broadcast }) {
   router.post('/tasks/:id/sprint', requireNonGuest, (req, res) => {
     const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
     if (!task) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    if (denyTaskEdit(req, res, task)) return;
     const { sprint_id = null, story_points } = req.body || {};
     if (sprint_id && !db.prepare('SELECT id FROM task_sprints WHERE id = ? AND org_id = ?').get(sprint_id, getUserOrgId(req))) {
       return res.status(404).json({ error: 'Không tìm thấy Sprint' });
@@ -231,7 +246,8 @@ export function createWorkProRouter({ db, broadcast }) {
   });
 
   router.get('/tasks/:id/dependencies', requireAuth, (req, res) => {
-    if (!requireOrgRow(db, 'tasks', req.params.id, getUserOrgId(req))) {
+    const depTask = requireOrgRow(db, 'tasks', req.params.id, getUserOrgId(req));
+    if (!depTask || !canViewTask(db, req.user, depTask)) {
       return res.status(404).json({ error: 'Không tìm thấy công việc' });
     }
     res.json(depsFor(req.params.id));
@@ -243,7 +259,8 @@ export function createWorkProRouter({ db, broadcast }) {
     const { depends_on_task_id } = req.body || {};
     const task = requireOrgRow(db, 'tasks', taskId, orgId);
     const blocker = requireOrgRow(db, 'tasks', depends_on_task_id, orgId);
-    if (!task || !blocker) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    if (!task || !blocker || !canViewTask(db, req.user, blocker)) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    if (denyTaskEdit(req, res, task)) return;
     if (taskId === depends_on_task_id) return res.status(400).json({ error: 'Công việc không thể phụ thuộc chính nó' });
     const edges = db.prepare('SELECT task_id, depends_on_task_id FROM task_dependencies').all();
     if (edges.some((e) => e.task_id === taskId && e.depends_on_task_id === depends_on_task_id)) {
@@ -265,6 +282,7 @@ export function createWorkProRouter({ db, broadcast }) {
     const orgId = getUserOrgId(req);
     const task = requireOrgRow(db, 'tasks', req.params.id, orgId);
     if (!task) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    if (denyTaskEdit(req, res, task)) return;
     const info = db
       .prepare("DELETE FROM task_dependencies WHERE task_id = ? AND depends_on_task_id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
       .run(req.params.id, req.params.depTaskId, orgId);
@@ -291,15 +309,26 @@ export function createWorkProRouter({ db, broadcast }) {
   });
 
   // ---------- Workload ----------
-  router.get('/work/workload', requireAuth, (req, res) => {
+  router.get('/work/workload', requireNonGuest, (req, res) => {
+    const orgId = getUserOrgId(req);
     const start = ISO_DATE.test(String(req.query.start || '')) ? String(req.query.start) : today();
     const endDefault = new Date(`${start}T00:00:00Z`);
     endDefault.setUTCDate(endDefault.getUTCDate() + 13);
     const end = ISO_DATE.test(String(req.query.end || '')) ? String(req.query.end) : endDefault.toISOString().slice(0, 10);
     if (start > end) return res.status(400).json({ error: 'Khoảng thời gian không hợp lệ' });
     const workdays = businessDaysBetween(start, end);
-    const users = db.prepare("SELECT id, name, avatar_color, department, role_key FROM users WHERE active = 1 AND role_key != 'guest' AND id != 'u-ekobot' ORDER BY name").all();
-    const openTasks = db.prepare("SELECT id, title, assignee_id, estimate_hours, actual_minutes, due_date, status, priority FROM tasks WHERE status != 'done' AND assignee_id IS NOT NULL").all();
+    const users = db
+      .prepare(
+        `SELECT id, name, avatar_color, department, role_key FROM users
+         WHERE active = 1 AND role_key != 'guest' AND id != 'u-ekobot'
+           AND (COALESCE(active_org_id, 'org-ekotech') = ? OR id IN (SELECT user_id FROM organization_members WHERE org_id = ?))
+         ORDER BY name`,
+      )
+      .all(orgId, orgId);
+    const openTasks = db
+      .prepare("SELECT * FROM tasks WHERE status != 'done' AND assignee_id IS NOT NULL AND COALESCE(org_id, 'org-ekotech') = ?")
+      .all(orgId);
+    const workloadCtx = buildTaskAccessContext(db, req.user, orgId);
     const leaves = db
       .prepare("SELECT requester_id, custom_fields_json, date_range FROM approvals WHERE type = 'leave' AND status = 'approved'")
       .all();
@@ -326,7 +355,11 @@ export function createWorkProRouter({ db, broadcast }) {
         load_percent: load,
         level: load > 100 ? 'overloaded' : load >= 75 ? 'busy' : 'available',
         overdue_count: mine.filter((t) => t.due_date && t.due_date.slice(0, 10) < today()).length,
-        tasks: mine.map((t) => ({ id: t.id, title: t.title, estimate_hours: Number(t.estimate_hours || 0), due_date: t.due_date, priority: t.priority, status: t.status })),
+        // Hours count every open task; titles only show for tasks the viewer may see.
+        tasks: mine
+          .filter((t) => canViewTaskWith(workloadCtx, t))
+          .map((t) => ({ id: t.id, title: t.title, estimate_hours: Number(t.estimate_hours || 0), due_date: t.due_date, priority: t.priority, status: t.status })),
+        hidden_task_count: mine.filter((t) => !canViewTaskWith(workloadCtx, t)).length,
       };
     });
     res.json({ start, end, workdays, hours_per_day: DEFAULT_CAPACITY_HOURS_PER_DAY, members: rows });
@@ -634,6 +667,7 @@ export function createWorkProRouter({ db, broadcast }) {
     const orgId = getUserOrgId(req);
     const task = db.prepare("SELECT * FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
     if (!task) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    if (denyTaskEdit(req, res, task)) return;
     const { recurrence_rule, recurrence_config, custom_fields, story_points, sprint_id } = req.body || {};
     if (recurrence_rule !== undefined && !VALID_RECURRENCE_RULES.includes(String(recurrence_rule))) {
       return res.status(400).json({ error: 'Quy tắc lặp lại không hợp lệ' });
@@ -667,6 +701,7 @@ export function createWorkProRouter({ db, broadcast }) {
     const orgId = getUserOrgId(req);
     const task = db.prepare("SELECT * FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
     if (!task) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    if (denyTaskEdit(req, res, task)) return;
     const rule = task.recurrence_rule || 'none';
     if (rule === 'none') return res.status(400).json({ error: 'Công việc này chưa bật chế độ lặp lại' });
     const created = spawnNextRecurringInstance({ db, taskRow: task, broadcast, createNotification, serializeTask });

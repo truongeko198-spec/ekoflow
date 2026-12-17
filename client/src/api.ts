@@ -766,7 +766,7 @@ export const api = {
   getTaskLists: () => request<any[]>('/api/task-lists'),
   createTaskList: (body: { name: string; description?: string; color?: string; sections?: string[]; members?: { user_id: string; role: string }[] }) =>
     request<any>('/api/task-lists', { method: 'POST', body: JSON.stringify(body) }),
-  updateTaskList: (listId: string, body: { name?: string; description?: string; color?: string }) =>
+  updateTaskList: (listId: string, body: { name?: string; description?: string; color?: string; restrict_tasks?: boolean }) =>
     request<any>(`/api/task-lists/${listId}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteTaskList: (listId: string) => request<{ ok: boolean; id: string }>(`/api/task-lists/${listId}`, { method: 'DELETE' }),
   updateTaskListMembers: (listId: string, members: { user_id: string; role: 'owner' | 'editor' | 'viewer' }[]) =>

@@ -24,6 +24,8 @@
     "taskLists": "Task Lists",
     "createListTitle": "Create new task list",
     "noLists": "No lists yet",
+    "listPrivateOn": "Private list: only members see its tasks",
+    "listPrivateOff": "Make private: only list members see its tasks",
     "listPermissionsTitle": "List permissions"
   },
   "projectStrip": {
@@ -127,6 +129,10 @@
     "estimateLabel": "Estimate:",
     "estimateUnit": "hrs",
     "ownersHeading": "Assignees ({{count}})",
+    "visibilityPrivate": "Private",
+    "visibilityOrg": "Company-wide",
+    "visibilityPrivateHint": "Only people on this task can see it",
+    "visibilityOrgHint": "Everyone in the company can see it",
     "modeAll": "All must complete",
     "modeAny": "Any one completes",
     "addOwnerBtn": "Add",

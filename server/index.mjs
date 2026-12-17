@@ -85,6 +85,17 @@ import {
 import { createBaseProRouter } from './routes/basePro.mjs';
 import { createWorkProRouter } from './routes/workPro.mjs';
 import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './routes/taskLists.mjs';
+import {
+  TASK_HIDDEN_ERROR,
+  TASK_READONLY_ERROR,
+  TASK_VISIBILITIES,
+  buildTaskAccessContext,
+  canChangeTaskVisibility,
+  canEditTaskWith,
+  canViewTask,
+  canViewTaskWith,
+  filterVisibleTasks,
+} from './utils/taskAccess.mjs';
 import { createCommsProRouter } from './routes/commsPro.mjs';
 import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccessLevel, autoLinkEntities } from './routes/knowledgePro.mjs';
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
@@ -2581,22 +2592,49 @@ app.post('/api/projects', requirePermission(db, 'task:write'), (req, res) => {
   res.status(201).json(project);
 });
 
+// Loads a task the caller may see (404 otherwise, so hidden tasks stay hidden).
+function loadVisibleTask(req, res, id, notFound = TASK_HIDDEN_ERROR) {
+  const orgId = getUserOrgId(req);
+  const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  if (!row || (row.org_id || 'org-ekotech') !== orgId) {
+    res.status(404).json({ error: notFound });
+    return null;
+  }
+  const ctx = buildTaskAccessContext(db, req.user, orgId);
+  if (!canViewTaskWith(ctx, row)) {
+    res.status(404).json({ error: notFound });
+    return null;
+  }
+  return { row, ctx };
+}
+
+// Loads a task the caller may edit (404 if hidden, 403 if they can only view it).
+function loadEditableTask(req, res, id, notFound = TASK_HIDDEN_ERROR) {
+  const found = loadVisibleTask(req, res, id, notFound);
+  if (!found) return null;
+  if (!canEditTaskWith(found.ctx, found.row)) {
+    res.status(403).json({ error: TASK_READONLY_ERROR, code: 'TASK_READ_ONLY' });
+    return null;
+  }
+  return found.row;
+}
+
 app.get('/api/tasks', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  res.json(
-    db
-      .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-      .all(orgId)
-      .map(serializeTask),
-  );
+  const rows = db
+    .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
+    .all(orgId);
+  res.json(filterVisibleTasks(db, req.user, rows, orgId).map(serializeTask));
 });
 
 app.get('/api/tasks/export/csv', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const tasks = db
-    .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-    .all(orgId)
-    .map(serializeTask);
+  const tasks = filterVisibleTasks(
+    db,
+    req.user,
+    db.prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC").all(orgId),
+    orgId,
+  ).map(serializeTask);
   const usersMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
   const projMap = new Map(
     db.prepare("SELECT id, name FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ?").all(orgId).map((p) => [p.id, p.name]),
@@ -2691,10 +2729,9 @@ function extractTaskCommentMentions(orgId, content = '', explicitMentions = []) 
 }
 
 app.get('/api/tasks/:id/details', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!row || (row.org_id || 'org-ekotech') !== getUserOrgId(req)) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  const found = loadVisibleTask(req, res, req.params.id);
+  if (!found) return;
+  const { row } = found;
   const comments = db.prepare('SELECT * FROM task_comments WHERE task_id = ? ORDER BY created_at ASC').all(req.params.id).map(enrichTaskCommentRow);
   const activities = fetchTaskActivities(req.params.id);
   const timeLogs = db.prepare('SELECT * FROM task_time_logs WHERE task_id = ? ORDER BY created_at DESC').all(req.params.id);
@@ -2702,10 +2739,7 @@ app.get('/api/tasks/:id/details', requireAuth, (req, res) => {
 });
 
 app.get('/api/tasks/:id/activities', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!row || (row.org_id || 'org-ekotech') !== getUserOrgId(req)) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  if (!loadVisibleTask(req, res, req.params.id)) return;
   res.json(fetchTaskActivities(req.params.id));
 });
 
@@ -2740,8 +2774,12 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     position,
     estimate_hours = 2,
     post_to_channel = false,
+    visibility = 'org',
   } = req.body || {};
   if (!title?.trim()) return res.status(400).json({ error: 'Tiêu đề task không được trống' });
+  if (!TASK_VISIBILITIES.includes(String(visibility || 'org'))) {
+    return res.status(400).json({ error: 'Chế độ hiển thị công việc không hợp lệ' });
+  }
   if (!VALID_COMPLETION_MODES.includes(String(completion_mode))) {
     return res.status(400).json({ error: 'Chế độ hoàn thành không hợp lệ' });
   }
@@ -2810,8 +2848,8 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
       follower_ids_json,completion_mode,completed_by_json,start_date,start_time,due_date,due_time,
       reminder_rule,reminder_at,reminder_sent_at,tags_json,subtasks_json,cloud_files_json,
       project_id,source_channel_id,source_message_id,recurrence_rule,recurrence_config_json,
-      recurrence_series_id,parent_task_id,estimate_hours,actual_minutes,completed_at,position,created_by,created_at
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      recurrence_series_id,parent_task_id,estimate_hours,actual_minutes,completed_at,position,created_by,created_at,visibility
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     id,
     orgId,
@@ -2847,6 +2885,7 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     initialPos,
     req.user.id,
     createdAt,
+    String(visibility || 'org'),
   );
 
   // Attach to requested task lists if any
@@ -2975,7 +3014,16 @@ app.post('/api/tasks/bulk', requirePermission(db, 'task:write'), (req, res) => {
     return res.status(400).json({ error: 'Cần chọn ít nhất 1 công việc' });
   }
   const orgId = getUserOrgId(req);
-  const cleanIds = ids.map((x) => String(x)).filter(Boolean);
+  const bulkCtx = buildTaskAccessContext(db, req.user, orgId);
+  const bulkRowStmt = db.prepare("SELECT * FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?");
+  // Tasks the caller cannot edit are skipped, as if they were not in the list.
+  const cleanIds = ids
+    .map((x) => String(x))
+    .filter(Boolean)
+    .filter((id) => {
+      const row = bulkRowStmt.get(id, orgId);
+      return row && canEditTaskWith(bulkCtx, row);
+    });
   if (action === 'delete') {
     if (!hasPermission(db, req.user, 'task:delete')) {
       return res.status(403).json({ error: 'Không có quyền xóa công việc' });
@@ -3069,10 +3117,9 @@ app.post('/api/tasks/bulk', requirePermission(db, 'task:write'), (req, res) => {
 
 app.post('/api/tasks/:id/duplicate', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const src = db
-    .prepare("SELECT * FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
-    .get(req.params.id, orgId);
-  if (!src) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+  const srcFound = loadVisibleTask(req, res, req.params.id, 'Không tìm thấy công việc');
+  if (!srcFound) return;
+  const src = srcFound.row;
 
   const id = `task-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
@@ -3116,11 +3163,17 @@ function userCanScheduleTask(user, existing) {
 
 app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id);
+  if (!existing) return;
   const b = req.body || {};
+  if (b.visibility !== undefined) {
+    if (!TASK_VISIBILITIES.includes(String(b.visibility))) {
+      return res.status(400).json({ error: 'Chế độ hiển thị công việc không hợp lệ' });
+    }
+    if (String(b.visibility) !== (existing.visibility || 'org') && !canChangeTaskVisibility(buildTaskAccessContext(db, req.user, orgId), existing)) {
+      return res.status(403).json({ error: 'Chỉ người tạo, người được giao hoặc quản trị viên mới đổi được chế độ hiển thị', code: 'TASK_VISIBILITY_FORBIDDEN' });
+    }
+  }
   const currVersion = Number(existing.version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVersion) {
     return res.status(409).json({
@@ -3252,6 +3305,17 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
     nextVersion,
     req.params.id,
   );
+  if (b.visibility !== undefined && String(b.visibility) !== (existing.visibility || 'org')) {
+    db.prepare('UPDATE tasks SET visibility = ? WHERE id = ?').run(String(b.visibility), req.params.id);
+    recordTaskActivity(db, broadcast, {
+      orgId,
+      taskId: req.params.id,
+      actorId: req.user.id,
+      action: 'visibility_changed',
+      summary: String(b.visibility) === 'private' ? 'đã chuyển công việc sang riêng tư' : 'đã mở công việc cho cả tổ chức',
+      meta: { visibility: String(b.visibility) },
+    });
+  }
   const updatedRow = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
   const updated = serializeTask(updatedRow);
   broadcast('task:updated', updated, null, { orgId });
@@ -3446,10 +3510,8 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
 
 app.post('/api/tasks/:id/toggle-member-done', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy công việc' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id, 'Không tìm thấy công việc');
+  if (!existing) return;
   const now = new Date().toISOString();
   const parsedOwners = parseJson(existing.assignee_ids_json, []);
   const owners = Array.isArray(parsedOwners) && parsedOwners.length > 0 ? parsedOwners : (existing.assignee_id ? [existing.assignee_id] : []);
@@ -3570,10 +3632,8 @@ app.post('/api/tasks/:id/toggle-member-done', requirePermission(db, 'task:write'
 
 app.post('/api/tasks/:id/subtasks/:subId/promote', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy công việc cha' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id, 'Không tìm thấy công việc cha');
+  if (!existing) return;
   const subtasks = parseJson(existing.subtasks_json, []);
   const idx = Array.isArray(subtasks) ? subtasks.findIndex((s) => s.id === req.params.subId) : -1;
   if (idx < 0) return res.status(404).json({ error: 'Không tìm thấy tác vụ con' });
@@ -3682,8 +3742,9 @@ app.post('/api/tasks/reminders/run-now', requirePermission(db, 'task:write'), (r
 
 app.post('/api/tasks/:id/comments', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const visibleFound = loadVisibleTask(req, res, req.params.id);
+  if (!visibleFound) return;
+  const existing = visibleFound.row;
   const content = String(req.body?.content || '').trim();
   const attachments = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
   if (!content && attachments.length === 0) {
@@ -3727,8 +3788,9 @@ app.post('/api/tasks/:id/comments', requireAuth, (req, res) => {
 
 app.patch('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const visibleFound = loadVisibleTask(req, res, req.params.id);
+  if (!visibleFound) return;
+  const existing = visibleFound.row;
   const cRow = db.prepare('SELECT * FROM task_comments WHERE id = ? AND task_id = ?').get(req.params.commentId, existing.id);
   if (!cRow) return res.status(404).json({ error: 'Không tìm thấy bình luận' });
   if (cRow.user_id !== req.user.id) {
@@ -3752,8 +3814,9 @@ app.patch('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
 
 app.delete('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const visibleFound = loadVisibleTask(req, res, req.params.id);
+  if (!visibleFound) return;
+  const existing = visibleFound.row;
   const cRow = db.prepare('SELECT * FROM task_comments WHERE id = ? AND task_id = ?').get(req.params.commentId, existing.id);
   if (!cRow) return res.status(404).json({ error: 'Không tìm thấy bình luận' });
   if (cRow.user_id !== req.user.id && !hasPermission(db, req.user, '*')) {
@@ -3768,8 +3831,8 @@ app.delete('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
 
 app.post('/api/tasks/:id/timer/toggle', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const existing = loadEditableTask(req, res, req.params.id);
+  if (!existing) return;
   const now = new Date().toISOString();
   const openLog = db.prepare('SELECT * FROM task_time_logs WHERE task_id = ? AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1').get(req.params.id);
   if (openLog) {
@@ -3792,8 +3855,8 @@ app.post('/api/tasks/:id/timer/toggle', requirePermission(db, 'task:write'), (re
 
 app.post('/api/tasks/:id/time-logs', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const existing = loadEditableTask(req, res, req.params.id);
+  if (!existing) return;
   const mins = Math.max(1, Math.min(2400, Number(req.body?.duration_minutes) || 0));
   const note = String(req.body?.note || 'Ghi nhận thủ công').trim();
   const now = new Date().toISOString();
@@ -3809,10 +3872,8 @@ app.post('/api/tasks/:id/time-logs', requirePermission(db, 'task:write'), (req, 
 
 app.delete('/api/tasks/:id', requirePermission(db, 'task:delete'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id, 'Không tìm thấy task');
+  if (!existing) return;
   db.prepare('DELETE FROM task_comments WHERE task_id = ?').run(req.params.id);
   db.prepare('DELETE FROM task_activities WHERE task_id = ?').run(req.params.id);
   db.prepare('DELETE FROM task_list_items WHERE task_id = ?').run(req.params.id);
@@ -6925,15 +6986,26 @@ app.get('/api/calendar', requireAuth, (req, res) => {
     );
   }
 
+  const calendarIsGuest = req.user.role_key === 'guest';
+  if (calendarIsGuest) {
+    // Guests only see events they created or were invited to.
+    events = events.filter(
+      (ev) => ev.creator_id === req.user.id || (Array.isArray(ev.attendees) && ev.attendees.includes(req.user.id)),
+    );
+  }
   events = events.map((ev) => maskEventForViewer(ev, req.user.id));
   events = attachEventRsvpSummaries(events, req.user.id);
 
-  const taskDeadlines = db
-    .prepare(
-      "SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND due_date >= ? AND due_date <= ? ORDER BY due_date ASC",
-    )
-    .all(orgId, range.from, range.to)
-    .map(serializeTask);
+  const taskDeadlines = filterVisibleTasks(
+    db,
+    req.user,
+    db
+      .prepare(
+        "SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND due_date >= ? AND due_date <= ? ORDER BY due_date ASC",
+      )
+      .all(orgId, range.from, range.to),
+    orgId,
+  ).map(serializeTask);
 
   let leaveDays = db
     .prepare(
@@ -6954,6 +7026,7 @@ app.get('/api/calendar', requireAuth, (req, res) => {
     const userSet = new Set(filterUsers);
     leaveDays = leaveDays.filter((l) => userSet.has(l.user_id));
   }
+  if (calendarIsGuest) leaveDays = leaveDays.filter((l) => l.user_id === req.user.id);
 
   res.json({
     month: range.month,
@@ -7048,7 +7121,10 @@ app.get('/api/calendar/rooms/:roomId/schedule', requireAuth, (req, res) => {
     rangeStartMs: range.startMs,
     rangeEndMs: range.endMs,
     roomId: room.id,
-  }).map((ev) => maskEventForViewer(ev, req.user.id));
+  }).map((ev) =>
+    // Guests see other people's room bookings only as busy blocks.
+    maskEventForViewer(req.user.role_key === 'guest' ? { ...ev, visibility: 'busy_only' } : ev, req.user.id),
+  );
   res.json({ room: serializeMeetingRoom(room), from: range.from, to: range.to, bookings });
 });
 
@@ -7086,7 +7162,8 @@ app.get('/api/calendar/export.ics', (req, res) => {
   if (!authedUser) return res.status(401).json({ error: 'Chưa xác thực tải lịch (.ics)' });
 
   const orgId = authedUser.active_org_id || 'org-ekotech';
-  const icsBody = buildUserIcsPayload(orgId, authedUser.id, false);
+  // Guests export only their own events, like the in-app calendar shows them.
+  const icsBody = buildUserIcsPayload(orgId, authedUser.id, authedUser.role_key === 'guest');
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="ekoflow-calendar.ics"');
   res.send(icsBody);
@@ -7874,7 +7951,7 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.use(errorHandler);
 
 const server = http.createServer(app);
-attachWebSocket(server, { db, validateSessionToken, canAccessChannel, docAccessLevel, sheetAccessLevel, serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta });
+attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, docAccessLevel, sheetAccessLevel, serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta });
 
 let opsServer = null;
 const activeIntervals = [];

@@ -453,6 +453,7 @@ export interface TaskList {
   icon: string;
   owner_id: string;
   my_role: 'owner' | 'editor' | 'viewer' | null;
+  restrict_tasks?: boolean;
   sections: TaskListSection[];
   members: TaskListMember[];
   items: TaskListItemRef[];
@@ -512,6 +513,7 @@ export interface TaskItem {
   assignee_ids?: string[];
   follower_ids?: string[];
   completion_mode?: 'any' | 'all';
+  visibility?: 'org' | 'private';
   completed_by?: { user_id: string; completed_at: string }[];
   start_date?: string | null;
   start_time?: string | null;

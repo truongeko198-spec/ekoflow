@@ -34,6 +34,8 @@ import {
   History,
   Undo2,
   AtSign,
+  Lock,
+  Globe,
 } from 'lucide-react';
 import { api, formatBytes, formatDateShort, withAuthUrl } from '../api';
 import { workExtApi } from '../api/workExt';
@@ -771,6 +773,25 @@ export const TasksView: React.FC<TasksViewProps> = ({
                     <span className="truncate">{l.name}</span>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    {(l.my_role === 'owner' || l.restrict_tasks) && (
+                      <button
+                        type="button"
+                        disabled={l.my_role !== 'owner'}
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          try {
+                            await api.updateTaskList(l.id, { restrict_tasks: !l.restrict_tasks });
+                            await refreshTaskLists();
+                          } catch (err: any) {
+                            showToast(err?.message || 'Error', 'err');
+                          }
+                        }}
+                        className={`${l.restrict_tasks ? '' : 'opacity-0 group-hover:opacity-100 '}p-0.5 rounded hover:bg-[var(--bg-subtle)] cursor-pointer`}
+                        title={l.restrict_tasks ? t('sidebar.listPrivateOn') : t('sidebar.listPrivateOff')}
+                      >
+                        <Lock className={`w-3 h-3 ${l.restrict_tasks ? 'text-[#D97706]' : ''}`} />
+                      </button>
+                    )}
                     {l.my_role === 'owner' && (
                       <button
                         type="button"
@@ -1851,6 +1872,38 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('drawer.estimateUnit')}</span>
               </div>
             </div>
+
+            {/* Visibility: private tasks are seen only by the people on them */}
+            {(() => {
+              const isPrivate = selectedTask.visibility === 'private';
+              const onTask =
+                selectedTask.created_by === currentUserId ||
+                selectedTask.assignee_id === currentUserId ||
+                (selectedTask.assignee_ids || []).includes(currentUserId);
+              return (
+                <div className="flex items-center justify-between gap-2 p-3 rounded-xl border text-xs" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}>
+                  <span className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                    {isPrivate ? <Lock className="w-3.5 h-3.5 text-[#D97706]" /> : <Globe className="w-3.5 h-3.5 text-[#0052FF]" />}
+                    {isPrivate ? t('drawer.visibilityPrivateHint') : t('drawer.visibilityOrgHint')}
+                  </span>
+                  {onTask && (
+                    <button
+                      type="button"
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full border hover:bg-[var(--bg-card)]"
+                      onClick={async () => {
+                        try {
+                          await api.patchTask(selectedTask.id, { visibility: isPrivate ? 'org' : 'private' });
+                        } catch (err: any) {
+                          showToast(err?.message || 'Error', 'err');
+                        }
+                      }}
+                    >
+                      {isPrivate ? t('drawer.visibilityOrg') : t('drawer.visibilityPrivate')}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Multi-Owner & Completion Mode Block */}
             {(() => {

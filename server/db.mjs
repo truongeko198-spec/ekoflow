@@ -7,6 +7,7 @@ import { decryptField, encryptField } from './cryptoVault.mjs';
 import { generateEkoTechBannerPng, getCloudStats, ingestBufferAsFile } from './cloud.mjs';
 import { evaluateWorkflowGraph, compileLegacyStepsToGraph } from './utils/workflowEngine.mjs';
 import { FREE_STORAGE_QUOTA_BYTES, getPlanStorageQuotaBytes } from './utils/planConfig.mjs';
+import { filterVisibleTasks } from './utils/taskAccess.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -1656,6 +1657,11 @@ db.exec(`
   );
 `);
 
+// Task privacy: 'org' (everyone in the org) or 'private' (only people on the task).
+ensureColumn('tasks', 'visibility', "TEXT NOT NULL DEFAULT 'org'");
+// A list with restrict_tasks = 1 hides its tasks from anyone who is not a list member.
+ensureColumn('task_lists', 'restrict_tasks', 'INTEGER NOT NULL DEFAULT 0');
+
 export function recordTaskActivity(
   dbInstance,
   broadcast,
@@ -2898,6 +2904,7 @@ export function serializeTask(row) {
     story_points: Number(row.story_points || 0),
     okr_id: row.okr_id || null,
     created_by: row.created_by || null,
+    visibility: row.visibility === 'private' ? 'private' : 'org',
     position: Number(row.position ?? 0),
     source_channel_name: sourceChannel?.name || null,
     lists: listRefs.map((r) => ({
@@ -5312,10 +5319,10 @@ export function getBootstrapData(currentUser = null, permissions = []) {
   const projects = db
     .prepare("SELECT * FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
     .all(activeOrgId);
-  const tasks = db
+  const taskRows = db
     .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-    .all(activeOrgId)
-    .map(serializeTask);
+    .all(activeOrgId);
+  const tasks = (currentUser ? filterVisibleTasks(db, currentUser, taskRows, activeOrgId) : taskRows).map(serializeTask);
   const docs = isGuest
     ? []
     : db
