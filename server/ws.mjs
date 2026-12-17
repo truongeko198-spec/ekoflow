@@ -444,6 +444,7 @@ export function attachWebSocket(server, deps = {}) {
     db: deps.db || null,
     validateSessionToken: deps.validateSessionToken || null,
     canAccessChannel: deps.canAccessChannel || null,
+    canViewTask: deps.canViewTask || null,
     docAccessLevel: deps.docAccessLevel || null,
     onCollabJoin: deps.onCollabJoin || null,
     sheetAccessLevel: deps.sheetAccessLevel || null,
@@ -937,6 +938,17 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
     payload = sheetBroadcastMeta(src);
     packet = JSON.stringify({ type, payload, ts: Date.now() });
   }
+  // Task events only reach people who may see the task. Someone who could see a
+  // task before an update but no longer can (it went private) gets a delete.
+  let scopedTask = null;
+  if (type.startsWith('task:') && type !== 'task:deleted' && wsDeps.db && wsDeps.canViewTask) {
+    const taskId = type === 'task:created' || type === 'task:updated' ? payload?.id : payload?.task_id;
+    if (taskId) scopedTask = wsDeps.db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) || null;
+  }
+  const hiddenTaskPacket =
+    scopedTask && type === 'task:updated'
+      ? JSON.stringify({ type: 'task:deleted', payload: { id: scopedTask.id, reason: 'hidden' }, ts: Date.now() })
+      : null;
 
   const targetOrgId =
     options?.orgId ||
@@ -963,6 +975,10 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
       // Fail closed: without the row or the access check we can't tell who may see it.
       if (!scopedSheet || !wsDeps.sheetAccessLevel) continue;
       if (!wsDeps.sheetAccessLevel(scopedSheet, client.user, wsDeps.db)) continue;
+    }
+    if (scopedTask && !wsDeps.canViewTask(wsDeps.db, client.user, scopedTask)) {
+      if (hiddenTaskPacket) client.send(hiddenTaskPacket);
+      continue;
     }
     client.send(packet);
   }

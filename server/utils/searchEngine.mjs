@@ -13,6 +13,7 @@ import {
 import { docAccessLevel, sheetAccessLevel } from '../routes/knowledgePro.mjs';
 import { cloudFileAccessLevel } from './cloudAcl.mjs';
 import { foldVi } from './mailEngine.mjs';
+import { buildTaskAccessContext, canViewTaskWith } from './taskAccess.mjs';
 
 function extractSnippet(text, query, maxLen = 110) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
@@ -217,7 +218,8 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
       }
     }
 
-    for (const t of merged.slice(0, 12)) {
+    const taskCtx = buildTaskAccessContext(db, req.user, orgId);
+    for (const t of merged.filter((row) => canViewTaskWith(taskCtx, row)).slice(0, 12)) {
       legacy.tasks.push(serializeTask(t));
       const descSnippet = t.description && foldVi(t.description).includes(qFold) ? extractSnippet(t.description, q, 70) : '';
       const dueLabel = t.due_date ? `Hạn ${String(t.due_date).slice(0, 10)}` : 'Công việc';

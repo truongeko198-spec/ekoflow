@@ -4,6 +4,7 @@ import { db as sharedDb, parseJson } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { adminPrivateLevel, isPrivateVisibility, recordAdminPrivateAccess } from '../utils/adminPrivateAccess.mjs';
 import { isUserInOrg } from '../utils/guards.mjs';
+import { filterVisibleTasks } from '../utils/taskAccess.mjs';
 import { createNotification } from './enterprise.mjs';
 
 const VISIBILITIES = ['org', 'restricted', 'private'];
@@ -470,7 +471,7 @@ export function createKnowledgeProRouter({ db, broadcast }) {
     for (const d of db.prepare("SELECT id, title, emoji, category FROM docs WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC LIMIT 20").all(orgId)) {
       pushIf('doc', d.id, `${d.emoji || '📄'} ${d.title}`, 'notes', d.category || 'Tài liệu');
     }
-    for (const t of db.prepare("SELECT id, title, status FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC LIMIT 20").all(orgId)) {
+    for (const t of filterVisibleTasks(db, req.user, db.prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC LIMIT 60").all(orgId), orgId).slice(0, 20)) {
       pushIf('task', t.id, t.title, 'tasks', t.status === 'done' ? 'Hoàn thành' : 'Công việc');
     }
     for (const a of db.prepare("SELECT id, title, status FROM approvals WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC LIMIT 15").all(orgId)) {

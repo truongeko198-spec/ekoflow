@@ -465,6 +465,7 @@ export interface TaskList {
   icon: string;
   owner_id: string;
   my_role: 'owner' | 'editor' | 'viewer' | null;
+  restrict_tasks?: boolean;
   sections: TaskListSection[];
   members: TaskListMember[];
   items: TaskListItemRef[];
@@ -526,6 +527,7 @@ export interface TaskItem {
   completion_mode?: 'any' | 'all';
   custom_status_id?: string | null;
   custom_status?: { id: string; name: string; color: string; category: TaskItem['status']; list_id: string | null } | null;
+  visibility?: 'org' | 'private';
   completed_by?: { user_id: string; completed_at: string }[];
   start_date?: string | null;
   start_time?: string | null;
