@@ -172,6 +172,9 @@ export function createTaskListsRouter({ db, broadcast }) {
     db.prepare('DELETE FROM task_list_items WHERE list_id = ?').run(listRow.id);
     db.prepare('DELETE FROM task_list_sections WHERE list_id = ?').run(listRow.id);
     db.prepare('DELETE FROM task_list_members WHERE list_id = ?').run(listRow.id);
+    // The list's own statuses go with it; its tasks keep their category.
+    db.prepare('UPDATE tasks SET custom_status_id = NULL WHERE custom_status_id IN (SELECT id FROM task_statuses WHERE list_id = ?)').run(listRow.id);
+    db.prepare('DELETE FROM task_statuses WHERE list_id = ?').run(listRow.id);
     db.prepare('DELETE FROM task_lists WHERE id = ?').run(listRow.id);
     broadcast('task_list:deleted', { id: listRow.id }, null, { orgId });
     for (const tid of affectedTaskIds) {
@@ -375,6 +378,8 @@ export function createTaskListsRouter({ db, broadcast }) {
     if (!taskRow) return res.status(404).json({ error: 'Không tìm thấy công việc' });
     const info = db.prepare('DELETE FROM task_list_items WHERE list_id = ? AND task_id = ?').run(listRow.id, taskRow.id);
     if (!info.changes) return res.status(404).json({ error: 'Công việc chưa nằm trong danh sách này' });
+    // A status that belongs to this list no longer fits the task once it leaves the list.
+    db.prepare('UPDATE tasks SET custom_status_id = NULL WHERE id = ? AND custom_status_id IN (SELECT id FROM task_statuses WHERE list_id = ?)').run(taskRow.id, listRow.id);
 
     recordTaskActivity(db, broadcast, {
       orgId,

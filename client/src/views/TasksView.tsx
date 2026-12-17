@@ -34,7 +34,9 @@ import {
   History,
   Undo2,
   AtSign,
+  ListChecks,
 } from 'lucide-react';
+import TaskStatusManager from '../components/tasks/TaskStatusManager';
 import { api, formatBytes, formatDateShort, withAuthUrl } from '../api';
 import { workExtApi } from '../api/workExt';
 import { formatDate, getWeekdayNames } from '../utils/fmt';
@@ -61,6 +63,7 @@ import type {
   TaskItem,
   TaskList,
   TaskProject,
+  TaskStatusDef,
   TaskTimeLog,
   TaskViewPrefs,
   User,
@@ -173,6 +176,52 @@ export const TasksView: React.FC<TasksViewProps> = ({
     () => (selectedListId ? taskLists.find((l) => l.id === selectedListId) || null : null),
     [taskLists, selectedListId],
   );
+
+  const [taskStatuses, setTaskStatuses] = useState<TaskStatusDef[]>([]);
+  const [statusModalOpen, setStatusModalOpen] = useState(false);
+  async function refreshTaskStatuses() {
+    try {
+      const rows = await api.getTaskStatuses();
+      setTaskStatuses(Array.isArray(rows) ? rows : []);
+    } catch {
+      /* statuses are optional; the four built-in columns still work */
+    }
+  }
+  useEffect(() => {
+    void refreshTaskStatuses();
+    const onChange = () => void refreshTaskStatuses();
+    window.addEventListener('ekoflow:task-statuses-changed', onChange);
+    return () => window.removeEventListener('ekoflow:task-statuses-changed', onChange);
+  }, []);
+  // Statuses that apply here: the org-wide ones, plus the open list's own.
+  const applicableStatuses = useMemo(
+    () =>
+      taskStatuses
+        .filter((st) => !st.list_id || st.list_id === selectedListId)
+        .sort((a, b) => Number(!!a.list_id) - Number(!!b.list_id) || a.position - b.position),
+    [taskStatuses, selectedListId],
+  );
+  const applicableStatusIds = useMemo(() => new Set(applicableStatuses.map((st) => st.id)), [applicableStatuses]);
+  type BoardColumn = { key: string; id: TaskItem['status']; customId: string | null; label: string; color: string };
+  const boardColumns: BoardColumn[] = useMemo(() => {
+    const out: BoardColumn[] = [];
+    for (const c of COLUMNS) {
+      out.push({ key: c.id, id: c.id, customId: null, label: t(c.labelKey), color: c.color });
+      for (const st of applicableStatuses.filter((x) => x.category === c.id)) {
+        out.push({ key: `cs-${st.id}`, id: c.id, customId: st.id, label: st.name, color: st.color });
+      }
+    }
+    return out;
+  }, [applicableStatuses, t]);
+  const taskCustomStatusId = (task: TaskItem) =>
+    task.custom_status_id && applicableStatusIds.has(task.custom_status_id) ? task.custom_status_id : null;
+  const taskInColumn = (task: TaskItem, col: { id: TaskItem['status']; customId: string | null }) => {
+    const norm = (task.status as string) === 'doing' ? 'in_progress' : task.status;
+    if (norm !== col.id) return false;
+    const cs = taskCustomStatusId(task);
+    return col.customId ? cs === col.customId : !cs;
+  };
+  const canManageOrgStatuses = hasPerm('*') || ['admin', 'owner', 'manager'].includes(String((getUser(currentUserId) as any)?.role_key || ''));
 
   async function refreshTaskLists() {
     try {
@@ -457,7 +506,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
     showToast(t('undo.revertedToast', { title: target.title }));
   }
 
-  async function handleKanbanDrop(colId: TaskItem['status'], beforeTaskId?: string) {
+  async function handleKanbanDrop(colId: TaskItem['status'], beforeTaskId?: string, customId: string | null = null) {
     if (!draggedId || !canWrite) return;
     const movingId = draggedId;
     setDraggedId(null);
@@ -465,10 +514,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
     if (!movingTask) return;
 
     const colTasks = filtered
-      .filter((t) => {
-        const norm = (t.status as string) === 'doing' ? 'in_progress' : t.status;
-        return norm === colId && t.id !== movingId;
-      })
+      .filter((t) => taskInColumn(t, { id: colId, customId }) && t.id !== movingId)
       .sort((a, b) => Number(a.position || 0) - Number(b.position || 0));
 
     let nextPos = Number(movingTask.position || 0);
@@ -492,7 +538,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
       window.setTimeout(() => setJustCompletedId((cur) => (cur === movingId ? null : cur)), 650);
     }
 
-    const updated = await handlePatchTaskSafe(movingId, { status: colId, position: nextPos });
+    const updated = await handlePatchTaskSafe(movingId, { status: colId, custom_status_id: customId, position: nextPos });
     if (updated && colId === 'done' && movingTask.status !== 'done') {
       if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
       setUndoToast({ taskId: movingId, title: movingTask.title, prevStatus: movingTask.status });
@@ -921,6 +967,14 @@ export const TasksView: React.FC<TasksViewProps> = ({
 
         <div className="flex items-center gap-2">
           <button
+            onClick={() => setStatusModalOpen(true)}
+            data-testid="tasks-statuses-btn"
+            className="px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-hover)] cursor-pointer"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            <ListChecks className="w-3.5 h-3.5" /> {t('statuses.button')}
+          </button>
+          <button
             onClick={() => api.downloadTasksCsv()}
             data-testid="tasks-export-csv"
             className="px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-hover)] cursor-pointer"
@@ -944,26 +998,23 @@ export const TasksView: React.FC<TasksViewProps> = ({
       {/* Content */}
       {viewMode === 'kanban' || viewMode === 'focus' ? (
         <div className="flex-1 overflow-x-auto overflow-y-hidden p-4 flex gap-3.5">
-          {COLUMNS.map((col) => {
+          {boardColumns.map((col) => {
             const colTasks = filtered
-              .filter((t) => {
-                const norm = (t.status as string) === 'doing' ? 'in_progress' : t.status;
-                return norm === col.id;
-              })
+              .filter((t) => taskInColumn(t, col))
               .sort((a, b) => Number(a.position || 0) - Number(b.position || 0));
             return (
               <div
-                key={col.id}
-                data-testid={`kanban-col-${col.id}`}
+                key={col.key}
+                data-testid={`kanban-col-${col.key}`}
                 onDragOver={(e) => e.preventDefault()}
-                onDrop={() => handleKanbanDrop(col.id)}
+                onDrop={() => handleKanbanDrop(col.id, undefined, col.customId)}
                 className="w-76 shrink-0 flex flex-col rounded-xl p-2.5 border"
                 style={{ background: 'var(--bg-sidebar)', borderColor: 'var(--border-subtle)' }}
               >
                 <div className="flex items-center justify-between px-1.5 py-1.5 mb-2">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full" style={{ background: col.color }} />
-                    <span className="text-xs font-extrabold">{t(col.labelKey)}</span>
+                    <span className="text-xs font-extrabold">{col.label}</span>
                   </div>
                   <span className="text-xs font-num font-bold px-2 py-0.5 rounded bg-[var(--bg-card)]" style={{ color: 'var(--text-muted)' }}>
                     {colTasks.length}
@@ -992,7 +1043,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
                         }}
                         onDrop={(e) => {
                           e.stopPropagation();
-                          void handleKanbanDrop(col.id, task.id);
+                          void handleKanbanDrop(col.id, task.id, col.customId);
                         }}
                         onClick={() => setSelectedTaskId(task.id)}
                         data-testid={`kanban-card-${task.id}`}
@@ -1112,26 +1163,28 @@ export const TasksView: React.FC<TasksViewProps> = ({
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      const val = (kanbanDrafts[col.id] || '').trim();
+                      const val = (kanbanDrafts[col.key] || '').trim();
                       if (!val) return;
-                      setKanbanDrafts((prev) => ({ ...prev, [col.id]: '' }));
+                      setKanbanDrafts((prev) => ({ ...prev, [col.key]: '' }));
                       await api.createTask({
                         title: val,
                         status: col.id,
+                        ...(col.customId ? { custom_status_id: col.customId } : {}),
+                        ...(selectedListId ? { list_id: selectedListId } : {}),
                         priority: 'medium',
                         assignee_id: currentUserId,
                         project_id: projectFilter !== 'all' ? projectFilter : projects[0]?.id || 'proj-ekotech',
                         due_date: todayIso,
                       });
-                      showToast(t('kanban.addedToColumn', { column: t(col.labelKey) }));
+                      showToast(t('kanban.addedToColumn', { column: col.label }));
                     }}
                     className="pt-2 mt-1 border-t"
                     style={{ borderColor: 'var(--border-subtle)' }}
                   >
                     <input
                       type="text"
-                      value={kanbanDrafts[col.id] || ''}
-                      onChange={(e) => setKanbanDrafts((prev) => ({ ...prev, [col.id]: e.target.value }))}
+                      value={kanbanDrafts[col.key] || ''}
+                      onChange={(e) => setKanbanDrafts((prev) => ({ ...prev, [col.key]: e.target.value }))}
                       placeholder={t('kanban.quickAddPlaceholder')}
                       className="studio-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                     />
@@ -1797,13 +1850,29 @@ export const TasksView: React.FC<TasksViewProps> = ({
             <div className="grid grid-cols-2 gap-2">
               <select
                 disabled={!canWrite}
-                value={(selectedTask.status as string) === 'doing' ? 'in_progress' : selectedTask.status}
-                onChange={(e) => void handleCompleteTask(selectedTask, e.target.value as TaskItem['status'])}
+                value={
+                  taskCustomStatusId(selectedTask)
+                    ? `cs:${taskCustomStatusId(selectedTask)}`
+                    : (selectedTask.status as string) === 'doing'
+                    ? 'in_progress'
+                    : selectedTask.status
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v.startsWith('cs:')) {
+                    const st = applicableStatuses.find((x) => x.id === v.slice(3));
+                    if (st) void handlePatchTaskSafe(selectedTask.id, { custom_status_id: st.id });
+                  } else if (taskCustomStatusId(selectedTask) && v === selectedTask.status) {
+                    void handlePatchTaskSafe(selectedTask.id, { custom_status_id: null });
+                  } else {
+                    void handleCompleteTask(selectedTask, v as TaskItem['status']);
+                  }
+                }}
                 className="studio-input rounded-lg px-2.5 py-2 text-xs font-semibold"
               >
-                {COLUMNS.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {t(c.labelKey)}
+                {boardColumns.map((c) => (
+                  <option key={c.key} value={c.customId ? `cs:${c.customId}` : c.id}>
+                    {c.customId ? `  · ${c.label}` : c.label}
                   </option>
                 ))}
               </select>
@@ -2927,6 +2996,16 @@ export const TasksView: React.FC<TasksViewProps> = ({
       )}
 
       {/* List Members Permissions Modal */}
+      {statusModalOpen && (
+        <TaskStatusManager
+          statuses={taskStatuses}
+          activeList={activeList}
+          canManageOrg={canManageOrgStatuses}
+          onClose={() => setStatusModalOpen(false)}
+          onChanged={() => void refreshTaskStatuses()}
+          onError={(msg) => showToast(msg, 'err')}
+        />
+      )}
       {memberModalListId && (() => {
         const listObj = taskLists.find((l) => l.id === memberModalListId);
         if (!listObj) return null;

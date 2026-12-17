@@ -246,5 +246,17 @@
     "deleteComment": "Không xóa được bình luận",
     "saveComment": "Không lưu được bình luận",
     "updateListMembers": "Không cập nhật được quyền danh sách"
+  },
+  "statuses": {
+    "button": "Trạng thái",
+    "title": "Trạng thái công việc",
+    "hint": "Mỗi trạng thái thuộc một nhóm: Cần làm, Đang làm, Chờ duyệt hoặc Hoàn thành. Báo cáo vẫn tính theo nhóm.",
+    "orgGroup": "Dùng chung cả công ty",
+    "listGroup": "Riêng danh sách {{name}}",
+    "empty": "Chưa có trạng thái nào",
+    "namePlaceholder": "Tên trạng thái mới",
+    "add": "Thêm",
+    "delete": "Xóa trạng thái",
+    "confirmDelete": "Xóa trạng thái \"{{name}}\"? Công việc vẫn giữ nhóm của nó."
   }
 }

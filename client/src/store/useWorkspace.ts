@@ -667,6 +667,9 @@ export function useWorkspace() {
             case 'task:updated':
               setTasks((prev) => prev.map((t) => (t.id === payload.id ? payload : t)));
               break;
+            case 'task_status:updated':
+              window.dispatchEvent(new CustomEvent('ekoflow:task-statuses-changed'));
+              break;
             case 'task:deleted':
               setTasks((prev) => prev.filter((t) => t.id !== payload.id));
               break;
