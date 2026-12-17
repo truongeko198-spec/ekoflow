@@ -1,5 +1,5 @@
 import { v4 as uuid } from 'uuid';
-import { parseJson, serializeBaseRecord, serializeBaseTable, toVnDateParts } from '../db.mjs';
+import { canAccessChannel, parseJson, serializeBaseRecord, serializeBaseTable, toVnDateParts } from '../db.mjs';
 import { autoLinkEntities } from '../routes/knowledgePro.mjs';
 
 export function normalizeBaseTrigger(trigger = {}) {
@@ -317,11 +317,22 @@ export function executeBaseRuleActions({
       }
     } else {
       // Default / 'chat_message'
-      let targetChannel = act.channel_id;
-      const validCh =
-        (targetChannel &&
-          db.prepare("SELECT id FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(targetChannel, orgId)) ||
-        db.prepare("SELECT id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC LIMIT 1").get(orgId);
+      const targetChannel = String(act.channel_id || '').trim();
+      let validCh = null;
+      if (targetChannel) {
+        const ch = db.prepare("SELECT * FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(targetChannel, orgId);
+        const isRestricted = ch && (ch.visibility === 'private' || ch.type === 'dm');
+        const scopedActor = actorUser ? { ...actorUser, active_org_id: orgId } : null;
+        if (ch && ((!isRestricted && scopedActor?.role_key !== 'guest') || (scopedActor && canAccessChannel(ch, scopedActor)))) {
+          validCh = ch;
+        } else {
+          detail.skipped_channel = targetChannel;
+        }
+      } else {
+        validCh = db
+          .prepare("SELECT * FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? AND COALESCE(visibility, 'public') = 'public' AND COALESCE(type, 'channel') != 'dm' ORDER BY created_at ASC LIMIT 1")
+          .get(orgId);
+      }
       if (validCh) {
         const msgId = `msg-${uuid().slice(0, 8)}`;
         const customText = interpolateBaseRecordTemplate(act.template, record, fields, tableRow);

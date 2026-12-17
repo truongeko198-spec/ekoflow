@@ -1,0 +1,14 @@
+{
+  "title": "Thùng rác",
+  "empty": "Thùng rác trống",
+  "hint": "Bảng tính đã xóa được giữ 30 ngày rồi tự xóa hẳn.",
+  "loading": "Đang tải...",
+  "loadError": "Không tải được thùng rác",
+  "restore": "Khôi phục",
+  "purge": "Xóa vĩnh viễn",
+  "purgeConfirm": "Xóa vĩnh viễn \"{{title}}\"? Không thể hoàn tác.",
+  "purgeAt": "Tự xóa ngày {{date}}",
+  "restored": "Đã khôi phục \"{{title}}\"",
+  "purged": "Đã xóa vĩnh viễn \"{{title}}\"",
+  "actionError": "Không thực hiện được, thử lại sau"
+}

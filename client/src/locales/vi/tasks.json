@@ -24,6 +24,8 @@
     "taskLists": "Danh sách tác vụ",
     "createListTitle": "Tạo danh sách tác vụ mới",
     "noLists": "Chưa có danh sách nào",
+    "listPrivateOn": "Danh sách kín: chỉ thành viên thấy việc trong đây",
+    "listPrivateOff": "Bấm để chỉ thành viên danh sách thấy việc trong đây",
     "listPermissionsTitle": "Phân quyền danh sách"
   },
   "projectStrip": {
@@ -127,6 +129,10 @@
     "estimateLabel": "Ước tính:",
     "estimateUnit": "giờ",
     "ownersHeading": "Chủ sở hữu ({{count}})",
+    "visibilityPrivate": "Riêng tư",
+    "visibilityOrg": "Công khai nội bộ",
+    "visibilityPrivateHint": "Chỉ người trong việc này xem được",
+    "visibilityOrgHint": "Ai trong công ty cũng xem được",
     "modeAll": "Tất cả phải hoàn thành",
     "modeAny": "1 người xong là đạt",
     "addOwnerBtn": "Thêm",
@@ -246,5 +252,17 @@
     "deleteComment": "Không xóa được bình luận",
     "saveComment": "Không lưu được bình luận",
     "updateListMembers": "Không cập nhật được quyền danh sách"
+  },
+  "statuses": {
+    "button": "Trạng thái",
+    "title": "Trạng thái công việc",
+    "hint": "Mỗi trạng thái thuộc một nhóm: Cần làm, Đang làm, Chờ duyệt hoặc Hoàn thành. Báo cáo vẫn tính theo nhóm.",
+    "orgGroup": "Dùng chung cả công ty",
+    "listGroup": "Riêng danh sách {{name}}",
+    "empty": "Chưa có trạng thái nào",
+    "namePlaceholder": "Tên trạng thái mới",
+    "add": "Thêm",
+    "delete": "Xóa trạng thái",
+    "confirmDelete": "Xóa trạng thái \"{{name}}\"? Công việc vẫn giữ nhóm của nó."
   }
 }

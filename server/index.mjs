@@ -72,6 +72,7 @@ import {
 import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
 import { createEnterpriseRouter, createNotification } from './routes/enterprise.mjs';
+import { recordAdminPrivateAccess, recordAdminPrivateListing } from './utils/adminPrivateAccess.mjs';
 import { createOrgRouter } from './routes/orgs.mjs';
 import { createMeshRouter } from './routes/mesh.mjs';
 import { createWorkflowsRouter } from './routes/workflows.mjs';
@@ -85,6 +86,18 @@ import {
 import { createBaseProRouter } from './routes/basePro.mjs';
 import { createWorkProRouter } from './routes/workPro.mjs';
 import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './routes/taskLists.mjs';
+import { createTaskStatusesRouter, resolveStatusForTask, normalizeStatusCategory } from './routes/taskStatuses.mjs';
+import {
+  TASK_HIDDEN_ERROR,
+  TASK_READONLY_ERROR,
+  TASK_VISIBILITIES,
+  buildTaskAccessContext,
+  canChangeTaskVisibility,
+  canEditTaskWith,
+  canViewTask,
+  canViewTaskWith,
+  filterVisibleTasks,
+} from './utils/taskAccess.mjs';
 import { createCommsProRouter } from './routes/commsPro.mjs';
 import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccessLevel, autoLinkEntities } from './routes/knowledgePro.mjs';
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
@@ -164,6 +177,7 @@ import {
   storeChunk,
   streamVersionWithRange,
 } from './cloud.mjs';
+import { checkSheetTabsLimits, checkDocBlocksLimits, purgeSheetCompletely, purgeExpiredSheetTrash, SHEET_TRASH_DAYS } from './utils/officeLimits.mjs';
 import {
   attachWebSocket,
   broadcast,
@@ -192,6 +206,7 @@ import {
   buildIcsCalendar,
   expandEventsInRange,
   findRoomConflict,
+  localizeEventForViewer,
   maskEventForViewer,
   normalizeEventTiming,
   normalizeReminders,
@@ -203,6 +218,8 @@ import {
   vnDayEndUtcMs,
   vnDayStartUtcMs,
 } from './utils/calendarEngine.mjs';
+import { normalizeTimeZone, resolveUserTimeZone } from './utils/timezones.mjs';
+import { normalizeExternalAttendees, sendEventInvites, sendInviteReply } from './utils/calendarInvites.mjs';
 import {
   CLOUD_TRASH_RETENTION_DAYS,
   cloudFileAccessLevel,
@@ -411,6 +428,7 @@ const workflowsRouter = createWorkflowsRouter({ db, broadcast });
 app.use('/api', workflowsRouter);
 app.use('/api', createBaseProRouter({ db, broadcast, createNotification }));
 app.use('/api', createTaskListsRouter({ db, broadcast }));
+app.use('/api', createTaskStatusesRouter({ db, broadcast }));
 app.use('/api', createWorkProRouter({ db, broadcast }));
 app.use('/api', createCommsProRouter({ db, broadcast }));
 app.use('/api', createKnowledgeProRouter({ db, broadcast }));
@@ -1005,12 +1023,26 @@ app.post('/api/cloud/uploads/:sessionId/complete', requirePermission(db, 'cloud:
   });
 });
 
+// Admin data-loss-prevention switches (Admin > Organization > policies).
+function getOrgDlpPolicies(orgId) {
+  const row = db.prepare('SELECT policies_json FROM organizations WHERE id = ?').get(orgId || 'org-ekotech');
+  const p = parseJson(row?.policies_json, {}) || {};
+  return {
+    blockGuestDownload: Boolean(p.dlp_block_guest_download),
+    requireSharePassword: Boolean(p.dlp_require_share_password),
+    externalShareDisabled: Boolean(p.dlp_external_share_disabled),
+  };
+}
+
 app.get('/api/cloud/files/:id/content', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const file = getOrgCloudFile(req.params.id, orgId);
   if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
   if (cloudFileAccessLevel(db, file, req.user, orgId) === null) {
     return res.status(403).json({ error: 'Bạn không có quyền xem tệp này' });
+  }
+  if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
+    return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });
   }
   const versionId = req.query.versionId || file.current_version_id;
   const version = db.prepare('SELECT * FROM cloud_file_versions WHERE id = ? AND file_id = ?').get(versionId, file.id);
@@ -1336,6 +1368,13 @@ app.post('/api/cloud/files/:id/share', requirePermission(db, 'cloud:share'), (re
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   if (!canMutateCloudFile(existing, req.user)) return res.status(403).json({ error: 'Chỉ chủ tệp hoặc Quản trị viên mới được tạo liên kết chia sẻ' });
   const { password = '', expires_hours = 168 } = req.body || {};
+  const dlp = getOrgDlpPolicies(orgId);
+  if (dlp.externalShareDisabled) {
+    return res.status(403).json({ error: 'Quản trị viên đã tắt chia sẻ tệp ra bên ngoài' });
+  }
+  if (dlp.requireSharePassword && !String(password || '').trim()) {
+    return res.status(400).json({ error: 'Quản trị viên yêu cầu đặt mật khẩu cho liên kết chia sẻ' });
+  }
   const token = uuid().replace(/-/g, '').slice(0, 16);
   const expiresAt = expires_hours ? new Date(Date.now() + Number(expires_hours) * 3600000).toISOString() : null;
   const passHash = password.trim() ? hashPassword(password.trim()) : null;
@@ -1354,11 +1393,72 @@ app.post('/api/cloud/files/:id/share', requirePermission(db, 'cloud:share'), (re
   });
 });
 
+function serializeCloudShare(row) {
+  const expired = Boolean(row.expires_at && new Date(row.expires_at).getTime() < Date.now());
+  return {
+    token: row.token,
+    file_id: row.file_id,
+    file_name: row.file_name,
+    url: `/api/share/${row.token}`,
+    has_password: Boolean(row.password_hash),
+    expires_at: row.expires_at || null,
+    expired,
+    download_count: Number(row.download_count || 0),
+    created_by: row.created_by,
+    created_by_name: row.created_by_name || null,
+    created_at: row.created_at,
+  };
+}
+
+const CLOUD_SHARE_SELECT = `SELECT s.*, f.name AS file_name, f.org_id AS file_org_id, u.name AS created_by_name
+  FROM cloud_shares s JOIN cloud_files f ON f.id = s.file_id LEFT JOIN users u ON u.id = s.created_by`;
+
+// Links of one file: whoever can create links on it can see and revoke them.
+app.get('/api/cloud/files/:id/shares', requireAuth, (req, res) => {
+  const orgId = getUserOrgId(req);
+  const file = getOrgCloudFile(req.params.id, orgId);
+  if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp' });
+  if (!canMutateCloudFile(file, req.user)) return res.status(403).json({ error: 'Bạn không có quyền quản lý liên kết của tệp này' });
+  const rows = db.prepare(`${CLOUD_SHARE_SELECT} WHERE s.file_id = ? ORDER BY s.created_at DESC`).all(file.id);
+  res.json({ shares: rows.map(serializeCloudShare) });
+});
+
+// Every link in the organization, for admins.
+app.get('/api/cloud/shares', requireAuth, (req, res) => {
+  if (!hasPermission(db, req.user, '*')) return res.status(403).json({ error: 'Chỉ Quản trị viên mới xem được toàn bộ liên kết chia sẻ' });
+  const orgId = getUserOrgId(req);
+  const rows = db
+    .prepare(`${CLOUD_SHARE_SELECT} WHERE COALESCE(f.org_id, 'org-ekotech') = ? ORDER BY s.created_at DESC LIMIT 500`)
+    .all(orgId);
+  res.json({ shares: rows.map(serializeCloudShare) });
+});
+
+app.delete('/api/cloud/shares/:token', requireAuth, (req, res) => {
+  const orgId = getUserOrgId(req);
+  const row = db.prepare(`${CLOUD_SHARE_SELECT} WHERE s.token = ?`).get(req.params.token);
+  if (!row || (row.file_org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Liên kết chia sẻ không tồn tại' });
+  const file = getOrgCloudFile(row.file_id, orgId);
+  const allowed = row.created_by === req.user.id || hasPermission(db, req.user, '*') || (file && canMutateCloudFile(file, req.user));
+  if (!allowed) return res.status(403).json({ error: 'Bạn không có quyền thu hồi liên kết này' });
+  db.prepare('DELETE FROM cloud_shares WHERE token = ?').run(row.token);
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'cloud.share_revoke', target_type: 'cloud_file', target_id: row.file_id, detail: { created_by: row.created_by } });
+  broadcast('cloud:updated', { fileId: row.file_id }, null, { orgId });
+  res.json({ ok: true });
+});
+
+function shareBlockedByDlp(share) {
+  const owner = db.prepare('SELECT org_id FROM cloud_files WHERE id = ?').get(share.file_id);
+  return getOrgDlpPolicies(owner?.org_id || 'org-ekotech').externalShareDisabled;
+}
+
 app.get('/api/share/:token', (req, res) => {
   const share = db.prepare('SELECT * FROM cloud_shares WHERE token = ?').get(req.params.token);
   if (!share) return res.status(404).json({ error: 'Liên kết chia sẻ không tồn tại' });
   if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
     return res.status(410).json({ error: 'Liên kết chia sẻ đã hết hạn' });
+  }
+  if (shareBlockedByDlp(share)) {
+    return res.status(403).json({ error: 'Quản trị viên đã tắt chia sẻ tệp ra bên ngoài' });
   }
   const file = db.prepare('SELECT id, name, mime_type, size_bytes, current_version_num, trashed FROM cloud_files WHERE id = ?').get(share.file_id);
   if (!file || Number(file.trashed) === 1) return res.status(404).json({ error: 'Tệp gốc không còn tồn tại hoặc đã đưa vào thùng rác' });
@@ -1375,6 +1475,9 @@ app.post('/api/share/:token/download', (req, res) => {
   if (!share) return res.status(404).json({ error: 'Liên kết chia sẻ không tồn tại' });
   if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
     return res.status(410).json({ error: 'Liên kết chia sẻ đã hết hạn' });
+  }
+  if (shareBlockedByDlp(share)) {
+    return res.status(403).json({ error: 'Quản trị viên đã tắt chia sẻ tệp ra bên ngoài' });
   }
   const file = db.prepare('SELECT * FROM cloud_files WHERE id = ?').get(share.file_id);
   const version = file && db.prepare('SELECT * FROM cloud_file_versions WHERE id = ?').get(file.current_version_id);
@@ -1411,6 +1514,19 @@ app.patch('/api/users/me/locale', requireAuth, (req, res) => {
   const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id), loc);
   broadcast('user:updated', updated, null, { orgId: updated?.active_org_id || getUserOrgId(req) });
   res.json({ ok: true, locale: loc, user: updated });
+});
+
+app.patch('/api/users/me/timezone', requireAuth, (req, res) => {
+  const raw = req.body?.timezone;
+  let tz = null;
+  if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+    tz = normalizeTimeZone(raw);
+    if (!tz) return res.status(400).json({ error: 'Múi giờ không hợp lệ', code: 'TIMEZONE_INVALID' });
+  }
+  db.prepare('UPDATE users SET timezone = ? WHERE id = ?').run(tz, req.user.id);
+  const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
+  broadcast('user:updated', updated, null, { orgId: updated?.active_org_id || getUserOrgId(req) });
+  res.json({ ok: true, timezone: tz, effective_timezone: resolveUserTimeZone(updated), user: updated });
 });
 
 app.patch('/api/users/:id/vibe', requireAuth, (req, res) => {
@@ -2581,22 +2697,49 @@ app.post('/api/projects', requirePermission(db, 'task:write'), (req, res) => {
   res.status(201).json(project);
 });
 
+// Loads a task the caller may see (404 otherwise, so hidden tasks stay hidden).
+function loadVisibleTask(req, res, id, notFound = TASK_HIDDEN_ERROR) {
+  const orgId = getUserOrgId(req);
+  const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+  if (!row || (row.org_id || 'org-ekotech') !== orgId) {
+    res.status(404).json({ error: notFound });
+    return null;
+  }
+  const ctx = buildTaskAccessContext(db, req.user, orgId);
+  if (!canViewTaskWith(ctx, row)) {
+    res.status(404).json({ error: notFound });
+    return null;
+  }
+  return { row, ctx };
+}
+
+// Loads a task the caller may edit (404 if hidden, 403 if they can only view it).
+function loadEditableTask(req, res, id, notFound = TASK_HIDDEN_ERROR) {
+  const found = loadVisibleTask(req, res, id, notFound);
+  if (!found) return null;
+  if (!canEditTaskWith(found.ctx, found.row)) {
+    res.status(403).json({ error: TASK_READONLY_ERROR, code: 'TASK_READ_ONLY' });
+    return null;
+  }
+  return found.row;
+}
+
 app.get('/api/tasks', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  res.json(
-    db
-      .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-      .all(orgId)
-      .map(serializeTask),
-  );
+  const rows = db
+    .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
+    .all(orgId);
+  res.json(filterVisibleTasks(db, req.user, rows, orgId).map(serializeTask));
 });
 
 app.get('/api/tasks/export/csv', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const tasks = db
-    .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-    .all(orgId)
-    .map(serializeTask);
+  const tasks = filterVisibleTasks(
+    db,
+    req.user,
+    db.prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC").all(orgId),
+    orgId,
+  ).map(serializeTask);
   const usersMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
   const projMap = new Map(
     db.prepare("SELECT id, name FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ?").all(orgId).map((p) => [p.id, p.name]),
@@ -2691,10 +2834,9 @@ function extractTaskCommentMentions(orgId, content = '', explicitMentions = []) 
 }
 
 app.get('/api/tasks/:id/details', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!row || (row.org_id || 'org-ekotech') !== getUserOrgId(req)) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  const found = loadVisibleTask(req, res, req.params.id);
+  if (!found) return;
+  const { row } = found;
   const comments = db.prepare('SELECT * FROM task_comments WHERE task_id = ? ORDER BY created_at ASC').all(req.params.id).map(enrichTaskCommentRow);
   const activities = fetchTaskActivities(req.params.id);
   const timeLogs = db.prepare('SELECT * FROM task_time_logs WHERE task_id = ? ORDER BY created_at DESC').all(req.params.id);
@@ -2702,10 +2844,7 @@ app.get('/api/tasks/:id/details', requireAuth, (req, res) => {
 });
 
 app.get('/api/tasks/:id/activities', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!row || (row.org_id || 'org-ekotech') !== getUserOrgId(req)) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  if (!loadVisibleTask(req, res, req.params.id)) return;
   res.json(fetchTaskActivities(req.params.id));
 });
 
@@ -2740,8 +2879,12 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     position,
     estimate_hours = 2,
     post_to_channel = false,
+    visibility = 'org',
   } = req.body || {};
   if (!title?.trim()) return res.status(400).json({ error: 'Tiêu đề task không được trống' });
+  if (!TASK_VISIBILITIES.includes(String(visibility || 'org'))) {
+    return res.status(400).json({ error: 'Chế độ hiển thị công việc không hợp lệ' });
+  }
   if (!VALID_COMPLETION_MODES.includes(String(completion_mode))) {
     return res.status(400).json({ error: 'Chế độ hoàn thành không hợp lệ' });
   }
@@ -2810,8 +2953,8 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
       follower_ids_json,completion_mode,completed_by_json,start_date,start_time,due_date,due_time,
       reminder_rule,reminder_at,reminder_sent_at,tags_json,subtasks_json,cloud_files_json,
       project_id,source_channel_id,source_message_id,recurrence_rule,recurrence_config_json,
-      recurrence_series_id,parent_task_id,estimate_hours,actual_minutes,completed_at,position,created_by,created_at
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      recurrence_series_id,parent_task_id,estimate_hours,actual_minutes,completed_at,position,created_by,created_at,visibility
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     id,
     orgId,
@@ -2847,6 +2990,7 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     initialPos,
     req.user.id,
     createdAt,
+    String(visibility || 'org'),
   );
 
   // Attach to requested task lists if any
@@ -2870,6 +3014,15 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     }
   }
 
+  if (req.body?.custom_status_id) {
+    // An org-wide status, or a status of the list the new task was just added to.
+    const st = resolveStatusForTask(db, orgId, req.body.custom_status_id, id);
+    if (st) {
+      db.prepare(
+        "UPDATE tasks SET custom_status_id = ?, status = ?, completed_at = CASE WHEN ? = 'done' THEN COALESCE(completed_at, ?) ELSE NULL END WHERE id = ?",
+      ).run(st.id, st.category, st.category, new Date().toISOString(), id);
+    }
+  }
   const task = serializeTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
   recordTaskActivity(db, broadcast, {
     orgId,
@@ -2975,7 +3128,16 @@ app.post('/api/tasks/bulk', requirePermission(db, 'task:write'), (req, res) => {
     return res.status(400).json({ error: 'Cần chọn ít nhất 1 công việc' });
   }
   const orgId = getUserOrgId(req);
-  const cleanIds = ids.map((x) => String(x)).filter(Boolean);
+  const bulkCtx = buildTaskAccessContext(db, req.user, orgId);
+  const bulkRowStmt = db.prepare("SELECT * FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?");
+  // Tasks the caller cannot edit are skipped, as if they were not in the list.
+  const cleanIds = ids
+    .map((x) => String(x))
+    .filter(Boolean)
+    .filter((id) => {
+      const row = bulkRowStmt.get(id, orgId);
+      return row && canEditTaskWith(bulkCtx, row);
+    });
   if (action === 'delete') {
     if (!hasPermission(db, req.user, 'task:delete')) {
       return res.status(403).json({ error: 'Không có quyền xóa công việc' });
@@ -3043,7 +3205,9 @@ app.post('/api/tasks/bulk', requirePermission(db, 'task:write'), (req, res) => {
     if (!existing) continue;
     if (action === 'status' && ['todo', 'doing', 'in_progress', 'review', 'done'].includes(String(value))) {
       const completedAt = value === 'done' ? existing.completed_at || now : null;
-      db.prepare('UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?').run(String(value), completedAt, id);
+      db.prepare(
+        'UPDATE tasks SET status = ?, completed_at = ?, custom_status_id = CASE WHEN custom_status_id IN (SELECT id FROM task_statuses WHERE category = ?) THEN custom_status_id ELSE NULL END WHERE id = ?',
+      ).run(String(value), completedAt, normalizeStatusCategory(value), id);
       if (existing.status !== String(value)) {
         recordTaskActivity(db, broadcast, {
           orgId,
@@ -3069,10 +3233,9 @@ app.post('/api/tasks/bulk', requirePermission(db, 'task:write'), (req, res) => {
 
 app.post('/api/tasks/:id/duplicate', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const src = db
-    .prepare("SELECT * FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
-    .get(req.params.id, orgId);
-  if (!src) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+  const srcFound = loadVisibleTask(req, res, req.params.id, 'Không tìm thấy công việc');
+  if (!srcFound) return;
+  const src = srcFound.row;
 
   const id = `task-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
@@ -3116,11 +3279,17 @@ function userCanScheduleTask(user, existing) {
 
 app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id);
+  if (!existing) return;
   const b = req.body || {};
+  if (b.visibility !== undefined) {
+    if (!TASK_VISIBILITIES.includes(String(b.visibility))) {
+      return res.status(400).json({ error: 'Chế độ hiển thị công việc không hợp lệ' });
+    }
+    if (String(b.visibility) !== (existing.visibility || 'org') && !canChangeTaskVisibility(buildTaskAccessContext(db, req.user, orgId), existing)) {
+      return res.status(403).json({ error: 'Chỉ người tạo, người được giao hoặc quản trị viên mới đổi được chế độ hiển thị', code: 'TASK_VISIBILITY_FORBIDDEN' });
+    }
+  }
   const currVersion = Number(existing.version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVersion) {
     return res.status(409).json({
@@ -3158,6 +3327,27 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
   }
   if (b.recurrence_rule !== undefined && !VALID_RECURRENCE_RULES.includes(String(b.recurrence_rule))) {
     return res.status(400).json({ error: 'Quy tắc lặp lại không hợp lệ' });
+  }
+
+  // Custom status: picking one sets the category; changing the category drops a label that no longer fits.
+  let nextCustomStatusId = existing.custom_status_id || null;
+  let pickedCustomStatus = null;
+  if (b.custom_status_id !== undefined) {
+    if (b.custom_status_id === null || b.custom_status_id === '') {
+      nextCustomStatusId = null;
+    } else {
+      pickedCustomStatus = resolveStatusForTask(db, orgId, b.custom_status_id, existing.id);
+      if (!pickedCustomStatus) {
+        return res.status(400).json({ error: 'Trạng thái này không dùng được cho công việc', code: 'TASK_STATUS_INVALID' });
+      }
+      nextCustomStatusId = pickedCustomStatus.id;
+      if (b.status === undefined || normalizeStatusCategory(b.status) !== pickedCustomStatus.category) {
+        b.status = pickedCustomStatus.category;
+      }
+    }
+  } else if (b.status !== undefined && nextCustomStatusId) {
+    const cur = db.prepare('SELECT category FROM task_statuses WHERE id = ?').get(nextCustomStatusId);
+    if (!cur || cur.category !== normalizeStatusCategory(b.status)) nextCustomStatusId = null;
   }
 
   const prevAssignees = parseJson(existing.assignee_ids_json, []);
@@ -3252,9 +3442,33 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
     nextVersion,
     req.params.id,
   );
+  if ((existing.custom_status_id || null) !== nextCustomStatusId) {
+    db.prepare('UPDATE tasks SET custom_status_id = ? WHERE id = ?').run(nextCustomStatusId, req.params.id);
+  }
+  if (b.visibility !== undefined && String(b.visibility) !== (existing.visibility || 'org')) {
+    db.prepare('UPDATE tasks SET visibility = ? WHERE id = ?').run(String(b.visibility), req.params.id);
+    recordTaskActivity(db, broadcast, {
+      orgId,
+      taskId: req.params.id,
+      actorId: req.user.id,
+      action: 'visibility_changed',
+      summary: String(b.visibility) === 'private' ? 'đã chuyển công việc sang riêng tư' : 'đã mở công việc cho cả tổ chức',
+      meta: { visibility: String(b.visibility) },
+    });
+  }
   const updatedRow = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
   const updated = serializeTask(updatedRow);
   broadcast('task:updated', updated, null, { orgId });
+  if (pickedCustomStatus && (existing.custom_status_id || null) !== pickedCustomStatus.id) {
+    recordTaskActivity(db, broadcast, {
+      orgId,
+      taskId: updated.id,
+      actorId: req.user.id,
+      action: 'custom_status_changed',
+      summary: `đã chuyển sang trạng thái "${pickedCustomStatus.name}"`,
+      meta: { custom_status_id: pickedCustomStatus.id },
+    });
+  }
 
   // R26: Record chronological activity log entries for every meaningful field change
   if (b.title !== undefined && String(b.title).trim() !== String(existing.title || '').trim()) {
@@ -3446,10 +3660,8 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
 
 app.post('/api/tasks/:id/toggle-member-done', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy công việc' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id, 'Không tìm thấy công việc');
+  if (!existing) return;
   const now = new Date().toISOString();
   const parsedOwners = parseJson(existing.assignee_ids_json, []);
   const owners = Array.isArray(parsedOwners) && parsedOwners.length > 0 ? parsedOwners : (existing.assignee_id ? [existing.assignee_id] : []);
@@ -3570,10 +3782,8 @@ app.post('/api/tasks/:id/toggle-member-done', requirePermission(db, 'task:write'
 
 app.post('/api/tasks/:id/subtasks/:subId/promote', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy công việc cha' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id, 'Không tìm thấy công việc cha');
+  if (!existing) return;
   const subtasks = parseJson(existing.subtasks_json, []);
   const idx = Array.isArray(subtasks) ? subtasks.findIndex((s) => s.id === req.params.subId) : -1;
   if (idx < 0) return res.status(404).json({ error: 'Không tìm thấy tác vụ con' });
@@ -3682,8 +3892,9 @@ app.post('/api/tasks/reminders/run-now', requirePermission(db, 'task:write'), (r
 
 app.post('/api/tasks/:id/comments', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const visibleFound = loadVisibleTask(req, res, req.params.id);
+  if (!visibleFound) return;
+  const existing = visibleFound.row;
   const content = String(req.body?.content || '').trim();
   const attachments = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
   if (!content && attachments.length === 0) {
@@ -3727,8 +3938,9 @@ app.post('/api/tasks/:id/comments', requireAuth, (req, res) => {
 
 app.patch('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const visibleFound = loadVisibleTask(req, res, req.params.id);
+  if (!visibleFound) return;
+  const existing = visibleFound.row;
   const cRow = db.prepare('SELECT * FROM task_comments WHERE id = ? AND task_id = ?').get(req.params.commentId, existing.id);
   if (!cRow) return res.status(404).json({ error: 'Không tìm thấy bình luận' });
   if (cRow.user_id !== req.user.id) {
@@ -3752,8 +3964,9 @@ app.patch('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
 
 app.delete('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const visibleFound = loadVisibleTask(req, res, req.params.id);
+  if (!visibleFound) return;
+  const existing = visibleFound.row;
   const cRow = db.prepare('SELECT * FROM task_comments WHERE id = ? AND task_id = ?').get(req.params.commentId, existing.id);
   if (!cRow) return res.status(404).json({ error: 'Không tìm thấy bình luận' });
   if (cRow.user_id !== req.user.id && !hasPermission(db, req.user, '*')) {
@@ -3768,8 +3981,8 @@ app.delete('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
 
 app.post('/api/tasks/:id/timer/toggle', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const existing = loadEditableTask(req, res, req.params.id);
+  if (!existing) return;
   const now = new Date().toISOString();
   const openLog = db.prepare('SELECT * FROM task_time_logs WHERE task_id = ? AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1').get(req.params.id);
   if (openLog) {
@@ -3792,8 +4005,8 @@ app.post('/api/tasks/:id/timer/toggle', requirePermission(db, 'task:write'), (re
 
 app.post('/api/tasks/:id/time-logs', requirePermission(db, 'task:write'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = requireOrgRow(db, 'tasks', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy task' });
+  const existing = loadEditableTask(req, res, req.params.id);
+  if (!existing) return;
   const mins = Math.max(1, Math.min(2400, Number(req.body?.duration_minutes) || 0));
   const note = String(req.body?.note || 'Ghi nhận thủ công').trim();
   const now = new Date().toISOString();
@@ -3809,10 +4022,8 @@ app.post('/api/tasks/:id/time-logs', requirePermission(db, 'task:write'), (req, 
 
 app.delete('/api/tasks/:id', requirePermission(db, 'task:delete'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy task' });
-  }
+  const existing = loadEditableTask(req, res, req.params.id, 'Không tìm thấy task');
+  if (!existing) return;
   db.prepare('DELETE FROM task_comments WHERE task_id = ?').run(req.params.id);
   db.prepare('DELETE FROM task_activities WHERE task_id = ?').run(req.params.id);
   db.prepare('DELETE FROM task_list_items WHERE task_id = ?').run(req.params.id);
@@ -3824,6 +4035,19 @@ app.delete('/api/tasks/:id', requirePermission(db, 'task:delete'), (req, res) =>
 });
 
 // ===================== PHASE 3: NOTES & WIKI PRO =====================
+
+function notifyAdminPrivateEdit({ user_id, org_id, title, body, kind, id }) {
+  createNotification(db, broadcast, {
+    user_id,
+    org_id,
+    type: 'warning',
+    title,
+    body,
+    target_tab: kind === 'doc' ? 'notes' : 'sheets',
+    target_type: kind === 'doc' ? 'doc' : 'spreadsheet',
+    target_id: id,
+  });
+}
 
 app.get('/api/docs', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
@@ -3842,11 +4066,13 @@ app.get('/api/docs', requireAuth, (req, res) => {
     }
     return res.json(trashRows);
   }
-  let rows = db
+  const visibleDocs = db
     .prepare("SELECT * FROM docs WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY pinned DESC, updated_at DESC")
     .all(orgId)
-    .filter((d) => docAccessLevel(d, req.user, db) !== null)
-    .map(serializeDoc);
+    .filter((d) => docAccessLevel(d, req.user, db) !== null);
+  // The list carries each doc's content, so log admins seeing others' private docs here.
+  recordAdminPrivateListing(db, { kind: 'doc', rows: visibleDocs, user: req.user });
+  let rows = visibleDocs.map(serializeDoc);
   if (docType === 'note' || docType === 'wiki') {
     rows = rows.filter((d) => d.doc_type === docType);
   }
@@ -4184,6 +4410,10 @@ app.post('/api/docs', requirePermission(db, 'notes:write'), (req, res) => {
   const safeVis = ['org', 'restricted', 'private'].includes(visibility) ? visibility : 'org';
   const safeOrgAccess = org_access === 'edit' ? 'edit' : 'view';
   const rawBlocksJson = JSON.stringify(blocks);
+  const docSizeErr = checkDocBlocksLimits(blocks, rawBlocksJson);
+  if (docSizeErr) return res.status(docSizeErr.status).json({ error: docSizeErr.error, code: docSizeErr.code });
+  const docQuotaErr = officeQuotaError(orgId, Buffer.byteLength(rawBlocksJson, 'utf8'));
+  if (docQuotaErr) return res.status(docQuotaErr.status).json(docQuotaErr.body);
   const storedBlocksJson = process.env.EKOFLOW_FIELD_ENCRYPTION === '1'
     ? encryptField(rawBlocksJson, { db, orgId, aad: `doc:${id}` })
     : rawBlocksJson;
@@ -4218,6 +4448,7 @@ app.patch('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => {
   if (level !== 'edit' && level !== 'owner') {
     return res.status(403).json({ error: 'Bạn chỉ có quyền xem/bình luận, không được chỉnh sửa tài liệu này' });
   }
+  recordAdminPrivateAccess(db, { kind: 'doc', row: existing, user: req.user, mode: 'edit', via: 'api', notify: notifyAdminPrivateEdit });
   const b = req.body || {};
   const currVer = Number(existing.current_version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVer) {
@@ -4231,6 +4462,13 @@ app.patch('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => {
   const decryptedExisting = serializeDoc(existing);
   const prevBlocksJson = decryptedExisting?.blocks_json || existing.blocks_json;
   const plainNextBlocksJson = b.blocks !== undefined ? JSON.stringify(b.blocks) : prevBlocksJson;
+  if (b.blocks !== undefined) {
+    const docSizeErr = checkDocBlocksLimits(b.blocks, plainNextBlocksJson);
+    if (docSizeErr) return res.status(docSizeErr.status).json({ error: docSizeErr.error, code: docSizeErr.code });
+    const growth = Buffer.byteLength(plainNextBlocksJson, 'utf8') - Buffer.byteLength(String(prevBlocksJson || ''), 'utf8');
+    const docQuotaErr = officeQuotaError(orgId, growth);
+    if (docQuotaErr) return res.status(docQuotaErr.status).json(docQuotaErr.body);
+  }
   const contentChanged = nextTitle !== existing.title || plainNextBlocksJson !== prevBlocksJson || Boolean(b.save_revision);
   const nextBlocksJson = b.blocks !== undefined && process.env.EKOFLOW_FIELD_ENCRYPTION === '1'
     ? encryptField(plainNextBlocksJson, { db, orgId, aad: `doc:${req.params.id}` })
@@ -4285,6 +4523,7 @@ app.delete('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => 
   const now = new Date().toISOString();
   const purgeBefore = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
   db.prepare('UPDATE docs SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now, now, req.params.id);
+  db.prepare("DELETE FROM collab_yjs_states WHERE room_type = 'doc' AND entity_id IN (SELECT id FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? AND COALESCE(org_id, 'org-ekotech') = ?)").run(purgeBefore, orgId);
   db.prepare("DELETE FROM doc_revisions WHERE doc_id IN (SELECT id FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? AND COALESCE(org_id, 'org-ekotech') = ?)").run(purgeBefore, orgId);
   db.prepare("DELETE FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? AND COALESCE(org_id, 'org-ekotech') = ?").run(purgeBefore, orgId);
   broadcast('doc:deleted', { id: req.params.id }, null, { orgId, docRow: existing });
@@ -5951,12 +6190,17 @@ app.post('/api/mail/:id/ics/rsvp', requireAuth, (req, res) => {
     }
   }
 
+  let reply = null;
+  if (req.body?.send_reply !== false && String(invite.method || 'REQUEST').toUpperCase() === 'REQUEST') {
+    reply = summarizeInvite(sendInviteReply(db, broadcast, { orgId, user: req.user, emailRow: existing, invite, status }));
+  }
+
   const updatedMail = serializeEmail(db.prepare('SELECT * FROM emails WHERE id = ?').get(existing.id));
   broadcast('mail:updated', { ...updatedMail, owner_user_id: existing.owner_user_id }, null, {
     orgId,
     userId: existing.owner_user_id,
   });
-  res.json({ ok: true, status, event_id: linkedEventId, email: updatedMail });
+  res.json({ ok: true, status, event_id: linkedEventId, email: updatedMail, reply });
 });
 
 app.patch('/api/mail/:id', requireAuth, (req, res) => {
@@ -6136,10 +6380,41 @@ app.post('/api/mail/:id/to-task', requirePermission(db, 'task:write'), (req, res
 
 // ===================== V3 WAVE 1: EKOSHEET (SPREADSHEETS) =====================
 
+// Checks that growing sheet/doc content by growthBytes still fits the org quota.
+// Returns null when it fits, or the JSON body to send with its status.
+function officeQuotaError(orgId, growthBytes) {
+  if (!(growthBytes > 0)) return null;
+  try {
+    assertOrgStorageQuota(db, orgId, growthBytes);
+    return null;
+  } catch (err) {
+    if (err?.status) {
+      return { status: err.status, body: { error: err.message, code: err.code, quota_bytes: err.quota_bytes, used_bytes: err.used_bytes } };
+    }
+    throw err;
+  }
+}
+
+
 app.get('/api/sheets', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
+  if (req.query.trashed === '1') {
+    const cutoff = new Date(Date.now() - SHEET_TRASH_DAYS * 86400 * 1000).toISOString();
+    const isAdmin = hasPermission(db, req.user, '*');
+    const trashRows = db
+      .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, version, locale, updated_at, created_at, deleted_at FROM spreadsheets WHERE deleted_at IS NOT NULL AND deleted_at >= ? AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY deleted_at DESC")
+      .all(cutoff, orgId)
+      .filter((s) => isAdmin || s.owner_id === req.user.id)
+      .map((s) => ({
+        ...s,
+        version: Number(s.version || 1),
+        locale: normalizeSheetLocale(s.locale),
+        purge_at: new Date(new Date(s.deleted_at).getTime() + SHEET_TRASH_DAYS * 86400 * 1000).toISOString(),
+      }));
+    return res.json(trashRows);
+  }
   const rows = db
-    .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, version, locale, updated_at, created_at FROM spreadsheets WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
+    .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, version, locale, updated_at, created_at FROM spreadsheets WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
     .all(orgId)
     .filter((s) => sheetAccessLevel(s, req.user, db) !== null)
     .map((s) => ({ ...s, version: Number(s.version || 1), locale: normalizeSheetLocale(s.locale) }));
@@ -6149,8 +6424,9 @@ app.get('/api/sheets', requireAuth, (req, res) => {
 app.get('/api/sheets/:id', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const row = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!row || (row.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
+  if (!row || row.deleted_at || (row.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   if (!sheetAccessLevel(row, req.user, db)) return res.status(403).json({ error: 'Bạn không có quyền xem bảng tính này' });
+  recordAdminPrivateAccess(db, { kind: 'sheet', row, user: req.user, mode: 'view', via: 'api' });
   const serialized = serializeSpreadsheet(row);
   const liveTabs = getLiveSheetTabs({ orgId, sheetId: req.params.id, fallbackTabs: serialized.tabs });
   if (liveTabs) {
@@ -6173,6 +6449,10 @@ app.post('/api/sheets', requireAuth, (req, res) => {
     ? tabs
     : [{ id: `tab-${uuid().slice(0, 6)}`, name: 'Trang tính 1', cells: { A1: { v: 'Hạng mục', bold: true, bg: '#F3F2EE' }, B1: { v: 'Giá trị', bold: true, bg: '#F3F2EE', align: 'right' } } }];
   const initialTabsJson = JSON.stringify(initialTabs);
+  const sizeErr = checkSheetTabsLimits(initialTabs, initialTabsJson);
+  if (sizeErr) return res.status(sizeErr.status).json({ error: sizeErr.error, code: sizeErr.code });
+  const quotaErr = officeQuotaError(orgId, Buffer.byteLength(initialTabsJson, 'utf8'));
+  if (quotaErr) return res.status(quotaErr.status).json(quotaErr.body);
   db.prepare('INSERT INTO spreadsheets (id,org_id,title,folder,owner_id,visibility,org_access,tabs_json,version,locale,updated_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(id, orgId, safeTitle, folder, req.user.id, safeVis, safeOrgAccess, initialTabsJson, 1, safeLocale, now, now);
   resetSheetYjsRoom({ db, orgId, sheetId: id, title: safeTitle, tabs: initialTabs, locale: safeLocale, version: 1 });
@@ -6196,7 +6476,7 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể chỉnh sửa bảng tính' });
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   const level = sheetAccessLevel(existing, req.user, db);
@@ -6204,6 +6484,7 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
   if (level !== 'owner' && level !== 'edit') {
     return res.status(403).json({ error: 'Bạn chỉ có quyền xem bảng tính này' });
   }
+  recordAdminPrivateAccess(db, { kind: 'sheet', row: existing, user: req.user, mode: 'edit', via: 'api', notify: notifyAdminPrivateEdit });
   const b = req.body || {};
   const currVersion = Number(existing.version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVersion) {
@@ -6237,6 +6518,13 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
     fullTabsReplaced = true;
   }
   const nextTabsJson = JSON.stringify(nextTabs);
+  if (fullTabsReplaced) {
+    const sizeErr = checkSheetTabsLimits(nextTabs, nextTabsJson);
+    if (sizeErr) return res.status(sizeErr.status).json({ error: sizeErr.error, code: sizeErr.code });
+    const growth = Buffer.byteLength(nextTabsJson, 'utf8') - Buffer.byteLength(String(existing.tabs_json || ''), 'utf8');
+    const quotaErr = officeQuotaError(orgId, growth);
+    if (quotaErr) return res.status(quotaErr.status).json(quotaErr.body);
+  }
 
   db.prepare('UPDATE spreadsheets SET title=?, folder=?, visibility=?, org_access=?, tabs_json=?, version=?, locale=?, updated_at=? WHERE id=?')
     .run(
@@ -6276,7 +6564,7 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
 app.get('/api/sheets/:id/snapshots', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   if (!sheetAccessLevel(existing, req.user, db)) {
@@ -6316,7 +6604,7 @@ app.post('/api/sheets/:id/snapshots', requireAuth, (req, res) => {
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể tạo mốc phiên bản' });
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   const level = sheetAccessLevel(existing, req.user, db);
@@ -6345,7 +6633,7 @@ app.post('/api/sheets/:id/snapshots/:snapId/restore', requireAuth, (req, res) =>
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể khôi phục bảng tính' });
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   const level = sheetAccessLevel(existing, req.user, db);
@@ -6404,9 +6692,46 @@ app.delete('/api/sheets/:id', requireAuth, (req, res) => {
   if (existing.owner_id !== req.user.id && !hasPermission(db, req.user, '*')) {
     return res.status(403).json({ error: 'Chỉ chủ bảng tính hoặc Quản trị viên mới có quyền xóa' });
   }
-  db.prepare('DELETE FROM spreadsheets WHERE id = ?').run(req.params.id);
-  broadcast('sheet:deleted', { id: req.params.id }, null, { orgId });
-  res.json({ ok: true });
+  const permanent = req.query.permanent === '1';
+  if (permanent) {
+    // Only a sheet already in the trash can be removed for good, so one click
+    // can never wipe a sheet that people are still using.
+    if (!existing.deleted_at) {
+      return res.status(409).json({ error: 'Hãy chuyển bảng tính vào thùng rác trước khi xóa vĩnh viễn' });
+    }
+    purgeSheetCompletely(db, existing.id, orgId);
+    writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sheet.purge', target_type: 'spreadsheet', target_id: existing.id, detail: { title: existing.title } });
+    return res.json({ ok: true, purged: true });
+  }
+  if (existing.deleted_at) {
+    return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
+  }
+  const now = new Date().toISOString();
+  db.prepare('UPDATE spreadsheets SET deleted_at = ? WHERE id = ?').run(now, existing.id);
+  purgeExpiredSheetTrash(db, orgId);
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sheet.trash', target_type: 'spreadsheet', target_id: existing.id, detail: { title: existing.title } });
+  broadcast('sheet:deleted', { id: req.params.id }, null, { orgId, sheetRow: existing });
+  res.json({ ok: true, deleted_at: now, purge_after_days: SHEET_TRASH_DAYS });
+});
+
+app.post('/api/sheets/:id/restore', requireAuth, (req, res) => {
+  if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể khôi phục bảng tính' });
+  const orgId = getUserOrgId(req);
+  const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
+  if (!existing || !existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
+    return res.status(404).json({ error: 'Không tìm thấy bảng tính trong thùng rác' });
+  }
+  if (existing.owner_id !== req.user.id && !hasPermission(db, req.user, '*')) {
+    return res.status(403).json({ error: 'Chỉ chủ bảng tính hoặc Quản trị viên mới có quyền khôi phục' });
+  }
+  if (Date.now() - new Date(existing.deleted_at).getTime() > SHEET_TRASH_DAYS * 86400 * 1000) {
+    return res.status(410).json({ error: 'Bảng tính đã quá hạn lưu thùng rác 30 ngày' });
+  }
+  db.prepare('UPDATE spreadsheets SET deleted_at = NULL WHERE id = ?').run(existing.id);
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sheet.restore', target_type: 'spreadsheet', target_id: existing.id, detail: { title: existing.title } });
+  const restored = serializeSpreadsheet(db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(existing.id));
+  broadcast('sheet:created', restored, null, { orgId });
+  res.json(restored);
 });
 
 // ===================== V3 WAVE 1: EKOBASE (NO-CODE DB) =====================
@@ -6848,15 +7173,24 @@ function serializeMeetingRoom(row) {
   };
 }
 
-function resolveCalendarRange(query) {
+function resolveViewerTimeZone(req) {
+  const override = normalizeTimeZone(req?.query?.tz);
+  return override || resolveUserTimeZone(req?.user);
+}
+
+function localizeForRequester(ev, req) {
+  return localizeEventForViewer(ev, resolveViewerTimeZone(req));
+}
+
+function resolveCalendarRange(query, tz = null) {
   const fromQ = String(query?.from || '').trim();
   const toQ = String(query?.to || '').trim();
   if (fromQ && toQ) {
-    const startMs = /^\d{4}-\d{2}-\d{2}$/.test(fromQ) ? vnDayStartUtcMs(fromQ) : Date.parse(fromQ);
-    const endMs = /^\d{4}-\d{2}-\d{2}$/.test(toQ) ? vnDayEndUtcMs(toQ) : Date.parse(toQ);
+    const startMs = /^\d{4}-\d{2}-\d{2}$/.test(fromQ) ? vnDayStartUtcMs(fromQ, tz) : Date.parse(fromQ);
+    const endMs = /^\d{4}-\d{2}-\d{2}$/.test(toQ) ? vnDayEndUtcMs(toQ, tz) : Date.parse(toQ);
     if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
-      const fromVn = utcIsoToVnParts(startMs)?.date || fromQ.slice(0, 10);
-      const toVn = utcIsoToVnParts(endMs)?.date || toQ.slice(0, 10);
+      const fromVn = utcIsoToVnParts(startMs, tz)?.date || fromQ.slice(0, 10);
+      const toVn = utcIsoToVnParts(endMs, tz)?.date || toQ.slice(0, 10);
       return { from: fromVn, to: toVn, startMs, endMs, month: fromVn.slice(0, 7) };
     }
   }
@@ -6869,8 +7203,8 @@ function resolveCalendarRange(query) {
   return {
     from,
     to,
-    startMs: vnDayStartUtcMs(from),
-    endMs: vnDayEndUtcMs(to),
+    startMs: vnDayStartUtcMs(from, tz),
+    endMs: vnDayEndUtcMs(to, tz),
     month,
   };
 }
@@ -6904,7 +7238,8 @@ function attachEventRsvpSummaries(events, viewerUserId) {
 
 app.get('/api/calendar', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const range = resolveCalendarRange(req.query || {});
+  const viewerTz = resolveViewerTimeZone(req);
+  const range = resolveCalendarRange(req.query || {}, viewerTz);
   const filterUsers = String(req.query.user_ids || '')
     .split(',')
     .map((s) => s.trim())
@@ -6916,6 +7251,7 @@ app.get('/api/calendar', requireAuth, (req, res) => {
     rangeStartMs: range.startMs,
     rangeEndMs: range.endMs,
     roomId: filterRoomId,
+    viewerTz,
   });
 
   if (filterUsers.length > 0) {
@@ -6925,15 +7261,26 @@ app.get('/api/calendar', requireAuth, (req, res) => {
     );
   }
 
+  const calendarIsGuest = req.user.role_key === 'guest';
+  if (calendarIsGuest) {
+    // Guests only see events they created or were invited to.
+    events = events.filter(
+      (ev) => ev.creator_id === req.user.id || (Array.isArray(ev.attendees) && ev.attendees.includes(req.user.id)),
+    );
+  }
   events = events.map((ev) => maskEventForViewer(ev, req.user.id));
   events = attachEventRsvpSummaries(events, req.user.id);
 
-  const taskDeadlines = db
-    .prepare(
-      "SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND due_date >= ? AND due_date <= ? ORDER BY due_date ASC",
-    )
-    .all(orgId, range.from, range.to)
-    .map(serializeTask);
+  const taskDeadlines = filterVisibleTasks(
+    db,
+    req.user,
+    db
+      .prepare(
+        "SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND due_date >= ? AND due_date <= ? ORDER BY due_date ASC",
+      )
+      .all(orgId, range.from, range.to),
+    orgId,
+  ).map(serializeTask);
 
   let leaveDays = db
     .prepare(
@@ -6954,11 +7301,13 @@ app.get('/api/calendar', requireAuth, (req, res) => {
     const userSet = new Set(filterUsers);
     leaveDays = leaveDays.filter((l) => userSet.has(l.user_id));
   }
+  if (calendarIsGuest) leaveDays = leaveDays.filter((l) => l.user_id === req.user.id);
 
   res.json({
     month: range.month,
     from: range.from,
     to: range.to,
+    timezone: viewerTz,
     events,
     taskDeadlines,
     leaveDays,
@@ -7042,13 +7391,18 @@ app.get('/api/calendar/rooms/:roomId/schedule', requireAuth, (req, res) => {
     .prepare("SELECT * FROM meeting_rooms WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ? AND active = 1")
     .get(req.params.roomId, orgId);
   if (!room) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
-  const range = resolveCalendarRange(req.query || {});
+  const viewerTz = resolveViewerTimeZone(req);
+  const range = resolveCalendarRange(req.query || {}, viewerTz);
   const bookings = expandEventsInRange(db, {
     orgId,
     rangeStartMs: range.startMs,
     rangeEndMs: range.endMs,
     roomId: room.id,
-  }).map((ev) => maskEventForViewer(ev, req.user.id));
+    viewerTz,
+  }).map((ev) =>
+    // Guests see other people's room bookings only as busy blocks.
+    maskEventForViewer(req.user.role_key === 'guest' ? { ...ev, visibility: 'busy_only' } : ev, req.user.id),
+  );
   res.json({ room: serializeMeetingRoom(room), from: range.from, to: range.to, bookings });
 });
 
@@ -7086,7 +7440,8 @@ app.get('/api/calendar/export.ics', (req, res) => {
   if (!authedUser) return res.status(401).json({ error: 'Chưa xác thực tải lịch (.ics)' });
 
   const orgId = authedUser.active_org_id || 'org-ekotech';
-  const icsBody = buildUserIcsPayload(orgId, authedUser.id, false);
+  // Guests export only their own events, like the in-app calendar shows them.
+  const icsBody = buildUserIcsPayload(orgId, authedUser.id, authedUser.role_key === 'guest');
   res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="ekoflow-calendar.ics"');
   res.send(icsBody);
@@ -7148,7 +7503,7 @@ app.post('/api/calendar/import.ics', requireAuth, (req, res) => {
   const icsText = typeof req.body === 'string' ? req.body : req.body?.ics_text || req.body?.content || '';
   if (!String(icsText).trim()) return res.status(400).json({ error: 'Thiếu nội dung tệp .ics để nhập' });
 
-  const parsed = parseIcsToEvents(icsText);
+  const parsed = parseIcsToEvents(icsText, { defaultTimeZone: resolveUserTimeZone(req.user) });
   if (parsed.length === 0) {
     return res.status(400).json({ error: 'Không tìm thấy sự kiện VEVENT hợp lệ trong tệp .ics' });
   }
@@ -7182,7 +7537,7 @@ app.post('/api/calendar/import.ics', requireAuth, (req, res) => {
       now,
       timing.start_at,
       timing.end_at,
-      'Asia/Ho_Chi_Minh',
+      timing.timezone || 'Asia/Ho_Chi_Minh',
       timing.all_day ? 1 : 0,
       item.rrule || null,
       '[]',
@@ -7198,7 +7553,7 @@ app.post('/api/calendar/import.ics', requireAuth, (req, res) => {
   if (createdEvents.length === 0) {
     return res.status(400).json({ error: 'Không thể nhập sự kiện nào từ tệp .ics' });
   }
-  res.status(201).json({ imported: createdEvents.length, events: createdEvents });
+  res.status(201).json({ imported: createdEvents.length, events: createdEvents.map((ev) => localizeForRequester(ev, req)) });
 });
 
 app.post('/api/calendar', requireAuth, (req, res) => {
@@ -7208,7 +7563,8 @@ app.post('/api/calendar', requireAuth, (req, res) => {
   if (!String(b.title || '').trim()) {
     return res.status(400).json({ error: 'Thiếu tiêu đề sự kiện' });
   }
-  const timing = normalizeEventTiming(b);
+  const hasTz = b.timezone !== undefined && b.timezone !== null && String(b.timezone).trim() !== '';
+  const timing = normalizeEventTiming(hasTz ? b : { ...b, timezone: resolveUserTimeZone(req.user) });
   if (timing.error) {
     return res.status(400).json({ error: timing.error });
   }
@@ -7243,7 +7599,11 @@ app.post('/api/calendar', requireAuth, (req, res) => {
 
   const id = `cal-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
-  const attendees = Array.isArray(b.attendees) ? Array.from(new Set(b.attendees.map(String).filter(Boolean))) : [];
+  const extInput = normalizeExternalAttendees(db, orgId, b.external_attendees, []);
+  if (extInput.error) return res.status(400).json({ error: extInput.error, code: extInput.code });
+  const attendees = Array.from(
+    new Set([...(Array.isArray(b.attendees) ? b.attendees.map(String).filter(Boolean) : []), ...extInput.internalUserIds]),
+  );
   const reminders = normalizeReminders(b.reminders);
   const visibility = normalizeVisibility(b.visibility);
 
@@ -7275,6 +7635,13 @@ app.post('/api/calendar', requireAuth, (req, res) => {
     visibility,
   );
 
+  if (extInput.attendees.length > 0) {
+    db.prepare('UPDATE calendar_events SET external_attendees_json = ?, ics_uid = ? WHERE id = ?').run(
+      JSON.stringify(extInput.attendees),
+      `${id}@ekoflow`,
+      id,
+    );
+  }
   const created = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(id));
   sendBotEventInviteCards(db, {
     orgId,
@@ -7283,9 +7650,17 @@ app.post('/api/calendar', requireAuth, (req, res) => {
     inviterName: req.user.name || 'Đồng nghiệp',
     isUpdate: false,
   });
+  const externalInvite = extInput.attendees.length > 0 ? summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: created })) : null;
   broadcast('calendar:updated', created, null, { orgId });
-  res.status(201).json(created);
+  const localizedCreated = localizeForRequester(created, req);
+  res.status(201).json(externalInvite ? { ...localizedCreated, external_invite: externalInvite } : localizedCreated);
 });
+
+function summarizeInvite(result) {
+  if (!result) return null;
+  const { done, ...rest } = result;
+  return rest;
+}
 
 app.patch('/api/calendar/:id', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
@@ -7301,6 +7676,11 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
 
   const rruleCheck = b.rrule !== undefined ? validateRrule(b.rrule) : { ok: true, normalized: existing.rrule };
   if (!rruleCheck.ok) return res.status(400).json({ error: rruleCheck.error });
+  const extPatch =
+    b.external_attendees !== undefined
+      ? normalizeExternalAttendees(db, orgId, b.external_attendees, existing.external_attendees)
+      : null;
+  if (extPatch?.error) return res.status(400).json({ error: extPatch.error, code: extPatch.code });
 
   const hasTimingPatch =
     b.start_at !== undefined ||
@@ -7345,7 +7725,12 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
   const nextType = b.event_type ?? existing.event_type;
   const nextRoomId = b.room_id !== undefined ? (b.room_id ? String(b.room_id).trim() : null) : existing.room_id;
   let nextRoomOrLink = b.room_or_link !== undefined ? String(b.room_or_link || '').trim() : existing.room_or_link;
-  const nextAttendees = b.attendees !== undefined ? Array.from(new Set(b.attendees.map(String).filter(Boolean))) : existing.attendees;
+  const nextAttendees = Array.from(
+    new Set([
+      ...(b.attendees !== undefined ? b.attendees.map(String).filter(Boolean) : existing.attendees),
+      ...(extPatch?.internalUserIds || []),
+    ]),
+  );
   const nextReminders = b.reminders !== undefined ? normalizeReminders(b.reminders) : existing.reminders;
   const nextVisibility = b.visibility !== undefined ? normalizeVisibility(b.visibility) : existing.visibility;
 
@@ -7438,7 +7823,7 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
     }
     const createdOv = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(ovId));
     broadcast('calendar:updated', createdOv, null, { orgId });
-    return res.json(createdOv);
+    return res.json(localizeForRequester(createdOv, req));
   }
 
   if (existing.rrule && scope === 'following' && occStartParam) {
@@ -7486,7 +7871,7 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
       );
       const splitEv = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(splitId));
       broadcast('calendar:updated', splitEv, null, { orgId });
-      return res.json(splitEv);
+      return res.json(localizeForRequester(splitEv, req));
     }
   }
 
@@ -7514,7 +7899,9 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
     nextVisibility,
     req.params.id,
   );
-  const updated = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(req.params.id));
+  let updated = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(req.params.id));
+  const externalInvite = notifyExternalGuestsOnEdit(orgId, existing, updated, extPatch);
+  if (externalInvite) updated = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(req.params.id));
 
   const addedAttendees = nextAttendees.filter((u) => !existing.attendees.includes(u));
   if (addedAttendees.length > 0 || timing.start_at !== existing.start_at) {
@@ -7528,8 +7915,50 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
   }
 
   broadcast('calendar:updated', updated, null, { orgId });
-  res.json(updated);
+  const localizedUpdated = localizeForRequester(updated, req);
+  res.json(externalInvite ? { ...localizedUpdated, external_invite: externalInvite } : localizedUpdated);
 });
+
+// Sends updates to outside guests after an edit of the whole event:
+// removed guests get CANCEL; a change of time, title, place or repeat bumps SEQUENCE and
+// re-sends REQUEST to everyone (their answers reset when the time moves); new guests get REQUEST.
+function notifyExternalGuestsOnEdit(orgId, before, after, extPatch) {
+  const prev = Array.isArray(before.external_attendees) ? before.external_attendees : [];
+  let next = extPatch ? extPatch.attendees : prev;
+  if (prev.length === 0 && next.length === 0) return null;
+  const key = (a) => String(a.email).toLowerCase();
+  const prevKeys = new Set(prev.map(key));
+  const nextKeys = new Set(next.map(key));
+  const removed = prev.filter((a) => !nextKeys.has(key(a)));
+  const added = next.filter((a) => !prevKeys.has(key(a)));
+  const timeChanged = before.start_at !== after.start_at || before.end_at !== after.end_at || Boolean(before.all_day) !== Boolean(after.all_day);
+  const detailsChanged =
+    timeChanged ||
+    before.title !== after.title ||
+    (before.room_or_link || '') !== (after.room_or_link || '') ||
+    (before.rrule || '') !== (after.rrule || '') ||
+    (before.description || '') !== (after.description || '');
+  if (timeChanged) next = next.map((a) => ({ ...a, status: 'needs-action', responded_at: null }));
+  const sequence = Number(before.ics_sequence || 0) + (detailsChanged || removed.length ? 1 : 0);
+  const icsUid = after.ics_uid || `${after.id}@ekoflow`;
+  db.prepare('UPDATE calendar_events SET external_attendees_json = ?, ics_uid = ?, ics_sequence = ? WHERE id = ?').run(
+    JSON.stringify(next),
+    icsUid,
+    sequence,
+    after.id,
+  );
+  const fresh = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(after.id));
+  const results = {};
+  if (removed.length) {
+    results.cancelled = summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: fresh, method: 'CANCEL', recipients: removed }));
+  }
+  if (detailsChanged && next.length) {
+    results.updated = summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: fresh, isUpdate: true }));
+  } else if (added.length) {
+    results.invited = summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: fresh, recipients: added }));
+  }
+  return Object.keys(results).length ? results : null;
+}
 
 app.delete('/api/calendar/:id', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
@@ -7568,11 +7997,21 @@ app.delete('/api/calendar/:id', requireAuth, (req, res) => {
     }
   }
 
+  let externalCancel = null;
+  if (Array.isArray(existing.external_attendees) && existing.external_attendees.length > 0) {
+    externalCancel = summarizeInvite(
+      sendEventInvites(db, broadcast, {
+        orgId,
+        event: { ...existing, ics_sequence: Number(existing.ics_sequence || 0) + 1 },
+        method: 'CANCEL',
+      }),
+    );
+  }
   db.prepare('DELETE FROM calendar_rsvps WHERE event_id = ?').run(req.params.id);
   db.prepare('DELETE FROM calendar_events WHERE recurrence_parent_id = ?').run(req.params.id);
   db.prepare('DELETE FROM calendar_events WHERE id = ?').run(req.params.id);
   broadcast('calendar:updated', { id: req.params.id, org_id: orgId, deleted: true }, null, { orgId });
-  res.json({ ok: true, scope: 'all' });
+  res.json({ ok: true, scope: 'all', ...(externalCancel ? { external_invite: externalCancel } : {}) });
 });
 
 // ===================== CHAT POWER: SCHEDULED SEND & TRANSLATE-AS-YOU-TYPE =====================
@@ -7874,7 +8313,7 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.use(errorHandler);
 
 const server = http.createServer(app);
-attachWebSocket(server, { db, validateSessionToken, canAccessChannel, docAccessLevel, sheetAccessLevel, serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta });
+attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta });
 
 let opsServer = null;
 const activeIntervals = [];

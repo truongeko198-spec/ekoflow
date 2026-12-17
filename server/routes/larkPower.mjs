@@ -519,19 +519,60 @@ export function createLarkPowerRouter({ db, broadcast, createNotification }) {
     };
   }
 
+  function filterOrgActiveUserIds(orgId, candidateIds) {
+    const allowed = new Set();
+    for (const rawId of candidateIds) {
+      const uid = String(rawId || '').trim();
+      if (!uid || uid === 'u-ekobot') continue;
+      const u = db
+        .prepare(
+          `SELECT u.id FROM users u
+           LEFT JOIN organization_members om ON om.user_id = u.id AND om.org_id = ?
+           WHERE u.id = ? AND u.active = 1 AND (om.org_id = ? OR COALESCE(u.active_org_id, 'org-ekotech') = ?)
+           LIMIT 1`,
+        )
+        .get(orgId, uid, orgId, orgId);
+      if (u?.id) allowed.add(u.id);
+    }
+    return allowed;
+  }
+
   // ================= 5. APPROVALS -> CREATE DISCUSSION CHAT GROUP =================
   router.post('/approvals/:id/create-chat', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
     const ap = db.prepare("SELECT * FROM approvals WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
     if (!ap) return res.status(404).json({ error: 'Không tìm thấy đề xuất phê duyệt' });
 
+    const ccIds = parseJson(ap.cc_user_ids_json, []);
+    const assignedStep = db
+      .prepare('SELECT 1 FROM approval_steps WHERE approval_id = ? AND (approver_id = ? OR approver_role = ?) LIMIT 1')
+      .get(ap.id, req.user.id, req.user.role_key);
+    const canTouchApproval =
+      ap.requester_id === req.user.id ||
+      ['admin', 'manager'].includes(req.user.role_key) ||
+      Boolean(assignedStep) ||
+      (Array.isArray(ccIds) && ccIds.includes(req.user.id));
+    if (!canTouchApproval) {
+      return res.status(403).json({
+        error: 'Bạn không có quyền mở nhóm thảo luận cho đề xuất phê duyệt này',
+        code: 'APPROVAL_ACCESS_DENIED',
+      });
+    }
+
     const chName = `Thảo luận: ${String(ap.title || 'Đề xuất').slice(0, 38)}`;
     const now = new Date().toISOString();
-    const memberIds = new Set([req.user.id, ap.requester_id].filter(Boolean));
+    const rawMemberIds = new Set([req.user.id, ap.requester_id].filter(Boolean));
     const approvers = db
-      .prepare("SELECT id FROM users WHERE active = 1 AND role_key IN ('admin','manager') AND COALESCE(active_org_id, 'org-ekotech') = ?")
-      .all(orgId);
-    for (const u of approvers) memberIds.add(u.id);
+      .prepare(
+        `SELECT DISTINCT u.id FROM users u
+         LEFT JOIN organization_members om ON om.user_id = u.id AND om.org_id = ?
+         WHERE u.active = 1
+           AND COALESCE(om.role_key, u.role_key) IN ('admin', 'manager')
+           AND (om.org_id = ? OR COALESCE(u.active_org_id, 'org-ekotech') = ?)`,
+      )
+      .all(orgId, orgId, orgId);
+    for (const u of approvers) rawMemberIds.add(u.id);
+    const memberIds = filterOrgActiveUserIds(orgId, rawMemberIds);
 
     const createdChannel = createDiscussionChannel({
       idPrefix: 'ch-ap',
@@ -572,6 +613,9 @@ export function createLarkPowerRouter({ db, broadcast, createNotification }) {
 
   // ================= 6. CALENDAR EVENT CHECK-IN & LINKED CHAT GROUP =================
   router.get('/calendar/:id/checkins', requireAuth, (req, res) => {
+    const orgId = getUserOrgId(req);
+    const ev = db.prepare("SELECT id FROM calendar_events WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
+    if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện lịch' });
     const rows = db
       .prepare(
         `SELECT c.event_id, c.user_id, c.checked_in_at, u.name, u.avatar_initials, u.avatar_color
@@ -612,17 +656,33 @@ export function createLarkPowerRouter({ db, broadcast, createNotification }) {
     const ev = db.prepare("SELECT * FROM calendar_events WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
     if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện lịch' });
 
+    const attendees = parseJson(ev.attendees_json, []);
+    const canAccessEvent =
+      ev.created_by === req.user.id ||
+      ev.creator_id === req.user.id ||
+      req.user.role_key === 'admin' ||
+      ev.visibility === 'public' ||
+      (Array.isArray(attendees) && attendees.includes(req.user.id));
+    if (!canAccessEvent) {
+      return res.status(403).json({ error: 'Bạn không có quyền mở nhóm thảo luận cho sự kiện này' });
+    }
+
     if (ev.chat_channel_id) {
-      const existingCh = db.prepare('SELECT * FROM channels WHERE id = ?').get(ev.chat_channel_id);
+      const existingCh = db
+        .prepare("SELECT * FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
+        .get(ev.chat_channel_id, orgId);
       if (existingCh) {
+        if (!canAccessChannel(existingCh, req.user)) {
+          return res.status(403).json({ error: 'Bạn không có quyền truy cập kênh thảo luận riêng tư của cuộc họp này' });
+        }
         return res.json({ channel: existingCh, created: false });
       }
     }
 
     const chName = `Cuộc họp: ${String(ev.title || 'Sự kiện').slice(0, 38)}`;
     const now = new Date().toISOString();
-    const attendees = parseJson(ev.attendees_json, []);
-    const memberIds = new Set([req.user.id, ev.created_by, ev.creator_id, ...attendees].filter(Boolean));
+    const rawMemberIds = new Set([req.user.id, ev.created_by, ev.creator_id, ...(Array.isArray(attendees) ? attendees : [])].filter(Boolean));
+    const memberIds = filterOrgActiveUserIds(orgId, rawMemberIds);
 
     const createdChannel = createDiscussionChannel({
       idPrefix: 'ch-cal',

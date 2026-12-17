@@ -790,6 +790,14 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                                 </option>
                               ))}
                             </select>
+                            {t.custom_status && (
+                              <span
+                                className="ml-1.5 inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full"
+                                style={{ background: `${t.custom_status.color}1f`, color: t.custom_status.color }}
+                              >
+                                {t.custom_status.name}
+                              </span>
+                            )}
                           </td>
                         )}
 

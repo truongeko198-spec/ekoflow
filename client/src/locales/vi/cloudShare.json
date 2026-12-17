@@ -1,0 +1,11 @@
+{
+  "title": "Liên kết đang có ({{count}})",
+  "expired": "Đã hết hạn",
+  "expiresOn": "Hết hạn {{date}}",
+  "noExpiry": "Không giới hạn",
+  "downloads": "{{count}} lượt tải",
+  "revoke": "Thu hồi",
+  "revoking": "Đang thu hồi...",
+  "loadFailed": "Không tải được danh sách liên kết",
+  "revokeFailed": "Không thu hồi được liên kết"
+}

@@ -33,6 +33,7 @@ export interface User {
   status_expires_at?: string | null;
   dnd_until?: string | null;
   locale?: 'vi' | 'en' | 'zh';
+  timezone?: string | null;
   locale_explicit?: boolean;
   is_platform_admin?: boolean;
   must_change_password?: boolean;
@@ -444,6 +445,17 @@ export interface TaskListItemRef {
   added_at: string;
 }
 
+export interface TaskStatusDef {
+  id: string;
+  org_id: string;
+  list_id: string | null;
+  name: string;
+  color: string;
+  category: 'todo' | 'in_progress' | 'review' | 'done';
+  position: number;
+  created_at: string;
+}
+
 export interface TaskList {
   id: string;
   org_id: string;
@@ -453,6 +465,7 @@ export interface TaskList {
   icon: string;
   owner_id: string;
   my_role: 'owner' | 'editor' | 'viewer' | null;
+  restrict_tasks?: boolean;
   sections: TaskListSection[];
   members: TaskListMember[];
   items: TaskListItemRef[];
@@ -512,6 +525,9 @@ export interface TaskItem {
   assignee_ids?: string[];
   follower_ids?: string[];
   completion_mode?: 'any' | 'all';
+  custom_status_id?: string | null;
+  custom_status?: { id: string; name: string; color: string; category: TaskItem['status']; list_id: string | null } | null;
+  visibility?: 'org' | 'private';
   completed_by?: { user_id: string; completed_at: string }[];
   start_date?: string | null;
   start_time?: string | null;
@@ -1224,8 +1240,18 @@ export interface CalendarEvent {
   event_type: 'meeting' | 'client' | 'review' | 'hr' | 'milestone';
   room_or_link: string;
   attendees: string[];
+  external_attendees?: CalendarExternalAttendee[];
+  ics_sequence?: number;
+  external_invite?: { sent: boolean; queued?: number; reason?: string; error?: string } | null;
   creator_id: string;
   created_at: string;
+}
+
+export interface CalendarExternalAttendee {
+  email: string;
+  name?: string;
+  status: 'needs-action' | 'accepted' | 'tentative' | 'declined';
+  responded_at?: string | null;
 }
 
 export interface ScheduledMessage {
@@ -1805,7 +1831,9 @@ export interface EkoflowDesktopApi {
   requestMediaPermission: (kind: 'camera' | 'microphone') => Promise<{ granted: boolean; osMedia: any; appPermissions: any }>;
   openSystemPrivacy: (kind: 'camera' | 'microphone' | 'location' | 'notifications') => Promise<{ ok: boolean; uri?: string }>;
   getScreenSources: () => Promise<DesktopScreenSource[]>;
-  selectScreenSource: (sourceId: string) => Promise<{ ok: boolean; sourceId: string | null }>;
+  selectScreenSource: (
+    sourceOrOpts: string | { sourceId?: string | null; withSystemAudio?: boolean },
+  ) => Promise<{ ok: boolean; sourceId: string | null; withSystemAudio?: boolean }>;
   getWifiInfo: () => Promise<{ connected: boolean; ssid: string; bssid: string }>;
   showNotification: (payload: {
     title: string;

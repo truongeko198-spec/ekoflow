@@ -66,6 +66,7 @@ import {
   type SheetLocale,
 } from '../utils/sheetFormula';
 import type {
+  Department,
   Organization,
   SheetCell,
   SheetCellComment,
@@ -73,10 +74,15 @@ import type {
   SheetSnapshot,
   SheetTab,
   SpreadsheetDoc,
+  User,
 } from '../types';
+import { SheetAccessButton } from '../components/SheetShareDialog';
+import { SheetTrashPanel } from '../components/SheetTrashPanel';
 
 interface SheetViewProps {
   spreadsheets: SpreadsheetDoc[];
+  users?: User[];
+  departments?: Department[];
   activeChannelId?: string;
   organization?: Organization | null;
 }
@@ -136,6 +142,8 @@ function matchesCondRule(rawVal: string | number, rule: SheetConditionalRule): b
 
 export const SheetView: React.FC<SheetViewProps> = ({
   spreadsheets,
+  users = [],
+  departments = [],
   activeChannelId = 'ch-general',
   organization,
 }) => {
@@ -269,6 +277,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
     cells: Record<string, SheetCell>;
   } | null>(null);
 
+  const [trashVersion, setTrashVersion] = useState(0);
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2600);
@@ -1432,6 +1441,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
       if (selectedSheetId === id && next[0]) {
         setSelectedSheetId(next[0].id);
       }
+      setTrashVersion((v) => v + 1);
       showToast(t('toasts.deletedSheet'));
     } catch (err: any) {
       showToast(err?.message || t('toasts.deleteSheetError'));
@@ -1539,6 +1549,11 @@ export const SheetView: React.FC<SheetViewProps> = ({
           );
         })}
       </div>
+      <SheetTrashPanel
+        refreshKey={trashVersion}
+        onRestored={(sheet) => setList((prev) => [sheet, ...prev.filter((s) => s.id !== sheet.id)])}
+        onMessage={showToast}
+      />
     </div>
   );
 
@@ -1686,6 +1701,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
             <History className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('header.history')}</span>
           </button>
+          <SheetAccessButton sheetId={doc?.id || ''} sheetTitle={doc?.title || ''} users={users} departments={departments} disabled={!doc} />
           <button
             type="button"
             onClick={handleShareSheet}

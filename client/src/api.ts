@@ -289,6 +289,15 @@ export function consumeOAuthAppVerifier(): string {
   return verifier;
 }
 
+export interface SheetTrashItem {
+  id: string;
+  title: string;
+  owner_id: string;
+  deleted_at: string;
+  purge_at: string;
+  updated_at: string;
+}
+
 export const api = {
   // Auth
   getNetworkInfo: () =>
@@ -611,6 +620,9 @@ export const api = {
     }),
   createShareLink: (fileId: string, body: { password?: string; expires_hours?: number | null }) =>
     request<any>(`/api/cloud/files/${fileId}/share`, { method: 'POST', body: JSON.stringify(body) }),
+  getFileShareLinks: (fileId: string) => request<{ shares: CloudShareLink[] }>(`/api/cloud/files/${fileId}/shares`),
+  getOrgShareLinks: () => request<{ shares: CloudShareLink[] }>('/api/cloud/shares'),
+  revokeShareLink: (token: string) => request<{ ok: boolean }>(`/api/cloud/shares/${encodeURIComponent(token)}`, { method: 'DELETE' }),
 
   // Chat & Workspace
   updateVibe: (userId: string, body: { vibe_emoji?: string; vibe_text?: string; status?: string }) =>
@@ -619,6 +631,11 @@ export const api = {
     request<{ ok: boolean; locale: 'vi' | 'en' | 'zh'; user: User }>('/api/users/me/locale', {
       method: 'PATCH',
       body: JSON.stringify({ locale }),
+    }),
+  updateMyTimezone: (timezone: string | null) =>
+    request<{ ok: boolean; timezone: string | null; effective_timezone: string; user: User }>('/api/users/me/timezone', {
+      method: 'PATCH',
+      body: JSON.stringify({ timezone }),
     }),
   getChannels: () => request<any[]>('/api/channels'),
   createChannel: (body: any) => request('/api/channels', { method: 'POST', body: JSON.stringify(body) }),
@@ -764,9 +781,15 @@ export const api = {
   deleteTaskComment: (taskId: string, commentId: string) =>
     request<{ ok: boolean; id: string; task: any }>(`/api/tasks/${taskId}/comments/${commentId}`, { method: 'DELETE' }),
   getTaskLists: () => request<any[]>('/api/task-lists'),
+  getTaskStatuses: () => request<any[]>('/api/task-statuses'),
+  createTaskStatus: (body: { name: string; category: string; color?: string; list_id?: string | null }) =>
+    request<any>('/api/task-statuses', { method: 'POST', body: JSON.stringify(body) }),
+  updateTaskStatus: (id: string, body: { name?: string; category?: string; color?: string; position?: number }) =>
+    request<any>(`/api/task-statuses/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteTaskStatus: (id: string) => request<any>(`/api/task-statuses/${id}`, { method: 'DELETE' }),
   createTaskList: (body: { name: string; description?: string; color?: string; sections?: string[]; members?: { user_id: string; role: string }[] }) =>
     request<any>('/api/task-lists', { method: 'POST', body: JSON.stringify(body) }),
-  updateTaskList: (listId: string, body: { name?: string; description?: string; color?: string }) =>
+  updateTaskList: (listId: string, body: { name?: string; description?: string; color?: string; restrict_tasks?: boolean }) =>
     request<any>(`/api/task-lists/${listId}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteTaskList: (listId: string) => request<{ ok: boolean; id: string }>(`/api/task-lists/${listId}`, { method: 'DELETE' }),
   updateTaskListMembers: (listId: string, members: { user_id: string; role: 'owner' | 'editor' | 'viewer' }[]) =>
@@ -948,7 +971,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ app_key }),
     }),
-  getRtcConfig: () => request<{ iceServers: RTCIceServer[]; constraints: any }>('/api/rtc/config'),
+  getRtcConfig: () =>
+    request<{
+      iceServers: RTCIceServer[];
+      turn_source?: string;
+      relay_quota_exceeded?: boolean;
+      relay_notice?: string | null;
+      relay_usage?: { month_key: string; used_bytes: number; quota_bytes: number | null; remaining_bytes: number | null; exceeded: boolean };
+      sfu_url?: string;
+      constraints: any;
+    }>('/api/rtc/config'),
+  reportRtcRelayUsage: (body: { huddle_id?: string | null; bytes_sent: number; bytes_received: number }) =>
+    request<{ ok: boolean; used_bytes: number; quota_bytes: number | null; remaining_bytes: number | null; exceeded: boolean }>(
+      '/api/rtc/relay-usage',
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
   getHuddleRtcStatus: (id: string) =>
     request<{ huddle_id: string; active_peers: any[]; peer_count: number }>(`/api/huddles/${id}/rtc-status`),
   getHuddleRecordings: (id: string) => request<any[]>(`/api/huddles/${id}/recordings`),
@@ -1000,6 +1037,8 @@ export const api = {
     request<{ auth_url: string; state: string; redirect_uri: string; provider: string }>('/api/mail/oauth/start', {
       method: 'POST',
       body: JSON.stringify(body),
+      // Keeps the one-time browser-binding cookie when the API is on another origin.
+      credentials: 'include',
     }),
   getMailIdentities: () => request<{ identities: any[] }>('/api/mail/identities'),
   getMailLabels: () => request<{ labels: any[] }>('/api/mail/labels'),
@@ -1026,7 +1065,7 @@ export const api = {
   addMailIcsToCalendar: (id: string) =>
     request<{ created: boolean; event: any; email: any }>(`/api/mail/${id}/ics/add-to-calendar`, { method: 'POST' }),
   rsvpMailIcs: (id: string, status: 'accepted' | 'tentative' | 'declined', note = '') =>
-    request<{ ok: boolean; status: string; event_id: string | null; email: any }>(`/api/mail/${id}/ics/rsvp`, {
+    request<{ ok: boolean; status: string; event_id: string | null; email: any; reply?: { sent: boolean; to?: string; reason?: string } | null }>(`/api/mail/${id}/ics/rsvp`, {
       method: 'POST',
       body: JSON.stringify({ status, note }),
     }),
@@ -1044,6 +1083,9 @@ export const api = {
     request<any>('/api/sheets', { method: 'POST', body: JSON.stringify(body) }),
   patchSheet: (id: string, body: any) => request<any>(`/api/sheets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteSheet: (id: string) => request<any>(`/api/sheets/${id}`, { method: 'DELETE' }),
+  getSheetTrash: () => request<SheetTrashItem[]>('/api/sheets?trashed=1'),
+  restoreSheet: (id: string) => request<any>(`/api/sheets/${id}/restore`, { method: 'POST' }),
+  purgeSheet: (id: string) => request<any>(`/api/sheets/${id}?permanent=1`, { method: 'DELETE' }),
   getSheetSnapshots: (id: string) => request<any[]>(`/api/sheets/${id}/snapshots`),
   createSheetSnapshot: (id: string, summary?: string) =>
     request<any>(`/api/sheets/${id}/snapshots`, { method: 'POST', body: JSON.stringify({ summary }) }),
@@ -1292,6 +1334,9 @@ export const api = {
 
   // Doc ACL, Comments & Cross-Module Links
   getDocPermissions: (docId: string) => request<any>(`/api/docs/${docId}/permissions`),
+  getSheetPermissions: (sheetId: string) => request<any>(`/api/sheets/${sheetId}/permissions`),
+  updateSheetPermissions: (sheetId: string, body: { visibility?: string; org_access?: string; entries?: { subject_type: string; subject_id: string; access_level: string }[] }) =>
+    request<any>(`/api/sheets/${sheetId}/permissions`, { method: 'PUT', body: JSON.stringify(body) }),
   updateDocPermissions: (docId: string, body: any) =>
     request<any>(`/api/docs/${docId}/permissions`, { method: 'PUT', body: JSON.stringify(body) }),
   getDocComments: (docId: string) => request<any[]>(`/api/docs/${docId}/comments`),
@@ -2088,4 +2133,18 @@ export function getTomorrowVn9AmUtcIso(nowMs = Date.now()): string {
   const m = String(tomorrowVn.getUTCMonth() + 1).padStart(2, '0');
   const d = String(tomorrowVn.getUTCDate()).padStart(2, '0');
   return new Date(`${y}-${m}-${d}T09:00:00+07:00`).toISOString();
+}
+
+export interface CloudShareLink {
+  token: string;
+  file_id: string;
+  file_name: string;
+  url: string;
+  has_password: boolean;
+  expires_at: string | null;
+  expired: boolean;
+  download_count: number;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
 }

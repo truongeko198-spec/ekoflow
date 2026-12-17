@@ -1,0 +1,36 @@
+{
+  "button": "访问权限",
+  "buttonTitle": "谁可以打开此表格",
+  "title": "访问权限：{{name}}",
+  "close": "关闭",
+  "owner": "所有者：{{name}}",
+  "whoCanOpen": "谁可以打开此表格",
+  "visibility": {
+    "org": "全公司",
+    "restricted": "仅下方添加的人员",
+    "private": "仅我（及添加的人员）"
+  },
+  "orgAccess": {
+    "view": "全公司可查看",
+    "edit": "全公司可编辑"
+  },
+  "people": "已添加的人员和部门（{{count}}）",
+  "noPeople": "尚未添加任何人。",
+  "subject": {
+    "user": "人员",
+    "department": "部门",
+    "group": "群组"
+  },
+  "level": {
+    "view": "查看",
+    "edit": "编辑"
+  },
+  "remove": "移除权限",
+  "add": "添加",
+  "save": "保存访问权限",
+  "saving": "正在保存...",
+  "saved": "已保存访问权限",
+  "onlyOwner": "只有表格所有者或管理员可以更改访问权限。",
+  "loadFailed": "无法加载访问权限",
+  "saveFailed": "无法保存访问权限"
+}

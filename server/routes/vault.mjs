@@ -68,6 +68,28 @@ function canReadVault(db, user) {
   return hasPermission(db, user, '*') || hasPermission(db, user, 'audit:read');
 }
 
+// A vault backup is a copy of the WHOLE database (every organization on this
+// server). On a server with more than one organization only a platform admin may
+// create, list, inspect, verify, download or delete them; an organization admin
+// would otherwise hold a copy of other organizations' data.
+function canManageWholeDbBackups(db, user) {
+  if (!user) return false;
+  if (user.is_platform_admin) return true;
+  try {
+    const n = Number(db.prepare('SELECT COUNT(*) AS c FROM organizations').get()?.c || 0);
+    return n <= 1;
+  } catch {
+    return false;
+  }
+}
+
+function denyWholeDbBackup(res) {
+  return res.status(403).json({
+    error: 'Bản sao lưu chứa dữ liệu của mọi tổ chức trên máy chủ này, nên chỉ quản trị viên nền tảng mới thao tác được.',
+    code: 'VAULT_BACKUP_PLATFORM_ONLY',
+  });
+}
+
 export function createVaultRouter({ db }) {
   const router = express.Router();
 
@@ -291,6 +313,7 @@ export function createVaultRouter({ db }) {
   });
 
   router.post('/admin/vault/backup', requireAuth, requirePermission(db, '*'), (req, res) => {
+    if (!canManageWholeDbBackups(db, req.user)) return denyWholeDbBackup(res);
     const orgId = getUserOrgId(req);
     const dek = ensureOrgDek(db, orgId);
     fs.mkdirSync(BACKUPS_DIR, { recursive: true });
@@ -344,6 +367,7 @@ export function createVaultRouter({ db }) {
     if (!canReadVault(db, req.user)) {
       return res.status(403).json({ error: 'Không đủ quyền xem danh sách sao lưu' });
     }
+    if (!canManageWholeDbBackups(db, req.user)) return denyWholeDbBackup(res);
     const orgId = getUserOrgId(req);
     const backups = db
       .prepare("SELECT * FROM vault_backups WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC")
@@ -352,6 +376,7 @@ export function createVaultRouter({ db }) {
   });
 
   router.post('/admin/vault/backups/:id/verify', requireAuth, requirePermission(db, '*'), (req, res) => {
+    if (!canManageWholeDbBackups(db, req.user)) return denyWholeDbBackup(res);
     const orgId = getUserOrgId(req);
     const rec = db
       .prepare("SELECT * FROM vault_backups WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
@@ -426,6 +451,7 @@ export function createVaultRouter({ db }) {
     if (!hasPermission(db, authedUser, '*')) {
       return res.status(403).json({ error: 'Chỉ quản trị viên mới có thể tải bản sao lưu' });
     }
+    if (!canManageWholeDbBackups(db, authedUser)) return denyWholeDbBackup(res);
 
     const orgId = authedUser.active_org_id || 'org-ekotech';
     const rec = db
@@ -450,6 +476,7 @@ export function createVaultRouter({ db }) {
   });
 
   router.post('/admin/vault/backups/:id/inspect', requireAuth, requirePermission(db, '*'), (req, res) => {
+    if (!canManageWholeDbBackups(db, req.user)) return denyWholeDbBackup(res);
     const orgId = getUserOrgId(req);
     const rec = db
       .prepare("SELECT * FROM vault_backups WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
@@ -526,6 +553,7 @@ export function createVaultRouter({ db }) {
   });
 
   router.delete('/admin/vault/backups/:id', requireAuth, requirePermission(db, '*'), (req, res) => {
+    if (!canManageWholeDbBackups(db, req.user)) return denyWholeDbBackup(res);
     const orgId = getUserOrgId(req);
     const rec = db
       .prepare("SELECT * FROM vault_backups WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
@@ -550,6 +578,7 @@ export function createVaultRouter({ db }) {
   });
 
   router.post('/admin/vault/backups/prune', requireAuth, requirePermission(db, '*'), (req, res) => {
+    if (!canManageWholeDbBackups(db, req.user)) return denyWholeDbBackup(res);
     const orgId = getUserOrgId(req);
     const keep = Math.min(50, Math.max(1, Number(req.body?.keep) || 5));
     const rows = db

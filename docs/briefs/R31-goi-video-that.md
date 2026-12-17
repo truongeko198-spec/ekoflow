@@ -137,4 +137,25 @@ Vai trò: đội code. Làm theo README.md. Chuỗi giao diện mới viết b�
 - Ghi rõ những gì cần hạ tầng thật mới thử hết được (TURN công khai, LiveKit server), kèm cách CEO tự thử.
 
 ## Kết quả
-(đội code điền)
+### Lượt A (Hoàn thành — chỉnh theo R33 & nhánh `feat/r31-calls-relay-mesh-electron`)
+- **Cloudflare TURN, tự kết nối lại & đổi thiết bị (đã gộp vào `main` trước đó):**
+  - `server/routes/meetings.mjs` cấp credential Cloudflare Realtime TURN ngắn hạn (`CF_TURN_KEY_ID`, `CF_TURN_API_TOKEN`), fallback về STUN khi thiếu khoá.
+  - `client/src/hooks/useWebRtcRoom.ts` tự động `restartIce()` sau 3 giây `disconnected`, tự chuyển mic/cam khác khi bị rút thiết bị (`devicechange`).
+  - `server/utils/callInvites.mjs` + `client/src/components/CallHistoryPanel.tsx`: cuộc gọi nhỡ (chuông quá 45s), lịch sử cuộc gọi và nút Gọi lại.
+- **Đo lưu lượng TURN relay & hạn mức Free 5 GB/tháng:**
+  - `server/utils/planConfig.mjs` (`CALL_PLAN_LIMITS.relayQuotaBytes`: Free 5 GB, Standard 20 GB, Pro 100 GB, Enterprise không giới hạn; `vnMonthKey()`).
+  - `server/db.mjs`: thêm bảng `rtc_relay_usage` + chỉ mục `idx_rtc_relay_usage_org_month`.
+  - `server/routes/meetings.mjs`: thêm `POST /api/rtc/relay-usage`, kiểm quota trong `GET /api/rtc/config` (vượt 5 GB và không có TURN riêng thì chỉ trả STUN + `relay_quota_exceeded: true` + `relay_notice`), trả thêm `relay_used_bytes`/`relay_quota_bytes`/`relay_exceeded` trong `GET /api/calls/usage`.
+  - `server/routes/platformOps.mjs`: bổ sung `rtc_relay_bytes` & `rtc_relay_quota_bytes` theo org trong `GET /api/platform/overview`.
+  - `client/src/hooks/useWebRtcRoom.ts` + `client/src/api.ts`: đọc `pc.getStats()` định kỳ (60s) và khi đóng peer/phòng, gửi delta byte candidate `relay` lên `/api/rtc/relay-usage` và hiện thông báo khi vượt quota.
+- **Giới hạn 45 phút gói Free & i18n phòng họp:**
+  - Cảnh báo đủ 2 mốc **10 phút** và **5 phút** trước khi server tự đóng phòng; khi nhận `huddle:expired`, `App.tsx` thông báo rõ và nhắc người dùng có thể bấm **Gọi lại** ngay.
+  - Đưa chuỗi cảnh báo/đếm giờ và hộp chọn màn hình Electron trong `client/src/components/CallRoomModal.tsx` vào `t()` với đủ 3 ngôn ngữ `vi/en/zh` trong `client/src/locales/{vi,en,zh}/calls.json`.
+- **Chặn người thứ 6 ở chế độ mesh (tối đa 5):**
+  - `POST /api/huddles/:id/join` và `/api/huddles/join-code` trả `403 CALL_ROOM_FULL` kèm câu báo rõ số tối đa; WebSocket `rtc:join` (`server/ws.mjs`) trả `rtc:room-full` với `code: 'CALL_ROOM_FULL'`; `App.tsx` bắt lỗi ở tất cả nút Tham gia để hiện toast rõ ràng.
+- **Electron chia sẻ màn hình & quyền media theo origin:**
+  - `desktop/desktopHelpers.cjs`: thêm `isMediaPermissionAllowed` và `isDisplayCaptureAllowed` kiểm tra chặt `activeAllowedOrigin`.
+  - `desktop/main.cjs` + `desktop/preload.cjs`: áp dụng vào `setPermissionCheckHandler`, `setPermissionRequestHandler` và `setDisplayMediaRequestHandler` (hỗ trợ chọn màn hình/cửa sổ cụ thể và tuỳ chọn `audio: 'loopback'` chia sẻ âm thanh máy tính trên Windows).
+- **Kiểm thử & Build:**
+  - `node server/test-r31-calls.mjs`: pass; kèm chạy lại toàn bộ suite server + `i18n-check` + `tsc --noEmit` + `npm run build` + `build:ops`.
+  - *(Ghi chú: Lượt B — SFU LiveKit, khách ngoài, ghi hình trộn và biên bản AI — được hoãn theo R33.)*

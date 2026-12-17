@@ -300,7 +300,9 @@ function parseRawIcsMetadata(rawText) {
   let uid = '';
   let method = 'REQUEST';
   let organizer = '';
+  let sequence = 0;
   const attendees = [];
+  const attendeeStatuses = [];
   let inEvent = false;
   for (const line of lines) {
     const trimmed = line.trim();
@@ -318,16 +320,20 @@ function parseRawIcsMetadata(rawText) {
     if (!inEvent) continue;
     const colon = trimmed.indexOf(':');
     if (colon < 0) continue;
-    const key = trimmed.slice(0, colon).split(';')[0].toUpperCase();
+    const head = trimmed.slice(0, colon);
+    const key = head.split(';')[0].toUpperCase();
     const val = trimmed.slice(colon + 1).trim();
     if (key === 'UID' && !uid) uid = val;
+    else if (key === 'SEQUENCE') sequence = Number.parseInt(val, 10) || 0;
     else if (key === 'ORGANIZER' && !organizer) organizer = val.replace(/^mailto:/i, '').trim();
     else if (key === 'ATTENDEE') {
       const addr = val.replace(/^mailto:/i, '').trim();
       if (addr && !attendees.includes(addr)) attendees.push(addr);
+      const ps = head.match(/;PARTSTAT=([A-Za-z-]+)/i);
+      if (addr) attendeeStatuses.push({ email: addr, partstat: ps ? ps[1].toUpperCase() : 'NEEDS-ACTION' });
     }
   }
-  return { uid, method, organizer, attendees };
+  return { uid, method, organizer, attendees, attendeeStatuses, sequence };
 }
 
 export function extractIcsInvite(db, { ics_raw = null, body_text = '', cloud_files = [], attachments = [] } = {}) {
@@ -399,6 +405,8 @@ export function extractIcsInvite(db, { ics_raw = null, body_text = '', cloud_fil
       room_or_link: first.room_or_link || '',
       organizer: meta.organizer || '',
       attendees: meta.attendees || [],
+      attendee_statuses: meta.attendeeStatuses || [],
+      sequence: meta.sequence || 0,
       rsvp_status: 'pending',
     },
   };

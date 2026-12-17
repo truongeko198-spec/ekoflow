@@ -13,6 +13,7 @@ import {
   FileText,
   Link2,
   Lock,
+  Mail,
   MapPin,
   MessageSquare,
   Palmtree,
@@ -29,7 +30,7 @@ import {
 import { api } from '../api';
 import { MotionModal, SegmentedTabs } from '../components/ui';
 import { QuickTaskModal, vnTodayIso } from '../components/QuickTaskModal';
-import { formatDate, formatTime, getMonthNames, getWeekdayNames } from '../utils/fmt';
+import { formatDate, formatTime, getAppTimeZone, getMonthNames, getWeekdayNames, zonedWallToIso } from '../utils/fmt';
 import { vnDayKey } from '../utils/vnCalendar';
 import type { CalendarEvent, Channel, CloudFile, MeetingRoom, NavTab, TaskItem, TaskProject, User } from '../types';
 
@@ -184,7 +185,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       ? formatDate(`${dateStr}T05:00:00Z`, { day: '2-digit', month: '2-digit', year: 'numeric' }, i18n.language)
       : '';
   const fmtTimeStr = (dateStr: string, hhmm: string) =>
-    hhmm ? formatTime(`${dateStr || todayIso}T${hhmm}:00+07:00`, undefined, i18n.language) : '';
+    hhmm ? formatTime(zonedWallToIso(dateStr || todayIso, hhmm), undefined, i18n.language) : '';
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'day' | 'agenda'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'agenda' : 'month',
   );
@@ -251,6 +252,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [rUntilDate, setRUntilDate] = useState('');
 
   const [desc, setDesc] = useState('');
+  const [externalEmails, setExternalEmails] = useState('');
   const [attendeeIds, setAttendeeIds] = useState<string[]>([]);
   const [availability, setAvailability] = useState<{ free_slots: { start: string; end: string }[]; people: any[] } | null>(null);
   const [checkingSlots, setCheckingSlots] = useState(false);
@@ -433,6 +435,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setRCount(8);
     setRUntilDate('');
     setDesc('');
+    setExternalEmails('');
     setAttendeeIds(users.filter((u) => u.id !== 'u-ekobot').slice(0, 3).map((u) => u.id));
     setAvailability(null);
     setCreateOpen(true);
@@ -468,6 +471,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setRUntilDate(rParsed.untilDate);
     setDesc(ev.description || '');
     setAttendeeIds(ev.attendees || []);
+    setExternalEmails((ev.external_attendees || []).map((a) => a.email).join(', '));
     setAvailability(null);
     setCreateOpen(true);
   }
@@ -503,15 +507,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   async function submitEventPayload(payload: any, scope?: 'single' | 'following' | 'all') {
     setSavingEvent(true);
     try {
+      let saved: any = null;
       if (editingEventId) {
-        await api.patchCalendarEvent(editingEventId, {
+        saved = await api.patchCalendarEvent(editingEventId, {
           ...payload,
           ...(scope ? { scope, occurrence_start: editingOccurrenceStart } : {}),
         });
         showNotice(t('notices.eventUpdated'));
       } else {
-        await api.createCalendarEvent(payload);
+        saved = await api.createCalendarEvent(payload);
         showNotice(t('notices.eventCreated'));
+      }
+      const invite = saved?.external_invite;
+      if (invite && invite.sent === false && invite.reason === 'NO_MAIL_ACCOUNT') {
+        showNotice(t('externalGuests.noMailAccount'));
+      } else if (invite?.sent && invite.queued) {
+        showNotice(t('externalGuests.invitesSent', { count: invite.queued }));
       }
       setScopePrompt(null);
       setCreateOpen(false);
@@ -538,8 +549,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         return;
       }
     } else {
-      const sIso = `${eventDate}T${startTime}:00+07:00`;
-      const eIso = `${effectiveEndDate}T${endTime}:00+07:00`;
+      const sIso = zonedWallToIso(eventDate, startTime);
+      const eIso = zonedWallToIso(effectiveEndDate, endTime);
       if (Date.parse(eIso) <= Date.parse(sIso)) {
         showNotice(t('errors.endTimeBeforeStart'));
         return;
@@ -565,7 +576,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       start_time: startTime,
       end_time: endTime,
       all_day: allDay,
-      timezone: 'Asia/Ho_Chi_Minh',
+      timezone: getAppTimeZone(),
       event_type: eventType,
       room_id: roomId || null,
       room_or_link: roomOrLink.trim(),
@@ -573,6 +584,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       reminders,
       rrule,
       attendees: attendeeIds,
+      external_attendees: externalEmails
+        .split(/[\s,;]+/)
+        .map((x) => x.trim())
+        .filter(Boolean),
     };
 
     if (editingEventId && editingIsRecurring && editingOccurrenceStart) {
@@ -1263,6 +1278,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     </span>
                     {ev.room_or_link && <span className="flex items-center gap-1 truncate"><MapPin className="w-3 h-3 shrink-0" /> {ev.room_or_link}</span>}
                   </div>
+                  {Array.isArray(ev.external_attendees) && ev.external_attendees.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1 text-[10.5px]" data-testid="cal-external-statuses">
+                      <Mail className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
+                      {ev.external_attendees.map((g) => (
+                        <span
+                          key={g.email}
+                          title={g.email}
+                          className="px-1.5 py-0.5 rounded font-semibold"
+                          style={{
+                            background: 'var(--bg-subtle)',
+                            color: g.status === 'accepted' ? '#16A34A' : g.status === 'declined' ? '#DC2626' : g.status === 'tentative' ? '#D97706' : 'var(--text-muted)',
+                          }}
+                        >
+                          {(g.name || g.email)} · {t(`externalGuests.status.${g.status}`)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* RSVP Bar */}
                   <div className="space-y-1.5 pt-1 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
@@ -1735,6 +1768,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   );
                 })}
             </div>
+
+            <label className="block space-y-1 pt-1">
+              <span className="text-[11px] font-semibold flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
+                <Mail className="w-3 h-3" /> {t('externalGuests.label')}
+              </span>
+              <input
+                type="text"
+                data-testid="cal-external-guests"
+                value={externalEmails}
+                onChange={(e) => setExternalEmails(e.target.value)}
+                placeholder={t('externalGuests.placeholder')}
+                className="w-full px-2.5 py-1.5 rounded-lg border text-[12px] outline-none"
+                style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
+              />
+              <span className="block text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{t('externalGuests.hint')}</span>
+            </label>
 
             {availability && (
               <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--border-hairline)' }} data-testid="cal-slots-result">

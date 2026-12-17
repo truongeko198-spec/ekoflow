@@ -350,6 +350,7 @@
     "signatureSaved": "已保存签名“{{name}}”",
     "templateCreated": "已创建快捷模板",
     "oooEnabled": "已开启休假自动回复",
-    "oooDisabled": "已关闭休假自动回复"
+    "oooDisabled": "已关闭休假自动回复",
+    "icsRsvpReplied": "已回复“{{status}}”，并已将答复发送给 {{to}}"
   }
 }

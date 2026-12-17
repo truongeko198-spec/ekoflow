@@ -2427,7 +2427,11 @@ export const MailView: React.FC<MailViewProps> = ({
                             try {
                               const res = await api.rsvpMailIcs(selectedEmail.id, stKey);
                               setEmails((prev) => prev.map((x) => (x.id === selectedEmail.id ? res.email : x)));
-                              showToast(t('toasts.icsRsvpSent', { status: stLabel }));
+                              showToast(
+                                res.reply?.sent && res.reply.to
+                                  ? t('toasts.icsRsvpReplied', { status: stLabel, to: res.reply.to })
+                                  : t('toasts.icsRsvpSent', { status: stLabel }),
+                              );
                             } catch (err: unknown) {
                               showToast(err instanceof Error ? err.message : t('errors.icsRsvpFailed'));
                             }

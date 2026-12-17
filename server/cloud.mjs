@@ -345,6 +345,29 @@ export function getCloudStats(db, orgId = null) {
 
 export const DEFAULT_STARTUP_QUOTA_BYTES = FREE_STORAGE_QUOTA_BYTES;
 
+// Bytes that EkoSheet and EkoDocs content takes in SQLite for one org. It counts
+// toward the same storage quota as Cloud files, so a company cannot grow its
+// database without limit by pasting huge sheets or docs.
+export function getOrgOfficeBytes(db, orgId) {
+  if (!db || !orgId) return 0;
+  let total = 0;
+  try {
+    total += Number(
+      db
+        .prepare("SELECT COALESCE(SUM(length(CAST(tabs_json AS BLOB))), 0) AS s FROM spreadsheets WHERE COALESCE(org_id, 'org-ekotech') = ?")
+        .get(orgId)?.s || 0,
+    );
+  } catch {}
+  try {
+    total += Number(
+      db
+        .prepare("SELECT COALESCE(SUM(length(CAST(blocks_json AS BLOB))), 0) AS s FROM docs WHERE COALESCE(org_id, 'org-ekotech') = ?")
+        .get(orgId)?.s || 0,
+    );
+  } catch {}
+  return total;
+}
+
 export function assertOrgStorageQuota(db, orgId, incomingBytes = 0) {
   if (!orgId) {
     const err = new Error('Bạn chưa tham gia công ty nào để sử dụng dung lượng lưu trữ.');
@@ -356,7 +379,9 @@ export function assertOrgStorageQuota(db, orgId, incomingBytes = 0) {
   const orgRow = db.prepare('SELECT plan, storage_quota_bytes FROM organizations WHERE id = ?').get(cleanOrgId);
   const quotaBytes = Number(orgRow?.storage_quota_bytes || getPlanStorageQuotaBytes(orgRow?.plan));
   const stats = getCloudStats(db, cleanOrgId);
-  const usedBytes = Number(stats?.total_used_bytes ?? stats?.logical_bytes ?? 0);
+  const fileBytes = Number(stats?.total_used_bytes ?? stats?.logical_bytes ?? 0);
+  const officeBytes = getOrgOfficeBytes(db, cleanOrgId);
+  const usedBytes = fileBytes + officeBytes;
   const addBytes = Math.max(0, Number(incomingBytes) || 0);
   const nextBytes = usedBytes + addBytes;
   if (nextBytes > quotaBytes) {
@@ -372,7 +397,7 @@ export function assertOrgStorageQuota(db, orgId, incomingBytes = 0) {
     err.incoming_bytes = addBytes;
     throw err;
   }
-  return { quota_bytes: quotaBytes, used_bytes: usedBytes };
+  return { quota_bytes: quotaBytes, used_bytes: usedBytes, office_bytes: officeBytes };
 }
 
 // Programmatic valid PNG generator for seeded raster banner (no external binary deps)

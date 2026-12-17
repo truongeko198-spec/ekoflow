@@ -24,6 +24,8 @@
     "taskLists": "Task Lists",
     "createListTitle": "Create new task list",
     "noLists": "No lists yet",
+    "listPrivateOn": "Private list: only members see its tasks",
+    "listPrivateOff": "Make private: only list members see its tasks",
     "listPermissionsTitle": "List permissions"
   },
   "projectStrip": {
@@ -127,6 +129,10 @@
     "estimateLabel": "Estimate:",
     "estimateUnit": "hrs",
     "ownersHeading": "Assignees ({{count}})",
+    "visibilityPrivate": "Private",
+    "visibilityOrg": "Company-wide",
+    "visibilityPrivateHint": "Only people on this task can see it",
+    "visibilityOrgHint": "Everyone in the company can see it",
     "modeAll": "All must complete",
     "modeAny": "Any one completes",
     "addOwnerBtn": "Add",
@@ -246,5 +252,17 @@
     "deleteComment": "Failed to delete comment",
     "saveComment": "Failed to save comment",
     "updateListMembers": "Failed to update list permissions"
+  },
+  "statuses": {
+    "button": "Statuses",
+    "title": "Task statuses",
+    "hint": "Each status belongs to a group: To do, In progress, Review or Done. Reports still count by group.",
+    "orgGroup": "Company-wide",
+    "listGroup": "Only in list {{name}}",
+    "empty": "No statuses yet",
+    "namePlaceholder": "New status name",
+    "add": "Add",
+    "delete": "Delete status",
+    "confirmDelete": "Delete status \"{{name}}\"? Tasks keep their group."
   }
 }

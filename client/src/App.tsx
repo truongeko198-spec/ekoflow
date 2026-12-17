@@ -128,6 +128,19 @@ function MainWorkspaceApp() {
   }, [ws.activeHuddle]);
 
   useEffect(() => {
+    const onHuddleExpired = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail || {};
+      if (detail?.type !== 'huddle:expired') return;
+      setCallRoomExpanded(false);
+      const reason = String(detail.payload?.reason || '').trim();
+      const canAgain = t('calls:canCallAgain');
+      setQuickCreateError(reason ? `${reason} — ${canAgain}` : canAgain);
+    };
+    window.addEventListener('ekoflow:huddle-event', onHuddleExpired);
+    return () => window.removeEventListener('ekoflow:huddle-event', onHuddleExpired);
+  }, [t]);
+
+  useEffect(() => {
     setReminderOverrides({});
     setExtraReminders((prev) => prev.filter((e) => !ws.reminders.some((r) => r.id === e.id)));
   }, [ws.reminders]);
@@ -741,6 +754,8 @@ function MainWorkspaceApp() {
       {ws.activeTab === 'sheets' && (
         <SheetView
           spreadsheets={ws.spreadsheets}
+          users={ws.users}
+          departments={ws.departments}
           activeChannelId={ws.activeChannelId}
           organization={ws.organization}
         />
@@ -944,8 +959,12 @@ function MainWorkspaceApp() {
           getUser={ws.getUser}
           onStartCall={startAndOpenCall}
           onJoinCall={async (id) => {
-            await api.joinHuddle(id);
-            setCallRoomExpanded(true);
+            try {
+              await api.joinHuddle(id);
+              setCallRoomExpanded(true);
+            } catch (err: unknown) {
+              setQuickCreateError(err instanceof Error ? err.message : t('errors.joinCallFailed'));
+            }
           }}
           onOpenCallRoom={() => setCallRoomExpanded(true)}
           onNavigateTab={ws.setActiveTab}
@@ -1084,7 +1103,14 @@ function MainWorkspaceApp() {
         getUser={ws.getUser}
         hidden={callRoomExpanded}
         onExpand={() => setCallRoomExpanded(true)}
-        onJoin={(id) => api.joinHuddle(id)}
+        onJoin={async (id) => {
+          try {
+            await api.joinHuddle(id);
+            setCallRoomExpanded(true);
+          } catch (err: unknown) {
+            setQuickCreateError(err instanceof Error ? err.message : t('errors.joinCallFailed'));
+          }
+        }}
         onEnd={(id, duration_text) => api.endHuddle(id, { post_summary: true, duration_text })}
       />
 

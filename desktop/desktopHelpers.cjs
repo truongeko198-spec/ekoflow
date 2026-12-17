@@ -360,6 +360,42 @@ function createBadgeBitmapData(rawCount) {
   return { buffer, width, height, label: `${count} thông báo chưa đọc` };
 }
 
+function mapElectronPermissionKey(permission, details = {}) {
+  if (permission === 'media') {
+    const types = Array.isArray(details?.mediaTypes) ? details.mediaTypes : [];
+    if (types.includes('video') && !types.includes('audio')) return 'camera';
+    if (types.includes('audio') && !types.includes('video')) return 'microphone';
+    return 'media_both';
+  }
+  if (permission === 'videoCapture') return 'camera';
+  if (permission === 'audioCapture') return 'microphone';
+  if (permission === 'display-capture') return 'screen';
+  if (permission === 'geolocation') return 'geolocation';
+  if (permission === 'notifications') return 'notifications';
+  return null;
+}
+
+/**
+ * Validate media/notification permission requests strictly against the active EkoFlow server origin.
+ */
+function isMediaPermissionAllowed({ permission, requestingOrigin, allowedOrigin, appPermissions = {}, details = {} } = {}) {
+  if (!isAllowedAppOrigin(requestingOrigin, allowedOrigin)) return false;
+  const key = mapElectronPermissionKey(permission, details);
+  if (!key) return true;
+  if (key === 'media_both') {
+    return appPermissions.camera !== 'denied' || appPermissions.microphone !== 'denied';
+  }
+  return appPermissions[key] !== 'denied';
+}
+
+/**
+ * Validate Electron display-capture requests strictly against the configured server origin and screen permission.
+ */
+function isDisplayCaptureAllowed({ requestingOrigin, allowedOrigin, screenPermission = 'granted' } = {}) {
+  if (!isAllowedAppOrigin(requestingOrigin, allowedOrigin)) return false;
+  return screenPermission !== 'denied';
+}
+
 module.exports = {
   DEFAULT_REMOTE_SERVER_URL,
   VALID_NAV_TABS,
@@ -371,4 +407,6 @@ module.exports = {
   extractDeepLinkFromArgv,
   parseDeepLink,
   createBadgeBitmapData,
+  isMediaPermissionAllowed,
+  isDisplayCaptureAllowed,
 };

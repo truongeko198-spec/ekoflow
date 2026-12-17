@@ -281,6 +281,15 @@ export function resetDocYjsRoom({ db, orgId = 'org-ekotech', docId, title = null
   return { resetEpoch: nextEpoch, updateB64: stateB64 };
 }
 
+function notifyCollabJoin(kind, row, user, canWrite) {
+  if (typeof wsDeps.onCollabJoin !== 'function') return;
+  try {
+    wsDeps.onCollabJoin({ kind, row, user, canWrite });
+  } catch {
+    // auditing must never block a join
+  }
+}
+
 function authorizeCollabJoin(socket, roomType, entityId) {
   const user = socket.user;
   const orgId = user?.active_org_id || user?.org_id || 'org-ekotech';
@@ -299,11 +308,13 @@ function authorizeCollabJoin(socket, roomType, entityId) {
       if (!level) {
         return { allowed: false, error: 'Bạn không có quyền truy cập tài liệu này' };
       }
-      return { allowed: true, canWrite: level === 'edit' || level === 'owner', orgId };
+      const canWrite = level === 'edit' || level === 'owner';
+      notifyCollabJoin('doc', row, user, canWrite);
+      return { allowed: true, canWrite, orgId };
     }
   } else if (roomType === 'sheet') {
     const row = wsDeps.db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(entityId);
-    if (!row) {
+    if (!row || row.deleted_at) {
       return { allowed: false, error: 'Bảng tính không tồn tại' };
     }
     if ((row.org_id || 'org-ekotech') !== orgId) {
@@ -314,7 +325,9 @@ function authorizeCollabJoin(socket, roomType, entityId) {
       if (!level) {
         return { allowed: false, error: 'Bạn không có quyền truy cập bảng tính này' };
       }
-      return { allowed: true, canWrite: (level === 'edit' || level === 'owner') && user?.role_key !== 'guest', orgId };
+      const canWrite = (level === 'edit' || level === 'owner') && user?.role_key !== 'guest';
+      notifyCollabJoin('sheet', row, user, canWrite);
+      return { allowed: true, canWrite, orgId };
     }
   } else if (roomType === 'base') {
     const row = wsDeps.db.prepare('SELECT id, org_id FROM base_tables WHERE id = ?').get(entityId);
@@ -431,7 +444,9 @@ export function attachWebSocket(server, deps = {}) {
     db: deps.db || null,
     validateSessionToken: deps.validateSessionToken || null,
     canAccessChannel: deps.canAccessChannel || null,
+    canViewTask: deps.canViewTask || null,
     docAccessLevel: deps.docAccessLevel || null,
+    onCollabJoin: deps.onCollabJoin || null,
     sheetAccessLevel: deps.sheetAccessLevel || null,
     serializeDoc: deps.serializeDoc || null,
     serializeSpreadsheet: deps.serializeSpreadsheet || null,
@@ -568,8 +583,9 @@ export function attachWebSocket(server, deps = {}) {
           if (!uniqueUserIds.has(socket.userId) && uniqueUserIds.size >= MAX_RTC_PEERS) {
             sendJson(socket, 'rtc:room-full', {
               huddleId,
+              code: 'CALL_ROOM_FULL',
               maxParticipants: MAX_RTC_PEERS,
-              error: 'Phòng họp đã đạt giới hạn tối đa 5 thành viên',
+              error: `Phòng họp đã đạt giới hạn tối đa ${MAX_RTC_PEERS} người tham gia.`,
             });
             return;
           }
@@ -864,9 +880,22 @@ export function closeRtcRoom(huddleId, reason = 'Cuộc họp đã đạt giới
   rtcRooms.delete(huddleId);
 }
 
+function sheetBroadcastMeta(sheet) {
+  return {
+    id: sheet?.id || null,
+    org_id: sheet?.org_id || 'org-ekotech',
+    title: sheet?.title ?? null,
+    owner_id: sheet?.owner_id ?? null,
+    visibility: sheet?.visibility || 'org',
+    org_access: sheet?.org_access || 'view',
+    version: Number(sheet?.version || 1),
+    updated_at: sheet?.updated_at ?? null,
+  };
+}
+
 export function broadcast(type, payload, excludeSocket = null, options = {}) {
   if (!wss) return;
-  const packet = JSON.stringify({ type, payload, ts: Date.now() });
+  let packet = JSON.stringify({ type, payload, ts: Date.now() });
 
   if (USER_SCOPED_EVENTS.has(type)) {
     const targetUserId = options?.userId || payload?.user_id || payload?.owner_user_id || null;
@@ -897,12 +926,37 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
     if (docId) scopedDoc = wsDeps.db.prepare('SELECT * FROM docs WHERE id = ?').get(docId) || null;
   }
 
+  // Sheet events: only people who can open the sheet hear about it, and the
+  // payload carries list metadata only (clients refetch the sheet themselves).
+  let scopedSheet = options?.sheetRow || null;
+  if (!scopedSheet && type.startsWith('sheet:') && wsDeps.db && wsDeps.sheetAccessLevel) {
+    const sheetId = payload?.id || payload?.sheet_id || null;
+    if (sheetId) scopedSheet = wsDeps.db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(sheetId) || null;
+  }
+  if (type.startsWith('sheet:')) {
+    const src = scopedSheet || payload || {};
+    payload = sheetBroadcastMeta(src);
+    packet = JSON.stringify({ type, payload, ts: Date.now() });
+  }
+  // Task events only reach people who may see the task. Someone who could see a
+  // task before an update but no longer can (it went private) gets a delete.
+  let scopedTask = null;
+  if (type.startsWith('task:') && type !== 'task:deleted' && wsDeps.db && wsDeps.canViewTask) {
+    const taskId = type === 'task:created' || type === 'task:updated' ? payload?.id : payload?.task_id;
+    if (taskId) scopedTask = wsDeps.db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId) || null;
+  }
+  const hiddenTaskPacket =
+    scopedTask && type === 'task:updated'
+      ? JSON.stringify({ type: 'task:deleted', payload: { id: scopedTask.id, reason: 'hidden' }, ts: Date.now() })
+      : null;
+
   const targetOrgId =
     options?.orgId ||
     payload?.org_id ||
     payload?.active_org_id ||
     scopedChannel?.org_id ||
     scopedDoc?.org_id ||
+    scopedSheet?.org_id ||
     null;
 
   for (const client of wss.clients) {
@@ -915,6 +969,15 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
       continue;
     }
     if (scopedDoc && wsDeps.docAccessLevel && !wsDeps.docAccessLevel(scopedDoc, client.user, wsDeps.db)) {
+      continue;
+    }
+    if (type.startsWith('sheet:')) {
+      // Fail closed: without the row or the access check we can't tell who may see it.
+      if (!scopedSheet || !wsDeps.sheetAccessLevel) continue;
+      if (!wsDeps.sheetAccessLevel(scopedSheet, client.user, wsDeps.db)) continue;
+    }
+    if (scopedTask && !wsDeps.canViewTask(wsDeps.db, client.user, scopedTask)) {
+      if (hiddenTaskPacket) client.send(hiddenTaskPacket);
       continue;
     }
     client.send(packet);

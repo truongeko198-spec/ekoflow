@@ -5,6 +5,7 @@ import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit }
 import { requireOrgRow } from '../utils/guards.mjs';
 import { expandEventsInRange, maskEventForViewer, vnDayEndUtcMs, vnDayStartUtcMs } from '../utils/calendarEngine.mjs';
 import { applyMailRulesToEmail } from '../utils/mailEngine.mjs';
+import { normalizeTimeZone, resolveUserTimeZone } from '../utils/timezones.mjs';
 import { createNotification } from './enterprise.mjs';
 
 const CHANNEL_MODES = ['standard', 'announcement', 'forum'];
@@ -163,9 +164,9 @@ export function createCommsProRouter({ db, broadcast }) {
   });
 
   // ---------- Calendar: availability, RSVP, meeting minutes ----------
-  function busyFor(userId, date, viewerUserId, orgId = 'org-ekotech') {
-    const dayStartMs = vnDayStartUtcMs(date);
-    const dayEndMs = vnDayEndUtcMs(date);
+  function busyFor(userId, date, viewerUserId, orgId = 'org-ekotech', tz = null) {
+    const dayStartMs = vnDayStartUtcMs(date, tz);
+    const dayEndMs = vnDayEndUtcMs(date, tz);
     if (!Number.isFinite(dayStartMs) || !Number.isFinite(dayEndMs)) return [];
     const occurrences = expandEventsInRange(db, {
       orgId,
@@ -203,12 +204,13 @@ export function createCommsProRouter({ db, broadcast }) {
     const userIds = Array.from(new Set([req.user.id, ...ids])).slice(0, 30);
     const duration = Math.min(480, Math.max(15, Number(req.query.duration) || 60));
     const roomId = String(req.query.room_id || '').trim() || null;
+    const viewerTz = normalizeTimeZone(req.query.tz) || resolveUserTimeZone(req.user);
     const busyByUser = {};
     const people = [];
     for (const uid of userIds) {
       const u = db.prepare('SELECT id, name, avatar_color FROM users WHERE id = ? AND active = 1').get(uid);
       if (!u) continue;
-      const busy = busyFor(uid, date, req.user.id, orgId);
+      const busy = busyFor(uid, date, req.user.id, orgId, viewerTz);
       const onLeave = db
         .prepare("SELECT 1 FROM approvals WHERE requester_id = ? AND type = 'leave' AND status = 'approved' AND date_range LIKE ?")
         .get(uid, `%${date}%`);
@@ -228,21 +230,24 @@ export function createCommsProRouter({ db, broadcast }) {
       });
     }
     if (roomId) {
-      const dayStartMs = vnDayStartUtcMs(date);
-      const dayEndMs = vnDayEndUtcMs(date);
+      const dayStartMs = vnDayStartUtcMs(date, viewerTz);
+      const dayEndMs = vnDayEndUtcMs(date, viewerTz);
       const roomBookings = expandEventsInRange(db, { orgId, rangeStartMs: dayStartMs, rangeEndMs: dayEndMs, roomId });
       busyByUser.__room__ = roomBookings.map((e) => ({
         start: Math.max(0, Math.floor((Math.max(dayStartMs, Date.parse(e.start_at)) - dayStartMs) / 60_000)),
         end: Math.min(24 * 60, Math.ceil((Math.min(dayEndMs, Date.parse(e.end_at)) - dayStartMs) / 60_000)),
       }));
     }
-    res.json({ date, duration, people, free_slots: findFreeSlots(busyByUser, { duration }) });
+    res.json({ date, timezone: viewerTz, duration, people, free_slots: findFreeSlots(busyByUser, { duration }) });
   });
 
   router.get('/calendar/:id/rsvps', requireAuth, (req, res) => {
     const ev = requireOrgRow(db, 'calendar_events', req.params.id, getUserOrgId(req));
     if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
     const attendees = parseJson(ev.attendees_json, []);
+    if (req.user.role_key === 'guest' && ev.creator_id !== req.user.id && !attendees.includes(req.user.id)) {
+      return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
+    }
     const rsvps = db.prepare('SELECT * FROM calendar_rsvps WHERE event_id = ?').all(ev.id);
     res.json(attendees.map((uid) => {
       const r = rsvps.find((x) => x.user_id === uid);

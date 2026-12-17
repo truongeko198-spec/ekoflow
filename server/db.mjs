@@ -7,6 +7,7 @@ import { decryptField, encryptField } from './cryptoVault.mjs';
 import { generateEkoTechBannerPng, getCloudStats, ingestBufferAsFile } from './cloud.mjs';
 import { evaluateWorkflowGraph, compileLegacyStepsToGraph } from './utils/workflowEngine.mjs';
 import { FREE_STORAGE_QUOTA_BYTES, getPlanStorageQuotaBytes } from './utils/planConfig.mjs';
+import { filterVisibleTasks } from './utils/taskAccess.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -824,6 +825,17 @@ db.exec(`
     UNIQUE (doc_id, subject_type, subject_id)
   );
 
+  CREATE TABLE IF NOT EXISTS sheet_permissions (
+    id TEXT PRIMARY KEY,
+    sheet_id TEXT NOT NULL,
+    subject_type TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    access_level TEXT NOT NULL DEFAULT 'view',
+    created_at TEXT NOT NULL,
+    UNIQUE (sheet_id, subject_type, subject_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_sheet_permissions_sheet ON sheet_permissions(sheet_id);
+
   CREATE TABLE IF NOT EXISTS doc_comments (
     id TEXT PRIMARY KEY,
     doc_id TEXT NOT NULL,
@@ -1174,6 +1186,21 @@ db.exec(`
     backup_type TEXT NOT NULL DEFAULT 'daily',
     message TEXT NOT NULL DEFAULT ''
   );
+
+  CREATE TABLE IF NOT EXISTS rtc_relay_usage (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    user_id TEXT,
+    huddle_id TEXT,
+    month_key TEXT NOT NULL,
+    bytes_sent INTEGER NOT NULL DEFAULT 0,
+    bytes_received INTEGER NOT NULL DEFAULT 0,
+    total_bytes INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_rtc_relay_usage_org_month
+    ON rtc_relay_usage(org_id, month_key);
 `);
 
 function ensureColumn(table, col, defSql) {
@@ -1223,6 +1250,7 @@ ensureColumn('users', 'locale', "TEXT DEFAULT 'vi'");
 ensureColumn('users', 'locale_explicit', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'has_password', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('users', 'timezone', 'TEXT');
 ensureColumn('oauth_states', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'totp_attempts', 'INTEGER DEFAULT 0');
@@ -1373,6 +1401,7 @@ ensureColumn('organizations', 'founder_user_id', 'TEXT');
 ensureColumn('tasks', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('spreadsheets', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('spreadsheets', 'locale', "TEXT NOT NULL DEFAULT 'vi'");
+ensureColumn('spreadsheets', 'deleted_at', 'TEXT');
 ensureColumn('base_tables', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('base_records', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'totp_secret_enc', "TEXT NOT NULL DEFAULT ''");
@@ -1410,6 +1439,7 @@ ensureColumn('emails', 'ics_raw', 'TEXT');
 ensureColumn('emails', 'ics_event_json', 'TEXT');
 ensureColumn('emails', 'linked_calendar_event_id', 'TEXT');
 ensureColumn('approvals', 'cc_user_ids_json', "TEXT NOT NULL DEFAULT '[]'");
+ensureColumn('mail_oauth_states', 'binder_hash', 'TEXT');
 ensureColumn('mail_accounts', 'color', "TEXT DEFAULT '#0052FF'");
 ensureColumn('mail_accounts', 'scope', "TEXT DEFAULT 'shared'");
 ensureColumn('mail_accounts', 'is_default', 'INTEGER DEFAULT 0');
@@ -1654,7 +1684,26 @@ db.exec(`
     updated_at TEXT NOT NULL,
     PRIMARY KEY (user_id, org_id)
   );
+
+  CREATE TABLE IF NOT EXISTS task_statuses (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    list_id TEXT,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL DEFAULT '#667085',
+    category TEXT NOT NULL,
+    position REAL NOT NULL DEFAULT 1000,
+    created_by TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_task_statuses_org ON task_statuses(org_id, list_id);
 `);
+ensureColumn('tasks', 'custom_status_id', 'TEXT');
+
+// Task privacy: 'org' (everyone in the org) or 'private' (only people on the task).
+ensureColumn('tasks', 'visibility', "TEXT NOT NULL DEFAULT 'org'");
+// A list with restrict_tasks = 1 hides its tasks from anyone who is not a list member.
+ensureColumn('task_lists', 'restrict_tasks', 'INTEGER NOT NULL DEFAULT 0');
 
 export function recordTaskActivity(
   dbInstance,
@@ -1747,6 +1796,11 @@ ensureColumn('calendar_events', 'all_day', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('calendar_events', 'rrule', 'TEXT');
 ensureColumn('calendar_events', 'exdates_json', "TEXT NOT NULL DEFAULT '[]'");
 ensureColumn('calendar_events', 'recurrence_parent_id', 'TEXT');
+ensureColumn('calendar_events', 'external_attendees_json', "TEXT NOT NULL DEFAULT '[]'");
+ensureColumn('calendar_events', 'ics_uid', 'TEXT');
+ensureColumn('calendar_events', 'ics_sequence', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('mail_outbox', 'ics_method', 'TEXT');
+ensureColumn('mail_outbox', 'ics_body', 'TEXT');
 ensureColumn('calendar_events', 'recurrence_instance_start', 'TEXT');
 ensureColumn('calendar_events', 'reminders_json', "TEXT NOT NULL DEFAULT '[15]'");
 ensureColumn('calendar_events', 'room_id', 'TEXT');
@@ -2891,13 +2945,24 @@ export function serializeTask(row) {
        ORDER BY l.created_at ASC`,
     )
     .all(row.id);
+  // A custom status counts only while it still matches the task's category: other code
+  // paths (bulk edits, member check-offs, recurrence) change `status` directly.
+  let customStatus = null;
+  if (row.custom_status_id) {
+    const st = db.prepare('SELECT id, name, color, category, list_id FROM task_statuses WHERE id = ?').get(row.custom_status_id);
+    const cat = row.status === 'doing' ? 'in_progress' : row.status;
+    if (st && st.category === cat) customStatus = { id: st.id, name: st.name, color: st.color, category: st.category, list_id: st.list_id || null };
+  }
   return {
     ...row,
+    custom_status_id: customStatus ? customStatus.id : null,
+    custom_status: customStatus,
     project_id: row.project_id || 'proj-ekotech',
     sprint_id: row.sprint_id || null,
     story_points: Number(row.story_points || 0),
     okr_id: row.okr_id || null,
     created_by: row.created_by || null,
+    visibility: row.visibility === 'private' ? 'private' : 'org',
     position: Number(row.position ?? 0),
     source_channel_name: sourceChannel?.name || null,
     lists: listRefs.map((r) => ({
@@ -3417,6 +3482,8 @@ export function serializeCalendarEvent(row) {
     minutes_doc_id: row.minutes_doc_id || null,
     chat_channel_id: row.chat_channel_id || null,
     attendees: parseJson(row.attendees_json, []),
+    external_attendees: parseJson(row.external_attendees_json, []),
+    ics_sequence: Number(row.ics_sequence || 0),
   };
 }
 
@@ -5312,10 +5379,10 @@ export function getBootstrapData(currentUser = null, permissions = []) {
   const projects = db
     .prepare("SELECT * FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
     .all(activeOrgId);
-  const tasks = db
+  const taskRows = db
     .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-    .all(activeOrgId)
-    .map(serializeTask);
+    .all(activeOrgId);
+  const tasks = (currentUser ? filterVisibleTasks(db, currentUser, taskRows, activeOrgId) : taskRows).map(serializeTask);
   const docs = isGuest
     ? []
     : db
@@ -5376,7 +5443,7 @@ export function getBootstrapData(currentUser = null, permissions = []) {
   const spreadsheets = isGuest
     ? []
     : db
-        .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, updated_at, created_at FROM spreadsheets WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
+        .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, updated_at, created_at FROM spreadsheets WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
         .all(activeOrgId)
         .filter((s) => {
           if (!currentUser || s.owner_id === currentUser.id || currentUser.role_key === 'admin') return true;

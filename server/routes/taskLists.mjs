@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { parseJson, recordTaskActivity, serializeTask } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requirePermission } from '../auth.mjs';
 import { isUserInOrg, requireOrgRow } from '../utils/guards.mjs';
+import { canEditTask } from '../utils/taskAccess.mjs';
 
 const VALID_LIST_ROLES = ['owner', 'editor', 'viewer'];
 
@@ -44,6 +45,7 @@ function serializeTaskList(db, row, currentUser = null) {
   const myRole = currentUser ? getTaskListRole(db, row, currentUser) : null;
   return {
     ...row,
+    restrict_tasks: Number(row.restrict_tasks || 0) === 1,
     my_role: myRole,
     sections,
     members,
@@ -96,7 +98,7 @@ export function createTaskListsRouter({ db, broadcast }) {
 
   router.post('/task-lists', requirePermission(db, 'task:write'), (req, res) => {
     const orgId = getUserOrgId(req);
-    const { name, description = '', color = '#0052FF', icon = 'list', sections = [], members = [] } = req.body || {};
+    const { name, description = '', color = '#0052FF', icon = 'list', sections = [], members = [], restrict_tasks = false } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'Tên danh sách tác vụ không được trống' });
 
     const id = `tlist-${uuid().slice(0, 8)}`;
@@ -105,6 +107,7 @@ export function createTaskListsRouter({ db, broadcast }) {
       'INSERT INTO task_lists (id, org_id, name, description, color, icon, owner_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)',
     ).run(id, orgId, String(name).trim(), String(description || ''), String(color || '#0052FF'), String(icon || 'list'), req.user.id, now, now);
 
+    if (restrict_tasks) db.prepare('UPDATE task_lists SET restrict_tasks = 1 WHERE id = ?').run(id);
     const insMem = db.prepare('INSERT OR REPLACE INTO task_list_members (list_id, user_id, role, added_at) VALUES (?,?,?,?)');
     insMem.run(id, req.user.id, 'owner', now);
     if (Array.isArray(members)) {
@@ -142,11 +145,25 @@ export function createTaskListsRouter({ db, broadcast }) {
     if (!canEditTaskList(role)) {
       return res.status(403).json({ error: 'Bạn không có quyền chỉnh sửa danh sách tác vụ này' });
     }
-    const { name, description, color, icon } = req.body || {};
+    const { name, description, color, icon, restrict_tasks } = req.body || {};
     if (name !== undefined && !String(name).trim()) {
       return res.status(400).json({ error: 'Tên danh sách không được trống' });
     }
     const now = new Date().toISOString();
+    if (restrict_tasks !== undefined) {
+      // Making a list private hides its tasks from non-members, so only the owner may change it.
+      if (role !== 'owner') {
+        return res.status(403).json({ error: 'Chỉ chủ danh sách mới đổi được chế độ riêng tư', code: 'TASK_LIST_PRIVACY_OWNER_ONLY' });
+      }
+      db.prepare('UPDATE task_lists SET restrict_tasks = ? WHERE id = ?').run(restrict_tasks ? 1 : 0, listRow.id);
+      if (Boolean(restrict_tasks) !== (Number(listRow.restrict_tasks || 0) === 1)) {
+        // Re-announce the list's tasks so screens add or drop them for each viewer.
+        for (const it of db.prepare('SELECT task_id FROM task_list_items WHERE list_id = ?').all(listRow.id)) {
+          const tRow = db.prepare('SELECT * FROM tasks WHERE id = ?').get(it.task_id);
+          if (tRow) broadcast('task:updated', serializeTask(tRow), null, { orgId });
+        }
+      }
+    }
     db.prepare('UPDATE task_lists SET name = ?, description = ?, color = ?, icon = ?, updated_at = ? WHERE id = ?').run(
       name !== undefined ? String(name).trim() : listRow.name,
       description !== undefined ? String(description) : listRow.description,
@@ -172,6 +189,9 @@ export function createTaskListsRouter({ db, broadcast }) {
     db.prepare('DELETE FROM task_list_items WHERE list_id = ?').run(listRow.id);
     db.prepare('DELETE FROM task_list_sections WHERE list_id = ?').run(listRow.id);
     db.prepare('DELETE FROM task_list_members WHERE list_id = ?').run(listRow.id);
+    // The list's own statuses go with it; its tasks keep their category.
+    db.prepare('UPDATE tasks SET custom_status_id = NULL WHERE custom_status_id IN (SELECT id FROM task_statuses WHERE list_id = ?)').run(listRow.id);
+    db.prepare('DELETE FROM task_statuses WHERE list_id = ?').run(listRow.id);
     db.prepare('DELETE FROM task_lists WHERE id = ?').run(listRow.id);
     broadcast('task_list:deleted', { id: listRow.id }, null, { orgId });
     for (const tid of affectedTaskIds) {
@@ -276,7 +296,10 @@ export function createTaskListsRouter({ db, broadcast }) {
     }
     const { task_id, section_id = null, position } = req.body || {};
     const taskRow = requireOrgRow(db, 'tasks', task_id, orgId);
-    if (!taskRow) return res.status(404).json({ error: 'Không tìm thấy công việc trong tổ chức' });
+    // Adding a task to a list can change who sees it, so the caller must be able to edit the task.
+    if (!taskRow || !canEditTask(db, req.user, taskRow)) {
+      return res.status(404).json({ error: 'Không tìm thấy công việc trong tổ chức' });
+    }
 
     let cleanSecId = section_id ? String(section_id) : null;
     if (cleanSecId) {
@@ -375,6 +398,8 @@ export function createTaskListsRouter({ db, broadcast }) {
     if (!taskRow) return res.status(404).json({ error: 'Không tìm thấy công việc' });
     const info = db.prepare('DELETE FROM task_list_items WHERE list_id = ? AND task_id = ?').run(listRow.id, taskRow.id);
     if (!info.changes) return res.status(404).json({ error: 'Công việc chưa nằm trong danh sách này' });
+    // A status that belongs to this list no longer fits the task once it leaves the list.
+    db.prepare('UPDATE tasks SET custom_status_id = NULL WHERE id = ? AND custom_status_id IN (SELECT id FROM task_statuses WHERE list_id = ?)').run(taskRow.id, listRow.id);
 
     recordTaskActivity(db, broadcast, {
       orgId,

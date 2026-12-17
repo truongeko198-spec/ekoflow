@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
@@ -81,6 +82,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
   onEnd,
   onOpenDocs,
 }) => {
+  const { t } = useTranslation('calls');
   const [elapsedSec, setElapsedSec] = useState(0);
   const [remainingSec, setRemainingSec] = useState(2700);
   const warned10mRef = useRef(false);
@@ -117,6 +119,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
   const [screenPickerOpen, setScreenPickerOpen] = useState(false);
   const [screenSources, setScreenSources] = useState<DesktopScreenSource[]>([]);
   const [loadingSources, setLoadingSources] = useState(false);
+  const [shareSystemAudio, setShareSystemAudio] = useState(false);
 
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
@@ -134,7 +137,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     onRoomClosed: handleRoomClosed,
   });
 
-  // Timer + 60-minute strict room cap countdown
+  // Timer + plan room duration cap countdown (10m and 5m warnings)
   useEffect(() => {
     if (!huddle?.active) return;
     warned10mRef.current = false;
@@ -151,16 +154,16 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       setRemainingSec(rem);
       if (rem <= 600 && rem > 300 && !warned10mRef.current) {
         warned10mRef.current = true;
-        showNotice(`Còn 10 phút trước khi cuộc họp tự động kết thúc (tối đa ${maxMins} phút).`);
+        showNotice(t('warn10m', { minutes: maxMins }));
       } else if (rem <= 300 && rem > 0 && !warned5mRef.current) {
         warned5mRef.current = true;
-        showNotice('Còn 5 phút — vui lòng chốt biên bản họp.');
+        showNotice(t('warn5m', { minutes: maxMins }));
       }
     };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [huddle?.id, huddle?.active, huddle?.started_at, huddle?.expires_at, huddle?.max_duration_minutes, showNotice]);
+  }, [huddle?.id, huddle?.active, huddle?.started_at, huddle?.expires_at, huddle?.max_duration_minutes, showNotice, t]);
 
   // Load initial chat messages & notes when huddle opens/changes
   useEffect(() => {
@@ -743,9 +746,11 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                       ? 'bg-[#D97706]/85 text-white'
                       : 'bg-white/10 text-[#B2CBFF]'
                 }`}
-                title={`Giới hạn tối đa ${Number(huddle?.max_duration_minutes || 45)} phút mỗi phiên họp`}
+                title={t('timeLimitTitle', { minutes: Number(huddle?.max_duration_minutes || 45) })}
               >
-                Còn {String(Math.floor(remainingSec / 60)).padStart(2, '0')}:{String(remainingSec % 60).padStart(2, '0')}
+                {t('timeLeft', {
+                  time: `${String(Math.floor(remainingSec / 60)).padStart(2, '0')}:${String(remainingSec % 60).padStart(2, '0')}`,
+                })}
               </span>
               {rtc.isRecording && (
                 <span className="px-2 py-0.5 rounded-full bg-[#D13438] text-white text-[10.5px] font-num font-bold flex items-center gap-1 shrink-0 animate-pulse">
@@ -1257,34 +1262,47 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             className="w-full max-w-2xl rounded-2xl bg-[#0D1E4B] border border-[#DBE7FF]/20 shadow-2xl overflow-hidden text-white"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-[#DBE7FF]/12 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-[#DBE7FF]/12 flex items-center justify-between gap-3">
               <div className="font-bold text-sm flex items-center gap-2">
                 <MonitorUp className="w-4 h-4 text-[#407DFF]" />
-                Chọn màn hình hoặc cửa sổ cần chia sẻ
+                {t('screenPickerTitle')}
               </div>
-              <button
-                type="button"
-                onClick={() => setScreenPickerOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-white/10 text-[#DBE7FF] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-3">
+                {window.ekoflowDesktop?.platform === 'win32' && (
+                  <label className="flex items-center gap-1.5 text-[11px] text-[#B2CBFF] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={shareSystemAudio}
+                      onChange={(e) => setShareSystemAudio(e.target.checked)}
+                      className="rounded border-[#DBE7FF]/30 bg-[#112354]"
+                    />
+                    <span>{t('shareSystemAudio')}</span>
+                  </label>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setScreenPickerOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-white/10 text-[#DBE7FF] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
             <div className="p-4 max-h-[60vh] overflow-y-auto">
               {loadingSources ? (
-                <div className="py-10 text-center text-xs text-[#DBE7FF]/70">Đang quét màn hình và cửa sổ đang mở...</div>
+                <div className="py-10 text-center text-xs text-[#DBE7FF]/70">{t('screenPickerLoading')}</div>
               ) : screenSources.length === 0 ? (
                 <div className="py-10 text-center text-xs text-[#DBE7FF]/70 space-y-2">
-                  <div>Không đọc được danh sách cửa sổ.</div>
+                  <div>{t('screenPickerEmpty')}</div>
                   <button
                     type="button"
                     onClick={async () => {
                       setScreenPickerOpen(false);
-                      await rtc.startScreenShare();
+                      await rtc.startScreenShare(undefined, { withAudio: shareSystemAudio });
                     }}
                     className="px-3 py-1.5 rounded-lg bg-[#0052FF] text-white font-semibold cursor-pointer"
                   >
-                    Chia sẻ màn hình chính
+                    {t('screenPickerPrimary')}
                   </button>
                 </div>
               ) : (
@@ -1295,7 +1313,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                       type="button"
                       onClick={async () => {
                         setScreenPickerOpen(false);
-                        await rtc.startScreenShare(src.id);
+                        await rtc.startScreenShare(src.id, { withAudio: shareSystemAudio });
                       }}
                       className="rounded-xl border border-[#DBE7FF]/18 bg-[#112354] hover:border-[#407DFF] p-2 text-left space-y-2 cursor-pointer transition"
                     >

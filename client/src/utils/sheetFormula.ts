@@ -28,7 +28,7 @@ export function colLetterToIndex(letters: string): number {
 export const COLS: string[] = Array.from({ length: COLS_COUNT }, (_, i) => colIndexToLetter(i));
 
 export type SheetLocale = 'vi' | 'en';
-export type SheetFormulaError = '#DIV/0!' | '#REF!' | '#NAME?' | '#VALUE!' | '#N/A' | '#CIRCULAR!';
+export type SheetFormulaError = '#DIV/0!' | '#REF!' | '#NAME?' | '#VALUE!' | '#N/A' | '#CIRCULAR!' | '#NUM!';
 
 const FORMULA_ERRORS = new Set<string>([
   '#DIV/0!',
@@ -659,7 +659,8 @@ function tokenizeFormula(formula: string, locale: SheetLocale): Token[] {
     }
 
     // Check cell ref ($A$1, A1, AA5000) — NOT followed by '('
-    const cellM = identSlice.match(/^(\$?[A-Za-z]+\$?\d+)(?!\s*\()/);
+    // (?!\d) stops a name like LOG10( being read as cell LOG1 followed by 0(
+    const cellM = identSlice.match(/^(\$?[A-Za-z]+\$?\d+)(?!\d)(?!\s*\()/);
     if (cellM && !/^[A-Za-z]/.test(identSlice.slice(cellM[1].length))) {
       tokens.push({ type: 'CELL_REF', value: cellM[1].toUpperCase(), coord: cellM[1].toUpperCase() });
       i += cellM[1].length;
@@ -1925,7 +1926,599 @@ function evalFunctionCall(name: string, args: AstNode[], ctx: EvalContext): Shee
     return workdays * sign;
   }
 
+  const extra = evalExtraFunction(fn, args, ctx);
+  if (extra !== undefined) return extra;
+
   return '#NAME?';
+}
+
+// =========================================================================
+// More common spreadsheet functions (logic, math, statistics, text, lookup,
+// date and finance). Returns undefined when the name is not one of these,
+// so the caller can answer #NAME?.
+// =========================================================================
+
+function multiCriteriaMatch(
+  args: AstNode[],
+  firstPairIndex: number,
+  target: MatrixRange,
+  ctx: EvalContext,
+): boolean[] | SheetFormulaError {
+  if (args.length <= firstPairIndex || (args.length - firstPairIndex) % 2 !== 0) return '#VALUE!';
+  const pairs: { range: MatrixRange; crit: SheetVal }[] = [];
+  for (let i = firstPairIndex; i < args.length; i += 2) {
+    const r = resolveRangeMatrix(args[i], ctx);
+    if (typeof r === 'string') return r;
+    if (r.rows !== target.rows || r.cols !== target.cols) return '#VALUE!';
+    const c = evalAstValue(args[i + 1], ctx);
+    if (isFormulaError(c)) return c;
+    pairs.push({ range: r, crit: c });
+  }
+  return target.flat.map((_, idx) => pairs.every((p) => matchesCriteria(p.range.flat[idx], p.crit, ctx.locale)));
+}
+
+function sampleVariance(nums: number[], population: boolean): number | SheetFormulaError {
+  const n = nums.length;
+  if (n === 0 || (!population && n < 2)) return '#DIV/0!';
+  const mean = nums.reduce((a, b) => a + b, 0) / n;
+  const ss = nums.reduce((a, b) => a + (b - mean) * (b - mean), 0);
+  return ss / (population ? n : n - 1);
+}
+
+function groupDigits(intPart: string, sep: string): string {
+  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+}
+
+// TEXT(value, format). Number patterns are written the common way
+// (#,##0.00, 0%, 0.0) and printed with the sheet's own separators;
+// date patterns use d, dd, m, mm, yy, yyyy.
+function formatTextFunction(value: SheetVal, format: string, locale: SheetLocale): SheetVal {
+  const fmt = format;
+  const isDateFormat = /[dy]/i.test(fmt) || /^m+([/\-. ]y+)?$/i.test(fmt.trim());
+  if (isDateFormat) {
+    const ms = parseSheetDate(value, locale);
+    if (ms === null) return '#VALUE!';
+    const d = new Date(ms);
+    const parts: Record<string, string> = {
+      yyyy: pad4(d.getUTCFullYear()),
+      yy: pad2(d.getUTCFullYear() % 100),
+      mm: pad2(d.getUTCMonth() + 1),
+      m: String(d.getUTCMonth() + 1),
+      dd: pad2(d.getUTCDate()),
+      d: String(d.getUTCDate()),
+    };
+    return fmt.replace(/yyyy|yy|mm|m|dd|d/gi, (tok) => parts[tok.toLowerCase()] ?? tok);
+  }
+  const n = toNumberOrError(value, locale, true);
+  if (isFormulaError(n)) return n;
+  const m = fmt.match(/^(.*?)([#0,]*0[#0,]*|[#,]+)(?:\.([0#]+))?(%?)(.*)$/);
+  if (!m) return toDisplayString(value);
+  const [, prefix, intPattern, decPattern = '', pct, suffix] = m;
+  const thousandsSep = locale === 'vi' ? '.' : ',';
+  const decimalSep = locale === 'vi' ? ',' : '.';
+  const scaled = pct ? n * 100 : n;
+  const decimals = decPattern.length;
+  const fixed = Math.abs(scaled).toFixed(decimals);
+  let [intDigits, frac = ''] = fixed.split('.');
+  if (!intPattern.includes('0') && intDigits === '0') intDigits = '';
+  if (decPattern.includes('#')) {
+    const minDec = (decPattern.match(/0/g) || []).length;
+    frac = frac.replace(/0+$/, '');
+    while (frac.length < minDec) frac += '0';
+  }
+  const minInt = (intPattern.match(/0/g) || []).length;
+  while (intDigits.length < minInt) intDigits = `0${intDigits}`;
+  const grouped = intPattern.includes(',') ? groupDigits(intDigits, thousandsSep) : intDigits;
+  const sign = scaled < 0 && Number(fixed) !== 0 ? '-' : '';
+  return `${sign}${prefix}${grouped}${frac ? decimalSep + frac : ''}${pct}${suffix}`;
+}
+
+function parseTimeParts(val: SheetVal, locale: SheetLocale): { h: number; m: number; s: number } | null {
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val)) return null;
+    const frac = val - Math.floor(val);
+    const totalSec = Math.round(frac * 86400);
+    return { h: Math.floor(totalSec / 3600) % 24, m: Math.floor(totalSec / 60) % 60, s: totalSec % 60 };
+  }
+  const s = String(val || '').trim();
+  const tm = s.match(/(?:^|[T\s])(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i) || s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+  if (tm) {
+    let h = Number(tm[1]);
+    const ap = tm[4]?.toUpperCase();
+    if (ap === 'PM' && h < 12) h += 12;
+    if (ap === 'AM' && h === 12) h = 0;
+    if (h > 23 || Number(tm[2]) > 59) return null;
+    return { h, m: Number(tm[2]), s: Number(tm[3] || 0) };
+  }
+  if (parseSheetDate(s, locale) !== null) return { h: 0, m: 0, s: 0 };
+  return null;
+}
+
+function evalExtraFunction(fn: string, args: AstNode[], ctx: EvalContext): SheetVal | undefined {
+  const val = (i: number): SheetVal => evalAstValue(args[i], ctx);
+  const num = (i: number, blankIsZero = true): number | SheetFormulaError => {
+    const v = val(i);
+    return toNumberOrError(v, ctx.locale, blankIsZero);
+  };
+  const text = (i: number): string | SheetFormulaError => {
+    const v = val(i);
+    if (isFormulaError(v)) return v;
+    return toDisplayString(v);
+  };
+  const numbersOf = (from: number, to = args.length): number[] | SheetFormulaError => {
+    const { numbers, error } = collectNumericFromArgs(args.slice(from, to), ctx);
+    return error || numbers;
+  };
+
+  switch (fn) {
+    // ---- Logic and information ----
+    case 'IFS': {
+      if (args.length < 2 || args.length % 2 !== 0) return '#VALUE!';
+      for (let i = 0; i < args.length; i += 2) {
+        const c = val(i);
+        if (isFormulaError(c)) return c;
+        const b = toBooleanOrError(c, ctx.locale);
+        if (isFormulaError(b)) return b;
+        if (b) return val(i + 1);
+      }
+      return '#N/A';
+    }
+    case 'SWITCH': {
+      if (args.length < 3) return '#VALUE!';
+      const subject = val(0);
+      if (isFormulaError(subject)) return subject;
+      const hasDefault = (args.length - 1) % 2 === 1;
+      const pairsEnd = hasDefault ? args.length - 1 : args.length;
+      for (let i = 1; i + 1 < pairsEnd + 1; i += 2) {
+        const candidate = val(i);
+        if (isFormulaError(candidate)) return candidate;
+        if (compareSheetVals(subject, candidate, ctx.locale) === 0) return val(i + 1);
+      }
+      return hasDefault ? val(args.length - 1) : '#N/A';
+    }
+    case 'IFNA': {
+      if (args.length !== 2) return '#VALUE!';
+      const v = val(0);
+      return v === '#N/A' ? val(1) : v;
+    }
+    case 'ISBLANK': {
+      if (args.length !== 1) return '#VALUE!';
+      return val(0) === '';
+    }
+    case 'ISNUMBER':
+      return args.length === 1 ? typeof val(0) === 'number' : '#VALUE!';
+    case 'ISTEXT': {
+      if (args.length !== 1) return '#VALUE!';
+      const v = val(0);
+      return typeof v === 'string' && v !== '' && !isFormulaError(v);
+    }
+    case 'ISERROR':
+      return args.length === 1 ? isFormulaError(val(0)) : '#VALUE!';
+    case 'ISNA':
+      return args.length === 1 ? val(0) === '#N/A' : '#VALUE!';
+
+    // ---- Math ----
+    case 'INT': {
+      const n = num(0);
+      return isFormulaError(n) ? n : Math.floor(n);
+    }
+    case 'MOD': {
+      if (args.length !== 2) return '#VALUE!';
+      const n = num(0);
+      if (isFormulaError(n)) return n;
+      const d = num(1);
+      if (isFormulaError(d)) return d;
+      if (d === 0) return '#DIV/0!';
+      return n - d * Math.floor(n / d);
+    }
+    case 'POWER': {
+      if (args.length !== 2) return '#VALUE!';
+      const b = num(0);
+      if (isFormulaError(b)) return b;
+      const e = num(1);
+      if (isFormulaError(e)) return e;
+      const r = Math.pow(b, e);
+      return Number.isFinite(r) ? r : '#NUM!';
+    }
+    case 'SQRT': {
+      const n = num(0);
+      if (isFormulaError(n)) return n;
+      return n < 0 ? '#NUM!' : Math.sqrt(n);
+    }
+    case 'SIGN': {
+      const n = num(0);
+      return isFormulaError(n) ? n : Math.sign(n);
+    }
+    case 'CEILING':
+    case 'FLOOR': {
+      const n = num(0);
+      if (isFormulaError(n)) return n;
+      const sig = args.length >= 2 ? num(1) : 1;
+      if (isFormulaError(sig)) return sig;
+      if (sig === 0) return 0;
+      if (n > 0 && sig < 0) return '#NUM!';
+      const q = n / sig;
+      const r = (fn === 'CEILING' ? Math.ceil(q - 1e-12) : Math.floor(q + 1e-12)) * sig;
+      return Number(r.toPrecision(15));
+    }
+    case 'PRODUCT': {
+      const nums = numbersOf(0);
+      if (typeof nums === 'string') return nums;
+      return nums.length === 0 ? 0 : nums.reduce((a, b) => a * b, 1);
+    }
+    case 'EXP': {
+      const n = num(0);
+      return isFormulaError(n) ? n : Math.exp(n);
+    }
+    case 'LN':
+    case 'LOG10':
+    case 'LOG': {
+      const n = num(0);
+      if (isFormulaError(n)) return n;
+      if (n <= 0) return '#NUM!';
+      if (fn === 'LN') return Math.log(n);
+      const base = fn === 'LOG' && args.length >= 2 ? num(1) : 10;
+      if (isFormulaError(base)) return base;
+      if (base <= 0 || base === 1) return '#NUM!';
+      return Math.log(n) / Math.log(base);
+    }
+    case 'PI':
+      return Math.PI;
+
+    // ---- Statistics ----
+    case 'MEDIAN': {
+      const nums = numbersOf(0);
+      if (typeof nums === 'string') return nums;
+      if (nums.length === 0) return '#NUM!';
+      const s = [...nums].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+    case 'STDEV':
+    case 'STDEV.S':
+    case 'STDEV.P':
+    case 'VAR':
+    case 'VAR.S':
+    case 'VAR.P': {
+      const nums = numbersOf(0);
+      if (typeof nums === 'string') return nums;
+      const v = sampleVariance(nums, fn.endsWith('.P'));
+      if (isFormulaError(v)) return v;
+      return fn.startsWith('STDEV') ? Math.sqrt(v) : v;
+    }
+    case 'MODE':
+    case 'MODE.SNGL': {
+      const nums = numbersOf(0);
+      if (typeof nums === 'string') return nums;
+      const counts = new Map<number, number>();
+      let best: number | null = null;
+      let bestCount = 1;
+      for (const n of nums) {
+        const c = (counts.get(n) || 0) + 1;
+        counts.set(n, c);
+        if (c > bestCount) {
+          bestCount = c;
+          best = n;
+        }
+      }
+      return best === null ? '#N/A' : best;
+    }
+    case 'LARGE':
+    case 'SMALL': {
+      if (args.length !== 2) return '#VALUE!';
+      const nums = numbersOf(0, 1);
+      if (typeof nums === 'string') return nums;
+      const k = num(1);
+      if (isFormulaError(k)) return k;
+      const kk = Math.ceil(k);
+      if (kk < 1 || kk > nums.length) return '#NUM!';
+      const s = [...nums].sort((a, b) => (fn === 'LARGE' ? b - a : a - b));
+      return s[kk - 1];
+    }
+    case 'RANK':
+    case 'RANK.EQ': {
+      if (args.length < 2) return '#VALUE!';
+      const n = num(0);
+      if (isFormulaError(n)) return n;
+      const nums = numbersOf(1, 2);
+      if (typeof nums === 'string') return nums;
+      const order = args.length >= 3 ? num(2) : 0;
+      if (isFormulaError(order)) return order;
+      if (!nums.includes(n)) return '#N/A';
+      const better = nums.filter((x) => (order ? x < n : x > n)).length;
+      return better + 1;
+    }
+    case 'COUNTBLANK': {
+      if (args.length !== 1) return '#VALUE!';
+      const m = resolveRangeMatrix(args[0], ctx);
+      if (typeof m === 'string') return m;
+      return m.flat.filter((v) => v === '').length;
+    }
+    case 'AVERAGEIFS':
+    case 'MAXIFS':
+    case 'MINIFS': {
+      if (args.length < 3) return '#VALUE!';
+      const target = resolveRangeMatrix(args[0], ctx);
+      if (typeof target === 'string') return target;
+      const hits = multiCriteriaMatch(args, 1, target, ctx);
+      if (typeof hits === 'string') return hits;
+      const picked: number[] = [];
+      for (let i = 0; i < target.flat.length; i += 1) {
+        if (!hits[i]) continue;
+        const v = target.flat[i];
+        if (isFormulaError(v)) return v;
+        if (typeof v === 'number') picked.push(v);
+      }
+      if (fn === 'AVERAGEIFS') return picked.length === 0 ? '#DIV/0!' : picked.reduce((a, b) => a + b, 0) / picked.length;
+      if (picked.length === 0) return 0;
+      return fn === 'MAXIFS' ? Math.max(...picked) : Math.min(...picked);
+    }
+
+    // ---- Text ----
+    case 'TEXT': {
+      if (args.length !== 2) return '#VALUE!';
+      const v = val(0);
+      if (isFormulaError(v)) return v;
+      const f = text(1);
+      if (isFormulaError(f)) return f;
+      return formatTextFunction(v, f, ctx.locale);
+    }
+    case 'VALUE': {
+      if (args.length !== 1) return '#VALUE!';
+      const v = val(0);
+      if (isFormulaError(v)) return v;
+      if (typeof v === 'number') return v;
+      const parsed = parseLocalizedNumber(v, ctx.locale);
+      if (parsed !== null) return parsed;
+      const ms = parseSheetDate(v, ctx.locale);
+      if (ms !== null) return Math.round((ms - Date.UTC(1899, 11, 30)) / DAY_MS);
+      return '#VALUE!';
+    }
+    case 'SUBSTITUTE': {
+      if (args.length < 3) return '#VALUE!';
+      const s = text(0);
+      if (isFormulaError(s)) return s;
+      const from = text(1);
+      if (isFormulaError(from)) return from;
+      const to = text(2);
+      if (isFormulaError(to)) return to;
+      if (!from) return s;
+      if (args.length >= 4) {
+        const nth = num(3);
+        if (isFormulaError(nth)) return nth;
+        if (nth < 1) return '#VALUE!';
+        let idx = -1;
+        for (let k = 0; k < Math.trunc(nth); k += 1) {
+          idx = s.indexOf(from, idx + 1);
+          if (idx < 0) return s;
+        }
+        return s.slice(0, idx) + to + s.slice(idx + from.length);
+      }
+      return s.split(from).join(to);
+    }
+    case 'FIND':
+    case 'SEARCH': {
+      if (args.length < 2) return '#VALUE!';
+      const needle = text(0);
+      if (isFormulaError(needle)) return needle;
+      const hay = text(1);
+      if (isFormulaError(hay)) return hay;
+      const start = args.length >= 3 ? num(2) : 1;
+      if (isFormulaError(start)) return start;
+      if (start < 1 || start > hay.length + 1) return '#VALUE!';
+      let idx: number;
+      if (fn === 'FIND') {
+        idx = hay.indexOf(needle, Math.trunc(start) - 1);
+      } else if (/[*?]/.test(needle)) {
+        const body = needle.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+        const found = new RegExp(body, 'i').exec(hay.slice(Math.trunc(start) - 1));
+        idx = found ? found.index + Math.trunc(start) - 1 : -1;
+      } else {
+        idx = hay.toLowerCase().indexOf(needle.toLowerCase(), Math.trunc(start) - 1);
+      }
+      return idx < 0 ? '#VALUE!' : idx + 1;
+    }
+    case 'PROPER': {
+      const s = text(0);
+      if (isFormulaError(s)) return s;
+      return s.toLocaleLowerCase(ctx.locale).replace(/(^|[^\p{L}\p{N}'])(\p{L})/gu, (_, sep, ch) => sep + ch.toLocaleUpperCase(ctx.locale));
+    }
+    case 'REPT': {
+      if (args.length !== 2) return '#VALUE!';
+      const s = text(0);
+      if (isFormulaError(s)) return s;
+      const n = num(1);
+      if (isFormulaError(n)) return n;
+      if (n < 0 || s.length * n > 32767) return '#VALUE!';
+      return s.repeat(Math.trunc(n));
+    }
+    case 'EXACT': {
+      if (args.length !== 2) return '#VALUE!';
+      const a = text(0);
+      if (isFormulaError(a)) return a;
+      const b = text(1);
+      if (isFormulaError(b)) return b;
+      return a === b;
+    }
+    case 'REPLACE': {
+      if (args.length !== 4) return '#VALUE!';
+      const s = text(0);
+      if (isFormulaError(s)) return s;
+      const start = num(1);
+      if (isFormulaError(start)) return start;
+      const count = num(2);
+      if (isFormulaError(count)) return count;
+      const repl = text(3);
+      if (isFormulaError(repl)) return repl;
+      if (start < 1 || count < 0) return '#VALUE!';
+      const st = Math.trunc(start) - 1;
+      return s.slice(0, st) + repl + s.slice(st + Math.trunc(count));
+    }
+
+    // ---- Lookup ----
+    case 'HLOOKUP': {
+      if (args.length < 3) return '#VALUE!';
+      const key = val(0);
+      if (isFormulaError(key)) return key;
+      const table = resolveRangeMatrix(args[1], ctx);
+      if (typeof table === 'string') return table;
+      const rowNum = num(2, false);
+      if (isFormulaError(rowNum)) return rowNum;
+      const rowIdx = Math.trunc(rowNum);
+      if (rowIdx < 1) return '#VALUE!';
+      if (rowIdx > table.rows) return '#REF!';
+      let exact = true;
+      if (args.length >= 4) {
+        const b = toBooleanOrError(val(3), ctx.locale);
+        if (isFormulaError(b)) return b;
+        exact = !b;
+      }
+      let hit = -1;
+      for (let c = 0; c < table.cols; c += 1) {
+        const head = table.values[0][c];
+        if (isFormulaError(head) || head === '') continue;
+        const cmp = compareSheetVals(head, key, ctx.locale);
+        if (exact) {
+          if (cmp === 0) {
+            hit = c;
+            break;
+          }
+        } else if (cmp <= 0) {
+          hit = c;
+        } else {
+          break;
+        }
+      }
+      return hit < 0 ? '#N/A' : table.values[rowIdx - 1][hit];
+    }
+    case 'CHOOSE': {
+      if (args.length < 2) return '#VALUE!';
+      const i = num(0);
+      if (isFormulaError(i)) return i;
+      const k = Math.trunc(i);
+      if (k < 1 || k >= args.length) return '#VALUE!';
+      return val(k);
+    }
+
+    // ---- Dates and times ----
+    case 'WEEKDAY': {
+      if (args.length < 1) return '#VALUE!';
+      const v = val(0);
+      if (isFormulaError(v)) return v;
+      const ms = parseSheetDate(v, ctx.locale);
+      if (ms === null) return '#VALUE!';
+      const type = args.length >= 2 ? num(1) : 1;
+      if (isFormulaError(type)) return type;
+      const dow = new Date(ms).getUTCDay(); // 0 = Sunday
+      if (type === 1) return dow + 1;
+      if (type === 2) return ((dow + 6) % 7) + 1;
+      if (type === 3) return (dow + 6) % 7;
+      return '#NUM!';
+    }
+    case 'WORKDAY': {
+      if (args.length < 2) return '#VALUE!';
+      const sv = val(0);
+      if (isFormulaError(sv)) return sv;
+      const startMs = parseSheetDate(sv, ctx.locale);
+      if (startMs === null) return '#VALUE!';
+      const daysN = num(1);
+      if (isFormulaError(daysN)) return daysN;
+      const holidays = new Set<number>();
+      if (args.length >= 3) {
+        const hm = resolveRangeMatrix(args[2], ctx);
+        if (typeof hm === 'string') return hm;
+        for (const hv of hm.flat) {
+          if (isFormulaError(hv)) return hv;
+          if (hv === '') continue;
+          const hMs = parseSheetDate(hv, ctx.locale);
+          if (hMs === null) return '#VALUE!';
+          holidays.add(hMs);
+        }
+      }
+      let remaining = Math.trunc(daysN);
+      const step = remaining >= 0 ? 1 : -1;
+      let cur = startMs;
+      let guard = 0;
+      while (remaining !== 0 && guard < 100000) {
+        cur += step * DAY_MS;
+        guard += 1;
+        const dow = new Date(cur).getUTCDay();
+        if (dow !== 0 && dow !== 6 && !holidays.has(cur)) remaining -= step;
+      }
+      return formatIsoDateUtc(cur);
+    }
+    case 'EDATE': {
+      if (args.length !== 2) return '#VALUE!';
+      const sv = val(0);
+      if (isFormulaError(sv)) return sv;
+      const ms = parseSheetDate(sv, ctx.locale);
+      if (ms === null) return '#VALUE!';
+      const months = num(1);
+      if (isFormulaError(months)) return months;
+      const base = new Date(ms);
+      const targetMonth = base.getUTCMonth() + Math.trunc(months);
+      const lastDay = new Date(Date.UTC(base.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate();
+      return formatIsoDateUtc(Date.UTC(base.getUTCFullYear(), targetMonth, Math.min(base.getUTCDate(), lastDay)));
+    }
+    case 'DAYS': {
+      if (args.length !== 2) return '#VALUE!';
+      const e = parseSheetDate(val(0), ctx.locale);
+      const s = parseSheetDate(val(1), ctx.locale);
+      if (e === null || s === null) return '#VALUE!';
+      return Math.round((e - s) / DAY_MS);
+    }
+    case 'HOUR':
+    case 'MINUTE':
+    case 'SECOND': {
+      if (args.length !== 1) return '#VALUE!';
+      const v = val(0);
+      if (isFormulaError(v)) return v;
+      const t = parseTimeParts(v, ctx.locale);
+      if (!t) return '#VALUE!';
+      return fn === 'HOUR' ? t.h : fn === 'MINUTE' ? t.m : t.s;
+    }
+
+    // ---- Finance ----
+    case 'PMT':
+    case 'FV': {
+      if (args.length < 3) return '#VALUE!';
+      const rate = num(0);
+      if (isFormulaError(rate)) return rate;
+      const nper = num(1);
+      if (isFormulaError(nper)) return nper;
+      const third = num(2);
+      if (isFormulaError(third)) return third;
+      const fourth = args.length >= 4 ? num(3) : 0;
+      if (isFormulaError(fourth)) return fourth;
+      const type = args.length >= 5 ? num(4) : 0;
+      if (isFormulaError(type)) return type;
+      const when = type ? 1 : 0;
+      if (fn === 'PMT') {
+        const pv = third;
+        const fv = fourth;
+        if (nper === 0) return '#NUM!';
+        if (rate === 0) return -(pv + fv) / nper;
+        const g = Math.pow(1 + rate, nper);
+        return -(rate * (fv + pv * g)) / ((1 + rate * when) * (g - 1));
+      }
+      const pmt = third;
+      const pv = fourth;
+      if (rate === 0) return -(pv + pmt * nper);
+      const g = Math.pow(1 + rate, nper);
+      return -(pv * g + (pmt * (1 + rate * when) * (g - 1)) / rate);
+    }
+    case 'NPV': {
+      if (args.length < 2) return '#VALUE!';
+      const rate = num(0);
+      if (isFormulaError(rate)) return rate;
+      if (rate === -1) return '#DIV/0!';
+      const flows = numbersOf(1);
+      if (typeof flows === 'string') return flows;
+      return flows.reduce((acc, v, i) => acc + v / Math.pow(1 + rate, i + 1), 0);
+    }
+    default:
+      return undefined;
+  }
 }
 
 export function evaluateCell(

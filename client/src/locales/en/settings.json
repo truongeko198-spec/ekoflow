@@ -161,7 +161,12 @@
     "languageUpdateError": "Could not save language preference to server",
     "realtimeSyncTitle": "Real-time online sync",
     "realtimeConnected": "Securely connected to server",
-    "realtimeReconnecting": "Attempting to reconnect..."
+    "realtimeReconnecting": "Attempting to reconnect...",
+    "timezoneTitle": "Time zone",
+    "timezoneDesc": "Calendar and times are shown in this time zone",
+    "timezoneDefault": "Default ({{tz}})",
+    "timezoneDevice": "This device ({{tz}})",
+    "timezoneUpdateError": "Could not save time zone to server"
   },
   "diagnostics": {
     "title": "Connection & System Check",

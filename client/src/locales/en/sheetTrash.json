@@ -1,0 +1,14 @@
+{
+  "title": "Trash",
+  "empty": "Trash is empty",
+  "hint": "Deleted spreadsheets are kept for 30 days, then removed for good.",
+  "loading": "Loading...",
+  "loadError": "Could not load the trash",
+  "restore": "Restore",
+  "purge": "Delete forever",
+  "purgeConfirm": "Delete \"{{title}}\" forever? This cannot be undone.",
+  "purgeAt": "Removed on {{date}}",
+  "restored": "Restored \"{{title}}\"",
+  "purged": "Deleted \"{{title}}\" forever",
+  "actionError": "That did not work, please try again"
+}

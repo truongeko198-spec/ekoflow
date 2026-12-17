@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, apiUrl, getAuthToken, getSavedAccounts, getServerBaseUrl, setAuthToken, upsertSavedAccount, wsUrl } from '../api';
 import { setAppLocale, type AppLocale } from '../i18n';
+import { setAppTimeZone } from '../utils/fmt';
 import {
   clearOfflineCaches,
   countOutbox,
@@ -109,6 +110,9 @@ export function useWorkspace() {
   }, []);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  useEffect(() => {
+    setAppTimeZone(currentUser?.timezone);
+  }, [currentUser?.timezone]);
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [organizations, setOrganizations] = useState<OrganizationSummary[]>([]);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
@@ -368,6 +372,7 @@ export function useWorkspace() {
     if (bootUser?.locale) {
       setAppLocale(bootUser.locale);
     }
+    setAppTimeZone(bootUser?.timezone);
     setCurrentUser(bootUser);
     setOrganization(data.organization || null);
     setOrganizations(data.organizations || (data.organization ? [data.organization] : []));
@@ -666,6 +671,9 @@ export function useWorkspace() {
               break;
             case 'task:updated':
               setTasks((prev) => prev.map((t) => (t.id === payload.id ? payload : t)));
+              break;
+            case 'task_status:updated':
+              window.dispatchEvent(new CustomEvent('ekoflow:task-statuses-changed'));
               break;
             case 'task:deleted':
               setTasks((prev) => prev.filter((t) => t.id !== payload.id));

@@ -89,7 +89,13 @@ async function run() {
 
   try {
     await test('Unit: plan names map to call limits, month starts in Vietnam time', async () => {
-      assert.deepEqual(getPlanCallLimits('Startup Free'), { tier: 'free', maxParticipants: 5, maxMinutes: 45, monthlyMinutes: 1500 });
+      assert.deepEqual(getPlanCallLimits('Startup Free'), {
+        tier: 'free',
+        maxParticipants: 5,
+        maxMinutes: 45,
+        monthlyMinutes: 1500,
+        relayQuotaBytes: 5 * 1024 * 1024 * 1024,
+      });
       assert.equal(getPlanCallLimits('').tier, 'free');
       assert.equal(getPlanCallLimits('Standard F3').maxParticipants, 10);
       assert.equal(getPlanCallLimits('Business').maxMinutes, 240);
