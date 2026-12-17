@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Building2,
   Hash,
@@ -23,11 +24,11 @@ interface ContactsViewProps {
   onNavigateTab: (tab: NavTab) => void;
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: 'Quản trị viên',
-  manager: 'Quản lý',
-  member: 'Thành viên',
-  guest: 'Cộng tác viên',
+const ROLE_LABEL_KEYS: Record<string, string> = {
+  admin: 'contacts.roles.admin',
+  manager: 'contacts.roles.manager',
+  member: 'contacts.roles.member',
+  guest: 'contacts.roles.guest',
 };
 
 export const ContactsView: React.FC<ContactsViewProps> = ({
@@ -39,6 +40,8 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   onStartCallWithUser,
   onNavigateTab,
 }) => {
+  const { t } = useTranslation('social');
+  const getRoleLabel = (roleKey: string) => (ROLE_LABEL_KEYS[roleKey] ? t(ROLE_LABEL_KEYS[roleKey]) : roleKey);
   const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
@@ -135,7 +138,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
           className="py-2 px-2 rounded-xl bg-[var(--accent)] text-white text-[11px] font-bold flex flex-col items-center gap-1 cursor-pointer hover:bg-[var(--accent-hover)] transition"
         >
           <MessageSquare className="w-4 h-4" />
-          <span>Nhắn tin</span>
+          <span>{t('contacts.actions.message')}</span>
         </button>
         <button
           type="button"
@@ -147,7 +150,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
           className="py-2 px-2 rounded-xl bg-[#0B1F5C] text-white text-[11px] font-bold flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 transition"
         >
           <Video className="w-4 h-4" />
-          <span>Gọi ngay</span>
+          <span>{t('contacts.actions.callNow')}</span>
         </button>
         <button
           type="button"
@@ -155,7 +158,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
           onClick={() => {
             if (user.email) {
               navigator.clipboard?.writeText(user.email).catch(() => { /* Trình duyệt từ chối clipboard */ });
-              showNotice(`Đã sao chép ${user.email}`);
+              showNotice(t('contacts.notices.emailCopied', { email: user.email }));
             }
             setMobileProfileOpen(false);
             onNavigateTab('mail');
@@ -175,15 +178,15 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <Phone className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-          <span className="font-num">{user.phone || 'Chưa cập nhật số điện thoại'}</span>
+          <span className="font-num">{user.phone || t('contacts.profile.noPhone')}</span>
         </div>
         <div className="flex items-center gap-2">
           <Building2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-          <span>{user.department || 'Toàn công ty'}</span>
+          <span>{user.department || t('contacts.profile.companyWide')}</span>
         </div>
         <div className="flex items-center gap-2">
           <Shield className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-          <span>{ROLE_LABELS[user.role_key] || user.role_key}</span>
+          <span>{getRoleLabel(user.role_key)}</span>
         </div>
         {user.bio && (
           <div
@@ -215,7 +218,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
       >
         <div className="flex items-center gap-2 px-1">
           <Users className="w-4 h-4 text-[#0052FF]" />
-          <h2 className="text-sm font-extrabold">Danh bạ tổ chức</h2>
+          <h2 className="text-sm font-extrabold">{t('contacts.sidebar.title')}</h2>
         </div>
 
         <div className="space-y-1">
@@ -227,7 +230,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
             }`}
           >
             <span className="flex items-center gap-2">
-              <Building2 className="w-3.5 h-3.5" /> Tất cả nhân sự
+              <Building2 className="w-3.5 h-3.5" /> {t('contacts.sidebar.allMembers')}
             </span>
             <span className="text-[11px] font-num">{humanUsers.length}</span>
           </button>
@@ -251,14 +254,14 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
 
         <div className="pt-2 border-t space-y-1" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="px-1 text-[10.5px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-            Vai trò
+            {t('contacts.sidebar.rolesHeading')}
           </div>
           {[
-            ['all', 'Tất cả vai trò'],
-            ['admin', 'Quản trị'],
-            ['manager', 'Quản lý'],
-            ['member', 'Thành viên'],
-            ['guest', 'Cộng tác viên'],
+            ['all', t('contacts.rolesFilter.all')],
+            ['admin', t('contacts.rolesFilter.admin')],
+            ['manager', t('contacts.rolesFilter.manager')],
+            ['member', t('contacts.rolesFilter.member')],
+            ['guest', t('contacts.rolesFilter.guest')],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -275,7 +278,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
 
         <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="px-1 text-[10.5px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-            Nhóm &amp; Kênh nội bộ ({teamChannels.length})
+            {t('contacts.sidebar.channelsHeading', { count: teamChannels.length })}
           </div>
           <div className="space-y-1">
             {teamChannels.slice(0, 6).map((ch) => (
@@ -301,7 +304,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
         >
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-[#0052FF] lg:hidden" />
-            <span className="text-xs font-bold">Hiển thị {filteredUsers.length} thành viên</span>
+            <span className="text-xs font-bold">{t('contacts.header.showingCount', { count: filteredUsers.length })}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
@@ -310,9 +313,9 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
               value={selectedDeptId}
               onChange={(e) => setSelectedDeptId(e.target.value)}
               className="lg:hidden studio-input rounded-xl px-2.5 py-1.5 text-xs flex-1 sm:flex-initial"
-              aria-label="Lọc theo phòng ban"
+              aria-label={t('contacts.filters.departmentAria')}
             >
-              <option value="all">Tất cả phòng ban</option>
+              <option value="all">{t('contacts.filters.allDepartments')}</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -324,13 +327,13 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
               className="lg:hidden studio-input rounded-xl px-2.5 py-1.5 text-xs"
-              aria-label="Lọc theo vai trò"
+              aria-label={t('contacts.filters.roleAria')}
             >
-              <option value="all">Mọi vai trò</option>
-              <option value="admin">Quản trị</option>
-              <option value="manager">Quản lý</option>
-              <option value="member">Thành viên</option>
-              <option value="guest">CTV</option>
+              <option value="all">{t('contacts.filters.allRoles')}</option>
+              <option value="admin">{t('contacts.rolesFilter.admin')}</option>
+              <option value="manager">{t('contacts.rolesFilter.manager')}</option>
+              <option value="member">{t('contacts.rolesFilter.member')}</option>
+              <option value="guest">{t('contacts.rolesFilter.guestShort')}</option>
             </select>
 
             <div className="relative flex-1 sm:flex-initial min-w-[180px]">
@@ -339,7 +342,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                 data-testid="contacts-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm tên, email, chức danh..."
+                placeholder={t('contacts.filters.searchPlaceholder')}
                 className="studio-input rounded-xl pl-8 pr-3 py-1.5 text-xs w-full sm:w-60"
               />
             </div>
@@ -377,10 +380,10 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-extrabold truncate">
-                      {u.name} {u.id === currentUserId && <span style={{ color: 'var(--text-muted)' }}>(Bạn)</span>}
+                      {u.name} {u.id === currentUserId && <span style={{ color: 'var(--text-muted)' }}>{t('contacts.card.you')}</span>}
                     </div>
                     <div className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-                      {u.role || 'Thành viên'}
+                      {u.role || t('contacts.roles.member')}
                     </div>
                   </div>
                   {!isMdDesktop && (
@@ -389,7 +392,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                         type="button"
                         onClick={() => onStartDm(u.id)}
                         className="p-2 rounded-xl bg-[var(--accent-soft)] text-[#0052FF] cursor-pointer"
-                        title="Nhắn tin"
+                        title={t('contacts.actions.message')}
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                       </button>
@@ -397,7 +400,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                         type="button"
                         onClick={() => onStartCallWithUser(u)}
                         className="p-2 rounded-xl bg-emerald-500/15 text-[#10B981] cursor-pointer"
-                        title="Gọi ngay"
+                        title={t('contacts.actions.callNow')}
                       >
                         <Video className="w-3.5 h-3.5" />
                       </button>
@@ -406,10 +409,10 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[10.5px]">
                   <span className="px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] font-semibold truncate">
-                    {u.department || 'Toàn công ty'}
+                    {u.department || t('contacts.profile.companyWide')}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[#0052FF] font-semibold shrink-0">
-                    {ROLE_LABELS[u.role_key] || u.role_key}
+                    {getRoleLabel(u.role_key)}
                   </span>
                 </div>
               </div>
@@ -417,7 +420,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
           })}
           {filteredUsers.length === 0 && (
             <div className="col-span-full py-12 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-              Không tìm thấy nhân sự nào khớp bộ lọc.
+              {t('contacts.empty')}
             </div>
           )}
         </div>
@@ -438,7 +441,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
         <MotionDrawer
           open={mobileProfileOpen}
           onClose={() => setMobileProfileOpen(false)}
-          title="Hồ sơ thành viên"
+          title={t('contacts.drawer.title')}
           width="md"
         >
           {renderProfileContent(selectedUser)}

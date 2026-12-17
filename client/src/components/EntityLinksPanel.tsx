@@ -14,6 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import type { NavTab } from '../types';
 
@@ -24,14 +25,14 @@ interface EntityLinksPanelProps {
   onNavigateTab?: (tab: NavTab) => void;
 }
 
-const TYPE_META: Record<string, { label: string; Icon: React.ComponentType<any>; color: string }> = {
-  task: { label: 'Công việc', Icon: CheckSquare, color: '#0052FF' },
-  approval: { label: 'Phê duyệt', Icon: FileCheck2, color: '#D97706' },
-  doc: { label: 'Tài liệu', Icon: FileText, color: '#0B1F5C' },
-  base_record: { label: 'EkoBase', Icon: Table2, color: '#0F9D76' },
-  event: { label: 'Lịch họp', Icon: CalendarDays, color: '#0284C7' },
-  sheet: { label: 'Trang tính', Icon: FileSpreadsheet, color: '#10B981' },
-  file: { label: 'EkoDrive', Icon: HardDrive, color: '#475569' },
+const TYPE_META: Record<string, { labelKey: string; Icon: React.ComponentType<any>; color: string }> = {
+  task: { labelKey: 'entityLinks.types.task', Icon: CheckSquare, color: '#0052FF' },
+  approval: { labelKey: 'entityLinks.types.approval', Icon: FileCheck2, color: '#D97706' },
+  doc: { labelKey: 'entityLinks.types.doc', Icon: FileText, color: '#0B1F5C' },
+  base_record: { labelKey: 'entityLinks.types.base_record', Icon: Table2, color: '#0F9D76' },
+  event: { labelKey: 'entityLinks.types.event', Icon: CalendarDays, color: '#0284C7' },
+  sheet: { labelKey: 'entityLinks.types.sheet', Icon: FileSpreadsheet, color: '#10B981' },
+  file: { labelKey: 'entityLinks.types.file', Icon: HardDrive, color: '#475569' },
 };
 
 export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
@@ -40,6 +41,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
   canWrite = true,
   onNavigateTab,
 }) => {
+  const { t } = useTranslation('modalsB');
   const [bundle, setBundle] = useState<{ links: any[]; backlinks: any[] }>({ links: [], backlinks: [] });
   const [loading, setLoading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -104,7 +106,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="font-bold uppercase tracking-wider text-[11px] flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-          <Link2 className="w-3.5 h-3.5 text-[#0052FF]" /> Liên kết đa phân hệ ({allItems.length})
+          <Link2 className="w-3.5 h-3.5 text-[#0052FF]" /> {t('entityLinks.title', { count: allItems.length })}
         </div>
         {canWrite && (
           <button
@@ -114,7 +116,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
             className="px-2 py-1 rounded-lg bg-[var(--accent-soft)] text-[#0052FF] text-[11px] font-bold flex items-center gap-1 cursor-pointer hover:opacity-90"
           >
             {pickerOpen ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-            <span>{pickerOpen ? 'Đóng' : 'Gắn liên kết'}</span>
+            <span>{pickerOpen ? t('entityLinks.closePicker') : t('entityLinks.addLink')}</span>
           </button>
         )}
       </div>
@@ -129,7 +131,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
             <input
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="Tìm Việc, Tài liệu, Phê duyệt, EkoBase, Lịch..."
+              placeholder={t('entityLinks.searchPlaceholder')}
               className="bg-transparent outline-none flex-1 text-xs"
               autoFocus
             />
@@ -137,11 +139,12 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
           <div className="max-h-40 overflow-y-auto space-y-1">
             {targets.length === 0 ? (
               <div className="text-[11px] py-3 text-center" style={{ color: 'var(--text-muted)' }}>
-                Không tìm thấy mục phù hợp.
+                {t('entityLinks.noResults')}
               </div>
             ) : (
               targets.slice(0, 12).map((tg) => {
                 const m = TYPE_META[tg.type] || TYPE_META.doc;
+                const typeLabel = t(m.labelKey);
                 const Icon = m.Icon;
                 return (
                   <button
@@ -156,7 +159,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
                           source_id: entityId,
                           target_type: tg.type,
                           target_id: tg.id,
-                          label: `Liên kết ${m.label}`,
+                          label: t('entityLinks.linkLabel', { type: typeLabel }),
                         });
                         setPickerOpen(false);
                         await loadLinks();
@@ -171,7 +174,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
                       <span className="truncate font-medium">{tg.title}</span>
                     </span>
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 shrink-0">
-                      {m.label}
+                      {typeLabel}
                     </span>
                   </button>
                 );
@@ -183,16 +186,17 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
 
       {loading ? (
         <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          Đang tải liên kết...
+          {t('entityLinks.loading')}
         </div>
       ) : allItems.length === 0 ? (
         <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          Chưa gắn liên kết chéo sang phân hệ khác.
+          {t('entityLinks.empty')}
         </div>
       ) : (
         <div className="space-y-1.5">
           {allItems.map((item) => {
             const m = TYPE_META[item.entity_type] || TYPE_META.doc;
+            const typeLabel = t(m.labelKey);
             const Icon = m.Icon;
             return (
               <div
@@ -209,7 +213,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
                   <div className="min-w-0">
                     <div className="font-semibold truncate group-hover:text-[#0052FF]">{item.title}</div>
                     <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      {m.label}
+                      {typeLabel}
                       {item.label ? ` · ${item.label}` : ''}
                     </div>
                   </div>
@@ -222,7 +226,7 @@ export const EntityLinksPanel: React.FC<EntityLinksPanelProps> = ({
                       await api.deleteEntityLink(item.id);
                       await loadLinks();
                     }}
-                    title="Gỡ liên kết"
+                    title={t('entityLinks.removeTitle')}
                     className="p-1 text-[var(--text-muted)] hover:text-[#DC2626] rounded cursor-pointer shrink-0"
                   >
                     <Trash2 className="w-3 h-3" />

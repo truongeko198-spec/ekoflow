@@ -1,0 +1,305 @@
+{
+  "adminView": {
+    "title": "Admin Console",
+    "navAriaLabel": "Menu quản trị",
+    "loading": "Đang tải Admin Console...",
+    "mode": {
+      "orgShort": "Tổ chức",
+      "orgFull": "Quản lý tổ chức",
+      "email": "Email",
+      "productsShort": "Sản phẩm",
+      "productsFull": "Cài đặt sản phẩm"
+    },
+    "sidebar": {
+      "orgHeading": "Tổ chức & Phân quyền",
+      "emailHeading": "EkoMail · Quản lý Dịch vụ"
+    },
+    "orgNav": {
+      "overview": "Tổng quan tổ chức",
+      "members": "Thành viên và Bộ phận",
+      "groups": "Nhóm người dùng",
+      "attendanceGroups": "Nhóm chấm công & Ca làm",
+      "workflows": "Quy trình Phê duyệt",
+      "rbac": "Ma trận Phân quyền",
+      "webhooks": "Webhook & Tích hợp",
+      "resources": "Bộ nhớ nội bộ (50 GB)",
+      "billing": "Gói cước & Thanh toán",
+      "security": "Bảo mật & tuân thủ",
+      "orgSettings": "Cài đặt tổ chức"
+    },
+    "emailNav": {
+      "domains": "Quản lý tên miền",
+      "gateway": "Cổng gửi/nhận (SMTP/IMAP)",
+      "addresses": "Quản lý địa chỉ",
+      "security": "Bảo mật và chống thư rác",
+      "compliance": "Tuân thủ dữ liệu"
+    },
+    "productMenu": {
+      "officeGroup": "Eko Office",
+      "enterpriseGroup": "Công cụ dành cho doanh nghiệp",
+      "wikiDocs": "Wiki & EkoDocs",
+      "email": "Email",
+      "chat": "EkoChat",
+      "calendar": "Lịch EkoCalendar",
+      "base": "EkoBase",
+      "sheet": "EkoSheet",
+      "drive": "EkoDrive & Lưu trữ",
+      "rbac": "Ma trận Phân quyền RBAC",
+      "attendanceGroups": "Nhóm chấm công & Ca làm",
+      "approvalsWorkflows": "Phê duyệt & Quy trình",
+      "storage": "Bộ nhớ nội bộ (50 GB)"
+    },
+    "search": {
+      "placeholder": "Tìm điều hướng, tính năng...",
+      "orgPrefix": "Tổ chức · {{label}}",
+      "emailPrefix": "Email · {{label}}"
+    },
+    "backToWorkspace": "Quay lại Workspace",
+    "backShort": "Workspace",
+    "errors": {
+      "forbiddenTitle": "Truy cập bị hạn chế (403 Forbidden)",
+      "networkTitle": "Không thể kết nối máy chủ Admin Console",
+      "forbiddenFallback": "Bảng điều khiển Admin Console chỉ dành cho vai trò Admin hoặc Manager.",
+      "networkFallback": "Không thể kết nối tới máy chủ quản trị. Vui lòng kiểm tra server và thử lại.",
+      "retry": "Thử tải lại"
+    }
+  },
+  "overview": {
+    "defaultOrgName": "Tổ chức của bạn",
+    "orgIdLabel": "ID tổ chức:",
+    "manageMembers": "Quản lý thành viên",
+    "kpis": {
+      "members": "Thành viên",
+      "membersSub": "Đang hoạt động",
+      "departments": "Bộ phận",
+      "departmentsSub": "Cơ cấu phòng ban",
+      "superAdmins": "Quản trị viên cấp cao",
+      "superAdminsSub": "Toàn quyền Admin",
+      "subAdmins": "Quản trị viên phụ",
+      "subAdminsSub": "Manager duyệt quy trình"
+    },
+    "plan": {
+      "sessionsOpen": "Không gian lưu trữ công ty mã hóa độc lập · {{count}} phiên đang mở",
+      "configurePlan": "Cấu hình gói"
+    },
+    "tasks": {
+      "title": "Tác vụ quản trị",
+      "activeMembers": "{{count}} nhân sự hoạt động",
+      "domainVerified": "Đã xác minh tên miền Email chính",
+      "securityEnabled": "Bảo vệ Brute-force & WS Token bật",
+      "auditHint": "Kiểm toán hệ thống tự động theo thời gian thực."
+    },
+    "quotas": {
+      "title": "Tổng quan về hạn mức",
+      "driveLabel": "Dung lượng EkoDrive",
+      "apiLabel": "API & @EkoBot Usage",
+      "apiRequests": "{{used}} / {{quota}} lượt",
+      "manageStorage": "Quản lý dung lượng"
+    },
+    "policy": {
+      "title": "Trung tâm chính sách",
+      "strengthened": "Tăng cường bảo mật",
+      "summary": "Mật khẩu ≥ {{minLength}} ký tự · Session {{days}}d",
+      "demoQuickSwitch": "Demo Quick-Switch:",
+      "watermark": "Watermark bảo mật:",
+      "statusDisabled": "Đã tắt",
+      "statusEnabled": "Đang bật",
+      "on": "Bật",
+      "off": "Tắt",
+      "configure": "Cấu hình chính sách"
+    },
+    "groups": {
+      "title": "Nhóm người dùng",
+      "count": "{{count}} nhóm",
+      "manage": "Quản lý nhóm"
+    },
+    "appsBot": {
+      "title": "Ứng dụng & Trợ lý AI",
+      "botName": "@EkoBot Enterprise",
+      "geminiMode": "Gemini AI + Workspace",
+      "workspaceMode": "Chế độ Workspace",
+      "description": "Đã tích hợp đầy đủ Chat, Mail, Calendar, Docs, Sheet, Base & EkoDrive.",
+      "configureBot": "Cài đặt @EkoBot"
+    },
+    "analytics": {
+      "title": "Phân tích dữ liệu",
+      "activeUsers": "Thành viên hoạt động",
+      "barTooltip": "{{date}}: {{count}} hoạt động",
+      "activityRate": "Tỷ lệ hoạt động",
+      "viewAuditLog": "Xem Audit Log"
+    },
+    "shortcuts": {
+      "title": "Lối tắt Cài đặt sản phẩm",
+      "wikiTitle": "Wiki & EkoDocs",
+      "wikiDesc": "Không gian tri thức & mẫu",
+      "mailTitle": "EkoMail & Tên miền",
+      "mailDesc": "DNS MX/SPF/DKIM & địa chỉ",
+      "chatTitle": "EkoChat",
+      "chatDesc": "Kênh, bảo mật tin nhắn & Bot",
+      "calendarTitle": "EkoCalendar",
+      "calendarDesc": "Quyền lịch họp & phòng",
+      "baseTitle": "EkoBase",
+      "baseDesc": "Cơ sở dữ liệu & Automation",
+      "sheetTitle": "EkoSheet",
+      "sheetDesc": "Bảng tính & xuất dữ liệu",
+      "driveTitle": "EkoDrive & Lưu trữ",
+      "driveDesc": "Hạn mức 50GB & thiết bị đồng bộ",
+      "rbacTitle": "Ma trận Phân quyền",
+      "rbacDesc": "RBAC theo vai trò"
+    }
+  },
+  "billing": {
+    "loading": "Đang tải thông tin gói cước & thanh toán...",
+    "title": "Gói cước & Thanh toán Startup",
+    "subtitle": "Miễn phí tối đa 15 nhân sự mỗi công ty · Vượt mức chỉ $2.50/user/tháng hoặc $1.99/user/tháng khi mua cả năm.",
+    "upgradeButton": "Nâng cấp / Thanh toán",
+    "currentPlan": "Gói hiện tại",
+    "defaultPlan": "Startup Free",
+    "cycle": "Chu kỳ: {{cycle}}",
+    "seatsLimit": "Hạn mức nhân sự (Seats)",
+    "seatsFull": "Đã chạm giới hạn — cần nâng cấp gói Pro để thêm nhân sự mới.",
+    "seatsRemaining": "Còn {{count}} chỗ trống trong hạn mức.",
+    "pricingTitle": "Biểu phí mở rộng công ty",
+    "monthlyLabel": "Trả theo tháng:",
+    "monthlyRate": "$2.50 / user / tháng",
+    "annualLabel": "Mua cả năm:",
+    "annualRate": "$1.99 / user / tháng",
+    "paymentMethodsHint": "Hỗ trợ Thẻ Visa/MC & VietQR 24/7",
+    "invoicesTitle": "Lịch sử hóa đơn & Gia hạn ({{total}})",
+    "noInvoices": "Tổ chức đang sử dụng gói Startup Free (tối đa 15 nhân sự, chưa phát sinh hóa đơn).",
+    "table": {
+      "code": "Mã hóa đơn",
+      "cycleAndSeats": "Chu kỳ & Seats",
+      "total": "Tổng tiền",
+      "method": "Phương thức",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tạo",
+      "actions": "Thao tác"
+    },
+    "cycleAnnual": "Năm ($1.99)",
+    "cycleMonthly": "Tháng ($2.50)",
+    "usersUnit": "users",
+    "cardFallback": "Card",
+    "statusPaid": "Đã thanh toán",
+    "statusPending": "Chờ xác nhận",
+    "confirmTransfer": "Xác nhận đã CK",
+    "invoiceActivated": "Đã kích hoạt hóa đơn {{code}}",
+    "upgradedNotice": "Đã nâng cấp gói & cập nhật hạn mức nhân sự"
+  },
+  "webhooks": {
+    "title": "Webhook & Tích hợp Doanh nghiệp",
+    "subtitle": "Gửi sự kiện thời gian thực (phê duyệt, công việc, sprint, thành viên) tới hệ thống ERP / CRM / BI nội bộ.",
+    "secretBanner": "Signing Secret mới cho “{{name}}” (chỉ hiển thị một lần)",
+    "copySecret": "Chép Secret",
+    "createCard": {
+      "title": "Thêm kết nối Webhook mới",
+      "subtitle": "Hỗ trợ chữ ký HMAC SHA-256 ở header X-EkoFlow-Signature"
+    },
+    "form": {
+      "nameLabel": "Tên kết nối",
+      "namePlaceholder": "VD: Đồng bộ ERP Kế toán",
+      "urlLabel": "URL Endpoint (https://...)",
+      "urlPlaceholder": "https://erp.company.vn/webhooks/ekoflow",
+      "eventsLabel": "Sự kiện kích hoạt",
+      "allEvents": "* (Tất cả sự kiện)",
+      "submit": "Tạo Webhook"
+    },
+    "list": {
+      "title": "Danh sách Webhook ({{total}})",
+      "subtitle": "Quản lý trạng thái, kiểm tra kết nối và nhật ký giao nhận"
+    },
+    "loading": "Đang tải...",
+    "empty": "Chưa có kết nối Webhook nào được cấu hình.",
+    "status": {
+      "enabled": "Đang bật",
+      "disabled": "Tạm tắt"
+    },
+    "actions": {
+      "disable": "Tắt",
+      "enable": "Bật",
+      "test": "Gửi thử",
+      "history": "Lịch sử"
+    },
+    "deliveries": {
+      "title": "Nhật ký gửi gần đây ({{total}})",
+      "empty": "Chưa có lượt gửi nào.",
+      "error": "Lỗi"
+    },
+    "notices": {
+      "created": "Đã tạo Webhook kết nối mới",
+      "createFailed": "Không thể tạo Webhook",
+      "secretCopied": "Đã chép Secret",
+      "testSuccess": "Gửi thử thành công (HTTP {{code}})",
+      "testFailed": "Gửi thử thất bại ({{reason}})",
+      "networkError": "Lỗi mạng",
+      "deleted": "Đã xóa Webhook"
+    }
+  },
+  "platformPortal": {
+    "checking": "Đang kiểm tra quyền truy cập EkoTech Platform Ops...",
+    "brandName": "EkoTech Platform Ops",
+    "consoleBadge": "EkoTech Ops Console",
+    "logout": "Đăng xuất",
+    "login": {
+      "subtitle": "Cổng quản trị hạ tầng dành riêng cho đội ngũ EkoTech",
+      "emailPlaceholder": "Email nội bộ EkoTech",
+      "passwordPlaceholder": "Mật khẩu",
+      "totpLabel": "Mã xác thực 2FA (6 chữ số)",
+      "verifying": "Đang xác thực...",
+      "confirm2fa": "Xác nhận mã 2FA & Đăng nhập",
+      "submit": "Đăng nhập Cổng Hạ tầng",
+      "failed": "Đăng nhập thất bại"
+    },
+    "forbidden": {
+      "title": "403 — Khu vực nội bộ EkoTech",
+      "description": "Cổng hạ tầng nền tảng chỉ dành cho Quản trị viên cấp cao của nhà phân phối EkoTech. Tài khoản đối tác/nhân sự thông thường không được phép truy cập.",
+      "backToWorkspace": "Về Workspace"
+    },
+    "header": {
+      "twoFaEnabled": "2FA Đang bật",
+      "twoFaSetup": "Bảo mật 2FA",
+      "toggleTheme": "Chuyển sáng/tối"
+    },
+    "twoFa": {
+      "initFailed": "Không thể khởi tạo 2FA",
+      "disabledNotice": "Đã tắt bảo vệ 2FA TOTP",
+      "enabledNotice": "Đã bật xác thực 2FA TOTP thành công",
+      "invalidCode": "Mã 2FA không hợp lệ"
+    },
+    "twoFaModal": {
+      "disableTitle": "Tắt xác thực 2FA TOTP",
+      "setupTitle": "Thiết lập xác thực 2FA TOTP",
+      "scanHint": "Quét/nhập khóa bí mật Base32 dưới đây vào ứng dụng Authenticator (Google Authenticator / Authy / 1Password):",
+      "disablePrompt": "Nhập mã 6 chữ số hiện tại để tắt 2FA",
+      "enablePrompt": "Nhập mã 6 chữ số từ Authenticator để kích hoạt",
+      "close": "Đóng",
+      "processing": "Đang xử lý...",
+      "confirmDisable": "Xác nhận tắt 2FA",
+      "confirmEnable": "Xác nhận kích hoạt 2FA"
+    }
+  },
+  "workflows": {
+    "title": "Thiết kế Quy trình & Biểu mẫu Phê duyệt (Lark Mind-Map)",
+    "subtitle": "Thiết kế biểu mẫu 4 bước, vẽ sơ đồ nhánh điều kiện rẽ nhánh & kích hoạt Webhook tự động.",
+    "createButton": "Tạo quy trình mới",
+    "status": {
+      "active": "Đang bật",
+      "inactive": "Tạm tắt"
+    },
+    "defaultGroup": "Tài chính",
+    "branchCount": "{{count}} nhánh điều kiện",
+    "webhookCount": "{{count}} Webhook",
+    "defaultDescription": "Quy trình phê duyệt nội bộ",
+    "editButton": "Thiết kế luồng",
+    "deleteAriaLabel": "Xóa quy trình",
+    "deleteConfirm": {
+      "title": "Xóa quy trình phê duyệt",
+      "description": "Xóa quy trình \"{{name}}\"? Các phiếu cũ vẫn giữ nguyên lịch sử duyệt."
+    },
+    "notices": {
+      "updated": "Đã xuất bản cập nhật quy trình Mind-Map",
+      "created": "Đã xuất bản quy trình Mind-Map mới",
+      "deleted": "Đã xóa quy trình"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   EKO_EASE,
   EKO_SPRING,
@@ -54,6 +55,7 @@ export const MotionModal: React.FC<MotionModalProps> = ({
   dataTestId,
   children,
 }) => {
+  const { t } = useTranslation('modalsB');
   const titleId = useId();
   const modalId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -171,7 +173,7 @@ export const MotionModal: React.FC<MotionModalProps> = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      aria-label="Đóng hộp thoại"
+                      aria-label={t('ui.modal.closeAria')}
                       className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition eko-focus"
                     >
                       <X className="w-4 h-4" strokeWidth={1.75} />

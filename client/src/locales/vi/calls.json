@@ -36,5 +36,287 @@
   "screenPickerLoading": "Đang quét màn hình và cửa sổ đang mở...",
   "screenPickerEmpty": "Không đọc được danh sách cửa sổ.",
   "screenPickerPrimary": "Chia sẻ màn hình chính",
-  "shareSystemAudio": "Chia sẻ âm thanh máy tính"
+  "shareSystemAudio": "Chia sẻ âm thanh máy tính",
+  "huddle": {
+    "expandRoomTitle": "Mở toàn màn hình phòng họp",
+    "participantsJoined": "{{count}} đang tham gia",
+    "openRoom": "Mở phòng họp",
+    "join": "Tham gia",
+    "unmuteMic": "Bật Mic",
+    "muteMic": "Tắt Mic",
+    "camera": "Camera",
+    "shareScreen": "Chia sẻ màn hình",
+    "endAndSendMinutes": "Kết thúc và gửi biên bản vào chat",
+    "end": "Kết thúc"
+  },
+  "incomingCall": {
+    "header": "Cuộc gọi đến · EkoTech Meeting",
+    "dismissLabel": "Bỏ qua cuộc gọi",
+    "roomCode": "Mã phòng: {{code}}",
+    "decline": "Từ chối",
+    "accept": "Trả lời"
+  },
+  "rtc": {
+    "devices": {
+      "camera": "Camera",
+      "cameraLower": "camera",
+      "mic": "Micro",
+      "micLower": "micro",
+      "cameraN": "Camera {{index}}",
+      "micN": "Micro {{index}}",
+      "speakerN": "Loa ngoài {{index}}"
+    },
+    "notices": {
+      "micLost": "Micro vừa bị ngắt, đang chuyển sang micro khác.",
+      "camLost": "Camera vừa bị ngắt, đang chuyển sang camera khác.",
+      "recordingSaved": "Đã lưu bản ghi cuộc họp"
+    },
+    "errors": {
+      "screenDenied": "Đã hủy hoặc bị chặn quyền chia sẻ màn hình.",
+      "screenStartFailed": "Không thể khởi động chia sẻ màn hình trên thiết bị này.",
+      "permissionDenied": "Ứng dụng chưa được cấp quyền {{device}}. Hãy bấm \"Cấp quyền\" hoặc mở Cài đặt Quyền & Thiết bị.",
+      "deviceBusy": "{{device}} đang bị chiếm dụng bởi ứng dụng khác (Zoom, Teams, Zalo...).",
+      "notFound": "Không tìm thấy phần cứng {{device}} trên máy tính.",
+      "securityError": "Trình duyệt từ chối truy cập {{device}} (SecurityError).",
+      "hardwareDefault": "Lỗi phần cứng",
+      "hardwareConnectFailed": "Không thể kết nối {{device}}: {{message}}.",
+      "roomClosedOrFull": "Phòng họp đã đóng hoặc đạt giới hạn",
+      "micBlockedByPolicy": "Trình duyệt hoặc chính sách bảo mật đang chặn Micro.",
+      "camBlockedByPolicy": "Trình duyệt hoặc chính sách bảo mật đang chặn Camera.",
+      "syncMicFailed": "Không thể đồng bộ trạng thái micro",
+      "updateMicFailed": "Không thể cập nhật trạng thái micro",
+      "updateCamFailed": "Không thể cập nhật trạng thái camera",
+      "syncCamOffFailed": "Không thể đồng bộ tắt camera với máy chủ",
+      "grantScreenFailed": "Không thể cấp quyền chia sẻ màn hình",
+      "screenUnsupported": "Trình duyệt chưa hỗ trợ hoặc đang chặn chia sẻ màn hình.",
+      "syncScreenStopFailed": "Không thể đồng bộ dừng chia sẻ màn hình",
+      "syncScreenStartFailed": "Không thể đồng bộ chia sẻ màn hình",
+      "syncScreenOffFailed": "Không thể đồng bộ tắt chia sẻ màn hình",
+      "recordingUnsupported": "Trình duyệt không hỗ trợ ghi hình trực tiếp",
+      "recordingNoTracks": "Cần bật Micro, Camera hoặc Chia sẻ màn hình trước khi ghi hình",
+      "recordingSaveFailed": "Không thể lưu bản ghi lên máy chủ",
+      "recordingStartFailed": "Không thể khởi động trình ghi hình"
+    }
+  },
+  "modal": {
+    "warn10m": "Còn 10 phút trước khi cuộc họp tự động kết thúc (tối đa {{max}} phút).",
+    "warn5m": "Còn 5 phút — vui lòng chốt biên bản họp.",
+    "loadMessagesFailed": "Không thể tải tin nhắn cuộc họp",
+    "memberFallback": "Thành viên",
+    "youFallback": "Bạn",
+    "youTag": "(Bạn)",
+    "autoSaveNotesFailed": "Không thể tự động lưu biên bản",
+    "handRaiseFailed": "Không thể cập nhật trạng thái giơ tay",
+    "reactionFailed": "Không thể gửi biểu cảm trong cuộc họp",
+    "sendChatFailed": "Không gửi được tin nhắn",
+    "appendedToNotes": "Đã ghi vào biên bản cuộc họp",
+    "savedToDocs": "Đã lưu biên bản vào EkoDocs",
+    "saveNotesFailed": "Không thể lưu biên bản",
+    "taskFromMeetingDesc": "Tạo từ cuộc họp: {{title}}",
+    "taskTagMeeting": "họp",
+    "taskCreated": "Đã tạo nhiệm vụ \"{{title}}\"",
+    "taskCreateFailed": "Không thể tạo nhiệm vụ",
+    "tabs": {
+      "chat": "Trò chuyện",
+      "notes": "Ghi chú",
+      "members": "Thành viên"
+    },
+    "chat": {
+      "emptyTitle": "Chưa có tin nhắn trong cuộc họp.",
+      "emptyDesc": "Mọi trao đổi ở đây có thể đưa nhanh vào Ghi chú hoặc tạo thành Nhiệm vụ chỉ với 1 lần nhấn.",
+      "addToNotes": "Ghi chú",
+      "createTask": "Việc",
+      "placeholder": "Nhắn trong cuộc họp...",
+      "sendTitle": "Gửi tin nhắn"
+    },
+    "notes": {
+      "autoSync": "Đồng bộ tự động vào EkoDocs",
+      "saving": "Đang lưu...",
+      "savedAt": "Đã lưu {{time}}",
+      "ready": "Sẵn sàng",
+      "chipTopic": "+ Nội dung",
+      "chipDecision": "+ Quyết định",
+      "decisionHeading": "## Quyết định",
+      "chipTodo": "+ [ ] Việc cần làm",
+      "placeholder": "Ghi lại ý chính, quyết định và việc cần làm trong lúc họp...",
+      "saveToDocs": "Lưu vào EkoDocs",
+      "openDocs": "Mở EkoDocs",
+      "quickTaskHeading": "Tạo nhanh nhiệm vụ từ cuộc họp",
+      "quickTaskPlaceholder": "Nhập việc cần làm rồi nhấn Enter...",
+      "quickTaskCreate": "Tạo"
+    },
+    "members": {
+      "inRoom": "Đang trong phòng ({{count}})",
+      "handRaisedTitle": "Giơ tay",
+      "inviteHeading": "Mời đồng đội tham gia",
+      "invitePlaceholder": "Tìm tên hoặc phòng ban...",
+      "invitedNotice": "Đã gửi lời mời tới {{name}}",
+      "invited": "Đã mời",
+      "invite": "Mời",
+      "noInvitable": "Tất cả đồng đội phù hợp đã có mặt hoặc không khớp tìm kiếm."
+    },
+    "header": {
+      "maxDurationTitle": "Giới hạn tối đa {{minutes}} phút mỗi phiên họp",
+      "remaining": "Còn {{time}}",
+      "clipboardUnsupported": "Trình duyệt không hỗ trợ sao chép tự động",
+      "copyFailed": "Không thể sao chép mã cuộc họp",
+      "copyTitle": "Sao chép mã cuộc họp",
+      "roomCode": "Mã phòng: {{code}}",
+      "copied": "· Đã sao chép",
+      "participantCap": "· {{current}}/{{max}} thành viên",
+      "chatAndNotes": "Chat & Ghi chú",
+      "minimizeTitle": "Thu nhỏ xuống góc màn hình",
+      "minimize": "Thu nhỏ"
+    },
+    "stage": {
+      "retryHardware": "Thử bật lại",
+      "permissionSettings": "Cài đặt quyền",
+      "sharingScreen": "Đang chia sẻ màn hình",
+      "stopSharing": "Dừng chia sẻ",
+      "screenActiveFallback": "Khung trình chiếu màn hình đang hoạt động",
+      "handRaisedBadge": "✋ Đang giơ tay"
+    },
+    "drawer": {
+      "title": "Trao đổi & Ghi chú",
+      "closeLabel": "Đóng bảng bên"
+    },
+    "controls": {
+      "unmuteMic": "Bật Mic",
+      "muteMic": "Tắt Mic",
+      "camOff": "Tắt Cam",
+      "camOn": "Bật Cam",
+      "switchCamTitle": "Đổi camera trước/sau",
+      "switchCamLabel": "Đổi camera",
+      "stopShare": "Dừng chia sẻ",
+      "share": "Chia sẻ",
+      "devicesTitle": "Thiết bị âm thanh & hình ảnh",
+      "devices": "Thiết bị",
+      "stopRecordingTitle": "Dừng ghi hình và lưu bản ghi",
+      "startRecordingTitle": "Ghi hình cuộc họp",
+      "stopRecording": "Dừng ghi",
+      "startRecording": "Ghi hình",
+      "lowerHand": "Hạ tay",
+      "raiseHand": "Giơ tay",
+      "reactionsTitle": "Gửi cảm xúc",
+      "leave": "Rời phòng",
+      "end": "Kết thúc"
+    },
+    "devices": {
+      "heading": "Thiết bị âm thanh & hình ảnh",
+      "rescanTitle": "Quét lại thiết bị",
+      "cameraLabel": "Camera",
+      "noCamera": "Chưa nhận diện webcam",
+      "micLabel": "Micro",
+      "noMic": "Chưa nhận diện micro",
+      "speakerLabel": "Loa phát"
+    },
+    "screenPicker": {
+      "title": "Chọn màn hình hoặc cửa sổ cần chia sẻ",
+      "scanning": "Đang quét màn hình và cửa sổ đang mở...",
+      "empty": "Không đọc được danh sách cửa sổ.",
+      "sharePrimary": "Chia sẻ màn hình chính"
+    }
+  },
+  "meetings": {
+    "header": {
+      "title": "Cuộc họp & Phòng Video",
+      "subtitle": "Họp video trực tuyến, trò chuyện trong phòng, ghi hình & đồng bộ biên bản vào EkoDocs.",
+      "hideDeviceCheck": "Ẩn kiểm tra thiết bị",
+      "testDevices": "Thử Camera & Micro",
+      "devicePermissions": "Quyền thiết bị",
+      "openCalendar": "Mở Lịch họp"
+    },
+    "hardware": {
+      "title": "Kiểm tra phần cứng trước cuộc họp",
+      "cameraOff": "Camera đang tắt",
+      "cameraLabel": "Camera",
+      "noCamera": "Chưa thấy camera",
+      "cameraN": "Camera {{index}}",
+      "micLabel": "Micro",
+      "noMic": "Chưa thấy micro",
+      "micN": "Micro {{index}}",
+      "liveMicSignal": "Tín hiệu Micro trực tiếp",
+      "stopCamera": "Tắt Camera",
+      "testCamera": "Bật thử Camera",
+      "stopMic": "Dừng thử Micro",
+      "testMic": "Thử Micro",
+      "testSpeaker": "Thử loa",
+      "cameraNotFound": "Không tìm thấy Camera trên thiết bị",
+      "cameraStartFailed": "Không bật được Camera: {{message}}",
+      "micNotFound": "Không tìm thấy Micro trên thiết bị",
+      "micStartFailed": "Không bật được Micro: {{message}}",
+      "speakerTestPlayed": "Đã phát âm thử ra loa."
+    },
+    "instant": {
+      "title": "Họp ngay",
+      "subtitle": "Mở phòng video kèm biên bản tự động",
+      "defaultTitle": "Cuộc họp nhanh",
+      "titlePlaceholder": "Tên cuộc họp (vd: Giao ban sáng)...",
+      "channelOption": "Gắn vào kênh: #{{name}}",
+      "startBtn": "Bắt đầu cuộc họp"
+    },
+    "joinByCode": {
+      "title": "Tham gia bằng mã",
+      "subtitle": "Nhập mã phòng gồm 9 chữ số của đồng đội",
+      "placeholder": "Ví dụ: 842-193-506",
+      "joining": "Đang kết nối...",
+      "joinBtn": "Vào phòng họp",
+      "notFound": "Không tìm thấy cuộc họp với mã này"
+    },
+    "scheduleCard": {
+      "title": "Lên lịch cuộc họp",
+      "subtitle": "Đặt lịch và tự động nhắc mời các thành viên",
+      "description": "Tạo sự kiện lịch đồng bộ để cả nhóm cùng xem khung giờ họp và mở phòng video chỉ với 1 lần nhấn.",
+      "button": "+ Đặt lịch cuộc họp mới"
+    },
+    "live": {
+      "heading": "Phòng họp đang diễn ra ({{count}})",
+      "code": "Mã: {{code}}",
+      "participants": "· {{count}} đang họp",
+      "startedAt": "· Bắt đầu {{time}}",
+      "openRoom": "Mở phòng họp"
+    },
+    "upcoming": {
+      "heading": "Lịch họp tháng {{month}}",
+      "count": "{{count}} lịch hẹn",
+      "empty": "Chưa có cuộc họp nào được đặt lịch trong tháng này.",
+      "joinBtn": "Vào họp",
+      "minutesBtn": "Biên bản"
+    },
+    "history": {
+      "heading": "Lịch sử cuộc họp & Biên bản",
+      "count": "{{count}} cuộc họp",
+      "empty": "Chưa có cuộc họp nào kết thúc. Nhấn \"Bắt đầu cuộc họp\" để trải nghiệm ngay.",
+      "messagesCount": "{{count}} tin nhắn",
+      "detailBtn": "Ghi chú & Ghi hình"
+    },
+    "scheduleModal": {
+      "title": "Đặt lịch cuộc họp mới",
+      "defaultRoom": "Phòng họp Video EkoFlow",
+      "createdNotice": "Đã đặt lịch cuộc họp mới",
+      "titlePlaceholder": "Tiêu đề cuộc họp...",
+      "descPlaceholder": "Nội dung chuẩn bị...",
+      "submitBtn": "Lưu lịch họp"
+    },
+    "detail": {
+      "title": "Chi tiết cuộc họp",
+      "loadFailed": "Không tải được chi tiết cuộc họp",
+      "subtitle": "Mã phòng: {{code}}",
+      "subtitleWithDuration": "Mã phòng: {{code}} · Thời lượng {{duration}}",
+      "loading": "Đang tải nội dung cuộc họp...",
+      "recordingsHeading": "Bản ghi hình ({{count}})",
+      "download": "Tải về",
+      "extractHeading": "Biến kết luận họp thành Công việc",
+      "extractDesc": "Tự động trích xuất đầu việc từ ghi chú `- [ ]` hoặc tin nhắn phòng họp và gắn liên kết Biên bản.",
+      "extractedNotice": "Đã tạo {{count}} công việc gắn liên kết Biên bản",
+      "extracting": "Đang trích xuất...",
+      "extractBtn": "Trích xuất & Giao việc",
+      "openTask": "Mở EkoTask →",
+      "minutesHeading": "Biên bản ghi chú",
+      "openInDocs": "Mở trong EkoDocs",
+      "emptyNotes": "Chưa có ghi chú trong cuộc họp này.",
+      "chatHistoryHeading": "Lịch sử trò chuyện trong cuộc họp ({{count}})",
+      "emptyChat": "Không có tin nhắn nào được gửi trong cuộc họp."
+    }
+  }
 }

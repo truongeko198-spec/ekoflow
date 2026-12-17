@@ -1,0 +1,392 @@
+{
+  "fieldMeta": {
+    "text": {
+      "label": "Text",
+      "description": "Short text or multi-line description"
+    },
+    "single_select": {
+      "label": "Single Select",
+      "description": "Choose one status or category tag"
+    },
+    "multi_select": {
+      "label": "Multi Select",
+      "description": "Attach multiple tags at once"
+    },
+    "person": {
+      "label": "Person",
+      "description": "Assign an organization member"
+    },
+    "date": {
+      "label": "Date",
+      "description": "Standard calendar date"
+    },
+    "attachment": {
+      "label": "Attachment",
+      "description": "Upload local images, videos, or documents"
+    },
+    "number": {
+      "label": "Number",
+      "description": "Quantities, metrics, or units"
+    },
+    "checkbox": {
+      "label": "Checkbox",
+      "description": "Mark as completed or enabled"
+    },
+    "url": {
+      "label": "URL",
+      "description": "Link URL with optional display label"
+    },
+    "phone": {
+      "label": "Phone",
+      "description": "Click-to-call contact number"
+    },
+    "email": {
+      "label": "Email",
+      "description": "Contact email address"
+    },
+    "location": {
+      "label": "Location",
+      "description": "Address or deployment area"
+    },
+    "barcode": {
+      "label": "Barcode",
+      "description": "SKU, QR, or tracking code"
+    },
+    "signature": {
+      "label": "Signature",
+      "description": "Draw signature directly on canvas"
+    },
+    "progress": {
+      "label": "Progress",
+      "description": "0–100% completion progress bar"
+    },
+    "currency_vnd": {
+      "label": "Currency",
+      "description": "Clean VND currency formatting"
+    },
+    "rating": {
+      "label": "Rating",
+      "description": "1 to 5 star rating"
+    },
+    "link_record": {
+      "label": "Link Record",
+      "description": "Link records from another table (one-way / two-way)"
+    },
+    "lookup": {
+      "label": "Lookup",
+      "description": "Pull values from a linked table"
+    },
+    "rollup": {
+      "label": "Rollup",
+      "description": "Sum, average, or count linked records"
+    },
+    "formula": {
+      "label": "Formula",
+      "description": "Auto-calculate using Sheets-style formulas"
+    },
+    "auto_number": {
+      "label": "Auto Number",
+      "description": "Auto-incrementing sequence number per record"
+    },
+    "created_by": {
+      "label": "Created By",
+      "description": "Automatically records the creator"
+    },
+    "updated_by": {
+      "label": "Updated By",
+      "description": "Automatically records the last editor"
+    },
+    "created_at": {
+      "label": "Created At",
+      "description": "Record creation timestamp"
+    },
+    "updated_at": {
+      "label": "Last Modified",
+      "description": "Last modification timestamp"
+    }
+  },
+  "fieldConfig": {
+    "defaultFieldName": "New field",
+    "defaultOptions": {
+      "new": "New",
+      "inProgress": "In Progress",
+      "done": "Done"
+    },
+    "linkBidirectional": "Two-way link",
+    "linkUnidirectional": "One-way link",
+    "createTitle": "Create new field",
+    "editTitle": "Edit field",
+    "close": "Close",
+    "namePlaceholder": "Field name...",
+    "descLabel": "Field description",
+    "descPlaceholder": "Input instructions for team members...",
+    "addDesc": "Add field description",
+    "fieldTypeLabel": "Field type",
+    "shortcutsToggle": "Explore field shortcuts",
+    "shortcut1": "• Click a column header to open the 14-action menu",
+    "shortcut2": "• Drag the right edge of a column header to resize",
+    "shortcut3": "• Click the `#` row number to open the detail drawer",
+    "selectOptionsTitle": "Options & default value",
+    "defaultValueTitle": "Default value",
+    "urlLabel": "URL",
+    "urlPlaceholder": "Enter URL (https://...)",
+    "urlTextLabel": "Text",
+    "urlTextPlaceholder": "Enter display text",
+    "addOptionPlaceholder": "Add option...",
+    "addOptionBtn": "Add",
+    "linkedTableLabel": "Linked table",
+    "allowBidirectional": "Allow two-way linking",
+    "defaultCurrencyLabel": "Default amount (VND)",
+    "defaultProgressLabel": "Default progress (0–100%)",
+    "defaultNumberLabel": "Default number value",
+    "defaultCurrencyPlaceholder": "e.g. 1500000",
+    "defaultNumberPlaceholder": "Enter number...",
+    "defaultCheckboxLabel": "Checked by default for new records",
+    "defaultPersonNone": "-- None selected --",
+    "defaultScalarPlaceholder": "Enter default value...",
+    "lookupLinkFieldLabel": "Link column in this table",
+    "lookupNoLinkField": "-- No Link Record column yet --",
+    "lookupTargetTableLabel": "Target table",
+    "lookupTargetFieldLabel": "Target field",
+    "rollupAggLabel": "Aggregation",
+    "rollupAgg": {
+      "sum": "Sum (SUM)",
+      "avg": "Average (AVG)",
+      "count": "Count (COUNT)",
+      "min": "Minimum (MIN)",
+      "max": "Maximum (MAX)"
+    },
+    "formulaLabel": "Formula (use {Column Name}; supports IF, SUM, ROUND, CONCAT, DAYS_UNTIL...)",
+    "formulaPlaceholder": "e.g. {Unit Price} * {Qty} or IF({Budget} > 1000000, 'High', 'Low')",
+    "autoPrefixLabel": "Auto-number prefix (optional)",
+    "autoPrefixPlaceholder": "e.g. CUST -> CUST-001 (leave blank for 1, 2, 3)",
+    "autoManagedDesc": "Values are managed automatically per cell.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "searchPlaceholder": "Search",
+    "groupBasic": "Basic",
+    "groupAdvanced": "Advanced",
+    "noTypeMatch": "No matching field type found"
+  },
+  "automation": {
+    "drawerTitle": "Automations & Reminders · {{tableName}}",
+    "drawerSubtitle": "No-Code Mind-Map Builder: Auto deadline alerts, Messenger/Email, create Tasks, or trigger Webhooks",
+    "tabs": {
+      "rules": "Mind-Map Rules",
+      "logs": "Run Logs"
+    },
+    "actions": {
+      "remindNotify": "Reminder (Notification bell)",
+      "chatMessage": "Send message to EkoChat channel",
+      "createTask": "Create Task (EkoTask)",
+      "sendEmail": "Send reminder Email",
+      "updateRecord": "Update column value in table",
+      "webhook": "Run external Webhook"
+    },
+    "defaultChatTemplate": "New update from table {{tableToken}}",
+    "newStepTemplate": "Reminder from table {{tableToken}}",
+    "presets": {
+      "heading": "Quick reminder & integration presets",
+      "defaultColName": "Item name",
+      "deadlineTitle": "Deadline alert",
+      "deadlineDesc": "Bell + EkoChat 1 day before due",
+      "deadlineName": "Remind 1 day before deadline",
+      "deadlineRemindTpl": "Upcoming deadline: {{fieldToken}}",
+      "deadlineChatTpl": "Deadline reminder ({{fieldToken}}) — please check progress.",
+      "dailyTitle": "Daily digest",
+      "dailyDesc": "Send Messenger + Email every morning",
+      "dailyName": "Daily recurring reminder at 09:00",
+      "dailyChatTpl": "Daily reminder report for {{tableToken}}: {{fieldToken}}",
+      "dailyEmailSubject": "[Daily Reminder] {{tableToken}}",
+      "dailyEmailBody": "Review open item: {{fieldToken}}",
+      "webhookTitle": "Webhook sync",
+      "webhookDesc": "Row updated → Create Task + Push API",
+      "webhookName": "On row update -> Create Task & Trigger Webhook",
+      "webhookTaskTitle": "Handle: {{fieldToken}}",
+      "appliedNotice": "Applied reminder Mind-Map preset — customize each step below"
+    },
+    "notice": {
+      "saved": "Saved EkoBase automation & reminder workflow",
+      "executed_one": "Executed {{count}} automation run",
+      "executed_other": "Executed {{count}} automation runs",
+      "runFailed": "Unable to run automation rule"
+    },
+    "form": {
+      "namePlaceholder": "Name your automation (e.g. Remind invoice due 1 day before)",
+      "triggerHeading": "1. Trigger condition",
+      "triggerEvents": {
+        "recordCreated": "When a new record is created",
+        "recordUpdated": "When a record is updated",
+        "dateReminder": "Auto-remind by Date / Deadline column",
+        "scheduledRecurring": "Run daily scheduled reminder"
+      },
+      "dateFieldLabel": "Date column",
+      "offsetLabel": "Reminder timing",
+      "offsets": {
+        "before3": "3 days before due",
+        "before1": "1 day before due",
+        "onDay": "On due date",
+        "after1": "1 day after due (Overdue)"
+      },
+      "includeOverdue": "Keep reminding unresolved records on or past due date",
+      "recurringTimeLabel": "Daily send time:",
+      "conditionHeading": "2. Row filter condition (Optional)",
+      "allRows": "Apply to all rows",
+      "operators": {
+        "eq": "Equals",
+        "neq": "Not equal",
+        "contains": "Contains",
+        "notEmpty": "Is not empty"
+      },
+      "condEqualsPlaceholder": "Enter matching value (e.g. Pending payment)",
+      "channelOption": "Channel: {{name}}",
+      "chatPlaceholder": "Message to post in channel...",
+      "remindPlaceholder": "Reminder notification text...",
+      "taskTitlePlaceholder": "Task title...",
+      "taskDueDaysTitle": "Due in (days)",
+      "emailSubjectPlaceholder": "Reminder email subject...",
+      "emailBodyPlaceholder": "Email body...",
+      "selectColumnOption": "-- Select column --",
+      "updateValuePlaceholder": "New value (e.g. Reminded)",
+      "webhookPlaceholder": "https://erp.company.com/hooks/base-event",
+      "addStepBtn": "Add next action",
+      "saving": "Saving...",
+      "saveBtn": "Save Mind-Map Rule"
+    },
+    "list": {
+      "heading_one": "Existing rules ({{count}})",
+      "heading_other": "Existing rules ({{count}})",
+      "runningAll": "Running...",
+      "runAll": "Run all",
+      "empty": "No automation rules yet.",
+      "triggerLabels": {
+        "dateReminder": "Deadline reminder",
+        "scheduledRecurring": "Daily schedule",
+        "recordUpdated": "On record update",
+        "recordCreated": "On record created"
+      },
+      "stepChainCount_one": "{{count}} chained action step",
+      "stepChainCount_other": "{{count}} chained action steps",
+      "actionSummary": {
+        "createTask": "Create new task",
+        "remindNotify": "Send reminder",
+        "chatMessage": "Send EkoChat message"
+      },
+      "runNowTitle": "Test run rule now",
+      "runNow": "Run now",
+      "enabled": "Active",
+      "paused": "Paused",
+      "deleteTitle": "Delete rule",
+      "lastRunAt": "Last run:"
+    },
+    "logs": {
+      "heading_one": "Recent execution logs ({{count}})",
+      "heading_other": "Recent execution logs ({{count}})",
+      "refresh": "Refresh",
+      "loading": "Loading logs...",
+      "empty": "No automation runs recorded yet.",
+      "fallbackRuleName": "Automation rule",
+      "statusSuccess": "Success",
+      "statusError": "Error",
+      "summary": "Data: {{summary}}",
+      "actionCreateTask": "Create task",
+      "actionChatMessage": "Send EkoChat message"
+    }
+  },
+  "grid": {
+    "summarySum": "Sum {{value}}",
+    "summaryAvg": "Avg {{value}}%",
+    "selectPlaceholder": "Select...",
+    "addTagPlaceholder": "+ Tag",
+    "selectPersonPlaceholder": "Select person...",
+    "publicFormAuthor": "Public form",
+    "enterLinkPlaceholder": "Enter link...",
+    "uploadLocalFile": "Upload local file",
+    "signatureAlt": "Signature",
+    "sign": "Sign",
+    "addLinkPlaceholder": "+ Link",
+    "resizeColumnTitle": "Drag to resize column",
+    "addFieldTitle": "Add new field",
+    "peerActiveTitle": "{{name}} is viewing/editing this record",
+    "expandRecordTitle": "Open record details",
+    "deleteRecordTitle": "Delete record",
+    "addRecord": "Add new record",
+    "recordCount_one": "{{count}} record",
+    "recordCount_other": "{{count}} records",
+    "colMenu": {
+      "editField": "Edit field",
+      "editDesc": "Edit field description",
+      "colorRule": "Conditional formatting",
+      "duplicateField": "Duplicate field",
+      "hideField": "Hide field",
+      "remindOnChange": "Alert when {{name}} changes",
+      "newBadge": "New",
+      "groupField": "Add field to group",
+      "insertLeft": "Insert left",
+      "insertRight": "Insert right",
+      "unfreeze": "Unfreeze columns",
+      "freezeTo": "Freeze up to this field",
+      "sortAsc": "Sort A to Z",
+      "sortDesc": "Sort Z to A",
+      "groupBy": "Group by {{name}}",
+      "filterBy": "Filter by {{name}}",
+      "deleteField": "Delete field"
+    },
+    "editor": {
+      "clearSelection": "Clear selection",
+      "clearPerson": "Unassign person",
+      "urlLabel": "URL",
+      "urlTextLabel": "Display text",
+      "urlTextPlaceholder": "Link label...",
+      "cancel": "Cancel",
+      "save": "Save",
+      "linkTitle": "Select linked records",
+      "linkEmpty": "No records in target table yet"
+    },
+    "signatureModal": {
+      "title": "Confirm Signature",
+      "clear": "Clear",
+      "cancel": "Cancel",
+      "save": "Save signature"
+    }
+  },
+  "dashboard": {
+    "title": "Data Analytics · {{tableName}}",
+    "subtitle": "Aggregate by category field and real numeric metrics",
+    "groupByLabel": "Group by:",
+    "metricLabel": "Metric:",
+    "countRecordsOption": "Record count",
+    "refreshTitle": "Refresh metrics",
+    "refresh": "Refresh",
+    "kpiTotalRecords": "Total records",
+    "kpiTotalMetric": "Total {{name}}",
+    "kpiTotalEntries": "Total entries",
+    "kpiAvgPerRecord": "Average / record",
+    "kpiGroupCount": "Groups",
+    "chartTitle": "Breakdown by {{name}}",
+    "chartGroupFallback": "Group",
+    "chartSubtitle": "Value share and record count per group",
+    "emptyChart": "No records available for analytics yet.",
+    "seriesCountShare_one": "{{count}} record · {{pct}}%",
+    "seriesCountShare_other": "{{count}} records · {{pct}}%",
+    "tableTitle": "Detailed Summary Table",
+    "tableSubtitle": "Record count and cumulative value",
+    "colGroup": "Group",
+    "colCount": "Count",
+    "colSum": "Total value",
+    "emptyTable": "No data"
+  },
+  "calendar": {
+    "noDateField": "This table has no Date field yet. Add a Date field to use Calendar view.",
+    "monthYear": "{{month}} {{year}}",
+    "today": "Today",
+    "byField": "Date field:",
+    "addRecordOnDateTitle": "Add record on this date"
+  },
+  "gantt": {
+    "noDateField": "This table has no Date field to display Gantt / Timeline.",
+    "startLabel": "Start:",
+    "endLabel": "End:",
+    "recordCol": "Record"
+  }
+}

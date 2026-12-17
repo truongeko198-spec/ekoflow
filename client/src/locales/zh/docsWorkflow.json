@@ -1,0 +1,348 @@
+{
+  "docExport": {
+    "untitledMarkdown": "无标题文档",
+    "calloutNote": "备注",
+    "imageAlt": "图片",
+    "attachmentLabel": "附件",
+    "linkLabel": "链接",
+    "defaultAuthor": "EkoTech 成员",
+    "defaultDocTitle": "EkoDocs 文档",
+    "authorMeta": "作者：{{author}}"
+  },
+  "docTemplates": {
+    "todo": {
+      "label": "待办清单",
+      "subtitle": "每周任务与目标清单",
+      "folder": "任务",
+      "title": "待办清单 — 本周冲刺",
+      "h2": "今日高优事项",
+      "todo1": "核查 KOC 与品牌方进度报告",
+      "todo2": "确认新员工入职流程文档",
+      "callout": "提示：将鼠标悬停在待办项上并点击“→ Task”，可直接推送至看板。"
+    },
+    "weekly": {
+      "label": "周报",
+      "subtitle": "团队每周总结报告",
+      "folder": "周报",
+      "title": "每周工作状态报告",
+      "h2Done": "1. 已完成成果",
+      "tableText": "进度表",
+      "colItem": "事项",
+      "colOwner": "负责人",
+      "colStatus": "状态",
+      "row1Item": "11月品牌活动",
+      "row1Owner": "Thảo Vy",
+      "row1Status": "已完成",
+      "row2Item": "优化 EkoDrive 与邮箱",
+      "row2Owner": "Gia Huy",
+      "row2Status": "进行中",
+      "h2Blockers": "2. 阻塞项与下周计划",
+      "bullet": "需管理层确认 Q4 预算。"
+    },
+    "plan": {
+      "label": "项目计划",
+      "subtitle": "项目执行计划与里程碑拆解",
+      "folder": "项目",
+      "title": "项目计划",
+      "h1": "背景与目标",
+      "p": "说明 Eko Tech Agency 的项目范围、产出 KPI 与验收标准。",
+      "colLeft": "业务目标\n• 协作效率提升 30%",
+      "colRight": "资源与风险\n• 5 名核心成员 · 4 周里程碑",
+      "todo": "确认启动会并分配各部门任务"
+    },
+    "sop": {
+      "label": "SOP 标准流程（知识库）",
+      "subtitle": "内部流程标准化文档",
+      "folder": "SOP",
+      "title": "SOP：标准作业流程",
+      "h1": "1. 适用范围",
+      "p": "适用于全体正式员工及核心协作者。",
+      "toggleText": "标准文档交接检查清单",
+      "toggleChildren": "检查文件命名，将原件保存至 EkoDrive 并在 EkoBase 中关联链接。"
+    }
+  },
+  "docsView": {
+    "defaults": {
+      "noteCategory": "笔记",
+      "generalFolder": "通用",
+      "subpageTitle": "子页面 — {{parentTitle}}",
+      "docFallback": "文档",
+      "untitled": "无标题文档"
+    },
+    "flash": {
+      "importedDocx": "已从 Word (.docx) 导入“{{title}}”",
+      "deleted": "已删除文档",
+      "sharedToChat": "已将文档分享至聊天频道"
+    },
+    "chatShare": {
+      "content": "分享文档：{{title}}"
+    },
+    "errors": {
+      "updateOpenTimeFailed": "无法更新文档打开时间",
+      "createDocFailed": "无法创建新文档",
+      "createFromTemplateFailed": "无法从模板创建文档",
+      "importDocxFailed": "无法导入 Word (.docx) 文件",
+      "createSubpageFailed": "无法创建子页面",
+      "toggleStarFailed": "无法更新收藏状态",
+      "togglePinFailed": "无法更新置顶状态",
+      "deleteFailed": "无法删除文档",
+      "shareToChatFailed": "无法将文档分享至聊天"
+    }
+  },
+  "docsHub": {
+    "sidebar": {
+      "title": "Docs",
+      "searchPlaceholder": "搜索",
+      "home": "首页",
+      "ekoDriveDesc": "企业文件存储库",
+      "wiki": "知识库 Wiki",
+      "pinnedDocs": "已置顶文档",
+      "noPinnedDocs": "暂无置顶文档",
+      "myLibrary": "我的文档库",
+      "newPageTitle": "新建页面"
+    },
+    "header": {
+      "wikiSpace": "知识库空间",
+      "home": "首页"
+    },
+    "cards": {
+      "newTitle": "新建",
+      "newSubtitle": "创建新文档",
+      "uploadTitle": "上传",
+      "uploadSubtitle": "上传本地文件",
+      "templatesTitle": "模板",
+      "templatesSubtitle": "前往模板库"
+    },
+    "newMenu": {
+      "templates": "模板库（预设模板）",
+      "wikiSop": "Wiki SOP",
+      "importDocx": "导入 Word (.docx)",
+      "ekoDriveFolder": "EkoDrive 文件夹"
+    },
+    "upload": {
+      "uploadingCount": "正在上传 {{name}} ({{current}}/{{total}})...",
+      "changeNote": "从云文档中心上传",
+      "uploadingProgress": "正在上传 {{name}}：{{percent}}%",
+      "uploadedCount": "已将 {{count}} 个文件保存至 EkoDrive！"
+    },
+    "tabs": {
+      "recent": "最近",
+      "shared": "与我共享",
+      "starred": "收藏"
+    },
+    "viewMode": {
+      "list": "列表视图",
+      "grid": "网格视图"
+    },
+    "empty": {
+      "prompt": "此分类下暂无文档。点击 <b>新建</b> 或 <b>模板</b> 即可开始。"
+    },
+    "table": {
+      "name": "名称",
+      "location": "位置",
+      "owner": "所有者",
+      "created": "创建时间",
+      "recent": "最近打开 ↓"
+    },
+    "doc": {
+      "untitled": "无标题文档",
+      "generalFolder": "通用",
+      "memberFallback": "成员"
+    },
+    "actions": {
+      "unstar": "取消收藏",
+      "star": "收藏文档",
+      "unpin": "取消置顶",
+      "pin": "置顶文档",
+      "createSubpage": "新建子页面",
+      "delete": "删除文档"
+    },
+    "templateModal": {
+      "title": "EkoDocs 文档模板库"
+    }
+  },
+  "workflowBuilder": {
+    "types": {
+      "expense": "费用 / 付款",
+      "leave": "请假",
+      "equipment": "设备采购",
+      "contract": "合同",
+      "attendance_correction": "考勤申诉"
+    },
+    "roles": {
+      "manager": "直属主管",
+      "hr": "人力资源 (HR)",
+      "admin": "管理员"
+    },
+    "defaults": {
+      "deptHeadStep": "部门负责人审批",
+      "managerStep": "主管审批",
+      "directorStep": "管理层审批"
+    },
+    "header": {
+      "editTitle": "编辑流程：{{name}}",
+      "createTitle": "新建审批流程"
+    },
+    "fields": {
+      "nameLabel": "流程名称 *",
+      "namePlaceholder": "例如：市场费用审批",
+      "typeLabel": "分类"
+    },
+    "steps": {
+      "sectionTitle": "审批节点 ({{count}}/{{max}})",
+      "addBtn": "添加节点",
+      "numbered": "第 {{index}} 步",
+      "deleteTitle": "删除节点",
+      "namePlaceholder": "节点名称",
+      "thresholdPlaceholder": "最低金额阈值 (VND)",
+      "modeRole": "按角色审批",
+      "modeUser": "指定具体审批人",
+      "selectApproverPlaceholder": "选择审批人..."
+    },
+    "actions": {
+      "cancel": "取消",
+      "saving": "正在保存...",
+      "save": "保存流程"
+    },
+    "flash": {
+      "updated": "已更新流程模板",
+      "created": "已创建新流程模板"
+    },
+    "errors": {
+      "missingName": "请输入流程名称",
+      "minSteps": "至少需要 1 个审批节点",
+      "missingApprover": "每个节点必须选择审批角色或具体人员",
+      "saveFailed": "无法保存流程"
+    }
+  },
+  "workflowEval": {
+    "operators": {
+      "eq": "等于",
+      "neq": "不等于",
+      "gt": "大于",
+      "gte": "不低于",
+      "lt": "小于",
+      "lte": "不超过",
+      "contains": "包含"
+    },
+    "rule": {
+      "customCondition": "自定义条件",
+      "amountVnd": "申请金额",
+      "genericField": "表单字段",
+      "opGte": "{{field}} 不少于 {{value}}",
+      "opLte": "{{field}} 不超过 {{value}}",
+      "opGt": "{{field}} 大于 {{value}}",
+      "opLt": "{{field}} 小于 {{value}}",
+      "opNeq": "{{field}} 不等于 {{value}}",
+      "opContains": "{{field}} 包含 {{value}}",
+      "opEq": "{{field}} 等于 {{value}}"
+    },
+    "branch": {
+      "defaultBranch": "其余情况（默认分支）",
+      "orJoiner": "或",
+      "andJoiner": "且",
+      "unconfigured": "暂未配置条件"
+    },
+    "node": {
+      "handlerFallback": "处理人",
+      "approverFallback": "审批",
+      "webhookFallback": "外部 Webhook",
+      "automationFallback": "自动化",
+      "defaultBranchName": "默认分支"
+    }
+  },
+  "workflowPresets": {
+    "vatExpense": {
+      "name": "费用报销与增值税发票",
+      "badge": "热门",
+      "description": "自动分流至财务（含 VAT）或行政（无 VAT），发送聊天卡片并记账。",
+      "fPaymentMethod": "付款方式",
+      "optBankTransfer": "公司对公转账",
+      "optPersonalAdvance": "个人垫付",
+      "fHasVat": "是否开具 VAT 发票？",
+      "optVatYes": "开具 VAT 发票",
+      "optVatNo": "无 VAT 发票",
+      "fBankInfo": "银行及账号",
+      "fNote": "费用明细说明",
+      "startLabel": "员工提交费用申请",
+      "nMgr": "直属主管审批",
+      "nRouter": "按 VAT 发票条件分支",
+      "brYes": "开具 VAT 发票",
+      "nDir": "总监预算审批",
+      "nAcct": "财务核验 VAT 并制单付款",
+      "nChat": "审批完成后通知财务频道",
+      "msgTpl": "已批准报销（含 VAT）：{{title}} · {{amount_vnd}} VND",
+      "brNo": "垫付 / 无 VAT（默认）",
+      "nAdmin": "行政现金付款",
+      "nCc": "抄送财务对账"
+    },
+    "leave": {
+      "name": "请假与出差申请",
+      "badge": "人事",
+      "description": "长假（> 2 天）自动呈报管理层审批并同步至考勤表。",
+      "fLeaveKind": "假期类型",
+      "optAnnual": "年假",
+      "optPersonal": "事假",
+      "optBusinessTrip": "出差",
+      "fDateSpan": "请假时间段",
+      "fDays": "请假天数",
+      "fHandover": "工作交接人",
+      "startLabel": "员工提交请假单",
+      "nLead": "部门负责人审批",
+      "nRouter": "检查请假时长",
+      "brLong": "请假 3 天及以上",
+      "nDir": "管理层审批",
+      "nChat": "在群组通知请假日程",
+      "msgTpl": "{{requester}} 请假 {{days}} 天（{{leave_kind}}）",
+      "brShort": "短期请假（默认）",
+      "nCc": "抄送人事部更新考勤"
+    },
+    "purchase": {
+      "name": "设备采购与领用",
+      "badge": "运营",
+      "description": "附带自动计算总价的设备明细表，并自动创建 IT 交付任务。",
+      "fDept": "使用部门",
+      "fItems": "拟采购设备清单",
+      "colDeviceName": "设备名称",
+      "colQty": "数量",
+      "colUnitPrice": "单价",
+      "fNeedDate": "期望交付日期",
+      "startLabel": "提交采购申请",
+      "nMgr": "部门主管审批",
+      "nDir": "总监预算审批（>= 500万 VND）",
+      "nTask": "自动分配采购与交付任务",
+      "taskTitle": "设备采购：{{title}}"
+    },
+    "contract": {
+      "name": "客户合同呈签",
+      "badge": "商务",
+      "description": "自动校验合同金额，呈报法务与总监审批并归档至 EkoBase。",
+      "fPartner": "合作方 / 客户名称",
+      "fPhone": "联系电话",
+      "fContractType": "合同类型",
+      "optService": "服务合同",
+      "optSales": "购销合同",
+      "optNda": "保密协议 NDA",
+      "fFileDoc": "合同草案附件",
+      "startLabel": "商务提交合同",
+      "nLegal": "法务条款审核",
+      "nCeo": "总监签署审批",
+      "nMail": "发送签署完成确认邮件",
+      "subjectTpl": "合同已审批签署：{{partner}}",
+      "bodyTpl": "申请 {{title}}（金额 {{amount_vnd}} VND）已获批准。"
+    },
+    "attendance": {
+      "name": "考勤异常与漏打卡申诉",
+      "badge": "考勤",
+      "description": "主管确认后自动更新为有效工时。",
+      "fWorkDate": "需申诉日期",
+      "fFixType": "申诉原因",
+      "optForgotIn": "忘记上班打卡",
+      "optForgotOut": "忘记下班打卡",
+      "optClientVisit": "外出拜访客户",
+      "fDetail": "详细说明",
+      "startLabel": "员工提交考勤申诉",
+      "nMgr": "直属主管确认"
+    }
+  }
+}

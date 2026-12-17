@@ -1,0 +1,162 @@
+{
+  "moments": {
+    "header": {
+      "title": "EkoMoments 企业动态",
+      "subtitle": "分享企业文化、内部公告、同事表扬以及公司匿名问答。"
+    },
+    "categories": {
+      "all": "全部",
+      "announcement": "公告",
+      "culture": "文化与分享",
+      "praise": "表扬",
+      "qa": "问答"
+    },
+    "badges": {
+      "announcement": "公告",
+      "culture": "文化",
+      "praise": "表扬",
+      "qa": "问答"
+    },
+    "composer": {
+      "placeholder": "与全公司分享一些积极动态...",
+      "imageAlt": "附件图片",
+      "removeImage": "移除图片",
+      "uploadingImage": "正在上传图片...",
+      "attachImage": "添加图片",
+      "anonymousOn": "已开启匿名",
+      "anonymousOff": "匿名发布",
+      "publish": "发布"
+    },
+    "filter": {
+      "searchPlaceholder": "搜索动态..."
+    },
+    "feed": {
+      "loading": "正在加载动态...",
+      "empty": "该分类下暂无动态。"
+    },
+    "post": {
+      "pinned": "已置顶",
+      "defaultRole": "成员",
+      "editTitle": "编辑动态",
+      "pinTitle": "置顶 / 取消置顶",
+      "deleteTitle": "删除动态",
+      "cancelEdit": "取消",
+      "savingEdit": "保存中...",
+      "saveEdit": "保存修改",
+      "imageAlt": "动态图片",
+      "commentsCount": "{{count}} 条评论",
+      "commentPlaceholder": "写评论...",
+      "sendComment": "发送"
+    },
+    "notices": {
+      "published": "已发布到企业动态",
+      "deleted": "已删除动态",
+      "updated": "已更新动态"
+    },
+    "errors": {
+      "loadFailed": "无法加载 EkoMoments 动态",
+      "publishFailed": "无法发布动态",
+      "uploadImageFailed": "无法上传附件图片",
+      "pinFailed": "无法置顶动态",
+      "deleteFailed": "无法删除动态",
+      "updateFailed": "无法编辑动态",
+      "reactFailed": "无法添加表情回应",
+      "commentFailed": "无法发送评论"
+    }
+  },
+  "contacts": {
+    "sidebar": {
+      "title": "通讯录",
+      "allMembers": "全部成员",
+      "rolesHeading": "角色",
+      "channelsHeading": "群组与内部频道 ({{count}})"
+    },
+    "header": {
+      "showingCount": "显示 {{count}} 位成员"
+    },
+    "filters": {
+      "departmentAria": "按部门筛选",
+      "allDepartments": "全部部门",
+      "roleAria": "按角色筛选",
+      "allRoles": "全部角色",
+      "searchPlaceholder": "搜索姓名、邮箱、职位..."
+    },
+    "roles": {
+      "admin": "管理员",
+      "manager": "主管",
+      "member": "成员",
+      "guest": "外部协作者"
+    },
+    "rolesFilter": {
+      "all": "全部角色",
+      "admin": "管理员",
+      "manager": "主管",
+      "member": "成员",
+      "guest": "外部协作者",
+      "guestShort": "协作者"
+    },
+    "actions": {
+      "message": "发消息",
+      "callNow": "立即通话"
+    },
+    "profile": {
+      "noPhone": "暂未填写手机号",
+      "companyWide": "全公司"
+    },
+    "card": {
+      "you": "(我)"
+    },
+    "drawer": {
+      "title": "成员资料"
+    },
+    "notices": {
+      "emailCopied": "已复制 {{email}}"
+    },
+    "empty": "未找到符合筛选条件的成员。"
+  },
+  "lingo": {
+    "header": {
+      "title": "EkoLingo 企业词典",
+      "subtitle": "规范内部缩写与专业术语。相关词条将在 EkoChat 消息中自动划词并展示释义。"
+    },
+    "actions": {
+      "addTerm": "添加词条",
+      "editTerm": "编辑词条",
+      "deleteTerm": "删除词条"
+    },
+    "form": {
+      "createTitle": "定义新词条",
+      "editTitle": "编辑词条",
+      "defaultCategory": "运营",
+      "termPlaceholder": "词条（如：CAC、LTV、AOV）",
+      "aliasesPlaceholder": "别名（用逗号分隔）",
+      "categoryPlaceholder": "分类（增长、技术...）",
+      "definitionPlaceholder": "详细说明该词条在公司内的含义与使用场景...",
+      "cancel": "取消",
+      "save": "保存词条"
+    },
+    "filter": {
+      "all": "全部",
+      "searchPlaceholder": "搜索词条..."
+    },
+    "loading": "正在加载企业词典...",
+    "notices": {
+      "created": "已将词条“{{term}}”添加到企业词典",
+      "updated": "已更新词条“{{term}}”",
+      "deleted": "已删除词条“{{term}}”"
+    },
+    "errors": {
+      "loadFailed": "无法加载企业词典",
+      "saveFailed": "无法保存词条",
+      "deleteFailed": "无法删除词条"
+    }
+  },
+  "sponsoredCard": {
+    "dismissedToast": "已隐藏推荐卡片 3 天",
+    "defaultBadge": "推广",
+    "slideAria": "推荐 {{index}}",
+    "dismissTitle": "隐藏 3 天（或用力横向滑动）",
+    "swipeHint": "横向滑动切换 / 隐藏 3 天",
+    "defaultCta": "了解更多"
+  }
+}

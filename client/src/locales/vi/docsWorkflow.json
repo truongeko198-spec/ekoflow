@@ -1,0 +1,348 @@
+{
+  "docExport": {
+    "untitledMarkdown": "Tài liệu không tiêu đề",
+    "calloutNote": "Ghi chú",
+    "imageAlt": "Hình ảnh",
+    "attachmentLabel": "Tệp đính kèm",
+    "linkLabel": "Liên kết",
+    "defaultAuthor": "Thành viên EkoTech",
+    "defaultDocTitle": "Tài liệu EkoDocs",
+    "authorMeta": "Tác giả: {{author}}"
+  },
+  "docTemplates": {
+    "todo": {
+      "label": "To-Do List",
+      "subtitle": "Danh sách đầu việc & mục tiêu tuần",
+      "folder": "Công việc",
+      "title": "To-Do List — Sprint tuần này",
+      "h2": "Ưu tiên cao hôm nay",
+      "todo1": "Rà soát báo cáo tiến độ KOC & đối tác brand",
+      "todo2": "Chốt tài liệu quy trình onboarding nhân sự mới",
+      "callout": "Mẹo: Di chuột vào dòng checklist và bấm \"→ Task\" để đẩy thẳng vào bảng Kanban."
+    },
+    "weekly": {
+      "label": "Weekly Status Report",
+      "subtitle": "Báo cáo tổng kết tuần theo team",
+      "folder": "Báo cáo tuần",
+      "title": "Weekly Status Report — Báo cáo tuần",
+      "h2Done": "1. Kết quả hoàn thành",
+      "tableText": "Bảng tiến độ",
+      "colItem": "Hạng mục",
+      "colOwner": "Phụ trách",
+      "colStatus": "Trạng thái",
+      "row1Item": "Chiến dịch Brand T11",
+      "row1Owner": "Thảo Vy",
+      "row1Status": "Hoàn thành",
+      "row2Item": "Tối ưu EkoDrive & Mail",
+      "row2Owner": "Gia Huy",
+      "row2Status": "Đang chạy",
+      "h2Blockers": "2. Điểm nghẽn & Đề xuất tuần tới",
+      "bullet": "Cần xác nhận ngân sách Q4 từ Ban Điều hành."
+    },
+    "plan": {
+      "label": "Project Plan",
+      "subtitle": "Kế hoạch triển khai & phân rã mốc",
+      "folder": "Dự án",
+      "title": "Project Plan — Kế hoạch dự án",
+      "h1": "Bối cảnh & Mục tiêu",
+      "p": "Mô tả phạm vi dự án, KPI đầu ra và tiêu chí nghiệm thu của Eko Tech Agency.",
+      "colLeft": "Mục tiêu kinh doanh\n• Tăng 30% hiệu suất phối hợp",
+      "colRight": "Nguồn lực & Rủi ro\n• 5 nhân sự core · Mốc 4 tuần",
+      "todo": "Chốt kickoff & phân công nhiệm vụ từng bộ phận"
+    },
+    "sop": {
+      "label": "Quy trình SOP (Wiki)",
+      "subtitle": "Tài liệu chuẩn hóa quy trình nội bộ",
+      "folder": "SOP",
+      "title": "SOP: Quy trình chuẩn vận hành",
+      "h1": "1. Phạm vi áp dụng",
+      "p": "Áp dụng cho toàn thể nhân sự và cộng tác viên chính thức.",
+      "toggleText": "Checklist bàn giao tài liệu chuẩn",
+      "toggleChildren": "Kiểm tra đặt tên file, lưu bản gốc lên EkoDrive và gắn link trong EkoBase."
+    }
+  },
+  "docsView": {
+    "defaults": {
+      "noteCategory": "Ghi chú",
+      "generalFolder": "Chung",
+      "subpageTitle": "Trang con — {{parentTitle}}",
+      "docFallback": "Tài liệu",
+      "untitled": "Tài liệu không có tiêu đề"
+    },
+    "flash": {
+      "importedDocx": "Đã nhập \"{{title}}\" từ Word (.docx)",
+      "deleted": "Đã xóa tài liệu",
+      "sharedToChat": "Đã chia sẻ tài liệu vào kênh Chat"
+    },
+    "chatShare": {
+      "content": "Chia sẻ tài liệu: {{title}}"
+    },
+    "errors": {
+      "updateOpenTimeFailed": "Không cập nhật được thời gian mở tài liệu",
+      "createDocFailed": "Không tạo được tài liệu mới",
+      "createFromTemplateFailed": "Không tạo được tài liệu từ mẫu",
+      "importDocxFailed": "Không nhập được tệp Word (.docx)",
+      "createSubpageFailed": "Không tạo được trang con",
+      "toggleStarFailed": "Không cập nhật được trạng thái ưa thích",
+      "togglePinFailed": "Không cập nhật được trạng thái ghim",
+      "deleteFailed": "Không xóa được tài liệu",
+      "shareToChatFailed": "Không chia sẻ được tài liệu vào Chat"
+    }
+  },
+  "docsHub": {
+    "sidebar": {
+      "title": "Docs",
+      "searchPlaceholder": "Tìm kiếm",
+      "home": "Trang chủ",
+      "ekoDriveDesc": "Kho lưu trữ tệp doanh nghiệp",
+      "wiki": "Wiki",
+      "pinnedDocs": "Tài liệu đã ghim",
+      "noPinnedDocs": "Chưa ghim tài liệu",
+      "myLibrary": "Thư viện tài liệu của tôi",
+      "newPageTitle": "Tạo trang mới"
+    },
+    "header": {
+      "wikiSpace": "Không gian Wiki",
+      "home": "Trang chủ"
+    },
+    "cards": {
+      "newTitle": "Mới",
+      "newSubtitle": "Tạo tài liệu mới",
+      "uploadTitle": "Tải lên",
+      "uploadSubtitle": "Tải tập tin cục bộ lên",
+      "templatesTitle": "Mẫu",
+      "templatesSubtitle": "Đi tới thư viện mẫu"
+    },
+    "newMenu": {
+      "templates": "Biểu mẫu (Mẫu sẵn)",
+      "wikiSop": "Wiki SOP",
+      "importDocx": "Nhập Word (.docx)",
+      "ekoDriveFolder": "Thư mục EkoDrive"
+    },
+    "upload": {
+      "uploadingCount": "Đang tải {{name}} ({{current}}/{{total}})...",
+      "changeNote": "Tải lên từ Docs Hub",
+      "uploadingProgress": "Đang tải {{name}}: {{percent}}%",
+      "uploadedCount": "Đã lưu {{count}} tệp lên EkoDrive!"
+    },
+    "tabs": {
+      "recent": "Gần đây",
+      "shared": "Chia sẻ với tôi",
+      "starred": "Ưa thích"
+    },
+    "viewMode": {
+      "list": "Dạng danh sách",
+      "grid": "Dạng lưới"
+    },
+    "empty": {
+      "prompt": "Không có tài liệu nào trong mục này. Bấm <b>Mới</b> hoặc <b>Mẫu</b> để bắt đầu."
+    },
+    "table": {
+      "name": "Tên",
+      "location": "Vị trí",
+      "owner": "Chủ sở hữu",
+      "created": "Đã tạo",
+      "recent": "Gần đây ↓"
+    },
+    "doc": {
+      "untitled": "Tài liệu không có tiêu đề",
+      "generalFolder": "Chung",
+      "memberFallback": "Thành viên"
+    },
+    "actions": {
+      "unstar": "Bỏ ưa thích",
+      "star": "Đánh dấu ưa thích",
+      "unpin": "Bỏ ghim",
+      "pin": "Ghim tài liệu",
+      "createSubpage": "Tạo trang con",
+      "delete": "Xóa tài liệu"
+    },
+    "templateModal": {
+      "title": "Thư viện Mẫu tài liệu EkoDocs"
+    }
+  },
+  "workflowBuilder": {
+    "types": {
+      "expense": "Chi phí / Thanh toán",
+      "leave": "Nghỉ phép",
+      "equipment": "Mua sắm thiết bị",
+      "contract": "Hợp đồng",
+      "attendance_correction": "Giải trình chấm công"
+    },
+    "roles": {
+      "manager": "Quản lý trực tiếp",
+      "hr": "Nhân sự (HR)",
+      "admin": "Quản trị viên"
+    },
+    "defaults": {
+      "deptHeadStep": "Trưởng bộ phận duyệt",
+      "managerStep": "Quản lý duyệt",
+      "directorStep": "Ban giám đốc duyệt"
+    },
+    "header": {
+      "editTitle": "Sửa quy trình: {{name}}",
+      "createTitle": "Tạo quy trình phê duyệt"
+    },
+    "fields": {
+      "nameLabel": "Tên quy trình *",
+      "namePlaceholder": "VD: Duyệt chi phí Marketing",
+      "typeLabel": "Phân loại"
+    },
+    "steps": {
+      "sectionTitle": "Chuỗi bước duyệt ({{count}}/{{max}})",
+      "addBtn": "Thêm bước",
+      "numbered": "Bước {{index}}",
+      "deleteTitle": "Xóa bước",
+      "namePlaceholder": "Tên bước duyệt",
+      "thresholdPlaceholder": "Hạn mức tối thiểu (VNĐ)",
+      "modeRole": "Duyệt theo vai trò",
+      "modeUser": "Chỉ định nhân sự cụ thể",
+      "selectApproverPlaceholder": "Chọn người duyệt..."
+    },
+    "actions": {
+      "cancel": "Hủy",
+      "saving": "Đang lưu...",
+      "save": "Lưu quy trình"
+    },
+    "flash": {
+      "updated": "Đã cập nhật quy trình mẫu",
+      "created": "Đã tạo quy trình mẫu mới"
+    },
+    "errors": {
+      "missingName": "Vui lòng nhập tên quy trình",
+      "minSteps": "Cần ít nhất 1 bước duyệt",
+      "missingApprover": "Mỗi bước phải chọn vai trò hoặc nhân sự duyệt",
+      "saveFailed": "Không thể lưu quy trình"
+    }
+  },
+  "workflowEval": {
+    "operators": {
+      "eq": "bằng",
+      "neq": "khác",
+      "gt": "lớn hơn",
+      "gte": "từ ... trở lên",
+      "lt": "nhỏ hơn",
+      "lte": "không vượt quá",
+      "contains": "chứa"
+    },
+    "rule": {
+      "customCondition": "Điều kiện tùy chỉnh",
+      "amountVnd": "Số tiền đề xuất",
+      "genericField": "Trường thông tin",
+      "opGte": "{{field}} từ {{value}} trở lên",
+      "opLte": "{{field}} không vượt quá {{value}}",
+      "opGt": "{{field}} lớn hơn {{value}}",
+      "opLt": "{{field}} nhỏ hơn {{value}}",
+      "opNeq": "{{field}} khác {{value}}",
+      "opContains": "{{field}} chứa {{value}}",
+      "opEq": "{{field}} bằng {{value}}"
+    },
+    "branch": {
+      "defaultBranch": "Các trường hợp còn lại (Nhánh mặc định)",
+      "orJoiner": "HOẶC",
+      "andJoiner": "VÀ",
+      "unconfigured": "Chưa cấu hình điều kiện"
+    },
+    "node": {
+      "handlerFallback": "Người xử lý",
+      "approverFallback": "Phê duyệt",
+      "webhookFallback": "Webhook ngoài",
+      "automationFallback": "Tự động hóa",
+      "defaultBranchName": "Nhánh mặc định"
+    }
+  },
+  "workflowPresets": {
+    "vatExpense": {
+      "name": "Đề nghị chi tiền & Hóa đơn VAT",
+      "badge": "Phổ biến",
+      "description": "Tự động chia luồng Kế toán (có VAT) / Hành chính (không VAT), gửi thẻ Chat & ghi sổ.",
+      "fPaymentMethod": "Hình thức thanh toán",
+      "optBankTransfer": "Chuyển khoản công ty",
+      "optPersonalAdvance": "Tạm ứng cá nhân",
+      "fHasVat": "Xuất hóa đơn VAT?",
+      "optVatYes": "Có xuất VAT",
+      "optVatNo": "Không VAT",
+      "fBankInfo": "Ngân hàng & Số tài khoản",
+      "fNote": "Nội dung chi chi tiết",
+      "startLabel": "Nhân sự gửi đề nghị chi",
+      "nMgr": "Quản lý trực tiếp duyệt",
+      "nRouter": "Rẽ nhánh theo hóa đơn VAT",
+      "brYes": "Có xuất VAT",
+      "nDir": "Giám đốc duyệt ngân sách",
+      "nAcct": "Kế toán kiểm tra VAT & Lập lệnh chi",
+      "nChat": "Báo Kênh Tài chính khi duyệt xong",
+      "msgTpl": "Đã duyệt chi (Có VAT): {{title}} · {{amount_vnd}} đ",
+      "brNo": "Tạm ứng / Không VAT (Mặc định)",
+      "nAdmin": "Hành chính chi tiền mặt",
+      "nCc": "Gửi CC Kế toán đối soát"
+    },
+    "leave": {
+      "name": "Xin nghỉ phép & Công tác",
+      "badge": "Nhân sự",
+      "description": "Nghỉ dài ngày (> 2 ngày) tự động trình thêm Ban giám đốc và đồng bộ Bảng chấm công.",
+      "fLeaveKind": "Loại nghỉ",
+      "optAnnual": "Nghỉ phép năm",
+      "optPersonal": "Nghỉ việc riêng",
+      "optBusinessTrip": "Đi công tác",
+      "fDateSpan": "Khoảng thời gian nghỉ",
+      "fDays": "Số ngày nghỉ",
+      "fHandover": "Người bàn giao công việc",
+      "startLabel": "Nhân viên gửi đơn nghỉ",
+      "nLead": "Trưởng bộ phận phê duyệt",
+      "nRouter": "Kiểm tra thời lượng nghỉ",
+      "brLong": "Nghỉ dài từ 3 ngày trở lên",
+      "nDir": "Ban Giám đốc phê duyệt",
+      "nChat": "Thông báo lịch nghỉ lên Nhóm",
+      "msgTpl": "{{requester}} nghỉ {{days}} ngày ({{leave_kind}})",
+      "brShort": "Nghỉ ngắn ngày (Mặc định)",
+      "nCc": "CC Bộ phận Nhân sự cập nhật công"
+    },
+    "purchase": {
+      "name": "Mua sắm & Cấp phát Thiết bị",
+      "badge": "Vận hành",
+      "description": "Kèm bảng kê chi tiết thiết bị tự tính tổng tiền và tự tạo Task bàn giao IT.",
+      "fDept": "Bộ phận sử dụng",
+      "fItems": "Bảng kê thiết bị cần mua",
+      "colDeviceName": "Tên thiết bị",
+      "colQty": "Số lượng",
+      "colUnitPrice": "Đơn giá",
+      "fNeedDate": "Ngày cần bàn giao",
+      "startLabel": "Gửi đề xuất mua sắm",
+      "nMgr": "Quản lý bộ phận duyệt",
+      "nDir": "Giám đốc duyệt ngân sách (>= 5 triệu)",
+      "nTask": "Tự động giao việc Mua sắm & Cấp phát",
+      "taskTitle": "Mua sắm thiết bị: {{title}}"
+    },
+    "contract": {
+      "name": "Trình ký Hợp đồng Khách hàng",
+      "badge": "Kinh doanh",
+      "description": "Tự động kiểm tra giá trị hợp đồng, trình Pháp chế & Giám đốc và lưu EkoBase.",
+      "fPartner": "Tên đối tác / Khách hàng",
+      "fPhone": "SĐT liên hệ",
+      "fContractType": "Loại hợp đồng",
+      "optService": "Hợp đồng dịch vụ",
+      "optSales": "Hợp đồng mua bán",
+      "optNda": "NDA bảo mật",
+      "fFileDoc": "Tệp dự thảo đính kèm",
+      "startLabel": "Kinh doanh trình hợp đồng",
+      "nLegal": "Kiểm tra điều khoản pháp lý",
+      "nCeo": "Giám đốc phê duyệt ký kết",
+      "nMail": "Gửi Email xác nhận hoàn tất ký",
+      "subjectTpl": "Hợp đồng đã duyệt ký: {{partner}}",
+      "bodyTpl": "Đề xuất {{title}} giá trị {{amount_vnd}} đ đã được phê duyệt."
+    },
+    "attendance": {
+      "name": "Giải trình Chấm công & Quên Check-In",
+      "badge": "Chấm công",
+      "description": "Cập nhật lại giờ công hợp lệ khi được quản lý xác nhận.",
+      "fWorkDate": "Ngày cần giải trình",
+      "fFixType": "Lý do giải trình",
+      "optForgotIn": "Quên chấm công vào",
+      "optForgotOut": "Quên chấm công ra",
+      "optClientVisit": "Gặp khách hàng ngoài",
+      "fDetail": "Mô tả chi tiết",
+      "startLabel": "Nhân sự gửi giải trình công",
+      "nMgr": "Quản lý trực tiếp xác nhận"
+    }
+  }
+}

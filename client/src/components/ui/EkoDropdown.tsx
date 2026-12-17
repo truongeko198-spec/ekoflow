@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export interface EkoDropdownOption {
   value: string;
@@ -27,7 +28,7 @@ export const EkoDropdown: React.FC<EkoDropdownProps> = ({
   options,
   value,
   onChange,
-  placeholder = 'Chọn...',
+  placeholder,
   displayLabel,
   variant = 'input',
   preserveFocus = false,
@@ -37,6 +38,7 @@ export const EkoDropdown: React.FC<EkoDropdownProps> = ({
   triggerClassName = '',
   disabled = false,
 }) => {
+  const { t } = useTranslation('modalsB');
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -59,7 +61,7 @@ export const EkoDropdown: React.FC<EkoDropdownProps> = ({
   }, [open]);
 
   const activeOpt = options.find((o) => o.value === value);
-  const shownText = displayLabel ?? activeOpt?.label ?? placeholder;
+  const shownText = displayLabel ?? activeOpt?.label ?? (placeholder ?? t('ui.dropdown.placeholder'));
 
   const baseTrigger =
     variant === 'toolbar'
@@ -114,7 +116,7 @@ export const EkoDropdown: React.FC<EkoDropdownProps> = ({
         >
           {options.length === 0 ? (
             <div className="px-2.5 py-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Không có lựa chọn
+              {t('ui.dropdown.empty')}
             </div>
           ) : (
             options.map((opt) => {

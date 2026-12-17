@@ -1,0 +1,312 @@
+{
+  "slash": {
+    "titles": {
+      "approve": "发起审批 (/approve)",
+      "task": "快速派发任务 (/task)",
+      "poll": "发起团队投票 (/poll)",
+      "standup": "60 秒每日站会 (/standup)",
+      "kudos": "发送赞赏与 XP (/kudos)",
+      "deal": "更新 KOC 商单 (/deal)",
+      "doc": "快速新建云文档 (/doc)",
+      "huddle": "开启 Huddle 语音会议 (/huddle)",
+      "remind": "设置提醒 (/remind)",
+      "fallback": "执行指令"
+    },
+    "approve": {
+      "types": {
+        "expense": "费用报销 / 预支",
+        "leave": "请假申请",
+        "purchase": "设备采购"
+      },
+      "titlePlaceholder": "例如：月底活动 10 位 KOC 合作预付款",
+      "amountPlaceholder": "金额 (VND)",
+      "datePlaceholder": "适用时间",
+      "reasonPlaceholder": "事由 / 详细备注..."
+    },
+    "task": {
+      "titlePlaceholder": "任务标题...",
+      "priorities": {
+        "urgent": "紧急",
+        "high": "高",
+        "medium": "中",
+        "low": "低"
+      }
+    },
+    "poll": {
+      "defaultOptions": "选项 A\n选项 B\n选项 C",
+      "questionPlaceholder": "投票问题...",
+      "optionsLabel": "每行输入一个选项："
+    },
+    "standup": {
+      "defaultBlockers": "无",
+      "yesterdayPlaceholder": "昨天完成了什么？",
+      "todayPlaceholder": "今天的核心目标是什么？",
+      "blockersPlaceholder": "遇到的阻碍（如有）",
+      "moods": {
+        "energetic": "干劲十足",
+        "deadline": "冲刺截止期",
+        "positive": "积极",
+        "relaxed": "轻松"
+      }
+    },
+    "kudos": {
+      "giveTo": "赠予 {{name}}",
+      "badges": {
+        "fastShip": "极速交付",
+        "gmvChampion": "GMV 战神",
+        "aestheticEye": "审美担当",
+        "goldenTeammate": "金牌队友"
+      },
+      "messagePlaceholder": "写下真诚的认可寄语 (+30 XP)..."
+    },
+    "deal": {
+      "brandPlaceholder": "品牌名称（例如：GlowLab Vietnam）",
+      "campaignPlaceholder": "KOC 活动名称",
+      "valuePlaceholder": "商单金额 (VND)",
+      "kocsPlaceholder": "KOC 数量"
+    },
+    "doc": {
+      "symbolAria": "文档标识",
+      "titlePlaceholder": "文档 / SOP 标题...",
+      "defaultBody": "从 EkoFlow 会话快速创建的内容。",
+      "categories": {
+        "sop": "SOP 流程",
+        "meeting": "会议纪要",
+        "campaign": "活动简报",
+        "onboarding": "新人入职"
+      }
+    },
+    "huddle": {
+      "defaultTitle": "10 分钟快速同步 Huddle",
+      "titlePlaceholder": "快速会议主题...",
+      "channelLabel": "频道：#{{name}}",
+      "defaultChannel": "综合"
+    },
+    "remind": {
+      "textPlaceholder": "需要提醒什么事项？",
+      "in1Hour": "1 小时后",
+      "in2Hours": "2 小时后",
+      "in4Hours": "4 小时后",
+      "tomorrow": "明天"
+    },
+    "errors": {
+      "submitFailed": "无法执行该操作，请重试。"
+    },
+    "actions": {
+      "submitting": "发送中...",
+      "submit": "立即执行"
+    }
+  },
+  "permissions": {
+    "status": {
+      "granted": "已授权",
+      "denied": "已拦截",
+      "prompt": "未授权"
+    },
+    "header": {
+      "title": "应用权限与设备硬件",
+      "subtitle": "检查、授权并现场测试摄像头、麦克风、考勤 GPS、办公 Wi-Fi 和通知。"
+    },
+    "actions": {
+      "rescan": "重新扫描"
+    },
+    "camera": {
+      "title": "摄像头 · 视频会议与考勤",
+      "detected": "检测到 {{count}} 个摄像头设备",
+      "noneDetected": "未检测到摄像头设备或尚未授权",
+      "fallbackLabel": "摄像头 {{index}}",
+      "startTest": "授权并预览摄像头",
+      "stopTest": "停止预览摄像头",
+      "windowsSettings": "Windows 相机设置",
+      "noApi": "当前环境不支持摄像头 API。",
+      "ok": "摄像头工作正常。",
+      "notFound": "未在此设备上找到摄像头。",
+      "failed": "无法开启摄像头：{{reason}}"
+    },
+    "mic": {
+      "title": "麦克风与扬声器（会议与录音）",
+      "detected": "检测到 {{count}} 个麦克风设备",
+      "noneDetected": "未检测到麦克风设备",
+      "fallbackLabel": "麦克风 {{index}}",
+      "inputLevel": "音频输入信号电平",
+      "startTest": "授权并测试麦克风",
+      "stopTest": "停止测试麦克风",
+      "windowsSettings": "Windows 麦克风设置",
+      "noApi": "当前环境不支持麦克风 API。",
+      "recording": "麦克风正在收音 — 请试着说话以查看音量条。",
+      "notFound": "未在此设备上找到麦克风。",
+      "failed": "无法开启麦克风：{{reason}}"
+    },
+    "speaker": {
+      "testBtn": "播放测试音频",
+      "ok": "已向扬声器播放测试音。",
+      "failed": "无法播放测试音频。"
+    },
+    "gps": {
+      "title": "GPS 定位（考勤）",
+      "lat": "纬度：",
+      "lng": "经度：",
+      "locating": "定位中...",
+      "testBtn": "测试 GPS",
+      "locationSettings": "定位设置",
+      "unsupported": "设备不支持 GPS 定位。",
+      "ok": "已成功获取 GPS 坐标。",
+      "deniedFallback": "位置权限被拒绝",
+      "failed": "无法获取 GPS（{{reason}}）。"
+    },
+    "notifications": {
+      "title": "通知与屏幕共享",
+      "testTitle": "EkoFlow · 通知测试",
+      "desktopBody": "桌面通知权限运行正常。",
+      "webBody": "通知权限运行正常。",
+      "windowsOk": "已成功发送 Windows 通知。",
+      "windowsOff": "操作系统已关闭此应用的通知。",
+      "unsupported": "浏览器不支持通知功能。",
+      "enabled": "已开启通知权限。",
+      "blocked": "浏览器已拦截通知权限。",
+      "testBtn": "开启并测试通知"
+    },
+    "screen": {
+      "label": "屏幕共享"
+    },
+    "wifi": {
+      "checkBtn": "读取 Wi-Fi",
+      "desktopOnly": "自动读取 Wi-Fi BSSID 功能仅支持桌面端 .exe 版本。",
+      "connected": "已连接 Wi-Fi：{{ssid}} ({{bssid}})",
+      "notConnected": "未检测到 Wi-Fi 连接（当前使用有线 LAN）。",
+      "disconnectedShort": "未连接 Wi-Fi"
+    },
+    "desktopEnv": "桌面环境 ({{platform}})",
+    "osStatus": "系统状态："
+  },
+  "billing": {
+    "header": {
+      "freeTierBadge": "初创团队 15 人以内免费",
+      "title": "升级至 Startup Pro 与付款"
+    },
+    "actions": {
+      "close": "关闭",
+      "done": "完成"
+    },
+    "cycle": {
+      "monthly": {
+        "title": "按月付费",
+        "price": "$2.50 / 用户",
+        "desc": "按实际团队规模灵活按月计费"
+      },
+      "annual": {
+        "title": "按年付费（省 20.4%）",
+        "price": "$1.99 / 用户",
+        "desc": "12 个月套餐 + 全员去广告"
+      }
+    },
+    "seats": {
+      "label": "成员席位数 (Seats)",
+      "minHint": "至少 {{min}} 个席位（超出 15 人免费额度）",
+      "savings": "节省 ${{amount}}"
+    },
+    "tabs": {
+      "vietqr": "VietQR 银行转账",
+      "card": "Visa / Mastercard / JCB 银行卡"
+    },
+    "vietqr": {
+      "title": "企业 VietQR 扫码支付",
+      "desc": "支持所有越南银行 App。生成带专属转账附言的账单，防刷单并支持自动对账。",
+      "generating": "正在生成二维码...",
+      "generateBtn": "生成付款二维码",
+      "alt": "VietQR 付款码",
+      "transferInfoTitle": "转账信息",
+      "bank": "开户行：",
+      "accountNo": "银行账号：",
+      "accountName": "户名：",
+      "amount": "金额：",
+      "transferContent": "转账附言：",
+      "activating": "激活中...",
+      "confirmBtn": "我已转账 — 立即激活套餐"
+    },
+    "card": {
+      "genericBrand": "银行卡",
+      "holderLabel": "持卡人姓名（无音调）",
+      "numberLabel": "卡号",
+      "luhnValid": "· 校验通过 (Luhn)",
+      "luhnInvalid": "· 请检查卡号",
+      "expMonth": "到期月份",
+      "expYear": "到期年份",
+      "securityNote": "仅保留卡号后 4 位，绝不存储原始卡号或 CVC",
+      "processing": "处理中...",
+      "payBtn": "支付 ${{amount}}"
+    },
+    "success": {
+      "card": "支付 {{code}} 成功！企业成员上限已扩容至 {{maxUsers}} 人。",
+      "qr": "账单 {{code}} 已激活！新成员上限：{{maxUsers}} 人。"
+    },
+    "errors": {
+      "cardFailed": "银行卡支付失败",
+      "qrCreateFailed": "无法生成 VietQR 二维码",
+      "qrConfirmFailed": "无法确认账单"
+    }
+  },
+  "quickTask": {
+    "priority": {
+      "tooltip": "优先级",
+      "urgent": "紧急",
+      "high": "高",
+      "medium": "中",
+      "low": "低"
+    },
+    "titlePlaceholder": "按 Enter 添加任务",
+    "actions": {
+      "close": "关闭",
+      "cancel": "取消",
+      "create": "创建",
+      "creating": "创建中..."
+    },
+    "createdInChat": "创建于会话：#{{channel}}",
+    "owners": {
+      "removeTooltip": "移除负责人",
+      "add": "添加负责人",
+      "label": "负责人",
+      "allMustComplete": "需全部完成",
+      "anyCanComplete": "任一完成即可",
+      "popoverTitle": "添加负责人"
+    },
+    "project": {
+      "tooltip": "项目 / 任务分组",
+      "defaultGroup": "默认分组"
+    },
+    "schedule": {
+      "today": "今天",
+      "tomorrow": "明天",
+      "pickBtn": "日期、时间与重复"
+    },
+    "descPlaceholder": "输入详细描述、验收标准...",
+    "addDesc": "添加描述",
+    "subtasks": {
+      "cyclePriorityTooltip": "切换子任务优先级",
+      "setDueTooltip": "设置子任务截止时间",
+      "addOwnerTooltip": "添加子任务负责人",
+      "ownerPopoverTitle": "子任务负责人",
+      "deleteTooltip": "删除子任务",
+      "inputPlaceholder": "按 Enter 创建子任务...",
+      "addBtn": "添加"
+    },
+    "followers": {
+      "labelColon": "关注人：",
+      "btn": "关注人",
+      "countBtn": "关注人 ({{count}})",
+      "popoverTitle": "添加关注人"
+    },
+    "estimate": {
+      "label": "预估工时：",
+      "unit": "小时"
+    },
+    "toolbar": {
+      "subtasksTooltip": "子任务",
+      "attachTooltip": "从 EkoDrive 添加附件"
+    },
+    "postToChannel": "发送到：",
+    "errors": {
+      "createFailed": "无法创建任务，请重试。"
+    }
+  }
+}

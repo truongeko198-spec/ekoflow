@@ -1,0 +1,386 @@
+{
+  "fieldMeta": {
+    "text": {
+      "label": "文本",
+      "description": "短文本或多行描述"
+    },
+    "single_select": {
+      "label": "单选",
+      "description": "选择一个状态或分类标签"
+    },
+    "multi_select": {
+      "label": "多选",
+      "description": "同时添加多个标签"
+    },
+    "person": {
+      "label": "人员",
+      "description": "指派组织内的负责人"
+    },
+    "date": {
+      "label": "日期",
+      "description": "标准日历日期"
+    },
+    "attachment": {
+      "label": "附件",
+      "description": "上传本地图片、视频或文档"
+    },
+    "number": {
+      "label": "数字",
+      "description": "数量、指标或单位"
+    },
+    "checkbox": {
+      "label": "复选框",
+      "description": "标记完成或启用状态"
+    },
+    "url": {
+      "label": "超链接",
+      "description": "URL 链接及可选显示文本"
+    },
+    "phone": {
+      "label": "电话号码",
+      "description": "支持点击拨号的联系电话"
+    },
+    "email": {
+      "label": "电子邮箱",
+      "description": "联系电子邮箱地址"
+    },
+    "location": {
+      "label": "地理位置",
+      "description": "地址或实施区域"
+    },
+    "barcode": {
+      "label": "条码",
+      "description": "SKU、二维码或运单号"
+    },
+    "signature": {
+      "label": "手写签名",
+      "description": "在画布上直接手写签名"
+    },
+    "progress": {
+      "label": "进度",
+      "description": "0–100% 完成进度条"
+    },
+    "currency_vnd": {
+      "label": "货币",
+      "description": "简洁的越南盾货币格式"
+    },
+    "rating": {
+      "label": "评分",
+      "description": "1 到 5 星评分"
+    },
+    "link_record": {
+      "label": "关联记录",
+      "description": "关联其他数据表的记录（单向 / 双向）"
+    },
+    "lookup": {
+      "label": "查找引用 (Lookup)",
+      "description": "从关联的数据表中提取字段值"
+    },
+    "rollup": {
+      "label": "汇总 (Rollup)",
+      "description": "对关联行进行求和、平均值或计数"
+    },
+    "formula": {
+      "label": "公式 (Formula)",
+      "description": "像电子表格一样按公式自动计算"
+    },
+    "auto_number": {
+      "label": "自动编号",
+      "description": "为每条记录自动生成递增序号"
+    },
+    "created_by": {
+      "label": "创建人",
+      "description": "自动记录创建该条记录的成员"
+    },
+    "updated_by": {
+      "label": "修改人",
+      "description": "自动记录最近更新该记录的成员"
+    },
+    "created_at": {
+      "label": "创建时间",
+      "description": "记录创建时间"
+    },
+    "updated_at": {
+      "label": "最后更新时间",
+      "description": "最近一次修改时间"
+    }
+  },
+  "fieldConfig": {
+    "defaultFieldName": "新字段",
+    "defaultOptions": {
+      "new": "新建",
+      "inProgress": "进行中",
+      "done": "已完成"
+    },
+    "linkBidirectional": "双向关联",
+    "linkUnidirectional": "单向关联",
+    "createTitle": "新建字段",
+    "editTitle": "编辑字段",
+    "close": "关闭",
+    "namePlaceholder": "字段名称...",
+    "descLabel": "字段描述",
+    "descPlaceholder": "为团队成员填写输入说明...",
+    "addDesc": "添加字段描述",
+    "fieldTypeLabel": "字段类型",
+    "shortcutsToggle": "查看字段快捷键",
+    "shortcut1": "• 点击列标题打开 14 项快捷操作菜单",
+    "shortcut2": "• 拖动列标题右侧边缘调整列宽",
+    "shortcut3": "• 点击每行序号 `#` 打开记录详情抽屉",
+    "selectOptionsTitle": "选项列表与默认值",
+    "defaultValueTitle": "默认值",
+    "urlLabel": "链接地址",
+    "urlPlaceholder": "输入链接 (https://...)",
+    "urlTextLabel": "显示文本",
+    "urlTextPlaceholder": "输入显示文本",
+    "addOptionPlaceholder": "添加选项...",
+    "addOptionBtn": "添加",
+    "linkedTableLabel": "关联的数据表",
+    "allowBidirectional": "允许双向关联",
+    "defaultCurrencyLabel": "默认金额 (VND)",
+    "defaultProgressLabel": "默认进度 (0–100%)",
+    "defaultNumberLabel": "默认数值",
+    "defaultCurrencyPlaceholder": "例如: 1500000",
+    "defaultNumberPlaceholder": "输入数字...",
+    "defaultCheckboxLabel": "新建记录时默认勾选",
+    "defaultPersonNone": "-- 不预设 --",
+    "defaultScalarPlaceholder": "输入默认值...",
+    "lookupLinkFieldLabel": "当前表中的关联字段",
+    "lookupNoLinkField": "-- 暂无关联记录字段 --",
+    "lookupTargetTableLabel": "目标数据表",
+    "lookupTargetFieldLabel": "引用字段",
+    "rollupAggLabel": "汇总方式",
+    "rollupAgg": {
+      "sum": "求和 (SUM)",
+      "avg": "平均值 (AVG)",
+      "count": "计数 (COUNT)",
+      "min": "最小值 (MIN)",
+      "max": "最大值 (MAX)"
+    },
+    "formulaLabel": "公式（使用 {列名}，支持 IF、SUM、ROUND、CONCAT、DAYS_UNTIL...）",
+    "formulaPlaceholder": "例如: {单价} * {数量} 或 IF({预算} > 1000000, '大', '小')",
+    "autoPrefixLabel": "自动编号前缀（可选）",
+    "autoPrefixPlaceholder": "例如: KH -> KH-001（留空则仅使用 1, 2, 3）",
+    "autoManagedDesc": "单元格的值将自动管理。",
+    "cancel": "取消",
+    "confirm": "确认",
+    "searchPlaceholder": "搜索",
+    "groupBasic": "基础",
+    "groupAdvanced": "高级",
+    "noTypeMatch": "未找到匹配的字段类型"
+  },
+  "automation": {
+    "drawerTitle": "自动化与提醒 · {{tableName}}",
+    "drawerSubtitle": "无代码思维导图编排：截止自动提醒、发送消息/邮件、创建任务或触发 Webhook",
+    "tabs": {
+      "rules": "导图规则",
+      "logs": "运行日志"
+    },
+    "actions": {
+      "remindNotify": "提醒通知（消息铃铛）",
+      "chatMessage": "发送消息到 EkoChat 频道",
+      "createTask": "创建任务 (EkoTask)",
+      "sendEmail": "发送提醒邮件",
+      "updateRecord": "更新数据表列值",
+      "webhook": "触发外部 Webhook"
+    },
+    "defaultChatTemplate": "数据表 {{tableToken}} 有新更新",
+    "newStepTemplate": "来自数据表 {{tableToken}} 的提醒",
+    "presets": {
+      "heading": "快捷提醒与集成模板",
+      "defaultColName": "项目名称",
+      "deadlineTitle": "截止前提醒",
+      "deadlineDesc": "提前 1 天铃铛 + EkoChat 通知",
+      "deadlineName": "截止日期前 1 天提醒",
+      "deadlineRemindTpl": "即将到期：{{fieldToken}}",
+      "deadlineChatTpl": "到期提醒 ({{fieldToken}}) — 请检查处理进度。",
+      "dailyTitle": "每日定时提醒",
+      "dailyDesc": "每天早上汇总发送消息 + 邮件",
+      "dailyName": "每天早上 09:00 定时提醒",
+      "dailyChatTpl": "数据表 {{tableToken}} 每日提醒汇总：{{fieldToken}}",
+      "dailyEmailSubject": "[每日定时提醒] {{tableToken}}",
+      "dailyEmailBody": "请检查待处理项目：{{fieldToken}}",
+      "webhookTitle": "Webhook 联动",
+      "webhookDesc": "更新行 → 创建任务 + 推送 API",
+      "webhookName": "更新记录时 -> 创建任务并触发 Webhook",
+      "webhookTaskTitle": "处理：{{fieldToken}}",
+      "appliedNotice": "已应用思维导图提醒模板 — 可在下方继续调整各步骤"
+    },
+    "notice": {
+      "saved": "已保存 EkoBase 自动化与提醒流程",
+      "executed": "已完成 {{count}} 次自动化运行",
+      "runFailed": "无法运行自动化规则"
+    },
+    "form": {
+      "namePlaceholder": "命名自动化流程（例如：提前 1 天提醒应收账款到期）",
+      "triggerHeading": "1. 触发条件 (Trigger)",
+      "triggerEvents": {
+        "recordCreated": "添加新记录时",
+        "recordUpdated": "更新记录数据时",
+        "dateReminder": "按日期 / 截止列自动提醒",
+        "scheduledRecurring": "每天按计划定时运行"
+      },
+      "dateFieldLabel": "日期字段",
+      "offsetLabel": "提醒时间",
+      "offsets": {
+        "before3": "提前 3 天",
+        "before1": "提前 1 天",
+        "onDay": "截止当天",
+        "after1": "逾期 1 天（已超期）"
+      },
+      "includeOverdue": "继续提醒已到期或已逾期但尚未处理的记录",
+      "recurringTimeLabel": "每日发送时间：",
+      "conditionHeading": "2. 数据行筛选条件（可选）",
+      "allRows": "应用于所有行",
+      "operators": {
+        "eq": "等于",
+        "neq": "不等于",
+        "contains": "包含",
+        "notEmpty": "非空"
+      },
+      "condEqualsPlaceholder": "输入匹配值（例如：待付款）",
+      "channelOption": "频道：{{name}}",
+      "chatPlaceholder": "发送到频道的消息内容...",
+      "remindPlaceholder": "提醒通知内容...",
+      "taskTitlePlaceholder": "待办任务标题...",
+      "taskDueDaysTitle": "完成期限（天）",
+      "emailSubjectPlaceholder": "提醒邮件主题...",
+      "emailBodyPlaceholder": "邮件正文...",
+      "selectColumnOption": "-- 选择列 --",
+      "updateValuePlaceholder": "更新后的值（例如：已提醒）",
+      "webhookPlaceholder": "https://erp.company.com/hooks/base-event",
+      "addStepBtn": "添加下一步动作",
+      "saving": "正在保存...",
+      "saveBtn": "保存导图规则"
+    },
+    "list": {
+      "heading": "现有规则 ({{count}})",
+      "runningAll": "正在运行...",
+      "runAll": "全部运行",
+      "empty": "暂无自动化规则。",
+      "triggerLabels": {
+        "dateReminder": "截止日期提醒",
+        "scheduledRecurring": "每日定时提醒",
+        "recordUpdated": "更新记录时",
+        "recordCreated": "新增记录时"
+      },
+      "stepChainCount": "{{count}} 个联动执行步骤",
+      "actionSummary": {
+        "createTask": "创建新任务",
+        "remindNotify": "发送提醒",
+        "chatMessage": "发送 EkoChat 消息"
+      },
+      "runNowTitle": "立即测试运行规则",
+      "runNow": "试运行",
+      "enabled": "已启用",
+      "paused": "已暂停",
+      "deleteTitle": "删除规则",
+      "lastRunAt": "最近运行："
+    },
+    "logs": {
+      "heading": "近期执行日志 ({{count}})",
+      "refresh": "刷新",
+      "loading": "正在加载日志...",
+      "empty": "尚无自动化运行记录。",
+      "fallbackRuleName": "自动化规则",
+      "statusSuccess": "成功",
+      "statusError": "错误",
+      "summary": "数据：{{summary}}",
+      "actionCreateTask": "创建任务",
+      "actionChatMessage": "发送 EkoChat 消息"
+    }
+  },
+  "grid": {
+    "summarySum": "求和 {{value}}",
+    "summaryAvg": "均值 {{value}}%",
+    "selectPlaceholder": "请选择...",
+    "addTagPlaceholder": "+ 标签",
+    "selectPersonPlaceholder": "选择人员...",
+    "publicFormAuthor": "公开表单",
+    "enterLinkPlaceholder": "输入链接...",
+    "uploadLocalFile": "上传本地文件",
+    "signatureAlt": "签名",
+    "sign": "签名",
+    "addLinkPlaceholder": "+ 关联",
+    "resizeColumnTitle": "拖动以调整列宽",
+    "addFieldTitle": "添加新字段",
+    "peerActiveTitle": "{{name}} 正在查看/编辑此记录",
+    "expandRecordTitle": "打开记录详情",
+    "deleteRecordTitle": "删除记录",
+    "addRecord": "添加新记录",
+    "recordCount": "{{count}} 条记录",
+    "colMenu": {
+      "editField": "编辑字段",
+      "editDesc": "编辑字段描述",
+      "colorRule": "条件着色",
+      "duplicateField": "复制字段",
+      "hideField": "隐藏字段",
+      "remindOnChange": "当「{{name}}」变更时提醒",
+      "newBadge": "新",
+      "groupField": "添加到分组",
+      "insertLeft": "向左插入列",
+      "insertRight": "向右插入列",
+      "unfreeze": "取消冻结列",
+      "freezeTo": "冻结至此字段",
+      "sortAsc": "按 A 到 Z 排序",
+      "sortDesc": "按 Z 到 A 排序",
+      "groupBy": "按「{{name}}」分组",
+      "filterBy": "按「{{name}}」筛选",
+      "deleteField": "删除字段"
+    },
+    "editor": {
+      "clearSelection": "清除选择",
+      "clearPerson": "取消指派人员",
+      "urlLabel": "链接地址",
+      "urlTextLabel": "显示文本",
+      "urlTextPlaceholder": "链接名称...",
+      "cancel": "取消",
+      "save": "保存",
+      "linkTitle": "选择关联记录",
+      "linkEmpty": "目标数据表暂无记录"
+    },
+    "signatureModal": {
+      "title": "手写签名确认",
+      "clear": "清除签名",
+      "cancel": "取消",
+      "save": "保存签名"
+    }
+  },
+  "dashboard": {
+    "title": "数据分析 · {{tableName}}",
+    "subtitle": "按分类字段与实际数值指标汇总分析",
+    "groupByLabel": "分组依据：",
+    "metricLabel": "统计指标：",
+    "countRecordsOption": "记录计数",
+    "refreshTitle": "刷新数据",
+    "refresh": "刷新",
+    "kpiTotalRecords": "记录总数",
+    "kpiTotalMetric": "{{name}}总计",
+    "kpiTotalEntries": "总记录数",
+    "kpiAvgPerRecord": "均值 / 记录",
+    "kpiGroupCount": "分组数量",
+    "chartTitle": "按「{{name}}」分布",
+    "chartGroupFallback": "分组",
+    "chartSubtitle": "各分组数值占比与记录数",
+    "emptyChart": "暂无可用于统计的记录。",
+    "seriesCountShare": "{{count}} 条 · {{pct}}%",
+    "tableTitle": "明细汇总表",
+    "tableSubtitle": "记录数量与累计数值",
+    "colGroup": "分组",
+    "colCount": "记录数",
+    "colSum": "合计值",
+    "emptyTable": "暂无数据"
+  },
+  "calendar": {
+    "noDateField": "此数据表尚未包含日期字段。请添加日期字段以使用日历视图。",
+    "monthYear": "{{year}}年 {{month}}",
+    "today": "今天",
+    "byField": "依据字段：",
+    "addRecordOnDateTitle": "在此日期添加记录"
+  },
+  "gantt": {
+    "noDateField": "数据表尚未包含日期字段，无法显示甘特图 / 时间轴。",
+    "startLabel": "开始：",
+    "endLabel": "结束：",
+    "recordCol": "记录"
+  }
+}

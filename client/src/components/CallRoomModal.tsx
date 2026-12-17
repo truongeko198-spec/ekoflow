@@ -56,7 +56,9 @@ const RemoteStreamVideo: React.FC<{ stream: MediaStream; speakerId?: string }> =
     if (!el) return;
     el.srcObject = stream;
     if (speakerId && typeof (el as any).setSinkId === 'function') {
-      (el as any).setSinkId(speakerId).catch(() => { /* Trình duyệt không hỗ trợ chuyển loa */ });
+      (el as any).setSinkId(speakerId).catch(() => {
+        /* Trình duyệt không hỗ trợ chuyển loa */
+      });
     }
   }, [stream, speakerId]);
 
@@ -175,7 +177,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       .getHuddleMessages(huddle.id)
       .then((rows) => setMessages(Array.isArray(rows) ? rows : []))
       .catch((err: unknown) => {
-        showNotice(err instanceof Error ? err.message : 'Không thể tải tin nhắn cuộc họp');
+        showNotice(err instanceof Error ? err.message : t('modal.loadMessagesFailed'));
       });
   }, [huddle?.id, open, showNotice]);
 
@@ -205,7 +207,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       } else if (type === 'huddle:notes' && payload.updated_by !== currentUserId && !notesDirtyRef.current) {
         setNotesDraft(payload.notes_md || '');
       } else if (type === 'huddle:reaction') {
-        const sender = getUser(payload.user_id)?.name || 'Thành viên';
+        const sender = getUser(payload.user_id)?.name || t('modal.memberFallback');
         const rid = `${payload.ts}-${Math.random().toString(36).slice(2, 6)}`;
         setFloatingReactions((prev) => [...prev.slice(-8), { id: rid, emoji: payload.emoji, name: sender }]);
         window.setTimeout(() => {
@@ -230,7 +232,9 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     if (!el) return;
     if (rtc.localVideoStream && rtc.hasRealCam) {
       el.srcObject = rtc.localVideoStream;
-      el.play().catch(() => { /* Bỏ qua chặn autoplay video preview */ });
+      el.play().catch(() => {
+        /* Bỏ qua chặn autoplay video preview */
+      });
     } else {
       el.srcObject = null;
     }
@@ -241,7 +245,9 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     if (!el) return;
     if (rtc.localScreenStream && rtc.hasRealScreen) {
       el.srcObject = rtc.localScreenStream;
-      el.play().catch(() => { /* Bỏ qua chặn autoplay screen preview */ });
+      el.play().catch(() => {
+        /* Bỏ qua chặn autoplay screen preview */
+      });
     } else {
       el.srcObject = null;
     }
@@ -271,19 +277,19 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
   // Debounced auto-save for Notes
   useEffect(() => {
     if (!huddle?.id || !open || !notesDirtyRef.current) return;
-    const t = window.setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
       try {
         setNotesSaving(true);
         await api.saveHuddleNotes(huddle.id, notesDraft);
         notesDirtyRef.current = false;
         setNotesSavedAt(formatTime(new Date()));
       } catch (err: unknown) {
-        showNotice(err instanceof Error ? err.message : 'Không thể tự động lưu biên bản');
+        showNotice(err instanceof Error ? err.message : t('modal.autoSaveNotesFailed'));
       } finally {
         setNotesSaving(false);
       }
     }, 900);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [notesDraft, huddle?.id, open]);
 
   const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
@@ -299,14 +305,14 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     setHandRaised(next);
     api.patchHuddleState(huddle.id, { handRaised: next }).catch((err: unknown) => {
       setHandRaised(!next);
-      showNotice(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái giơ tay');
+      showNotice(err instanceof Error ? err.message : t('modal.handRaiseFailed'));
     });
   };
 
   const triggerReaction = async (emoji: string) => {
     if (!huddle) return;
     setReactionOpen(false);
-    const me = getUser(currentUserId)?.name || 'Bạn';
+    const me = getUser(currentUserId)?.name || t('modal.youFallback');
     const rid = `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setFloatingReactions((prev) => [...prev.slice(-8), { id: rid, emoji, name: me }]);
     window.setTimeout(() => {
@@ -314,7 +320,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     }, 2200);
     api.sendHuddleReaction(huddle.id, emoji).catch((err: unknown) => {
       setFloatingReactions((prev) => prev.filter((r) => r.id !== rid));
-      showNotice(err instanceof Error ? err.message : 'Không thể gửi biểu cảm trong cuộc họp');
+      showNotice(err instanceof Error ? err.message : t('modal.reactionFailed'));
     });
   };
 
@@ -329,7 +335,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
     } catch (err: any) {
       setChatDraft(txt);
-      showNotice(err?.message || 'Không gửi được tin nhắn');
+      showNotice(err?.message || t('modal.sendChatFailed'));
     } finally {
       setSendingChat(false);
     }
@@ -344,7 +350,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     try {
       await api.saveHuddleNotes(huddle.id, next);
       setNotesSavedAt(formatTime(new Date()));
-      showNotice('Đã ghi vào biên bản cuộc họp');
+      showNotice(t('modal.appendedToNotes'));
     } finally {
       setNotesSaving(false);
     }
@@ -357,9 +363,9 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     try {
       await api.saveHuddleNotes(huddle.id, notesDraft);
       setNotesSavedAt(formatTime(new Date()));
-      showNotice('Đã lưu biên bản vào EkoDocs');
+      showNotice(t('modal.savedToDocs'));
     } catch (err: any) {
-      showNotice(err?.message || 'Không thể lưu biên bản');
+      showNotice(err?.message || t('modal.saveNotesFailed'));
     } finally {
       setNotesSaving(false);
     }
@@ -371,17 +377,17 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
     try {
       await api.createTask({
         title: clean.slice(0, 140),
-        description: `Tạo từ cuộc họp: ${huddle?.title || ''}`,
+        description: t('modal.taskFromMeetingDesc', { title: huddle?.title || '' }),
         assignee_id: currentUserId || null,
         due_date: vnTodayIso(0),
         priority: 'medium',
         status: 'todo',
-        tags: ['họp'],
+        tags: [t('modal.taskTagMeeting')],
       });
       setQuickTaskTitle('');
-      showNotice(`Đã tạo nhiệm vụ "${clean.slice(0, 40)}"`);
+      showNotice(t('modal.taskCreated', { title: clean.slice(0, 40) }));
     } catch (err: any) {
-      showNotice(err?.message || 'Không thể tạo nhiệm vụ');
+      showNotice(err?.message || t('modal.taskCreateFailed'));
     }
   };
 
@@ -422,7 +428,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5" />
-          <span>Trò chuyện</span>
+          <span>{t('modal.tabs.chat')}</span>
           {unreadChat > 0 && sideTab !== 'chat' && (
             <span className="px-1.5 py-0.2 rounded-full bg-[#D13438] text-white text-[10px] font-bold">
               {unreadChat}
@@ -438,7 +444,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
           }`}
         >
           <NotebookPen className="w-3.5 h-3.5" />
-          <span>Ghi chú</span>
+          <span>{t('modal.tabs.notes')}</span>
         </button>
         <button
           type="button"
@@ -449,7 +455,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
           }`}
         >
           <Users className="w-3.5 h-3.5" />
-          <span>Thành viên</span>
+          <span>{t('modal.tabs.members')}</span>
         </button>
       </div>
 
@@ -460,9 +466,9 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             {messages.length === 0 ? (
               <div className="text-center py-10 px-4 space-y-2 text-[#DBE7FF]/60 text-xs">
                 <MessageSquare className="w-7 h-7 mx-auto opacity-55" />
-                <div>Chưa có tin nhắn trong cuộc họp.</div>
+                <div>{t('modal.chat.emptyTitle')}</div>
                 <div className="text-[11px] text-[#DBE7FF]/45">
-                  Mọi trao đổi ở đây có thể đưa nhanh vào Ghi chú hoặc tạo thành Nhiệm vụ chỉ với 1 lần nhấn.
+                  {t('modal.chat.emptyDesc')}
                 </div>
               </div>
             ) : (
@@ -476,7 +482,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="font-bold text-white truncate">
-                        {sender?.name || 'Thành viên'} {isMe && <span className="text-[#B2CBFF] font-normal">(Bạn)</span>}
+                        {sender?.name || t('modal.memberFallback')} {isMe && <span className="text-[#B2CBFF] font-normal">{t('modal.youTag')}</span>}
                       </span>
                       <span className="text-[10px] text-[#B2CBFF]/70 shrink-0 font-num">{formatTimeShort(m.created_at)}</span>
                     </div>
@@ -484,17 +490,17 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                     <div className="flex items-center gap-1.5 pt-0.5 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition">
                       <button
                         type="button"
-                        onClick={() => appendToNotes(`- ${sender?.name || 'Thành viên'}: ${m.content}`)}
+                        onClick={() => appendToNotes(`- ${sender?.name || t('modal.memberFallback')}: ${m.content}`)}
                         className="px-2 py-0.5 rounded bg-white/10 hover:bg-[#0052FF] text-[10px] font-semibold text-white cursor-pointer flex items-center gap-1 transition"
                       >
-                        <Plus className="w-3 h-3" /> Ghi chú
+                        <Plus className="w-3 h-3" /> {t('modal.chat.addToNotes')}
                       </button>
                       <button
                         type="button"
                         onClick={() => createTaskFromText(m.content)}
                         className="px-2 py-0.5 rounded bg-white/10 hover:bg-[#0F9D76] text-[10px] font-semibold text-white cursor-pointer flex items-center gap-1 transition"
                       >
-                        <CheckSquare className="w-3 h-3" /> Việc
+                        <CheckSquare className="w-3 h-3" /> {t('modal.chat.createTask')}
                       </button>
                     </div>
                   </div>
@@ -509,7 +515,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               data-testid="call-chat-input"
               value={chatDraft}
               onChange={(e) => setChatDraft(e.target.value)}
-              placeholder="Nhắn trong cuộc họp..."
+              placeholder={t('modal.chat.placeholder')}
               className="flex-1 min-w-0 rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-3 py-2 text-xs text-white placeholder-[#B2CBFF]/50 focus:outline-none focus:border-[#407DFF]"
             />
             <button
@@ -517,7 +523,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               data-testid="call-chat-send"
               disabled={!chatDraft.trim() || sendingChat}
               className="p-2 rounded-xl bg-[#0052FF] text-white disabled:opacity-40 cursor-pointer hover:bg-[#0345D6] transition shrink-0"
-              title="Gửi tin nhắn"
+              title={t('modal.chat.sendTitle')}
             >
               <Send className="w-4 h-4" />
             </button>
@@ -529,18 +535,18 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       {sideTab === 'notes' && (
         <div className="flex-1 flex flex-col min-h-0 p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2 text-[11px] text-[#DBE7FF]/75">
-            <span>Đồng bộ tự động vào EkoDocs</span>
-            <span>{notesSaving ? 'Đang lưu...' : notesSavedAt ? `Đã lưu ${notesSavedAt}` : 'Sẵn sàng'}</span>
+            <span>{t('modal.notes.autoSync')}</span>
+            <span>{notesSaving ? t('modal.notes.saving') : notesSavedAt ? t('modal.notes.savedAt', { time: notesSavedAt }) : t('modal.notes.ready')}</span>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
             {[
-              { label: '+ Nội dung', line: '- ' },
-              { label: '+ Quyết định', line: '## Quyết định\n- ' },
-              { label: '+ [ ] Việc cần làm', line: '- [ ] ' },
-            ].map((chip) => (
+              { label: t('modal.notes.chipTopic'), line: '- ' },
+              { label: t('modal.notes.chipDecision'), line: `${t('modal.notes.decisionHeading')}\n- ` },
+              { label: t('modal.notes.chipTodo'), line: '- [ ] ' },
+            ].map((chip, idx) => (
               <button
-                key={chip.label}
+                key={idx}
                 type="button"
                 onClick={() => {
                   const next = notesDraft.trimEnd() ? `${notesDraft.trimEnd()}\n${chip.line}` : chip.line;
@@ -561,7 +567,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               setNotesDraft(e.target.value);
               notesDirtyRef.current = true;
             }}
-            placeholder="Ghi lại ý chính, quyết định và việc cần làm trong lúc họp..."
+            placeholder={t('modal.notes.placeholder')}
             className="flex-1 w-full rounded-xl bg-[#112354] border border-[#DBE7FF]/18 p-3 text-xs text-white placeholder-[#B2CBFF]/45 focus:outline-none focus:border-[#407DFF] resize-none leading-relaxed font-mono"
           />
 
@@ -573,7 +579,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               disabled={notesSaving}
               className="py-2 px-2.5 rounded-xl bg-[#0052FF] hover:bg-[#0345D6] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
             >
-              <Check className="w-3.5 h-3.5" /> Lưu vào EkoDocs
+              <Check className="w-3.5 h-3.5" /> {t('modal.notes.saveToDocs')}
             </button>
             <button
               type="button"
@@ -585,13 +591,13 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               }}
               className="py-2 px-2.5 rounded-xl bg-[#162B63] hover:bg-[#1D3678] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
             >
-              <FileText className="w-3.5 h-3.5" /> Mở EkoDocs
+              <FileText className="w-3.5 h-3.5" /> {t('modal.notes.openDocs')}
             </button>
           </div>
 
           {/* Quick Inline Action Item to Tasks */}
           <div className="pt-2 border-t border-[#DBE7FF]/12 space-y-1.5">
-            <div className="text-[11px] font-semibold text-[#DBE7FF]/80">Tạo nhanh nhiệm vụ từ cuộc họp</div>
+            <div className="text-[11px] font-semibold text-[#DBE7FF]/80">{t('modal.notes.quickTaskHeading')}</div>
             <div className="flex items-center gap-1.5">
               <input
                 value={quickTaskTitle}
@@ -602,7 +608,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                     createTaskFromText(quickTaskTitle);
                   }
                 }}
-                placeholder="Nhập việc cần làm rồi nhấn Enter..."
+                placeholder={t('modal.notes.quickTaskPlaceholder')}
                 className="flex-1 min-w-0 rounded-lg bg-[#162B63] border border-[#DBE7FF]/18 px-2.5 py-1.5 text-xs text-white placeholder-[#B2CBFF]/45 focus:outline-none focus:border-[#0F9D76]"
               />
               <button
@@ -610,7 +616,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                 onClick={() => createTaskFromText(quickTaskTitle)}
                 className="px-2.5 py-1.5 rounded-lg bg-[#0F9D76] text-white text-xs font-bold cursor-pointer hover:opacity-90"
               >
-                Tạo
+                {t('modal.notes.quickTaskCreate')}
               </button>
             </div>
           </div>
@@ -622,7 +628,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
         <div className="flex-1 overflow-y-auto p-3 space-y-4">
           <div className="space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#B2CBFF]/70">
-              Đang trong phòng ({participantIds.length})
+              {t('modal.members.inRoom', { count: participantIds.length })}
             </div>
             {participantIds.map((uid) => {
               const u = getUser(uid);
@@ -645,13 +651,13 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">
-                        {u?.name || uid} {isMe && <span className="text-[#B2CBFF] font-normal">(Bạn)</span>}
+                        {u?.name || uid} {isMe && <span className="text-[#B2CBFF] font-normal">{t('modal.youTag')}</span>}
                       </div>
-                      <div className="text-[10px] text-[#B2CBFF]/65 truncate">{u?.role || 'Thành viên'}</div>
+                      <div className="text-[10px] text-[#B2CBFF]/65 truncate">{u?.role || t('modal.memberFallback')}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {isHand && <span className="text-xs" title="Giơ tay">✋</span>}
+                    {isHand && <span className="text-xs" title={t('modal.members.handRaisedTitle')}>✋</span>}
                     {isCam ? <Video className="w-3.5 h-3.5 text-[#34D399]" /> : <VideoOff className="w-3.5 h-3.5 text-[#B2CBFF]/40" />}
                     {isMuted ? <MicOff className="w-3.5 h-3.5 text-[#F87171]" /> : <Mic className="w-3.5 h-3.5 text-[#34D399]" />}
                   </div>
@@ -661,11 +667,11 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
           </div>
 
           <div className="space-y-2 pt-2 border-t border-[#DBE7FF]/12">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#B2CBFF]/70">Mời đồng đội tham gia</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#B2CBFF]/70">{t('modal.members.inviteHeading')}</div>
             <input
               value={inviteQuery}
               onChange={(e) => setInviteQuery(e.target.value)}
-              placeholder="Tìm tên hoặc phòng ban..."
+              placeholder={t('modal.members.invitePlaceholder')}
               className="w-full rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-3 py-1.5 text-xs text-white placeholder-[#B2CBFF]/45 focus:outline-none focus:border-[#407DFF]"
             />
             <div className="space-y-1.5">
@@ -694,7 +700,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                       onClick={async () => {
                         await api.inviteToHuddle(huddle.id, [u.id]);
                         setInvitedIds((prev) => [...prev, u.id]);
-                        showNotice(`Đã gửi lời mời tới ${u.name}`);
+                        showNotice(t('modal.members.invitedNotice', { name: u.name }));
                       }}
                       className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition ${
                         alreadyInvited
@@ -702,13 +708,13 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                           : 'bg-[#0052FF] text-white hover:bg-[#0345D6]'
                       }`}
                     >
-                      <UserPlus className="w-3 h-3" /> {alreadyInvited ? 'Đã mời' : 'Mời'}
+                      <UserPlus className="w-3 h-3" /> {alreadyInvited ? t('modal.members.invited') : t('modal.members.invite')}
                     </button>
                   </div>
                 );
               })}
               {invitableUsers.length === 0 && (
-                <div className="text-[11px] text-[#B2CBFF]/55 py-2 text-center">Tất cả đồng đội phù hợp đã có mặt hoặc không khớp tìm kiếm.</div>
+                <div className="text-[11px] text-[#B2CBFF]/55 py-2 text-center">{t('modal.members.noInvitable')}</div>
               )}
             </div>
           </div>
@@ -765,7 +771,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                 onClick={() => {
                   if (huddle.meeting_code) {
                     if (!navigator.clipboard?.writeText) {
-                      showNotice('Trình duyệt không hỗ trợ sao chép tự động');
+                      showNotice(t('modal.header.clipboardUnsupported'));
                       return;
                     }
                     navigator.clipboard
@@ -775,19 +781,19 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                         window.setTimeout(() => setCopiedCode(false), 1800);
                       })
                       .catch((err: unknown) => {
-                        showNotice(err instanceof Error ? err.message : 'Không thể sao chép mã cuộc họp');
+                        showNotice(err instanceof Error ? err.message : t('modal.header.copyFailed'));
                       });
                   }
                 }}
                 className="flex items-center gap-1 hover:text-white cursor-pointer"
-                title="Sao chép mã cuộc họp"
+                title={t('modal.header.copyTitle')}
               >
                 <Copy className="w-3 h-3" />
-                <span className="font-num">Mã phòng: {huddle.meeting_code || huddle.id}</span>
-                {copiedCode && <span className="text-[#34D399] font-semibold">· Đã sao chép</span>}
+                <span className="font-num">{t('modal.header.roomCode', { code: huddle.meeting_code || huddle.id })}</span>
+                {copiedCode && <span className="text-[#34D399] font-semibold">{t('modal.header.copied')}</span>}
               </button>
               <span data-testid="call-participant-cap" className="font-num">
-                · {participantIds.length}/{huddle.max_participants || 5} thành viên
+                {t('modal.header.participantCap', { current: participantIds.length, max: huddle.max_participants || 5 })}
               </span>
             </div>
           </div>
@@ -804,17 +810,17 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             onClick={() => setMobilePanelOpen((v) => !v)}
             className="lg:hidden px-2.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
           >
-            <MessageSquare className="w-3.5 h-3.5" /> Chat &amp; Ghi chú
+            <MessageSquare className="w-3.5 h-3.5" /> {t('modal.header.chatAndNotes')}
           </button>
           <button
             type="button"
             data-testid="call-minimize-btn"
             onClick={onMinimize}
             className="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer transition"
-            title="Thu nhỏ xuống góc màn hình"
+            title={t('modal.header.minimizeTitle')}
           >
             <Minimize2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Thu nhỏ</span>
+            <span className="hidden sm:inline">{t('modal.header.minimize')}</span>
           </button>
         </div>
       </header>
@@ -838,14 +844,14 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                   onClick={() => rtc.requestHardwarePermissions()}
                   className="px-2.5 py-1 rounded-lg bg-[#0052FF] hover:bg-[#0345D6] text-[11px] font-bold cursor-pointer"
                 >
-                  Thử bật lại
+                  {t('modal.stage.retryHardware')}
                 </button>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('ekoflow:open-permissions'))}
                   className="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" /> Cài đặt quyền
+                  <ShieldCheck className="w-3.5 h-3.5" /> {t('modal.stage.permissionSettings')}
                 </button>
                 <button
                   type="button"
@@ -861,16 +867,16 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
           {rtc.screenOn && (
             <div className="rounded-2xl border border-[#407DFF]/50 bg-[#0D1E4B] overflow-hidden max-h-[340px] flex flex-col">
               <div className="px-3 py-1.5 bg-[#0052FF]/25 text-[11px] font-bold flex items-center justify-between text-white">
-                <span>Đang chia sẻ màn hình</span>
+                <span>{t('modal.stage.sharingScreen')}</span>
                 <button type="button" onClick={rtc.toggleScreen} className="text-[#DBE7FF] hover:text-white cursor-pointer">
-                  Dừng chia sẻ
+                  {t('modal.stage.stopSharing')}
                 </button>
               </div>
               {rtc.hasRealScreen ? (
                 <video ref={screenPreviewRef} autoPlay playsInline muted className="w-full h-64 object-contain bg-[#07143D]" />
               ) : (
                 <div className="h-44 flex items-center justify-center text-xs text-[#DBE7FF]/75">
-                  Khung trình chiếu màn hình đang hoạt động
+                  {t('modal.stage.screenActiveFallback')}
                 </div>
               )}
             </div>
@@ -933,16 +939,16 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                       </div>
                       <div className="text-center">
                         <div className="text-xs sm:text-sm font-bold text-white">
-                          {u?.name || uid} {isMe && <span className="text-[#DBE7FF]/70 font-normal">(Bạn)</span>}
+                          {u?.name || uid} {isMe && <span className="text-[#DBE7FF]/70 font-normal">{t('modal.youTag')}</span>}
                         </div>
-                        <div className="text-[11px] text-[#B2CBFF]/75">{u?.role || 'Thành viên'}</div>
+                        <div className="text-[11px] text-[#B2CBFF]/75">{u?.role || t('modal.memberFallback')}</div>
                       </div>
                     </div>
                   )}
 
                   {tileHand && (
                     <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-amber-400 text-[#0B1F5C] text-[11px] font-bold shadow z-10">
-                      ✋ Đang giơ tay
+                      {t('modal.stage.handRaisedBadge')}
                     </div>
                   )}
 
@@ -993,13 +999,13 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="h-10 px-3 border-b border-[#DBE7FF]/12 bg-[#0B1F5C] flex items-center justify-between shrink-0">
-                <span className="text-xs font-bold text-white">Trao đổi &amp; Ghi chú</span>
+                <span className="text-xs font-bold text-white">{t('modal.drawer.title')}</span>
                 <button
                   type="button"
                   data-testid="call-drawer-close-btn"
                   onClick={() => setMobilePanelOpen(false)}
                   className="p-1.5 rounded-lg bg-white/12 hover:bg-white/20 text-white cursor-pointer"
-                  aria-label="Đóng bảng bên"
+                  aria-label={t('modal.drawer.closeLabel')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1022,7 +1028,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             }`}
           >
             {rtc.muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-            <span className="hidden sm:inline">{rtc.muted ? 'Bật Mic' : 'Tắt Mic'}</span>
+            <span className="hidden sm:inline">{rtc.muted ? t('modal.controls.unmuteMic') : t('modal.controls.muteMic')}</span>
             {!rtc.muted && rtc.hasRealMic && (
               <span className="w-5 h-1.5 rounded-full bg-white/20 overflow-hidden hidden sm:inline-block">
                 <span
@@ -1042,7 +1048,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             }`}
           >
             {rtc.camOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
-            <span className="hidden sm:inline">{rtc.camOn ? 'Tắt Cam' : 'Bật Cam'}</span>
+            <span className="hidden sm:inline">{rtc.camOn ? t('modal.controls.camOff') : t('modal.controls.camOn')}</span>
           </button>
 
           {rtc.camOn && rtc.cameras.length > 1 && (
@@ -1055,8 +1061,8 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                 if (next?.deviceId) rtc.selectCamera(next.deviceId);
               }}
               className="sm:hidden min-h-[40px] min-w-[40px] px-2.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold flex items-center justify-center cursor-pointer transition"
-              title="Đổi camera trước/sau"
-              aria-label="Đổi camera"
+              title={t('modal.controls.switchCamTitle')}
+              aria-label={t('modal.controls.switchCamLabel')}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -1071,7 +1077,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             }`}
           >
             <MonitorUp className="w-4 h-4" />
-            <span>{rtc.screenOn ? 'Dừng chia sẻ' : 'Chia sẻ'}</span>
+            <span>{rtc.screenOn ? t('modal.controls.stopShare') : t('modal.controls.share')}</span>
           </button>
 
           {/* Hardware Device Selector */}
@@ -1086,10 +1092,10 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
                 deviceMenuOpen ? 'bg-[#0052FF] text-white' : 'bg-white/12 hover:bg-white/20 text-white'
               }`}
-              title="Thiết bị âm thanh & hình ảnh"
+              title={t('modal.controls.devicesTitle')}
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span className="hidden md:inline">Thiết bị</span>
+              <span className="hidden md:inline">{t('modal.controls.devices')}</span>
             </button>
 
             {deviceMenuOpen && (
@@ -1098,26 +1104,26 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                 className="fixed inset-x-3 bottom-20 sm:absolute sm:inset-x-auto sm:bottom-13 sm:left-0 w-auto sm:w-72 rounded-2xl bg-[#0D1E4B] border border-[#DBE7FF]/20 p-3.5 shadow-2xl space-y-3 text-xs z-40"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">Thiết bị âm thanh &amp; hình ảnh</span>
+                  <span className="font-bold text-white">{t('modal.devices.heading')}</span>
                   <button
                     type="button"
                     onClick={() => rtc.refreshDevices()}
                     className="p-1 rounded-lg hover:bg-white/10 text-[#DBE7FF] cursor-pointer"
-                    title="Quét lại thiết bị"
+                    title={t('modal.devices.rescanTitle')}
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-[#B2CBFF]">Camera</label>
+                  <label className="block text-[11px] font-semibold text-[#B2CBFF]">{t('modal.devices.cameraLabel')}</label>
                   <select
                     value={rtc.selectedCamId}
                     onChange={(e) => rtc.selectCamera(e.target.value)}
                     className="w-full rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-2.5 py-1.5 text-xs text-white"
                   >
                     {rtc.cameras.length === 0 ? (
-                      <option value="">Chưa nhận diện webcam</option>
+                      <option value="">{t('modal.devices.noCamera')}</option>
                     ) : (
                       rtc.cameras.map((c) => (
                         <option key={c.deviceId} value={c.deviceId}>
@@ -1129,14 +1135,14 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-semibold text-[#B2CBFF]">Micro</label>
+                  <label className="block text-[11px] font-semibold text-[#B2CBFF]">{t('modal.devices.micLabel')}</label>
                   <select
                     value={rtc.selectedMicId}
                     onChange={(e) => rtc.selectMicrophone(e.target.value)}
                     className="w-full rounded-xl bg-[#162B63] border border-[#DBE7FF]/18 px-2.5 py-1.5 text-xs text-white"
                   >
                     {rtc.microphones.length === 0 ? (
-                      <option value="">Chưa nhận diện micro</option>
+                      <option value="">{t('modal.devices.noMic')}</option>
                     ) : (
                       rtc.microphones.map((m) => (
                         <option key={m.deviceId} value={m.deviceId}>
@@ -1156,7 +1162,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
 
                 {rtc.speakers.length > 0 && (
                   <div className="space-y-1">
-                    <label className="block text-[11px] font-semibold text-[#B2CBFF]">Loa phát</label>
+                    <label className="block text-[11px] font-semibold text-[#B2CBFF]">{t('modal.devices.speakerLabel')}</label>
                     <select
                       value={rtc.selectedSpeakerId}
                       onChange={(e) => rtc.setSelectedSpeakerId(e.target.value)}
@@ -1181,10 +1187,10 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             className={`hidden sm:flex px-3 py-2 rounded-xl text-xs font-semibold items-center gap-1.5 cursor-pointer transition ${
               rtc.isRecording ? 'bg-[#D13438] text-white' : 'bg-white/12 hover:bg-white/20 text-white'
             }`}
-            title={rtc.isRecording ? 'Dừng ghi hình và lưu bản ghi' : 'Ghi hình cuộc họp'}
+            title={rtc.isRecording ? t('modal.controls.stopRecordingTitle') : t('modal.controls.startRecordingTitle')}
           >
             <Disc className="w-4 h-4" />
-            <span className="hidden md:inline">{rtc.isRecording ? 'Dừng ghi' : 'Ghi hình'}</span>
+            <span className="hidden md:inline">{rtc.isRecording ? t('modal.controls.stopRecording') : t('modal.controls.startRecording')}</span>
           </button>
 
           <button
@@ -1196,7 +1202,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             }`}
           >
             <Hand className="w-4 h-4" />
-            <span className="hidden md:inline">{handRaised ? 'Hạ tay' : 'Giơ tay'}</span>
+            <span className="hidden md:inline">{handRaised ? t('modal.controls.lowerHand') : t('modal.controls.raiseHand')}</span>
           </button>
 
           <div className="relative">
@@ -1204,7 +1210,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               type="button"
               onClick={() => setReactionOpen((v) => !v)}
               className="px-2.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
-              title="Gửi cảm xúc"
+              title={t('modal.controls.reactionsTitle')}
             >
               <Smile className="w-4 h-4" />
             </button>
@@ -1235,7 +1241,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             data-testid="call-leave-btn"
             className="px-3 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-bold cursor-pointer transition"
           >
-            Rời phòng
+            {t('modal.controls.leave')}
           </button>
           <button
             type="button"
@@ -1247,7 +1253,7 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
             className="px-3.5 py-2 rounded-xl bg-[#D13438] hover:opacity-90 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
           >
             <PhoneOff className="w-4 h-4" />
-            <span>Kết thúc</span>
+            <span>{t('modal.controls.end')}</span>
           </button>
         </div>
       </footer>

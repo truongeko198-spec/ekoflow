@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, Search, Users } from 'lucide-react';
 import type { User } from '../../types';
 
@@ -23,12 +24,14 @@ export const TaskMemberPickerPopover: React.FC<TaskMemberPickerPopoverProps> = (
   currentUserId,
   selectedIds,
   onChange,
-  title = 'Thêm chủ sở hữu',
+  title,
   showCompletionMode = false,
   completionMode = 'any',
   onCompletionModeChange,
   align = 'left',
 }) => {
+  const { t } = useTranslation('mailTasks');
+  const resolvedTitle = title ?? t('memberPicker.defaultTitle');
   const [query, setQuery] = useState('');
   const boxRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -118,7 +121,7 @@ export const TaskMemberPickerPopover: React.FC<TaskMemberPickerPopoverProps> = (
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={title}
+            placeholder={resolvedTitle}
             className="w-full bg-transparent outline-none text-xs"
             style={{ color: 'var(--text-primary)' }}
           />
@@ -130,7 +133,7 @@ export const TaskMemberPickerPopover: React.FC<TaskMemberPickerPopoverProps> = (
         {!query.trim() && suggestedUsers.length > 0 && (
           <div className="mb-1.5">
             <div className="px-3 py-1 text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-              Bạn có thể cần thêm...
+              {t('memberPicker.suggested')}
             </div>
             {suggestedUsers.map((u) => {
               const checked = selectedSet.has(u.id);
@@ -165,12 +168,12 @@ export const TaskMemberPickerPopover: React.FC<TaskMemberPickerPopoverProps> = (
 
         <div>
           <div className="px-3 py-1 text-[10.5px] font-semibold flex items-center justify-between" style={{ color: 'var(--text-muted)' }}>
-            <span>Thành viên</span>
-            <span>{selectedIds.length} đã chọn</span>
+            <span>{t('memberPicker.members')}</span>
+            <span>{t('memberPicker.selectedCount', { count: selectedIds.length })}</span>
           </div>
           {filteredUsers.length === 0 ? (
             <div className="px-3 py-3 text-center text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Không tìm thấy nhân sự phù hợp.
+              {t('memberPicker.noResults')}
             </div>
           ) : (
             filteredUsers.map((u) => {
@@ -226,10 +229,10 @@ export const TaskMemberPickerPopover: React.FC<TaskMemberPickerPopoverProps> = (
             style={{ color: 'var(--text-primary)' }}
           >
             <option value="any" style={{ background: 'var(--bg-surface-1)', color: 'var(--text-primary)' }}>
-              Hoàn thành khi bất kỳ người nào hoàn thành
+              {t('memberPicker.completionAny')}
             </option>
             <option value="all" style={{ background: 'var(--bg-surface-1)', color: 'var(--text-primary)' }}>
-              Hoàn thành khi tất cả mọi người hoàn thành
+              {t('memberPicker.completionAll')}
             </option>
           </select>
         </div>

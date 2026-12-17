@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Search, Star } from 'lucide-react';
 import { api } from '../api';
 import { EkoAppTileIcon } from '../components/icons/EkoAppIcons';
@@ -39,17 +40,6 @@ interface AppCatalogItem {
 
 const RECENT_STORAGE_KEY = 'ekoflow-workplace-recent';
 
-const CATEGORIES: { id: CategoryId; label: string }[] = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'recent', label: 'Đã dùng gần đây' },
-  { id: 'comms', label: 'Giao tiếp & Họp' },
-  { id: 'docs', label: 'Văn phòng & Tài liệu' },
-  { id: 'hr', label: 'Nhân sự & Chấm công' },
-  { id: 'finance', label: 'Phê duyệt & Tài chính' },
-  { id: 'okr', label: 'Quản lý & OKR' },
-  { id: 'automation', label: 'Tự động hóa' },
-];
-
 export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
   organizationName,
   canOpenAdmin,
@@ -60,6 +50,20 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
   onOpenEkobot,
   onStartQuickCall,
 }) => {
+  const { t } = useTranslation('home');
+  const categories: { id: CategoryId; label: string }[] = useMemo(
+    () => [
+      { id: 'all', label: t('workplace.categories.all') },
+      { id: 'recent', label: t('workplace.categories.recent') },
+      { id: 'comms', label: t('workplace.categories.comms') },
+      { id: 'docs', label: t('workplace.categories.docs') },
+      { id: 'hr', label: t('workplace.categories.hr') },
+      { id: 'finance', label: t('workplace.categories.finance') },
+      { id: 'okr', label: t('workplace.categories.okr') },
+      { id: 'automation', label: t('workplace.categories.automation') },
+    ],
+    [t],
+  );
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [recentKeys, setRecentKeys] = useState<string[]>(() => {
@@ -89,7 +93,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
         setFavoritesLoaded(true);
       })
       .catch((err: unknown) => {
-        setErrorMsg(err instanceof Error ? err.message : 'Không tải được danh sách ứng dụng ưa thích');
+        setErrorMsg(err instanceof Error ? err.message : t('workplace.errors.loadFavorites'));
         setFavoritesLoaded(true);
       });
   };
@@ -102,163 +106,163 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
     () => [
       {
         key: 'approvals',
-        name: 'Phê duyệt chung',
-        subtitle: 'Tạo đề xuất, quy trình nhiều bước & ủy quyền duyệt',
+        name: t('workplace.apps.approvals.name'),
+        subtitle: t('workplace.apps.approvals.subtitle'),
         category: 'finance',
-        badgeText: pendingApprovalsCount > 0 ? `${pendingApprovalsCount} chờ` : undefined,
+        badgeText: pendingApprovalsCount > 0 ? t('workplace.badges.pending', { count: pendingApprovalsCount }) : undefined,
         action: 'tab',
         target: 'approvals',
       },
       {
         key: 'leave',
-        name: 'Xin nghỉ phép',
-        subtitle: 'Gửi nhanh đơn nghỉ phép / công tác theo mẫu chuẩn',
+        name: t('workplace.apps.leave.name'),
+        subtitle: t('workplace.apps.leave.subtitle'),
         category: 'hr',
         action: 'skill',
         target: 'approve',
       },
       {
         key: 'expense',
-        name: 'Đề nghị thanh toán',
-        subtitle: 'Tạm ứng, hoàn chi & duyệt ngân sách phòng ban',
+        name: t('workplace.apps.expense.name'),
+        subtitle: t('workplace.apps.expense.subtitle'),
         category: 'finance',
         action: 'tab',
         target: 'approvals',
       },
       {
         key: 'attendance',
-        name: 'Chấm công & Ca làm',
-        subtitle: 'Check-in, ca kíp, bảng công và đi muộn/OT',
+        name: t('workplace.apps.attendance.name'),
+        subtitle: t('workplace.apps.attendance.subtitle'),
         category: 'hr',
         action: 'tab',
         target: 'attendance',
       },
       {
         key: 'tasks',
-        name: 'Nhiệm vụ & Dự án',
-        subtitle: 'Kanban, Gantt, Lịch Deadline và theo dõi giờ làm',
+        name: t('workplace.apps.tasks.name'),
+        subtitle: t('workplace.apps.tasks.subtitle'),
         category: 'okr',
         action: 'tab',
         target: 'tasks',
       },
       {
         key: 'goals',
-        name: 'Mục tiêu OKR',
-        subtitle: 'Theo dõi chỉ số then chốt và doanh số CRM',
+        name: t('workplace.apps.goals.name'),
+        subtitle: t('workplace.apps.goals.subtitle'),
         category: 'okr',
         action: 'tab',
         target: 'goals',
       },
       {
         key: 'ekobot',
-        name: 'Trợ lý EkoBot',
-        subtitle: 'Tra cứu nhanh báo cáo, tổng hợp & gợi ý công việc',
+        name: t('workplace.apps.ekobot.name'),
+        subtitle: t('workplace.apps.ekobot.subtitle'),
         category: 'automation',
-        badgeText: 'TRỢ LÝ',
+        badgeText: t('workplace.badges.assistant'),
         action: 'bot',
         target: 'dm-ekobot',
       },
       {
         key: 'meetings',
-        name: 'Phòng họp Video',
-        subtitle: 'Họp trực tuyến, chat trong cuộc gọi & ghi biên bản',
+        name: t('workplace.apps.meetings.name'),
+        subtitle: t('workplace.apps.meetings.subtitle'),
         category: 'comms',
         action: 'tab',
         target: 'meetings',
       },
       {
         key: 'quick-call',
-        name: 'Gọi nhanh ngay',
-        subtitle: 'Khởi tạo phòng họp tức thì cùng cả kênh hiện tại',
+        name: t('workplace.apps.quickCall.name'),
+        subtitle: t('workplace.apps.quickCall.subtitle'),
         category: 'comms',
         action: 'call',
         target: 'instant',
       },
       {
         key: 'calendar',
-        name: 'Lịch & Đặt phòng',
-        subtitle: 'Quản lý lịch cá nhân, tìm giờ rảnh chung & tạo việc',
+        name: t('workplace.apps.calendar.name'),
+        subtitle: t('workplace.apps.calendar.subtitle'),
         category: 'comms',
         action: 'tab',
         target: 'calendar',
       },
       {
         key: 'notes',
-        name: 'Kho tài liệu EkoDocs',
-        subtitle: 'Wiki nội bộ, biên bản họp & chỉnh sửa khối nội dung',
+        name: t('workplace.apps.notes.name'),
+        subtitle: t('workplace.apps.notes.subtitle'),
         category: 'docs',
         action: 'tab',
         target: 'notes',
       },
       {
         key: 'sheets',
-        name: 'Bảng tính EkoSheet',
-        subtitle: 'Bảng tính công thức, biểu đồ & nhập xuất CSV',
+        name: t('workplace.apps.sheets.name'),
+        subtitle: t('workplace.apps.sheets.subtitle'),
         category: 'docs',
         action: 'tab',
         target: 'sheets',
       },
       {
         key: 'base',
-        name: 'Cơ sở dữ liệu Base',
-        subtitle: 'Quản lý bảng dữ liệu đa góc nhìn Lưới, Kanban, Thẻ',
+        name: t('workplace.apps.base.name'),
+        subtitle: t('workplace.apps.base.subtitle'),
         category: 'automation',
         action: 'tab',
         target: 'base',
       },
       {
         key: 'cloud',
-        name: 'Kho lưu trữ EkoDrive',
-        subtitle: 'Lưu trữ, chia sẻ tệp bảo mật theo thư mục nhóm',
+        name: t('workplace.apps.cloud.name'),
+        subtitle: t('workplace.apps.cloud.subtitle'),
         category: 'docs',
         action: 'tab',
         target: 'cloud',
       },
       {
         key: 'mail',
-        name: 'Hộp thư EkoMail',
-        subtitle: 'Email doanh nghiệp, quy tắc lọc tự động & mẫu thư',
+        name: t('workplace.apps.mail.name'),
+        subtitle: t('workplace.apps.mail.subtitle'),
         category: 'comms',
-        badgeText: unreadMailCount > 0 ? `${unreadMailCount} mới` : undefined,
+        badgeText: unreadMailCount > 0 ? t('workplace.badges.newCount', { count: unreadMailCount }) : undefined,
         action: 'tab',
         target: 'mail',
       },
       {
         key: 'contacts',
-        name: 'Danh bạ tổ chức',
-        subtitle: 'Sơ đồ phòng ban, hồ sơ nhân sự & liên hệ 1 chạm',
+        name: t('workplace.apps.contacts.name'),
+        subtitle: t('workplace.apps.contacts.subtitle'),
         category: 'hr',
         action: 'tab',
         target: 'contacts',
       },
       {
         key: 'chat',
-        name: 'Tin nhắn EkoChat',
-        subtitle: 'Nhắn tin tức thời, luồng trao đổi & chia sẻ tệp',
+        name: t('workplace.apps.chat.name'),
+        subtitle: t('workplace.apps.chat.subtitle'),
         category: 'comms',
         action: 'tab',
         target: 'chat',
       },
       {
         key: 'home',
-        name: 'Bảng tin Hôm nay',
-        subtitle: 'Tổng quan công việc, chấm công và thông báo trong ngày',
+        name: t('workplace.apps.home.name'),
+        subtitle: t('workplace.apps.home.subtitle'),
         category: 'automation',
         action: 'tab',
         target: 'home',
       },
       {
         key: 'moments',
-        name: 'Bảng tin Moments',
-        subtitle: 'Tin nội bộ, khen ngợi đồng đội & hỏi đáp ẩn danh',
+        name: t('workplace.apps.moments.name'),
+        subtitle: t('workplace.apps.moments.subtitle'),
         category: 'comms',
         action: 'tab',
         target: 'moments',
       },
       {
         key: 'lingo',
-        name: 'Từ điển EkoLingo',
-        subtitle: 'Từ viết tắt, thuật ngữ doanh nghiệp & giải nghĩa nhanh trên Chat',
+        name: t('workplace.apps.lingo.name'),
+        subtitle: t('workplace.apps.lingo.subtitle'),
         category: 'docs',
         action: 'tab',
         target: 'lingo',
@@ -267,8 +271,8 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
         ? [
             {
               key: 'admin',
-              name: 'Quản trị hệ thống',
-              subtitle: 'Quản lý thành viên, phân quyền, phòng ban & bảo mật',
+              name: t('workplace.apps.admin.name'),
+              subtitle: t('workplace.apps.admin.subtitle'),
               category: 'automation' as const,
               action: 'tab' as const,
               target: 'admin',
@@ -277,7 +281,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
           ]
         : []),
     ],
-    [canOpenAdmin, pendingApprovalsCount, unreadMailCount],
+    [canOpenAdmin, pendingApprovalsCount, unreadMailCount, t],
   );
 
   const launchApp = (app: AppCatalogItem) => {
@@ -308,7 +312,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
       if (Array.isArray(res.favorites)) setFavorites(res.favorites);
     } catch (err: unknown) {
       setFavorites(prevFavs);
-      setErrorMsg(err instanceof Error ? err.message : 'Không thể cập nhật danh sách ưa thích');
+      setErrorMsg(err instanceof Error ? err.message : t('workplace.errors.toggleFavorite'));
     }
   };
 
@@ -338,10 +342,10 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
           <EkoAppTileIcon name="workplace" size={38} />
           <div>
             <h1 className="text-lg sm:text-xl font-extrabold">
-              Nơi làm việc · {organizationName || 'EkoTech'}
+              {t('workplace.header.title', { org: organizationName || 'EkoTech' })}
             </h1>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Trung tâm toàn bộ ứng dụng doanh nghiệp, quy trình nội bộ và tiện ích hằng ngày.
+              {t('workplace.header.subtitle')}
             </p>
           </div>
         </div>
@@ -353,7 +357,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
               data-testid="workplace-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm ứng dụng..."
+              placeholder={t('workplace.searchPlaceholder')}
               className="studio-input rounded-xl pl-8 pr-3 py-1.5 text-xs w-48 sm:w-64"
             />
           </div>
@@ -365,7 +369,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
             }`}
             style={!editFavMode ? { borderColor: 'var(--border-hairline)' } : undefined}
           >
-            {editFavMode ? 'Xong' : 'Tùy chỉnh ưa thích'}
+            {editFavMode ? t('workplace.doneEditing') : t('workplace.customizeFavorites')}
           </button>
         </div>
       </div>
@@ -374,7 +378,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
         <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs flex items-center justify-between gap-2">
           <span>{errorMsg}</span>
           <button type="button" onClick={loadFavorites} className="font-bold underline cursor-pointer shrink-0">
-            Thử lại
+            {t('workplace.retry')}
           </button>
         </div>
       )}
@@ -383,7 +387,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
       <section className="space-y-2.5" data-testid="workplace-favorites-section">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
-            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> Ưa thích ({favoritesLoaded ? favoriteApps.length : '…'})
+            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" /> {t('workplace.favoritesTitle', { count: favoritesLoaded ? favoriteApps.length : '…' })}
           </h2>
         </div>
 
@@ -392,7 +396,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
             className="rounded-2xl border border-dashed p-4 text-xs text-center"
             style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
           >
-            Nhấn biểu tượng ngôi sao trên bất kỳ ứng dụng nào bên dưới để ghim vào mục Ưa thích.
+            {t('workplace.favoritesEmpty')}
           </div>
         ) : (
           <div className="flex flex-wrap gap-2.5">
@@ -410,7 +414,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
                     onClick={(e) => handleToggleFavorite(e, app.key)}
                     className="text-[10px] font-bold text-[#D13438] px-1.5 py-0.5 rounded hover:bg-red-500/10 cursor-pointer"
                   >
-                    Bỏ ghim
+                    {t('workplace.unpin')}
                   </button>
                 )}
               </div>
@@ -421,7 +425,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
 
       {/* Category Filter Strip */}
       <div className="flex items-center md:flex-wrap gap-1 overflow-x-auto md:overflow-visible no-scrollbar pb-1 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-        {CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const active = category === cat.id;
           return (
             <button
@@ -471,7 +475,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
                 type="button"
                 data-testid={`workplace-star-${app.key}`}
                 onClick={(e) => handleToggleFavorite(e, app.key)}
-                title={isFav ? 'Bỏ khỏi Ưa thích' : 'Ghim vào Ưa thích'}
+                title={isFav ? t('workplace.removeFromFavorites') : t('workplace.pinToFavorites')}
                 className={`absolute top-3 right-3 p-1 rounded-lg cursor-pointer transition ${
                   isFav
                     ? 'text-amber-500 opacity-100'
@@ -485,7 +489,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
         })}
         {filteredApps.length === 0 && (
           <div className="col-span-full py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            Không tìm thấy ứng dụng phù hợp với bộ lọc hiện tại.
+            {t('workplace.emptySearch')}
           </div>
         )}
       </section>

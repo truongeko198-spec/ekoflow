@@ -45,7 +45,7 @@ export const WorkDesk: React.FC<WorkDeskProps> = ({
   onCompleteTasks,
   onDecide,
 }) => {
-  const { t } = useTranslation('common');
+  const { t, i18n } = useTranslation('common');
   const [filter, setFilter] = useState<FocusFilter>('all');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
@@ -201,7 +201,7 @@ export const WorkDesk: React.FC<WorkDeskProps> = ({
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--text-muted)]">
                             {task?.due_date && <span className="tabular-nums">{task.due_date}</span>}
                             {task?.priority && <span>{t(`focus.prio.${task.priority}`, { defaultValue: task.priority })}</span>}
-                            {approval?.amount_vnd ? <span className="tabular-nums">{formatCurrencyVnd(approval.amount_vnd, { symbol: 'đ' })}</span> : null}
+                            {approval?.amount_vnd ? <span className="tabular-nums">{formatCurrencyVnd(approval.amount_vnd, { symbol: i18n.language === 'vi' ? '₫' : 'VND' })}</span> : null}
                             {task?.source_channel_name && <span>#{task.source_channel_name}</span>}
                           </div>
                           {approval && rejectId === approval.id && (

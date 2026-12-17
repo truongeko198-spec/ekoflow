@@ -1,0 +1,383 @@
+{
+  "crypto": {
+    "sha256RequiresHttps": "WebCrypto SHA-256 requires a secure HTTPS or localhost environment",
+    "insufficientShards": "Insufficient shards (minimum 2/4) to decrypt file",
+    "nonInvertibleShardPair": "Non-invertible RS(2,2) shard pair",
+    "zkRequiresHttps": "Browser Zero-Knowledge encryption requires HTTPS or localhost",
+    "passphraseMinLength": "Please enter a Vault passphrase of at least 6 characters (stored locally only)",
+    "wrongPassphrase": "Incorrect Vault passphrase — unable to unlock E2EE file",
+    "sha256VerificationFailed": "Post-decryption SHA-256 file integrity verification failed"
+  },
+  "deviceAgent": {
+    "defaultMember": "Member",
+    "laptopLabel": "Laptop ({{name}})",
+    "phoneLabel": "Phone ({{name}})",
+    "browserLabel": "Browser ({{name}})"
+  },
+  "share": {
+    "title": "Share & Permissions: {{name}}",
+    "close": "Close",
+    "loadPermissionsError": "Failed to load permissions list",
+    "createLinkError": "Failed to create share link",
+    "updateVisibilityError": "Failed to update access visibility",
+    "addPermissionError": "Failed to add access permission",
+    "changePermissionError": "Failed to change permission",
+    "revokePermissionError": "Failed to revoke permission",
+    "tabs": {
+      "acl": "People & Departments",
+      "link": "Share Link"
+    },
+    "visibilityLabel": "General access",
+    "visibility": {
+      "workspace": "Company-wide (Anyone in the organization can view/download)",
+      "restricted": "Restricted (Only authorized users or departments)",
+      "private": "Private (Owner & administrators only)"
+    },
+    "grantTitle": "Grant access by user or department",
+    "targetType": {
+      "user": "Member",
+      "department": "Department"
+    },
+    "role": {
+      "view": "View",
+      "edit": "Edit"
+    },
+    "updating": "Updating...",
+    "addPermission": "Add access",
+    "noPermissions": "No individual permissions yet.",
+    "departmentPrefix": "Department: {{name}}",
+    "revokePermissionTitle": "Revoke permission",
+    "passwordLabel": "Password protection (optional)",
+    "passwordPlaceholder": "Leave blank so anyone with the link can download",
+    "expiryLabel": "Link expiration",
+    "expiry": {
+      "hours24": "24 hours",
+      "days7": "7 days",
+      "days30": "30 days",
+      "unlimited": "No expiration"
+    },
+    "creatingLink": "Creating link...",
+    "createLink": "Create share link",
+    "linkCreated": "Share link created successfully",
+    "copied": "Copied",
+    "copy": "Copy"
+  },
+  "lightbox": {
+    "pdfLoadError": "Failed to load PDF file",
+    "pdfRenderError": "Failed to render PDF page",
+    "downloadPdf": "Download PDF",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "pageOf": "Page {{page}} / {{total}}",
+    "zoomOutPdf": "Zoom out PDF",
+    "zoomInPdf": "Zoom in PDF",
+    "loadingPdf": "Loading PDF...",
+    "readContentError": "Failed to read file content",
+    "previewLoadError": "Failed to load preview",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "download": "Download",
+    "closePreview": "Close preview",
+    "fileSize": "Size {{size}}",
+    "officeUnsupported": "Office files cannot be previewed in browser — click Download to open.",
+    "previewUnsupported": "Direct preview is not supported for this file.",
+    "downloadFile": "Download file"
+  },
+  "fileEditor": {
+    "defaultNote": "Update content",
+    "versionNote": "Update v{{version}}",
+    "fallbackNote": "Edit file",
+    "loadError": "Failed to load file content",
+    "invalidJson": "Invalid JSON: {{message}}",
+    "saveError": "Save failed",
+    "editingVersion": "Editing v{{version}}",
+    "autoVersionHint": "Auto-saves version history (v{{version}})",
+    "modeEdit": "Edit",
+    "modePreview": "Preview",
+    "close": "Close editor",
+    "loading": "Loading file content...",
+    "notePlaceholder": "Change note for the new version...",
+    "saving": "Hashing & saving...",
+    "saveVersion": "Save v{{version}}",
+    "viewOnly": "Your role only has view permission"
+  },
+  "imageEditor": {
+    "title": "Image Studio · {{name}}",
+    "changeNote": "Edited image in Image Studio (v{{version}})",
+    "tools": {
+      "pen": "Draw",
+      "rect": "Rectangle",
+      "arrow": "Arrow",
+      "text": "Text"
+    },
+    "rotate90": "Rotate 90°",
+    "undo": "Undo",
+    "close": "Close image editor",
+    "textNoteLabel": "Text note:",
+    "textNotePlaceholder": "Enter text to place on image...",
+    "applyText": "Place on image",
+    "cancel": "Cancel",
+    "brightness": "Brightness",
+    "saving": "Hashing & saving...",
+    "saveNewVersion": "Save new version (v{{version}})"
+  },
+  "mesh": {
+    "header": {
+      "adminTitle": "Storage & Sync Devices",
+      "userTitle": "Sync Devices & Encrypted Vault",
+      "adminSubtitle": "Each company is protected with an independent encryption key. Documents are automatically backed up across devices.",
+      "userSubtitle": "Manage desktops and phones syncing encrypted files in your workspace."
+    },
+    "storageMode": {
+      "electron": "Laptop Disk",
+      "web": "IndexedDB Mobile/Web"
+    },
+    "syncBtnTitleActive": "Real local device storage ({{mode}})",
+    "syncBtnTitleDefault": "Sync encrypted shards to this device",
+    "syncBtnLabel_one": "Sync to device ({{count}} shard · {{size}})",
+    "syncBtnLabel_other": "Sync to device ({{count}} shards · {{size}})",
+    "deviceSynced_one": "Synced {{count}} encrypted shard to this device ({{total}} local).",
+    "deviceSynced_other": "Synced {{count}} encrypted shards to this device ({{total}} local).",
+    "uploadSuccess": "Uploaded & securely protected \"{{name}}\"",
+    "uploadError": "Failed to upload file",
+    "uploading": "Uploading...",
+    "uploadBtn": "Upload Encrypted File",
+    "nodeAdded": "Added new sync device",
+    "nodeAddError": "Failed to add sync device",
+    "cards": {
+      "orgQuota": "Company Storage Plan",
+      "percentUsed": "{{pct}}% used",
+      "orgQuotaHint": "Isolated organization storage · AES-256 encrypted",
+      "orgDevices": "Organization Sync Devices",
+      "desktopCount_one": "{{count}} desktop",
+      "desktopCount_other": "{{count}} desktops",
+      "mobileCount_one": "{{count}} phone",
+      "mobileCount_other": "{{count}} phones",
+      "orgDevicesHint": "Total capacity contributed by team apps",
+      "dataProtection": "Organization Data Protection",
+      "filesCount": "{{healthy}}/{{total}} files",
+      "protectionSafe": "{{pct}}% Safe",
+      "dataProtectionHint": "Auto redundancy backup & uninstall protection",
+      "syncingDesktops": "Syncing desktops",
+      "linkedPhones": "Linked phones",
+      "deviceCount_one": "{{count}} device",
+      "deviceCount_other": "{{count}} devices"
+    },
+    "e2ee": {
+      "title": "On-Device Zero-Knowledge Encrypted Vault",
+      "subtitle": "Your passphrase never leaves this device — files are AES-256-GCM encrypted and split into 4 RS(2,2) shards before leaving the browser.",
+      "passphrasePlaceholder": "Local Vault passphrase (>= 6 chars)",
+      "passphraseMinLength": "Local Vault passphrase must be at least 6 characters",
+      "passphraseRequiredBeforePick": "Enter a local Vault passphrase (at least 6 characters) before choosing a file",
+      "uploadBtn": "Upload E2EE File (Client-Encrypted)",
+      "encrypting": "Encrypting...",
+      "uploadSuccess": "Locally E2EE-encrypted & RS(2,2)-sharded \"{{name}}\"",
+      "uploadError": "Failed to encrypt and upload E2EE file",
+      "decryptPrompt": "Enter local Vault passphrase to decrypt file:",
+      "decryptPassphraseRequired": "Local Vault passphrase (at least 6 characters) is required to decrypt",
+      "decryptSuccess": "Locally decrypted & verified SHA-256 integrity for \"{{name}}\"",
+      "decryptError": "Wrong Vault passphrase or missing shards for decryption"
+    },
+    "devices": {
+      "adminTitle": "Linked Employee Devices ({{total}})",
+      "userTitle": "Linked Devices ({{total}})",
+      "addBtn": "Add Device",
+      "namePlaceholder": "Device name (e.g. Office MacBook)",
+      "platformDesktop": "Desktop",
+      "platformMobile": "Mobile",
+      "allocatedGbTitle": "Allocated storage (GB)",
+      "saveBtn": "Save",
+      "mobileApp": "Mobile app",
+      "desktopApp": "Desktop app",
+      "statusDecommissioned": "Revoked",
+      "statusOnline": "Online",
+      "statusOffline": "Offline",
+      "usedLabel": "Used:",
+      "decommissionSuccess": "Revoked device \"{{name}}\" and secured company data.",
+      "decommissionTitle": "Revoke device access and automatically re-sync data to other devices",
+      "decommissioning": "Processing...",
+      "decommissionBtn": "Revoke device",
+      "deleteTitle": "Delete device"
+    },
+    "files": {
+      "title": "Company Encrypted Vault ({{total}})",
+      "orgEncryptedHint": "Org-isolated encryption",
+      "emptyPrefix": "No files yet. Click",
+      "emptySuffix": "to get started.",
+      "colName": "File name",
+      "colSize": "Size",
+      "colProtection": "Protection status",
+      "colUpdated": "Updated",
+      "colActions": "Actions",
+      "statusProtected": "Protected",
+      "statusSyncing": "Syncing",
+      "decryptLocal": "Decrypt locally",
+      "download": "Download"
+    }
+  },
+  "cloud": {
+    "sidebar": {
+      "percentUsed": "{{pct}}% used",
+      "used": "Used",
+      "quota": "Quota",
+      "foldersHeading": "Folders"
+    },
+    "nav": {
+      "all": "All files",
+      "starred": "Starred",
+      "shared": "Shared",
+      "trash": "Trash"
+    },
+    "folder": {
+      "root": "Root folder",
+      "rootOption": "Root folder (EkoDrive)",
+      "targetFallback": "target folder",
+      "movedFileToast": "Moved file to \"{{target}}\"",
+      "moveFileError": "Could not move file to this folder",
+      "createError": "Could not create folder",
+      "newTitle": "Create new folder",
+      "namePlaceholder": "Folder name...",
+      "renamedToast": "Folder renamed",
+      "renameError": "Failed to rename folder",
+      "renameTitle": "Rename folder",
+      "moveTitle": "Move folder",
+      "deleteTitle": "Delete folder (move files to Trash)",
+      "deletedToast": "Deleted folder \"{{name}}\"",
+      "deleteError": "Could not delete folder",
+      "movedToast": "Folder moved",
+      "moveError": "Could not move folder"
+    },
+    "mobileDrawer": {
+      "title": "EkoDrive Storage",
+      "close": "Close menu"
+    },
+    "dropzone": "Drop files here to upload",
+    "webBanner": {
+      "message": "Open in the EkoFlow desktop app for offline file sync and faster access.",
+      "openApp": "Open app",
+      "dismiss": "Dismiss notice"
+    },
+    "header": {
+      "openMenu": "Open EkoDrive menu",
+      "starredTitle": "Starred files",
+      "sharedTitle": "Shared files",
+      "trashTitle": "Trash",
+      "fileCount_one": "{{count}} file",
+      "fileCount_other": "{{count}} files",
+      "searchPlaceholder": "Search files...",
+      "tableView": "Table view",
+      "gridView": "Grid view",
+      "createFile": "New file",
+      "uploadFile": "Upload",
+      "toggleInspector": "Toggle file details"
+    },
+    "trash": {
+      "restoredAllToast_one": "Restored {{count}} file from Trash",
+      "restoredAllToast_other": "Restored {{count}} files from Trash",
+      "restoreAllError": "Could not restore all files",
+      "restoreAll": "Restore all",
+      "emptiedToast_one": "Permanently deleted {{count}} file from Trash",
+      "emptiedToast_other": "Permanently deleted {{count}} files from Trash",
+      "emptyTrash": "Empty trash",
+      "retentionBanner": "Files in Trash are permanently deleted after 30 days."
+    },
+    "breadcrumb": {
+      "root": "EkoDrive (Root)"
+    },
+    "typeFilter": {
+      "all": "All",
+      "image": "Images",
+      "doc": "Documents",
+      "sheet": "Sheets & Data"
+    },
+    "mobileStrip": {
+      "quotaBadge": "{{gb}} GB internal",
+      "all": "All",
+      "starred": "Starred",
+      "shared": "Shared",
+      "trash": "Trash"
+    },
+    "upload": {
+      "changeNote": "Uploaded to EkoDrive",
+      "savedToast": "Saved {{name}} (v{{version}})",
+      "error": "Upload failed",
+      "hashing": "Preparing file: {{name}}",
+      "chunkProgress": "Uploading ({{current}}/{{total}}): {{name}}"
+    },
+    "empty": {
+      "title": "No matching files",
+      "subtitle": "Drag and drop files here or click \"Upload\" to save to EkoDrive."
+    },
+    "table": {
+      "name": "Name",
+      "version": "Version",
+      "hash": "File ID",
+      "size": "Size",
+      "updated": "Updated",
+      "actions": "Actions"
+    },
+    "badge": {
+      "viewOnly": "View only",
+      "private": "Private",
+      "restricted": "Restricted",
+      "trashDaysLeft_one": "{{count}} day left",
+      "trashDaysLeft_other": "{{count}} days left"
+    },
+    "actions": {
+      "view": "Preview",
+      "edit": "Edit",
+      "editFile": "Edit file",
+      "details": "Details",
+      "shareTitle": "Share & Permissions",
+      "download": "Download"
+    },
+    "inspector": {
+      "title": "File Details",
+      "close": "Close file details",
+      "renamedToast": "File renamed",
+      "saveRenameTitle": "Save new name",
+      "renameTitle": "Rename file",
+      "versionLabel": "Version v{{version}}",
+      "starTitle": "Star",
+      "folderLabel": "Folder:",
+      "movedFolderToast": "Moved file to new folder",
+      "restoredToast": "Restored \"{{name}}\" from Trash",
+      "restoreFile": "Restore file",
+      "shareAcl": "Share & ACL",
+      "deleteForever": "Delete forever",
+      "moveToTrash": "Move to trash",
+      "storageInfo": "File Storage Info",
+      "owner": "Owner",
+      "teamFallback": "Team",
+      "chunkCountLabel": "Data chunks",
+      "chunkCountValue_one": "{{count}} part (2MB)",
+      "chunkCountValue_other": "{{count}} parts (2MB)",
+      "fileHashLabel": "File hash",
+      "activeShares": "Active share links ({{total}})",
+      "shareHasPassword": "Password protected",
+      "sharePublic": "Public",
+      "shareDownloads_one": "{{count}} download",
+      "shareDownloads_other": "{{count}} downloads",
+      "shareExpiresAt": "Expires: {{date}}",
+      "shareNoExpiry": "No expiration",
+      "copiedShareToast": "Share link copied",
+      "copyLink": "Copy link",
+      "versionHistory": "Version History ({{total}})",
+      "currentVersionTag": "(Current)",
+      "defaultChangeNote": "Updated",
+      "restoredVersionToast": "Restored content from v{{version}}",
+      "restoreVersion": "Restore"
+    },
+    "newText": {
+      "defaultFileName": "New-note.md",
+      "defaultBody": "# New document\n\nInitial content on EkoDrive.\n",
+      "createdToast": "Created {{name}}",
+      "modalTitle": "Create new document",
+      "namePlaceholder": "File name (e.g. Notes.md, Pricing.csv, config.json)",
+      "cancel": "Cancel",
+      "save": "Save file"
+    },
+    "newVersionSavedToast": "Saved new version to EkoDrive",
+    "newImageVersionSavedToast": "Saved edited image version to EkoDrive"
+  }
+}

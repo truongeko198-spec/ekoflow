@@ -1,0 +1,305 @@
+{
+  "adminView": {
+    "title": "管理后台",
+    "navAriaLabel": "管理导航菜单",
+    "loading": "正在加载管理后台...",
+    "mode": {
+      "orgShort": "组织",
+      "orgFull": "组织管理",
+      "email": "邮箱",
+      "productsShort": "产品",
+      "productsFull": "产品设置"
+    },
+    "sidebar": {
+      "orgHeading": "组织与权限",
+      "emailHeading": "EkoMail · 服务管理"
+    },
+    "orgNav": {
+      "overview": "组织概览",
+      "members": "成员与部门",
+      "groups": "用户组",
+      "attendanceGroups": "考勤组与班次",
+      "workflows": "审批流程",
+      "rbac": "RBAC 权限矩阵",
+      "webhooks": "Webhook 与集成",
+      "resources": "内部存储空间 (50 GB)",
+      "billing": "套餐与计费",
+      "security": "安全与合规",
+      "orgSettings": "组织设置"
+    },
+    "emailNav": {
+      "domains": "域名管理",
+      "gateway": "收发网关 (SMTP/IMAP)",
+      "addresses": "地址管理",
+      "security": "安全与反垃圾邮件",
+      "compliance": "数据合规"
+    },
+    "productMenu": {
+      "officeGroup": "Eko Office",
+      "enterpriseGroup": "企业工具",
+      "wikiDocs": "知识库 & EkoDocs",
+      "email": "邮箱",
+      "chat": "EkoChat",
+      "calendar": "EkoCalendar 日历",
+      "base": "EkoBase 多维表格",
+      "sheet": "EkoSheet 表格",
+      "drive": "EkoDrive 与存储",
+      "rbac": "RBAC 权限矩阵",
+      "attendanceGroups": "考勤组与班次",
+      "approvalsWorkflows": "审批与流程",
+      "storage": "内部存储空间 (50 GB)"
+    },
+    "search": {
+      "placeholder": "搜索导航、功能...",
+      "orgPrefix": "组织 · {{label}}",
+      "emailPrefix": "邮箱 · {{label}}"
+    },
+    "backToWorkspace": "返回工作区",
+    "backShort": "工作区",
+    "errors": {
+      "forbiddenTitle": "访问受限 (403 Forbidden)",
+      "networkTitle": "无法连接到管理后台服务器",
+      "forbiddenFallback": "管理后台仅限管理员或主管角色访问。",
+      "networkFallback": "无法连接到管理服务器，请检查服务状态后重试。",
+      "retry": "重试"
+    }
+  },
+  "overview": {
+    "defaultOrgName": "您的组织",
+    "orgIdLabel": "组织 ID：",
+    "manageMembers": "管理成员",
+    "kpis": {
+      "members": "成员",
+      "membersSub": "活跃中",
+      "departments": "部门",
+      "departmentsSub": "组织架构",
+      "superAdmins": "超级管理员",
+      "superAdminsSub": "完整管理员权限",
+      "subAdmins": "子管理员",
+      "subAdminsSub": "流程审批主管"
+    },
+    "plan": {
+      "sessionsOpen": "独立加密企业存储空间 · {{count}} 个活跃会话",
+      "configurePlan": "配置套餐"
+    },
+    "tasks": {
+      "title": "管理任务",
+      "activeMembers": "{{count}} 名活跃成员",
+      "domainVerified": "已验证主邮箱域名",
+      "securityEnabled": "已启用防暴力破解与 WS Token 保护",
+      "auditHint": "实时自动系统审计。"
+    },
+    "quotas": {
+      "title": "配额概览",
+      "driveLabel": "EkoDrive 存储空间",
+      "apiLabel": "API & @EkoBot 用量",
+      "apiRequests": "{{used}} / {{quota}} 次",
+      "manageStorage": "管理存储空间"
+    },
+    "policy": {
+      "title": "策略中心",
+      "strengthened": "增强安全防护",
+      "summary": "密码 ≥ {{minLength}} 位 · 会话 {{days}} 天",
+      "demoQuickSwitch": "演示快速切换：",
+      "watermark": "安全水印：",
+      "statusDisabled": "已关闭",
+      "statusEnabled": "已开启",
+      "on": "开启",
+      "off": "关闭",
+      "configure": "配置策略"
+    },
+    "groups": {
+      "title": "用户组",
+      "count": "{{count}} 个用户组",
+      "manage": "管理用户组"
+    },
+    "appsBot": {
+      "title": "应用与 AI 助手",
+      "botName": "@EkoBot Enterprise",
+      "geminiMode": "Gemini AI + 工作区",
+      "workspaceMode": "工作区模式",
+      "description": "已全面集成消息、邮箱、日历、云文档、表格、多维表格与 EkoDrive。",
+      "configureBot": "配置 @EkoBot"
+    },
+    "analytics": {
+      "title": "数据分析",
+      "activeUsers": "活跃成员",
+      "barTooltip": "{{date}}：{{count}} 人活跃",
+      "activityRate": "活跃率",
+      "viewAuditLog": "查看审计日志"
+    },
+    "shortcuts": {
+      "title": "产品设置快捷入口",
+      "wikiTitle": "知识库 & EkoDocs",
+      "wikiDesc": "知识空间与模板",
+      "mailTitle": "EkoMail 与域名",
+      "mailDesc": "DNS MX/SPF/DKIM 与地址",
+      "chatTitle": "EkoChat",
+      "chatDesc": "频道、消息安全与机器人",
+      "calendarTitle": "EkoCalendar",
+      "calendarDesc": "会议日程与会议室权限",
+      "baseTitle": "EkoBase",
+      "baseDesc": "多维数据库与自动化",
+      "sheetTitle": "EkoSheet",
+      "sheetDesc": "电子表格与数据导出",
+      "driveTitle": "EkoDrive 与存储",
+      "driveDesc": "50GB 配额与同步设备",
+      "rbacTitle": "权限矩阵",
+      "rbacDesc": "基于角色的访问控制"
+    }
+  },
+  "billing": {
+    "loading": "正在加载套餐与计费信息...",
+    "title": "初创套餐与计费",
+    "subtitle": "每家企业免费最多 15 名成员 · 超出仅需 $2.50/人/月，按年付费仅 $1.99/人/月。",
+    "upgradeButton": "升级 / 付款",
+    "currentPlan": "当前套餐",
+    "defaultPlan": "Startup Free",
+    "cycle": "计费周期：{{cycle}}",
+    "seatsLimit": "成员席位配额",
+    "seatsFull": "已达上限 — 请升级至 Pro 套餐以添加新成员。",
+    "seatsRemaining": "配额内还剩 {{count}} 个席位。",
+    "pricingTitle": "企业扩容资费",
+    "monthlyLabel": "按月付费：",
+    "monthlyRate": "$2.50 / 人 / 月",
+    "annualLabel": "按年付费：",
+    "annualRate": "$1.99 / 人 / 月",
+    "paymentMethodsHint": "支持 Visa/Mastercard 及 VietQR 24/7 支付",
+    "invoicesTitle": "账单与续费记录 ({{total}})",
+    "noInvoices": "组织当前正在使用 Startup Free 套餐（最多 15 名成员，暂无账单）。",
+    "table": {
+      "code": "账单编号",
+      "cycleAndSeats": "周期与席位",
+      "total": "总金额",
+      "method": "支付方式",
+      "status": "状态",
+      "createdAt": "创建时间",
+      "actions": "操作"
+    },
+    "cycleAnnual": "年付 ($1.99)",
+    "cycleMonthly": "月付 ($2.50)",
+    "usersUnit": "人",
+    "cardFallback": "银行卡",
+    "statusPaid": "已支付",
+    "statusPending": "待确认",
+    "confirmTransfer": "确认已转账",
+    "invoiceActivated": "已激活账单 {{code}}",
+    "upgradedNotice": "已升级套餐并更新成员席位配额"
+  },
+  "webhooks": {
+    "title": "Webhook 与企业集成",
+    "subtitle": "将实时事件（审批、任务、迭代、成员）推送至内部 ERP / CRM / BI 系统。",
+    "secretBanner": "“{{name}}” 的新签名密钥（仅显示一次）",
+    "copySecret": "复制密钥",
+    "createCard": {
+      "title": "添加新 Webhook 连接",
+      "subtitle": "支持在 X-EkoFlow-Signature 请求头中使用 HMAC SHA-256 签名"
+    },
+    "form": {
+      "nameLabel": "连接名称",
+      "namePlaceholder": "例如：同步财务 ERP",
+      "urlLabel": "Endpoint URL (https://...)",
+      "urlPlaceholder": "https://erp.company.cn/webhooks/ekoflow",
+      "eventsLabel": "触发事件",
+      "allEvents": "*（所有事件）",
+      "submit": "创建 Webhook"
+    },
+    "list": {
+      "title": "Webhook 列表 ({{total}})",
+      "subtitle": "管理状态、测试连通性并查看投递日志"
+    },
+    "loading": "正在加载...",
+    "empty": "尚未配置任何 Webhook 连接。",
+    "status": {
+      "enabled": "已启用",
+      "disabled": "已暂停"
+    },
+    "actions": {
+      "disable": "停用",
+      "enable": "启用",
+      "test": "测试发送",
+      "history": "历史记录"
+    },
+    "deliveries": {
+      "title": "最近投递日志 ({{total}})",
+      "empty": "暂无投递记录。",
+      "error": "错误"
+    },
+    "notices": {
+      "created": "已创建新的 Webhook 连接",
+      "createFailed": "无法创建 Webhook",
+      "secretCopied": "已复制密钥",
+      "testSuccess": "测试发送成功 (HTTP {{code}})",
+      "testFailed": "测试发送失败 ({{reason}})",
+      "networkError": "网络错误",
+      "deleted": "已删除 Webhook"
+    }
+  },
+  "platformPortal": {
+    "checking": "正在验证 EkoTech Platform Ops 访问权限...",
+    "brandName": "EkoTech Platform Ops",
+    "consoleBadge": "EkoTech Ops Console",
+    "logout": "退出登录",
+    "login": {
+      "subtitle": "专属于 EkoTech 团队的基础设施管理门户",
+      "emailPlaceholder": "EkoTech 内部邮箱",
+      "passwordPlaceholder": "密码",
+      "totpLabel": "2FA 验证码（6 位数字）",
+      "verifying": "正在验证...",
+      "confirm2fa": "确认 2FA 并登录",
+      "submit": "登录基础设施门户",
+      "failed": "登录失败"
+    },
+    "forbidden": {
+      "title": "403 — EkoTech 内部区域",
+      "description": "平台基础设施门户仅限 EkoTech 发行方超级管理员访问。普通合作伙伴或员工账号无权访问。",
+      "backToWorkspace": "返回工作区"
+    },
+    "header": {
+      "twoFaEnabled": "2FA 已启用",
+      "twoFaSetup": "2FA 安全",
+      "toggleTheme": "切换浅色/深色主题"
+    },
+    "twoFa": {
+      "initFailed": "无法初始化 2FA",
+      "disabledNotice": "已关闭 2FA TOTP 保护",
+      "enabledNotice": "已成功开启 2FA TOTP 验证",
+      "invalidCode": "2FA 验证码无效"
+    },
+    "twoFaModal": {
+      "disableTitle": "关闭 2FA TOTP 验证",
+      "setupTitle": "设置 2FA TOTP 验证",
+      "scanHint": "请扫描或在身份验证器应用（Google Authenticator / Authy / 1Password）中输入以下 Base32 密钥：",
+      "disablePrompt": "请输入当前 6 位验证码以关闭 2FA",
+      "enablePrompt": "请输入身份验证器中的 6 位验证码以启用",
+      "close": "关闭",
+      "processing": "处理中...",
+      "confirmDisable": "确认关闭 2FA",
+      "confirmEnable": "确认开启 2FA"
+    }
+  },
+  "workflows": {
+    "title": "审批流程与表单设计器 (Lark Mind-Map)",
+    "subtitle": "设计四步表单、绘制条件分支流程图并自动触发 Webhook。",
+    "createButton": "新建流程",
+    "status": {
+      "active": "已启用",
+      "inactive": "已暂停"
+    },
+    "defaultGroup": "财务",
+    "branchCount": "{{count}} 个条件分支",
+    "webhookCount": "{{count}} 个 Webhook",
+    "defaultDescription": "内部审批流程",
+    "editButton": "设计流程",
+    "deleteAriaLabel": "删除流程",
+    "deleteConfirm": {
+      "title": "删除审批流程",
+      "description": "确定删除流程“{{name}}”？已有审批单将保留其历史记录。"
+    },
+    "notices": {
+      "updated": "已发布思维导图流程更新",
+      "created": "已发布新的思维导图流程",
+      "deleted": "已删除流程"
+    }
+  }
+}

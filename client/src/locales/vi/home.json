@@ -1,0 +1,296 @@
+{
+  "header": {
+    "title": "Công việc hôm nay",
+    "titleWithName": "Công việc hôm nay · {{name}}",
+    "composeMail": "Soạn Mail",
+    "assignTask": "Giao việc",
+    "createApproval": "Tạo đơn",
+    "createBase": "Tạo Base"
+  },
+  "aria": {
+    "dismissError": "Đóng thông báo lỗi",
+    "moduleNav": "Điều hướng phân hệ"
+  },
+  "errors": {
+    "loadCalendar": "Không thể tải lịch trình hôm nay.",
+    "loadActivity": "Không thể tải nhật ký hoạt động.",
+    "checkinFailed": "Không thể chấm công. Vui lòng kiểm tra kết nối hoặc quy định ca làm.",
+    "decideApprovalFailed": "Không thể xử lý đơn phê duyệt.",
+    "toggleTaskFailed": "Không thể cập nhật trạng thái công việc.",
+    "toggleReminderFailed": "Không thể cập nhật trạng thái nhắc việc."
+  },
+  "attendance": {
+    "onShiftLabel": "Đang trong ca làm việc",
+    "systemTimeLabel": "Giờ hệ thống (GMT+7)",
+    "modeAriaLabel": "Hình thức làm việc",
+    "workingSince": "Đang làm ({{time}})",
+    "checkInButton": "Chấm công vào ca",
+    "modes": {
+      "onsite": "Văn phòng",
+      "wfh": "Từ xa",
+      "remote": "Công tác"
+    }
+  },
+  "telemetry": {
+    "unreadChat": "Tin chưa đọc",
+    "unreadMail": "Thư chưa đọc",
+    "openTasks": "Việc đang mở",
+    "driveFiles": "Tệp EkoDrive"
+  },
+  "quickNav": {
+    "chatMeta": "{{count}} nhóm",
+    "mailMeta": "{{count}} mới",
+    "calendarMeta": "{{count}} lịch",
+    "docsMeta": "{{count}} tài liệu",
+    "sheetsMeta": "{{count}} bảng",
+    "baseMeta": "{{count}} dữ liệu",
+    "driveMeta": "{{count}} tệp",
+    "tasksLabel": "Công việc",
+    "tasksMeta": "{{count}} mở",
+    "goalsLabel": "Mục tiêu",
+    "attendanceLabel": "Chấm công",
+    "attendanceActive": "Đang làm",
+    "attendanceReady": "Sẵn sàng",
+    "approvalsLabel": "Phê duyệt",
+    "approvalsMeta": "{{count}} chờ",
+    "adminLabel": "Quản trị",
+    "adminMeta": "Hệ thống"
+  },
+  "priority": {
+    "urgent": "Khẩn cấp",
+    "high": "Cao",
+    "medium": "Trung bình",
+    "low": "Thấp"
+  },
+  "approvalTypes": {
+    "leave": "Nghỉ phép",
+    "expense": "Duyệt chi",
+    "purchase": "Mua sắm",
+    "attendance_correction": "Bổ sung công",
+    "default": "Yêu cầu"
+  },
+  "approvals": {
+    "title": "Đơn chờ tôi duyệt",
+    "subtitle": "Các yêu cầu đang tới lượt xử lý của bạn (qua quy trình duyệt)",
+    "pendingBadge": "{{count}} chờ",
+    "openLink": "Mở Phê duyệt",
+    "emptyTitle": "Không có đơn từ tồn đọng",
+    "emptyDesc": "Tất cả yêu cầu phê duyệt hiện tại đã được xử lý.",
+    "createNew": "Tạo đơn mới",
+    "requester": "Người gửi: {{name}}",
+    "memberFallback": "Thành viên",
+    "rejectReasonPlaceholder": "Lý do từ chối...",
+    "cancel": "Hủy",
+    "send": "Gửi",
+    "reject": "Từ chối",
+    "approve": "Duyệt",
+    "waitingStatus": "Đang chờ"
+  },
+  "tasks": {
+    "title": "Việc của tôi hôm nay",
+    "subtitle": "Công việc được giao cho bạn và nhắc việc cá nhân",
+    "tabTasks": "Công việc",
+    "tabReminders": "Nhắc việc",
+    "emptyTitle": "Đã hoàn thành toàn bộ công việc",
+    "emptyDesc": "Chưa có đầu việc mới nào đang mở.",
+    "createNew": "Giao việc mới",
+    "markDoneAria": "Đánh dấu hoàn thành {{title}}",
+    "yours": "Của bạn",
+    "unassigned": "Chưa phân công",
+    "dueDate": "Hạn {{date}}",
+    "openKanban": "Mở bảng Kanban"
+  },
+  "reminders": {
+    "emptyTitle": "Chưa có nhắc việc cá nhân",
+    "emptyDesc": "Tạo nhanh lời nhắc để không bỏ lỡ đầu việc quan trọng.",
+    "createButton": "Đặt nhắc việc",
+    "addButton": "Thêm nhắc việc"
+  },
+  "calendar": {
+    "title": "Lịch trình hôm nay",
+    "subtitleToday": "Các cuộc họp & sự kiện trong ngày",
+    "subtitleUpcoming": "Lịch trình sắp tới trong tháng",
+    "openLink": "Mở EkoCalendar",
+    "loading": "Đang tải lịch trình...",
+    "emptyTitle": "Chưa có lịch họp sắp tới",
+    "emptyDesc": "Lịch trình của bạn hiện đang trống trong tháng này.",
+    "todayBadge": "Hôm nay"
+  },
+  "activity": {
+    "title": "Hoạt động gần đây",
+    "subtitle": "Nhật ký thao tác mới nhất trong không gian làm việc",
+    "newMailBadge": "{{count}} thư mới",
+    "loading": "Đang tải hoạt động...",
+    "emptyTitle": "Chưa có hoạt động mới",
+    "emptyDesc": "Các cập nhật công việc, tài liệu và phê duyệt sẽ xuất hiện tại đây."
+  },
+  "pulse": {
+    "title": "EkoFlow Pulse · Trung tâm Điều phối",
+    "healthScore": "Sức khỏe vận hành {{score}}%",
+    "subtitle": "Liên kết thông minh giữa Thảo luận, Phê duyệt, Công việc, Tài liệu & Nhắc hạn EkoBase",
+    "nudging": "Đang gửi nhắc...",
+    "nudgeButton": "Nhắc điểm nghẽn",
+    "nudgeSent": "Đã gửi nhắc việc tới {{count}} đầu việc / phiếu chờ duyệt",
+    "nudgeRecent": "Mọi đầu việc và phiếu duyệt đã được nhắc trong 12 giờ qua.",
+    "launchBundleButton": "Khởi tạo Dự án 5-trong-1",
+    "bottlenecksTitle": "Điểm nghẽn cần gỡ ({{count}})",
+    "activeCrossLinks": "{{count}} liên kết chéo đang hoạt động",
+    "overdueTasks": "Việc quá hạn",
+    "pendingApprovals": "Phiếu chờ duyệt",
+    "baseReminders": "Hạn nhắc EkoBase",
+    "tagPendingApproval": "Chờ duyệt:",
+    "waitingFor": "Chờ {{name}} · {{hours}}h",
+    "tagOverdue": "Quá hạn:",
+    "tagBaseDue": "Hạn Base:",
+    "graphTitle": "Bản đồ Liên kết Đa phân hệ",
+    "graphHint": "Bấm nút để mở phân hệ tương ứng",
+    "graphEmpty": "Chưa có liên kết chéo nào — bấm \"Khởi tạo Dự án 5-trong-1\" để thấy hệ sinh thái tự nối liền.",
+    "nodeLabels": {
+      "doc": "Tài liệu",
+      "task": "Công việc",
+      "approval": "Phê duyệt",
+      "base_record": "EkoBase",
+      "event": "Lịch",
+      "sheet": "EkoSheet",
+      "file": "EkoDrive"
+    },
+    "bundleModal": {
+      "title": "Khởi tạo Dự án Liên kết 5-trong-1",
+      "subtitle": "Đồng bộ Kênh Chat + Dự án + SOP + Bảng EkoBase + Công việc",
+      "createdToast": "Đã khởi tạo gói 5-trong-1 \"{{name}}\" ({{count}} liên kết chéo)",
+      "autoCreateTitle": "Hệ thống tự động tạo & gắn kết:",
+      "itemChannel": "• Kênh thảo luận riêng + Lời chào dự án",
+      "itemDoc": "• Tài liệu SOP khởi động trong EkoDocs",
+      "itemBase": "• Bảng EkoBase theo dõi tiến độ + Quy tắc nhắc hạn trước 1 ngày",
+      "itemTask": "• Công việc đầu tiên gắn sẵn liên kết đa phân hệ",
+      "nameLabel": "Tên dự án / Chiến dịch *",
+      "namePlaceholder": "VD: Ra mắt Sản phẩm Q1/2027",
+      "descLabel": "Mục tiêu ngắn gọn",
+      "descPlaceholder": "Mục tiêu, KPI kỳ vọng hoặc phạm vi chính...",
+      "cancel": "Hủy",
+      "launching": "Đang khởi tạo...",
+      "submit": "Tạo đồng bộ 5-trong-1"
+    }
+  },
+  "workplace": {
+    "header": {
+      "title": "Nơi làm việc · {{org}}",
+      "subtitle": "Trung tâm toàn bộ ứng dụng doanh nghiệp, quy trình nội bộ và tiện ích hằng ngày."
+    },
+    "searchPlaceholder": "Tìm ứng dụng...",
+    "doneEditing": "Xong",
+    "customizeFavorites": "Tùy chỉnh ưa thích",
+    "retry": "Thử lại",
+    "favoritesTitle": "Ưa thích ({{count}})",
+    "favoritesEmpty": "Nhấn biểu tượng ngôi sao trên bất kỳ ứng dụng nào bên dưới để ghim vào mục Ưa thích.",
+    "unpin": "Bỏ ghim",
+    "removeFromFavorites": "Bỏ khỏi Ưa thích",
+    "pinToFavorites": "Ghim vào Ưa thích",
+    "emptySearch": "Không tìm thấy ứng dụng phù hợp với bộ lọc hiện tại.",
+    "errors": {
+      "loadFavorites": "Không tải được danh sách ứng dụng ưa thích",
+      "toggleFavorite": "Không thể cập nhật danh sách ưa thích"
+    },
+    "categories": {
+      "all": "Tất cả",
+      "recent": "Đã dùng gần đây",
+      "comms": "Giao tiếp & Họp",
+      "docs": "Văn phòng & Tài liệu",
+      "hr": "Nhân sự & Chấm công",
+      "finance": "Phê duyệt & Tài chính",
+      "okr": "Quản lý & OKR",
+      "automation": "Tự động hóa"
+    },
+    "badges": {
+      "pending": "{{count}} chờ",
+      "assistant": "TRỢ LÝ",
+      "newCount": "{{count}} mới"
+    },
+    "apps": {
+      "approvals": {
+        "name": "Phê duyệt chung",
+        "subtitle": "Tạo đề xuất, quy trình nhiều bước & ủy quyền duyệt"
+      },
+      "leave": {
+        "name": "Xin nghỉ phép",
+        "subtitle": "Gửi nhanh đơn nghỉ phép / công tác theo mẫu chuẩn"
+      },
+      "expense": {
+        "name": "Đề nghị thanh toán",
+        "subtitle": "Tạm ứng, hoàn chi & duyệt ngân sách phòng ban"
+      },
+      "attendance": {
+        "name": "Chấm công & Ca làm",
+        "subtitle": "Check-in, ca kíp, bảng công và đi muộn/OT"
+      },
+      "tasks": {
+        "name": "Nhiệm vụ & Dự án",
+        "subtitle": "Kanban, Gantt, Lịch Deadline và theo dõi giờ làm"
+      },
+      "goals": {
+        "name": "Mục tiêu OKR",
+        "subtitle": "Theo dõi chỉ số then chốt và doanh số CRM"
+      },
+      "ekobot": {
+        "name": "Trợ lý EkoBot",
+        "subtitle": "Tra cứu nhanh báo cáo, tổng hợp & gợi ý công việc"
+      },
+      "meetings": {
+        "name": "Phòng họp Video",
+        "subtitle": "Họp trực tuyến, chat trong cuộc gọi & ghi biên bản"
+      },
+      "quickCall": {
+        "name": "Gọi nhanh ngay",
+        "subtitle": "Khởi tạo phòng họp tức thì cùng cả kênh hiện tại"
+      },
+      "calendar": {
+        "name": "Lịch & Đặt phòng",
+        "subtitle": "Quản lý lịch cá nhân, tìm giờ rảnh chung & tạo việc"
+      },
+      "notes": {
+        "name": "Kho tài liệu EkoDocs",
+        "subtitle": "Wiki nội bộ, biên bản họp & chỉnh sửa khối nội dung"
+      },
+      "sheets": {
+        "name": "Bảng tính EkoSheet",
+        "subtitle": "Bảng tính công thức, biểu đồ & nhập xuất CSV"
+      },
+      "base": {
+        "name": "Cơ sở dữ liệu Base",
+        "subtitle": "Quản lý bảng dữ liệu đa góc nhìn Lưới, Kanban, Thẻ"
+      },
+      "cloud": {
+        "name": "Kho lưu trữ EkoDrive",
+        "subtitle": "Lưu trữ, chia sẻ tệp bảo mật theo thư mục nhóm"
+      },
+      "mail": {
+        "name": "Hộp thư EkoMail",
+        "subtitle": "Email doanh nghiệp, quy tắc lọc tự động & mẫu thư"
+      },
+      "contacts": {
+        "name": "Danh bạ tổ chức",
+        "subtitle": "Sơ đồ phòng ban, hồ sơ nhân sự & liên hệ 1 chạm"
+      },
+      "chat": {
+        "name": "Tin nhắn EkoChat",
+        "subtitle": "Nhắn tin tức thời, luồng trao đổi & chia sẻ tệp"
+      },
+      "home": {
+        "name": "Bảng tin Hôm nay",
+        "subtitle": "Tổng quan công việc, chấm công và thông báo trong ngày"
+      },
+      "moments": {
+        "name": "Bảng tin Moments",
+        "subtitle": "Tin nội bộ, khen ngợi đồng đội & hỏi đáp ẩn danh"
+      },
+      "lingo": {
+        "name": "Từ điển EkoLingo",
+        "subtitle": "Từ viết tắt, thuật ngữ doanh nghiệp & giải nghĩa nhanh trên Chat"
+      },
+      "admin": {
+        "name": "Quản trị hệ thống",
+        "subtitle": "Quản lý thành viên, phân quyền, phòng ban & bảo mật"
+      }
+    }
+  }
+}

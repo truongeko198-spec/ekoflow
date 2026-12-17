@@ -1,0 +1,232 @@
+{
+  "timeline": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "composer": {
+    "postTitlePlaceholder": "Post title (Rich Post)...",
+    "textareaPlaceholder": "Message {{channelName}} · (Ctrl+Enter to send)",
+    "inputPlaceholder": "Message {{channelName}}",
+    "translate": {
+      "switchTargetTitle": "Switch target language",
+      "approxTitle": "Approximate dictionary translation (non-AI)",
+      "approxBadge": "Approx",
+      "placeholder": "Type a message below to auto-translate...",
+      "sendBilingual": "Send bilingual"
+    },
+    "scheduled": {
+      "contentPlaceholder": "Scheduled message content",
+      "save": "Save",
+      "close": "Close",
+      "edit": "Edit",
+      "sendNow": "Send now",
+      "cancel": "Cancel"
+    },
+    "toolbar": {
+      "format": "Format text (Aa)",
+      "emoji": "Emojis & Stickers",
+      "mention": "Mention teammate (@)",
+      "screenshot": "Capture screenshot & send",
+      "cloud": "Attach from EkoDrive Cloud",
+      "urgentBuzz": "Urgent Buzz",
+      "silentSend": "Send silently (no notification)",
+      "more": "More actions (+)",
+      "collapse": "Collapse composer",
+      "expand": "Expand composer",
+      "send": "Send message",
+      "schedule": "Schedule message"
+    },
+    "format": {
+      "defaultContent": "text",
+      "boldTitle": "Bold (**text**)",
+      "boldSample": "bold",
+      "strikeTitle": "Strikethrough (~~text~~)",
+      "strikeSample": "strikethrough",
+      "italicTitle": "Italic (*text*)",
+      "italicSample": "italic",
+      "underlineTitle": "Underline (__text__)",
+      "underlineSample": "underline",
+      "orderedTitle": "Numbered list",
+      "orderedSample": "List item",
+      "bulletTitle": "Bulleted list",
+      "bulletSample": "Bullet item",
+      "quoteTitle": "Blockquote",
+      "quoteSample": "Quote",
+      "linkTitle": "Insert link",
+      "linkSample": "Link",
+      "codeTitle": "Inline code (`code`)",
+      "codeSample": "code"
+    },
+    "schedulePopover": {
+      "title": "Schedule message",
+      "in15m": "In 15 minutes",
+      "in1h": "In 1 hour",
+      "tomorrow9am": "Tomorrow 09:00 AM (GMT+7)",
+      "customBtn": "Set custom time (GMT+7)"
+    },
+    "notices": {
+      "screenshotAttached": "Screenshot captured and attached!",
+      "screenshotCancelled": "Screenshot cancelled (or press Ctrl+V to paste an image).",
+      "scheduledAt": "Scheduled for {{time}}",
+      "scheduledUpdated": "Scheduled message updated",
+      "scheduledSentNow": "Scheduled message sent",
+      "scheduledCancelled": "Scheduled message cancelled",
+      "pastedImage": "Image pasted from clipboard — click Send!"
+    },
+    "errors": {
+      "loadScheduled": "Could not load scheduled messages",
+      "translateFailed": "Translation failed",
+      "screenCaptureUnsupported": "Direct screen capture is not supported in this browser — use Ctrl+V to paste an image!",
+      "scheduleEmpty": "Please enter a message before scheduling!",
+      "scheduleFuture": "Scheduled time must be in the future",
+      "scheduleMaxDays": "Scheduled time can be at most 30 days ahead",
+      "scheduleFailed": "Could not schedule message",
+      "scheduledContentEmpty": "Message content cannot be empty",
+      "scheduleRange": "Scheduled time must be in the future and within 30 days",
+      "scheduledUpdateFailed": "Could not update scheduled message",
+      "scheduledSendNowFailed": "Could not send scheduled message now",
+      "scheduledCancelFailed": "Could not cancel scheduled message"
+    }
+  },
+  "emoji": {
+    "recentlyUsed": "Frequently used",
+    "defaultEmojis": "Default emojis",
+    "smeStickersHint": "EkoTech SME work stickers (click to send)",
+    "favoritesTitle": "Favorite reactions",
+    "tabStickerTitle": "SME Stickers",
+    "tabEmojiTitle": "Emoji",
+    "tabFavTitle": "Favorites",
+    "stickerBtnLabel": "SME Stickers",
+    "stickers": {
+      "approved": "APPROVED",
+      "shipNow": "SHIP NOW",
+      "okBoss": "ROGER THAT",
+      "done": "DONE",
+      "checking": "CHECKING",
+      "thanksTeam": "THANKS TEAM",
+      "quickMeet": "QUICK SYNC",
+      "dealClosed": "DEAL CLOSED"
+    }
+  },
+  "plusMenu": {
+    "media": "Photos & videos",
+    "localFiles": "Local files",
+    "localFolder": "Local folder",
+    "event": "Calendar event",
+    "contactCard": "Contact card",
+    "task": "Task",
+    "translateActive": "Live translate (On)",
+    "translate": "Live translate",
+    "appShortcuts": "App shortcuts"
+  },
+  "membersDrawer": {
+    "title": "Chat details",
+    "closeAria": "Close chat details",
+    "memberFallback": "Member",
+    "tabs": {
+      "members": "Members",
+      "media": "Media",
+      "pins": "Pins ({{count}})",
+      "settings": "Settings"
+    },
+    "addMemberBtn": "Add members",
+    "searchPlaceholder": "Search teammates...",
+    "allMembersInGroup": "All teammates are already in this group.",
+    "cancel": "Cancel",
+    "addConfirm": "Add ({{count}})",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "removeMemberTitle": "Remove from group",
+    "media": {
+      "imagesTab": "Photos ({{count}})",
+      "filesTab": "Files ({{count}})",
+      "linksTab": "Links ({{count}})",
+      "voiceTab": "Voice ({{count}})",
+      "emptyImages": "No images shared in this chat yet.",
+      "emptyFiles": "No files shared in this chat yet.",
+      "emptyLinks": "No links shared yet.",
+      "sentBy": "Sent by {{name}}",
+      "emptyVoice": "No voice messages yet."
+    },
+    "pins": {
+      "pinnedMessages": "Pinned messages ({{count}})",
+      "emptyPinned": "No pinned messages yet.",
+      "sharedFiles": "Shared files ({{count}})"
+    },
+    "settings": {
+      "pinChat": "Pin chat to top",
+      "unpinChat": "Unpin chat",
+      "notifModeTitle": "Notification mode",
+      "notifAll": "All",
+      "notifMentions": "@Mentions",
+      "notifMute": "Mute",
+      "groupInfoTitle": "Group info",
+      "visPublic": "Public (Company-wide)",
+      "visPrivate": "Private (Members only)",
+      "visGuest": "Allow Guests / External",
+      "saveBtn": "Save group settings",
+      "leaveGroup": "Leave group"
+    },
+    "notices": {
+      "notifModeChanged": "Channel notifications set to \"{{mode}}\"",
+      "savedSettings": "Group settings saved"
+    },
+    "errors": {
+      "addMembers": "Could not add members to group",
+      "pinChat": "Could not pin or unpin chat",
+      "notifMode": "Could not update notification mode",
+      "saveSettings": "Could not save group settings",
+      "leaveGroup": "Could not leave group"
+    }
+  },
+  "newChat": {
+    "newGroupTab": "New Group",
+    "dmTab": "Direct Message",
+    "closeAria": "Close",
+    "groupNamePlaceholder": "Group name (e.g. Q1 Launch Team)",
+    "groupDescPlaceholder": "Group goal or description...",
+    "visPrivate": "Private",
+    "visPublic": "Public",
+    "visGuest": "With Guests",
+    "selectMembers": "Select initial members ({{count}} selected)",
+    "creating": "Creating group...",
+    "createBtn": "Create Group"
+  },
+  "thread": {
+    "title": "Thread",
+    "closeAria": "Close thread",
+    "loading": "Loading thread...",
+    "replyCount_one": "{{count}} reply in thread",
+    "replyCount_other": "{{count}} replies in thread",
+    "replyPlaceholder": "Reply in thread...",
+    "errors": {
+      "markRead": "Could not mark thread as read",
+      "load": "Could not load thread",
+      "sendReply": "Could not send thread reply"
+    }
+  },
+  "cloudPicker": {
+    "title": "Select files from EkoDrive",
+    "closeAria": "Close",
+    "searchPlaceholder": "Search Drive files...",
+    "cancel": "Cancel",
+    "attachCount": "Attach ({{count}})"
+  },
+  "forward": {
+    "title": "Forward message",
+    "closeAria": "Close",
+    "attachmentFallback": "Attachment",
+    "cancel": "Cancel",
+    "submitCount": "Forward ({{count}})"
+  },
+  "readReceipts": {
+    "title": "Read receipts",
+    "closeAria": "Close",
+    "loading": "Loading...",
+    "readCount": "Read ({{count}})",
+    "unreadCount": "Unread ({{count}})"
+  }
+}

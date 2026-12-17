@@ -2,6 +2,10 @@
  * Telegram-style chat rows: date chip, unread seam, same-author clusters.
  * Pure data — the view can adopt it without a new server or a paid API.
  */
+import i18next from 'i18next';
+import viChatExtra from '../locales/vi/chatExtra.json' with { type: 'json' };
+import enChatExtra from '../locales/en/chatExtra.json' with { type: 'json' };
+import zhChatExtra from '../locales/zh/chatExtra.json' with { type: 'json' };
 import { addCalendarDays, vnDayKey } from './vnCalendar.ts';
 
 export type TimelineMessage = {
@@ -29,20 +33,28 @@ export type TimelineRow =
 
 const CLUSTER_MS = 5 * 60 * 1000;
 
-const DATE_LABEL: Record<string, { today: string; yesterday: string }> = {
-  vi: { today: 'Hôm nay', yesterday: 'Hôm qua' },
-  en: { today: 'Today', yesterday: 'Yesterday' },
-  zh: { today: '今天', yesterday: '昨天' },
-};
+const FALLBACK_TIMELINE = {
+  vi: viChatExtra.timeline,
+  en: enChatExtra.timeline,
+  zh: zhChatExtra.timeline,
+} as const;
 
 function dateLabel(dayKey: string, now: Date, locale: string): string {
-  const pack = DATE_LABEL[locale] || DATE_LABEL.vi;
+  const lng = locale === 'en' || locale === 'zh' ? locale : 'vi';
   const today = vnDayKey(now);
-  if (dayKey === today) return pack.today;
-  if (dayKey === addCalendarDays(today, -1)) return pack.yesterday;
+  if (dayKey === today) {
+    return i18next.isInitialized
+      ? i18next.t('chatExtra:timeline.today', { lng })
+      : FALLBACK_TIMELINE[lng].today;
+  }
+  if (dayKey === addCalendarDays(today, -1)) {
+    return i18next.isInitialized
+      ? i18next.t('chatExtra:timeline.yesterday', { lng })
+      : FALLBACK_TIMELINE[lng].yesterday;
+  }
   const [y, m, d] = dayKey.split('-');
-  if (locale === 'en') return `${m}/${d}/${y}`;
-  if (locale === 'zh') return `${y}年${Number(m)}月${Number(d)}日`;
+  if (lng === 'en') return `${m}/${d}/${y}`;
+  if (lng === 'zh') return `${y}年${Number(m)}月${Number(d)}日`;
   return `${d}/${m}/${y}`;
 }
 

@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, KeyRound, LogOut, Moon, ShieldAlert, ShieldCheck, Sun, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, setAuthToken } from '../../api';
 import { AdminPlatformOpsSection } from './AdminPlatformOpsSection';
 import type { ThemeMode, User } from '../../types';
 
 export const PlatformOpsPortal: React.FC = () => {
+  const { t } = useTranslation('adminSectionsB');
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState('');
@@ -70,7 +72,7 @@ export const PlatformOpsPortal: React.FC = () => {
       if (err?.requires_2fa) {
         setRequires2fa(true);
       }
-      setLoginErr(err?.message || 'Đăng nhập thất bại');
+      setLoginErr(err?.message || t('platformPortal.login.failed'));
     } finally {
       setBusy(false);
     }
@@ -87,7 +89,7 @@ export const PlatformOpsPortal: React.FC = () => {
         const res = await api.setup2fa();
         setTwoFaSetup(res);
       } catch (err: any) {
-        setTwoFaErr(err?.message || 'Không thể khởi tạo 2FA');
+        setTwoFaErr(err?.message || t('platformPortal.twoFa.initFailed'));
       } finally {
         setTwoFaBusy(false);
       }
@@ -102,17 +104,17 @@ export const PlatformOpsPortal: React.FC = () => {
       if (user?.totp_enabled) {
         await api.disable2fa(twoFaVerifyCode.trim());
         setUser((prev) => (prev ? { ...prev, totp_enabled: false } : prev));
-        flash('Đã tắt bảo vệ 2FA TOTP');
+        flash(t('platformPortal.twoFa.disabledNotice'));
       } else {
         await api.verify2fa(twoFaVerifyCode.trim());
         setUser((prev) => (prev ? { ...prev, totp_enabled: true } : prev));
-        flash('Đã bật xác thực 2FA TOTP thành công');
+        flash(t('platformPortal.twoFa.enabledNotice'));
       }
       setTwoFaModalOpen(false);
       setTwoFaVerifyCode('');
       setTwoFaSetup(null);
     } catch (err: any) {
-      setTwoFaErr(err?.message || 'Mã 2FA không hợp lệ');
+      setTwoFaErr(err?.message || t('platformPortal.twoFa.invalidCode'));
     } finally {
       setTwoFaBusy(false);
     }
@@ -129,7 +131,7 @@ export const PlatformOpsPortal: React.FC = () => {
   if (checking) {
     return (
       <div className="min-h-screen flex items-center justify-center text-xs" style={{ background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
-        Đang kiểm tra quyền truy cập EkoTech Platform Ops...
+        {t('platformPortal.checking')}
       </div>
     );
   }
@@ -146,9 +148,9 @@ export const PlatformOpsPortal: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <img src="/brand/ekotech-appicon-blue.svg" alt="EkoTech" className="w-9 h-9 rounded-xl" />
             <div>
-              <h1 className="text-base font-extrabold">EkoTech Platform Ops</h1>
+              <h1 className="text-base font-extrabold">{t('platformPortal.brandName')}</h1>
               <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Cổng quản trị hạ tầng dành riêng cho đội ngũ EkoTech
+                {t('platformPortal.login.subtitle')}
               </p>
             </div>
           </div>
@@ -165,7 +167,7 @@ export const PlatformOpsPortal: React.FC = () => {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email nội bộ EkoTech"
+              placeholder={t('platformPortal.login.emailPlaceholder')}
               className="studio-input w-full px-3 py-2 rounded-[6px]"
             />
             <input
@@ -173,13 +175,13 @@ export const PlatformOpsPortal: React.FC = () => {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mật khẩu"
+              placeholder={t('platformPortal.login.passwordPlaceholder')}
               className="studio-input w-full px-3 py-2 rounded-[6px]"
             />
             {requires2fa && (
               <div className="space-y-1 pt-1">
                 <label className="block text-[11px] font-semibold text-[#0052FF]">
-                  Mã xác thực 2FA (6 chữ số)
+                  {t('platformPortal.login.totpLabel')}
                 </label>
                 <input
                   type="text"
@@ -201,7 +203,11 @@ export const PlatformOpsPortal: React.FC = () => {
             disabled={busy}
             className="studio-btn-primary w-full py-2 rounded-[6px] text-xs font-bold cursor-pointer disabled:opacity-60"
           >
-            {busy ? 'Đang xác thực...' : requires2fa ? 'Xác nhận mã 2FA & Đăng nhập' : 'Đăng nhập Cổng Hạ tầng'}
+            {busy
+              ? t('platformPortal.login.verifying')
+              : requires2fa
+                ? t('platformPortal.login.confirm2fa')
+                : t('platformPortal.login.submit')}
           </button>
         </form>
       </div>
@@ -217,9 +223,9 @@ export const PlatformOpsPortal: React.FC = () => {
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <ShieldAlert className="w-10 h-10 text-[#DC2626] mx-auto" />
-          <h2 className="text-base font-extrabold">403 — Khu vực nội bộ EkoTech</h2>
+          <h2 className="text-base font-extrabold">{t('platformPortal.forbidden.title')}</h2>
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Cổng hạ tầng nền tảng chỉ dành cho Quản trị viên cấp cao của nhà phân phối EkoTech. Tài khoản đối tác/nhân sự thông thường không được phép truy cập.
+            {t('platformPortal.forbidden.description')}
           </p>
           <div className="flex items-center justify-center gap-2 pt-1">
             <a
@@ -227,14 +233,14 @@ export const PlatformOpsPortal: React.FC = () => {
               className="px-3.5 py-2 rounded-[6px] border text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-hover)]"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Về Workspace
+              <ArrowLeft className="w-3.5 h-3.5" /> {t('platformPortal.forbidden.backToWorkspace')}
             </a>
             <button
               type="button"
               onClick={handleLogout}
               className="studio-btn-primary px-3.5 py-2 rounded-[6px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" /> Đăng xuất
+              <LogOut className="w-3.5 h-3.5" /> {t('platformPortal.logout')}
             </button>
           </div>
         </div>
@@ -250,9 +256,9 @@ export const PlatformOpsPortal: React.FC = () => {
       >
         <div className="flex items-center gap-2.5">
           <img src="/brand/ekotech-appicon-blue.svg" alt="EkoTech Ops" className="w-7 h-7 rounded-lg" />
-          <span className="text-sm font-extrabold">EkoTech Platform Ops</span>
+          <span className="text-sm font-extrabold">{t('platformPortal.brandName')}</span>
           <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-[#0052FF]/12 text-[#0052FF] text-[10.5px] font-bold">
-            EkoTech Ops Console
+            {t('platformPortal.consoleBadge')}
           </span>
         </div>
 
@@ -277,14 +283,14 @@ export const PlatformOpsPortal: React.FC = () => {
             style={user.totp_enabled ? undefined : { borderColor: 'var(--border-subtle)' }}
           >
             <KeyRound className="w-3.5 h-3.5" />
-            <span>{user.totp_enabled ? '2FA Đang bật' : 'Bảo mật 2FA'}</span>
+            <span>{user.totp_enabled ? t('platformPortal.header.twoFaEnabled') : t('platformPortal.header.twoFaSetup')}</span>
           </button>
           <button
             type="button"
-            onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+            onClick={() => setTheme((th) => (th === 'light' ? 'dark' : 'light'))}
             className="p-1.5 rounded-[6px] border hover:bg-[var(--bg-hover)] cursor-pointer"
             style={{ borderColor: 'var(--border-subtle)' }}
-            title="Chuyển sáng/tối"
+            title={t('platformPortal.header.toggleTheme')}
           >
             {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
           </button>
@@ -294,7 +300,7 @@ export const PlatformOpsPortal: React.FC = () => {
             className="px-2.5 py-1.5 rounded-[6px] border font-semibold text-[#DC2626] hover:bg-red-500/10 cursor-pointer flex items-center gap-1"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <LogOut className="w-3.5 h-3.5" /> Đăng xuất
+            <LogOut className="w-3.5 h-3.5" /> {t('platformPortal.logout')}
           </button>
         </div>
       </header>
@@ -310,7 +316,7 @@ export const PlatformOpsPortal: React.FC = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <ShieldCheck className="w-4 h-4 text-[#0052FF]" />
-                <span>{user.totp_enabled ? 'Tắt xác thực 2FA TOTP' : 'Thiết lập xác thực 2FA TOTP'}</span>
+                <span>{user.totp_enabled ? t('platformPortal.twoFaModal.disableTitle') : t('platformPortal.twoFaModal.setupTitle')}</span>
               </div>
               <button
                 type="button"
@@ -330,7 +336,7 @@ export const PlatformOpsPortal: React.FC = () => {
             {!user.totp_enabled && twoFaSetup && (
               <div className="space-y-2 text-xs">
                 <p style={{ color: 'var(--text-muted)' }}>
-                  Quét/nhập khóa bí mật Base32 dưới đây vào ứng dụng Authenticator (Google Authenticator / Authy / 1Password):
+                  {t('platformPortal.twoFaModal.scanHint')}
                 </p>
                 <div
                   className="p-2.5 rounded-lg border font-mono text-[11px] break-all select-all"
@@ -350,7 +356,7 @@ export const PlatformOpsPortal: React.FC = () => {
 
             <div className="space-y-1.5 text-xs">
               <label className="block font-semibold">
-                {user.totp_enabled ? 'Nhập mã 6 chữ số hiện tại để tắt 2FA' : 'Nhập mã 6 chữ số từ Authenticator để kích hoạt'}
+                {user.totp_enabled ? t('platformPortal.twoFaModal.disablePrompt') : t('platformPortal.twoFaModal.enablePrompt')}
               </label>
               <input
                 type="text"
@@ -372,14 +378,18 @@ export const PlatformOpsPortal: React.FC = () => {
                 className="px-3 py-1.5 rounded-[6px] border cursor-pointer"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                Đóng
+                {t('platformPortal.twoFaModal.close')}
               </button>
               <button
                 type="submit"
                 disabled={twoFaBusy}
                 className="px-3.5 py-1.5 rounded-[6px] bg-[#0052FF] text-white font-bold cursor-pointer disabled:opacity-60"
               >
-                {twoFaBusy ? 'Đang xử lý...' : user.totp_enabled ? 'Xác nhận tắt 2FA' : 'Xác nhận kích hoạt 2FA'}
+                {twoFaBusy
+                  ? t('platformPortal.twoFaModal.processing')
+                  : user.totp_enabled
+                    ? t('platformPortal.twoFaModal.confirmDisable')
+                    : t('platformPortal.twoFaModal.confirmEnable')}
               </button>
             </div>
           </form>

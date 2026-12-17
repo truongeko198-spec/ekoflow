@@ -368,5 +368,92 @@
       "1h": "In 1 hour",
       "tomorrow": "Tomorrow at 9 AM"
     }
+  },
+  "joinInvite": {
+    "title": "Channel invite",
+    "closeAria": "Close",
+    "loading": "Opening invite link…",
+    "openError": "Could not open invite link",
+    "joinError": "Could not join channel",
+    "memberCount": "{{count}} members",
+    "alreadyMember": "You're already in this channel, open it",
+    "pendingNotice": "Your request is waiting for channel admin approval.",
+    "sentPending": "Request sent. You'll be notified once a channel admin approves.",
+    "notePlaceholder": "Message for channel admins (optional)",
+    "orgSwitchHint": "This channel belongs to a different company. Joining will switch you to that workspace.",
+    "requestJoinBtn": "Request to join",
+    "joinBtn": "Join channel",
+    "states": {
+      "revoked": "This invite link has been revoked.",
+      "expired": "This invite link has expired.",
+      "used_up": "This invite link has reached its usage limit."
+    }
+  },
+  "moderation": {
+    "expiry": {
+      "1h": "1 hour",
+      "1d": "1 day",
+      "7d": "7 days",
+      "30d": "30 days",
+      "never": "Never expires"
+    },
+    "uses": {
+      "1": "1 use",
+      "10": "10 uses",
+      "100": "100 uses",
+      "unlimited": "Unlimited"
+    },
+    "slow": {
+      "off": "Off",
+      "5s": "5 seconds",
+      "10s": "10 seconds",
+      "30s": "30 seconds",
+      "1m": "1 minute",
+      "5m": "5 minutes",
+      "15m": "15 minutes",
+      "1h": "1 hour"
+    },
+    "states": {
+      "valid": "Active",
+      "revoked": "Revoked",
+      "expired": "Expired",
+      "used_up": "Used up"
+    },
+    "summaryUsedUnlimited": "{{count}} used",
+    "summaryUsedLimited": "{{used}}/{{max}} uses",
+    "summaryExpiresAt": "expires {{date}}",
+    "summaryNeedsApproval": "approval required",
+    "requestsTitle": "Join requests ({{count}})",
+    "approveTitle": "Approve",
+    "rejectTitle": "Reject",
+    "approveError": "Could not approve request",
+    "rejectError": "Could not reject request",
+    "inviteSectionTitle": "Channel invite links",
+    "requireApprovalLabel": "Require admin approval to join",
+    "createAndCopyBtn": "Create & copy invite link",
+    "createInviteError": "Could not create invite link",
+    "copiedNotice": "Invite link copied",
+    "orgOnlyHint": "Links only work for members inside your company.",
+    "copyLinkTitle": "Copy link",
+    "revokeLinkTitle": "Revoke link",
+    "revokedNotice": "Invite link revoked",
+    "revokeError": "Could not revoke invite link",
+    "hideOldLinks": "Hide inactive links",
+    "showOldLinks": "Show {{count}} inactive link(s)",
+    "oldUsesCount": "{{count}} uses",
+    "whoCanPostTitle": "Who can post",
+    "allMembers": "All members",
+    "adminsOnly": "Admins only",
+    "modeAnnouncementNotice": "Only admins can create posts; members can still reply in threads",
+    "modeStandardNotice": "All members can create posts",
+    "modeChangeError": "Could not change posting mode",
+    "forumModeHint": "Channel is in topics mode; change posting permissions in Topics.",
+    "slowModeTitle": "Slow mode",
+    "slowEnabledNotice": "Slow mode enabled",
+    "slowDisabledNotice": "Slow mode disabled",
+    "slowModeHint": "Members must wait between messages. Admins are exempt.",
+    "saveSettingsError": "Could not save settings",
+    "whoCanPinTitle": "Who can pin messages",
+    "pinSavedNotice": "Pinning permission saved"
   }
 }

@@ -1,0 +1,56 @@
+{
+  "errors": {
+    "httpStatus": "Error {{status}}",
+    "connectionTimeout": "Connection timed out (4.5s)",
+    "serverUnreachable": "Unable to connect to server",
+    "actionFailed": "Action failed, please try again",
+    "exportTasksCsvFailed": "Could not export tasks CSV",
+    "exportDocxFailed": "Could not export Word (.docx) file",
+    "importDocxFailed": "Could not import Word (.docx) file",
+    "exportApprovalsCsvFailed": "Could not export approvals CSV",
+    "exportAttendanceCsvFailed": "Could not export attendance CSV",
+    "uploadRecordingFailed": "Could not upload meeting recording",
+    "loadPublicFormFailed": "Could not load public form",
+    "submitFormFailed": "Could not submit form",
+    "exportBaseCsvFailed": "Could not export Base table CSV"
+  },
+  "upload": {
+    "cancelled": "Upload cancelled",
+    "ekoDriveChangeNote": "Uploaded to EkoDrive",
+    "failed": "File upload failed",
+    "failedWithStatus": "Upload failed ({{status}})",
+    "invalidResponse": "Invalid upload response",
+    "networkError": "Network error while uploading file",
+    "fileCancelled": "File upload cancelled"
+  },
+  "collab": {
+    "denied": "You do not have permission to collaborate on this document"
+  },
+  "push": {
+    "unsupported": "System notifications are not supported in this browser.",
+    "permissionDenied": "Browser notification permission has not been granted.",
+    "enabledBrowser": "Notifications enabled for the current browser.",
+    "deviceMobile": "Mobile device",
+    "deviceDesktop": "Desktop browser",
+    "activatedBackground": "Background push notifications activated for this device.",
+    "subscribeFailed": "Could not subscribe to background push notifications on this browser."
+  },
+  "toast": {
+    "markReadFailed": "Could not mark as read",
+    "loadMessagesFailed": "Could not load channel messages",
+    "refreshChannelsFailed": "Could not refresh channel list",
+    "updateNotificationFailed": "Could not update notification status",
+    "snoozeNotificationFailed": "Could not snooze notification",
+    "markAllNotificationsFailed": "Could not mark all notifications as read"
+  },
+  "chat": {
+    "messageRecalled": "Message recalled",
+    "attachmentSent": "Sent an attachment"
+  },
+  "calls": {
+    "incomingTitle": "Incoming call from {{name}}",
+    "declinedTitle": "{{name}} declined the call",
+    "colleagueFallback": "Colleague",
+    "videoMeetingFallback": "Video meeting"
+  }
+}

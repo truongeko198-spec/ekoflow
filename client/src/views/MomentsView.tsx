@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Edit3, EyeOff, Flame, ImagePlus, MessageCircle, Pin, Search, Send, Shield, Trash2, X } from 'lucide-react';
 import { api, formatDateShort, formatTimeShort, uploadFilesWithProgress, withAuthUrl } from '../api';
 import type { MomentPost, User } from '../types';
@@ -8,24 +9,25 @@ interface MomentsViewProps {
   hasPerm: (perm: string) => boolean;
 }
 
-const CATEGORIES: { id: 'all' | 'announcement' | 'culture' | 'praise' | 'qa'; label: string }[] = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'announcement', label: 'Thông báo' },
-  { id: 'culture', label: 'Văn hóa & Chia sẻ' },
-  { id: 'praise', label: 'Khen ngợi' },
-  { id: 'qa', label: 'Hỏi đáp' },
+const CATEGORIES: { id: 'all' | 'announcement' | 'culture' | 'praise' | 'qa'; labelKey: string }[] = [
+  { id: 'all', labelKey: 'moments.categories.all' },
+  { id: 'announcement', labelKey: 'moments.categories.announcement' },
+  { id: 'culture', labelKey: 'moments.categories.culture' },
+  { id: 'praise', labelKey: 'moments.categories.praise' },
+  { id: 'qa', labelKey: 'moments.categories.qa' },
 ];
 
-const CAT_BADGE: Record<string, { label: string; cls: string }> = {
-  announcement: { label: 'Thông báo', cls: 'bg-[#0052FF]/12 text-[#0052FF]' },
-  culture: { label: 'Văn hóa', cls: 'bg-emerald-500/12 text-[#0F9D76]' },
-  praise: { label: 'Khen ngợi', cls: 'bg-amber-500/15 text-[#C97A16]' },
-  qa: { label: 'Hỏi đáp', cls: 'bg-[#0B1F5C]/10 text-[#0B1F5C]' },
+const CAT_BADGE: Record<string, { labelKey: string; cls: string }> = {
+  announcement: { labelKey: 'moments.badges.announcement', cls: 'bg-[#0052FF]/12 text-[#0052FF]' },
+  culture: { labelKey: 'moments.badges.culture', cls: 'bg-emerald-500/12 text-[#0F9D76]' },
+  praise: { labelKey: 'moments.badges.praise', cls: 'bg-amber-500/15 text-[#C97A16]' },
+  qa: { labelKey: 'moments.badges.qa', cls: 'bg-[#0B1F5C]/10 text-[#0B1F5C]' },
 };
 
 const QUICK_EMOJIS = ['👍', '❤️', '🎉', '🔥'];
 
 export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
+  const { t } = useTranslation('social');
   const [posts, setPosts] = useState<MomentPost[]>([]);
   const [category, setCategory] = useState<'all' | 'announcement' | 'culture' | 'praise' | 'qa'>('all');
   const [query, setQuery] = useState('');
@@ -57,7 +59,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
       const res = await api.getMoments({ category, q: query.trim() || undefined });
       setPosts(res.posts || []);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không tải được bảng tin EkoMoments');
+      setErrorMsg(err instanceof Error ? err.message : t('moments.errors.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -96,9 +98,9 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
       setDraft('');
       setDraftImageUrl(null);
       setIsAnonymous(false);
-      flash('Đã đăng bài lên Bảng tin nội bộ');
+      flash(t('moments.notices.published'));
     } catch (err: any) {
-      const msg = err?.message || 'Không thể đăng bài';
+      const msg = err?.message || t('moments.errors.publishFailed');
       setErrorMsg(msg);
       flash(msg);
     } finally {
@@ -120,7 +122,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
         setDraftImageUrl(uploaded.url);
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không tải được ảnh đính kèm');
+      setErrorMsg(err instanceof Error ? err.message : t('moments.errors.uploadImageFailed'));
     } finally {
       setUploadingImage(false);
     }
@@ -132,10 +134,10 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-extrabold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <Flame className="w-5 h-5 text-[#0052FF]" /> Bảng tin nội bộ EkoMoments
+              <Flame className="w-5 h-5 text-[#0052FF]" /> {t('moments.header.title')}
             </h1>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Chia sẻ văn hóa doanh nghiệp, tin nội bộ, lời khen đồng đội và hỏi đáp ẩn danh trong công ty.
+              {t('moments.header.subtitle')}
             </p>
           </div>
           {notice && (
@@ -162,14 +164,14 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
             data-testid="moment-composer-input"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Chia sẻ điều gì đó tích cực cùng cả công ty..."
+            placeholder={t('moments.composer.placeholder')}
             className="studio-input w-full p-3 rounded-xl text-xs resize-none"
           />
           {draftImageUrl && (
             <div className="relative inline-block">
               <img
                 src={withAuthUrl(draftImageUrl)}
-                alt="Ảnh đính kèm"
+                alt={t('moments.composer.imageAlt')}
                 className="max-h-40 rounded-lg border object-cover"
                 style={{ borderColor: 'var(--border-subtle)' }}
               />
@@ -177,7 +179,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                 type="button"
                 onClick={() => setDraftImageUrl(null)}
                 className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white cursor-pointer"
-                title="Gỡ ảnh"
+                title={t('moments.composer.removeImage')}
               >
                 <X className="w-3 h-3" />
               </button>
@@ -201,17 +203,17 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
               >
                 <ImagePlus className="w-3.5 h-3.5" />
-                <span>{uploadingImage ? 'Đang tải ảnh...' : 'Đính kèm ảnh'}</span>
+                <span>{uploadingImage ? t('moments.composer.uploadingImage') : t('moments.composer.attachImage')}</span>
               </button>
               <select
                 value={draftCat}
                 onChange={(e) => setDraftCat(e.target.value as any)}
                 className="studio-input rounded-[6px] px-2.5 py-1.5 text-xs font-semibold"
               >
-                <option value="culture">Văn hóa &amp; Chia sẻ</option>
-                <option value="announcement">Thông báo</option>
-                <option value="praise">Khen ngợi</option>
-                <option value="qa">Hỏi đáp</option>
+                <option value="culture">{t('moments.categories.culture')}</option>
+                <option value="announcement">{t('moments.categories.announcement')}</option>
+                <option value="praise">{t('moments.categories.praise')}</option>
+                <option value="qa">{t('moments.categories.qa')}</option>
               </select>
 
               <label
@@ -228,7 +230,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                   className="hidden"
                 />
                 <EyeOff className="w-3.5 h-3.5" />
-                <span>{isAnonymous ? 'Đang bật Ẩn danh' : 'Đăng ẩn danh'}</span>
+                <span>{isAnonymous ? t('moments.composer.anonymousOn') : t('moments.composer.anonymousOff')}</span>
               </label>
             </div>
 
@@ -238,7 +240,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
               disabled={posting || !draft.trim()}
               className="studio-btn-primary rounded-[6px] px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <Send className="w-3.5 h-3.5" /> Đăng bài
+              <Send className="w-3.5 h-3.5" /> {t('moments.composer.publish')}
             </button>
           </div>
         </form>
@@ -256,7 +258,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                 }`}
                 style={category !== c.id ? { color: 'var(--text-secondary)' } : undefined}
               >
-                {c.label}
+                {t(c.labelKey)}
               </button>
             ))}
           </div>
@@ -266,7 +268,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm bài viết..."
+              placeholder={t('moments.filter.searchPlaceholder')}
               className="studio-input pl-8 pr-3 py-1.5 rounded-[6px] text-xs w-44"
             />
           </div>
@@ -275,11 +277,11 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
         {/* Feed */}
         {loading && posts.length === 0 ? (
           <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>
-            Đang tải Bảng tin...
+            {t('moments.feed.loading')}
           </div>
         ) : posts.length === 0 ? (
           <div className="studio-card rounded-2xl p-10 text-center" style={{ color: 'var(--text-muted)' }}>
-            Chưa có bài đăng nào trong chuyên mục này.
+            {t('moments.feed.empty')}
           </div>
         ) : (
           <div className="space-y-3.5">
@@ -306,16 +308,16 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                           <span className="font-bold text-[13px]">{post.author.name}</span>
                           {post.is_anonymous && <Shield className="w-3 h-3 text-[var(--text-muted)]" />}
                           <span className={`px-2 py-0.5 rounded-[4px] text-[10px] font-bold ${catInfo.cls}`}>
-                            {catInfo.label}
+                            {t(catInfo.labelKey)}
                           </span>
                           {post.is_pinned && (
                             <span className="px-2 py-0.5 rounded-[4px] bg-[#0052FF] text-white text-[10px] font-bold flex items-center gap-0.5">
-                              <Pin className="w-2.5 h-2.5" /> Đã ghim
+                              <Pin className="w-2.5 h-2.5" /> {t('moments.post.pinned')}
                             </span>
                           )}
                         </div>
                         <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {post.author.role || 'Thành viên'} · {formatDateShort(post.created_at)} {formatTimeShort(post.created_at)}
+                          {post.author.role || t('moments.post.defaultRole')} · {formatDateShort(post.created_at)} {formatTimeShort(post.created_at)}
                         </div>
                       </div>
                     </div>
@@ -330,7 +332,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                               setEditingPostId(post.id);
                               setEditDraft(post.content);
                             }}
-                            title="Sửa bài viết"
+                            title={t('moments.post.editTitle')}
                             className="p-1.5 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer text-[var(--text-muted)] hover:text-[#0052FF]"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -344,10 +346,10 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                                   prev.map((x) => (x.id === post.id ? { ...x, is_pinned: r.is_pinned } : x)),
                                 );
                               } catch (err: unknown) {
-                                flash(err instanceof Error ? err.message : 'Không ghim được bài viết');
+                                flash(err instanceof Error ? err.message : t('moments.errors.pinFailed'));
                               }
                             }}
-                            title="Ghim / Bỏ ghim"
+                            title={t('moments.post.pinTitle')}
                             className={`p-1.5 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer ${post.is_pinned ? 'text-[#0052FF]' : ''}`}
                           >
                             <Pin className="w-3.5 h-3.5" />
@@ -358,12 +360,12 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                               try {
                                 await api.deleteMoment(post.id);
                                 setPosts((prev) => prev.filter((x) => x.id !== post.id));
-                                flash('Đã xóa bài viết');
+                                flash(t('moments.notices.deleted'));
                               } catch (err: unknown) {
-                                flash(err instanceof Error ? err.message : 'Không xóa được bài viết');
+                                flash(err instanceof Error ? err.message : t('moments.errors.deleteFailed'));
                               }
                             }}
-                            title="Xóa bài"
+                            title={t('moments.post.deleteTitle')}
                             className="p-1.5 rounded-[6px] hover:bg-red-500/10 text-[var(--text-muted)] hover:text-[#DC2626] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -383,9 +385,9 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                           const updated = await api.updateMoment(post.id, { content: editDraft.trim() });
                           setPosts((prev) => prev.map((x) => (x.id === post.id ? updated : x)));
                           setEditingPostId(null);
-                          flash('Đã cập nhật bài viết');
+                          flash(t('moments.notices.updated'));
                         } catch (err: unknown) {
-                          flash(err instanceof Error ? err.message : 'Không sửa được bài viết');
+                          flash(err instanceof Error ? err.message : t('moments.errors.updateFailed'));
                         } finally {
                           setEditSaving(false);
                         }
@@ -405,14 +407,14 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                           className="px-2.5 py-1 rounded border text-[11px] cursor-pointer"
                           style={{ borderColor: 'var(--border-subtle)' }}
                         >
-                          Hủy
+                          {t('moments.post.cancelEdit')}
                         </button>
                         <button
                           type="submit"
                           disabled={editSaving || !editDraft.trim()}
                           className="studio-btn-primary px-3 py-1 rounded text-[11px] cursor-pointer disabled:opacity-50"
                         >
-                          {editSaving ? 'Đang lưu...' : 'Lưu sửa'}
+                          {editSaving ? t('moments.post.savingEdit') : t('moments.post.saveEdit')}
                         </button>
                       </div>
                     </form>
@@ -425,7 +427,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                   {post.image_url && (
                     <img
                       src={withAuthUrl(post.image_url)}
-                      alt="Hình ảnh bài đăng"
+                      alt={t('moments.post.imageAlt')}
                       className="max-h-80 w-full rounded-xl object-cover border"
                       style={{ borderColor: 'var(--border-subtle)' }}
                     />
@@ -447,7 +449,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                                   prev.map((x) => (x.id === post.id ? { ...x, reactions: r.reactions } : x)),
                                 );
                               } catch (err: unknown) {
-                                flash(err instanceof Error ? err.message : 'Không thể thả cảm xúc');
+                                flash(err instanceof Error ? err.message : t('moments.errors.reactFailed'));
                               }
                             }}
                             className={`px-2 py-0.5 rounded-[6px] border text-[11px] flex items-center gap-1 cursor-pointer ${
@@ -468,7 +470,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                       className="text-[11px] font-semibold flex items-center gap-1 hover:text-[#0052FF] cursor-pointer"
                       style={{ color: 'var(--text-muted)' }}
                     >
-                      <MessageCircle className="w-3.5 h-3.5" /> {post.comments.length} bình luận
+                      <MessageCircle className="w-3.5 h-3.5" /> {t('moments.post.commentsCount', { count: post.comments.length })}
                     </button>
                   </div>
 
@@ -508,7 +510,7 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                             );
                             setCommentDrafts((prev) => ({ ...prev, [post.id]: '' }));
                           } catch (err: unknown) {
-                            flash(err instanceof Error ? err.message : 'Không gửi được bình luận');
+                            flash(err instanceof Error ? err.message : t('moments.errors.commentFailed'));
                           }
                         }}
                         className="flex gap-1.5"
@@ -516,11 +518,11 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
                         <input
                           value={commentDrafts[post.id] || ''}
                           onChange={(e) => setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))}
-                          placeholder="Viết bình luận..."
+                          placeholder={t('moments.post.commentPlaceholder')}
                           className="studio-input flex-1 px-3 py-1.5 rounded-[6px] text-xs"
                         />
                         <button type="submit" className="studio-btn-primary px-3 py-1.5 rounded-[6px] text-xs cursor-pointer">
-                          Gửi
+                          {t('moments.post.sendComment')}
                         </button>
                       </form>
                     </div>

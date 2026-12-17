@@ -1,3 +1,4 @@
+import i18next from '../i18n';
 import { formatCurrencyVnd } from './fmt';
 
 export interface ClientRule {
@@ -17,46 +18,63 @@ export interface ClientBranch {
 }
 
 export const OPERATOR_LABELS_VI: Record<string, string> = {
-  eq: 'bằng',
-  neq: 'khác',
-  gt: 'lớn hơn',
-  gte: 'từ ... trở lên',
-  lt: 'nhỏ hơn',
-  lte: 'không vượt quá',
-  contains: 'chứa',
+  get eq() {
+    return i18next.t('docsWorkflow:workflowEval.operators.eq');
+  },
+  get neq() {
+    return i18next.t('docsWorkflow:workflowEval.operators.neq');
+  },
+  get gt() {
+    return i18next.t('docsWorkflow:workflowEval.operators.gt');
+  },
+  get gte() {
+    return i18next.t('docsWorkflow:workflowEval.operators.gte');
+  },
+  get lt() {
+    return i18next.t('docsWorkflow:workflowEval.operators.lt');
+  },
+  get lte() {
+    return i18next.t('docsWorkflow:workflowEval.operators.lte');
+  },
+  get contains() {
+    return i18next.t('docsWorkflow:workflowEval.operators.contains');
+  },
 };
 
 export function formatRuleVi(rule: ClientRule, formSchema: any[] = []): string {
-  if (!rule || !rule.field) return 'Điều kiện tùy chỉnh';
+  if (!rule || !rule.field) return i18next.t('docsWorkflow:workflowEval.rule.customCondition');
   const fieldLabel =
     rule.field === 'amount_vnd'
-      ? 'Số tiền đề xuất'
-      : formSchema.find((f) => f.key === rule.field)?.label || 'Trường thông tin';
+      ? i18next.t('docsWorkflow:workflowEval.rule.amountVnd')
+      : formSchema.find((f) => f.key === rule.field)?.label || i18next.t('docsWorkflow:workflowEval.rule.genericField');
   const op = rule.operator || 'eq';
   const formattedVal =
     rule.field === 'amount_vnd' && rule.value && !Number.isNaN(Number(rule.value))
       ? formatCurrencyVnd(Number(rule.value), { symbol: 'đ' })
       : `"${rule.value || '...'}"`;
 
-  if (op === 'gte') return `${fieldLabel} từ ${formattedVal} trở lên`;
-  if (op === 'lte') return `${fieldLabel} không vượt quá ${formattedVal}`;
-  if (op === 'gt') return `${fieldLabel} lớn hơn ${formattedVal}`;
-  if (op === 'lt') return `${fieldLabel} nhỏ hơn ${formattedVal}`;
-  if (op === 'neq') return `${fieldLabel} khác ${formattedVal}`;
-  if (op === 'contains') return `${fieldLabel} chứa ${formattedVal}`;
-  return `${fieldLabel} bằng ${formattedVal}`;
+  if (op === 'gte') return i18next.t('docsWorkflow:workflowEval.rule.opGte', { field: fieldLabel, value: formattedVal });
+  if (op === 'lte') return i18next.t('docsWorkflow:workflowEval.rule.opLte', { field: fieldLabel, value: formattedVal });
+  if (op === 'gt') return i18next.t('docsWorkflow:workflowEval.rule.opGt', { field: fieldLabel, value: formattedVal });
+  if (op === 'lt') return i18next.t('docsWorkflow:workflowEval.rule.opLt', { field: fieldLabel, value: formattedVal });
+  if (op === 'neq') return i18next.t('docsWorkflow:workflowEval.rule.opNeq', { field: fieldLabel, value: formattedVal });
+  if (op === 'contains') return i18next.t('docsWorkflow:workflowEval.rule.opContains', { field: fieldLabel, value: formattedVal });
+  return i18next.t('docsWorkflow:workflowEval.rule.opEq', { field: fieldLabel, value: formattedVal });
 }
 
 export function formatBranchConditionVi(branch: ClientBranch, formSchema: any[] = []): string {
-  if (branch.is_default) return 'Các trường hợp còn lại (Nhánh mặc định)';
+  if (branch.is_default) return i18next.t('docsWorkflow:workflowEval.branch.defaultBranch');
   if (branch.conditions && Array.isArray(branch.conditions.rules) && branch.conditions.rules.length > 0) {
-    const joiner = branch.conditions.logic === 'or' ? ' HOẶC ' : ' VÀ ';
+    const joiner =
+      branch.conditions.logic === 'or'
+        ? ` ${i18next.t('docsWorkflow:workflowEval.branch.orJoiner')} `
+        : ` ${i18next.t('docsWorkflow:workflowEval.branch.andJoiner')} `;
     return branch.conditions.rules.map((r) => formatRuleVi(r, formSchema)).join(joiner);
   }
   if (branch.condition && branch.condition.field) {
     return formatRuleVi(branch.condition, formSchema);
   }
-  return 'Chưa cấu hình điều kiện';
+  return i18next.t('docsWorkflow:workflowEval.branch.unconfigured');
 }
 
 function evalSingleRuleClient(rule: ClientRule, ctx: { amountVnd: number; customFields: Record<string, any> }): boolean {
@@ -126,7 +144,11 @@ export function evaluateWorkflowGraphClient(
           id: node.id,
           node_type: node.type,
           branch_name: branchName,
-          step_name: node.label || (node.type === 'handler' ? 'Người xử lý' : 'Phê duyệt'),
+          step_name:
+            node.label ||
+            (node.type === 'handler'
+              ? i18next.t('docsWorkflow:workflowEval.node.handlerFallback')
+              : i18next.t('docsWorkflow:workflowEval.node.approverFallback')),
           approver_role: node.approver_role || 'manager',
           approver_id: node.approver_id || null,
           threshold_min_vnd: threshold,
@@ -135,7 +157,12 @@ export function evaluateWorkflowGraphClient(
         matchedNodeIds.add(node.id);
       } else if (node.type === 'webhook') {
         matchedNodeIds.add(node.id);
-        webhooks.push({ id: node.id, label: node.label || 'Webhook ngoài', branch_name: branchName, trigger_timing: node.trigger_timing || 'on_submit' });
+        webhooks.push({
+          id: node.id,
+          label: node.label || i18next.t('docsWorkflow:workflowEval.node.webhookFallback'),
+          branch_name: branchName,
+          trigger_timing: node.trigger_timing || 'on_submit',
+        });
       } else if (
         node.type === 'action_chat' ||
         node.type === 'action_task' ||
@@ -143,7 +170,13 @@ export function evaluateWorkflowGraphClient(
         node.type === 'action_email'
       ) {
         matchedNodeIds.add(node.id);
-        automations.push({ id: node.id, type: node.type, label: node.label || 'Tự động hóa', branch_name: branchName, trigger_timing: node.trigger_timing || 'on_submit' });
+        automations.push({
+          id: node.id,
+          type: node.type,
+          label: node.label || i18next.t('docsWorkflow:workflowEval.node.automationFallback'),
+          branch_name: branchName,
+          trigger_timing: node.trigger_timing || 'on_submit',
+        });
       } else if (node.type === 'condition_router' && Array.isArray(node.branches)) {
         matchedNodeIds.add(node.id);
         const sorted = [...node.branches].sort((a, b) => Number(a.priority ?? 99) - Number(b.priority ?? 99));
@@ -159,7 +192,7 @@ export function evaluateWorkflowGraphClient(
           chosen = sorted.find((b) => b.is_default) || sorted[sorted.length - 1] || null;
         }
         if (chosen) {
-          const name = String(chosen.name || chosen.label || 'Nhánh mặc định');
+          const name = String(chosen.name || chosen.label || i18next.t('docsWorkflow:workflowEval.node.defaultBranchName'));
           matchedBranches.push(name);
           matchedBranchIds.add(chosen.id);
           walk(chosen.nodes || [], name);
@@ -206,168 +239,413 @@ export function evaluateWorkflowGraphClient(
 export const WORKFLOW_PRESET_TEMPLATES = [
   {
     id: 'preset-vat-expense',
-    name: 'Đề nghị chi tiền & Hóa đơn VAT',
+    get name() {
+      return i18next.t('docsWorkflow:workflowPresets.vatExpense.name');
+    },
     type: 'expense',
     group_name: 'Tài chính',
     icon_key: 'receipt',
-    badge: 'Phổ biến',
-    description: 'Tự động chia luồng Kế toán (có VAT) / Hành chính (không VAT), gửi thẻ Chat & ghi sổ.',
-    form_schema: [
-      { key: 'payment_method', label: 'Hình thức thanh toán', type: 'select', options: ['Chuyển khoản công ty', 'Tạm ứng cá nhân'], required: true },
-      { key: 'has_vat', label: 'Xuất hóa đơn VAT?', type: 'select', options: ['Có xuất VAT', 'Không VAT'], required: true },
-      { key: 'bank_info', label: 'Ngân hàng & Số tài khoản', type: 'text', required: false },
-      { key: 'note', label: 'Nội dung chi chi tiết', type: 'textarea', required: true },
-    ],
-    process_graph: {
-      version: 1,
-      start_label: 'Nhân sự gửi đề nghị chi',
-      nodes: [
-        { id: 'ap-mgr-1', type: 'approver', label: 'Quản lý trực tiếp duyệt', approver_role: 'manager', approver_id: '', threshold_min_vnd: 0 },
+    get badge() {
+      return i18next.t('docsWorkflow:workflowPresets.vatExpense.badge');
+    },
+    get description() {
+      return i18next.t('docsWorkflow:workflowPresets.vatExpense.description');
+    },
+    get form_schema(): any[] {
+      return [
         {
-          id: 'cr-vat-1',
-          type: 'condition_router',
-          label: 'Rẽ nhánh theo hóa đơn VAT',
-          branches: [
-            {
-              id: 'br-vat-yes',
-              name: 'Có xuất VAT',
-              priority: 1,
-              is_default: false,
-              conditions: { logic: 'and', rules: [{ field: 'has_vat', operator: 'eq', value: 'Có xuất VAT' }] },
-              nodes: [
-                { id: 'ap-dir-1', type: 'approver', label: 'Giám đốc duyệt ngân sách', approver_role: 'admin', approver_id: '', threshold_min_vnd: 10000000 },
-                { id: 'hd-kt-1', type: 'handler', label: 'Kế toán kiểm tra VAT & Lập lệnh chi', approver_role: 'admin', approver_id: '', threshold_min_vnd: 0 },
-                { id: 'au-chat-vat', type: 'action_chat', label: 'Báo Kênh Tài chính khi duyệt xong', channel_id: 'ch-general', trigger_timing: 'on_approved', message_template: 'Đã duyệt chi (Có VAT): {{title}} · {{amount_vnd}} đ' },
-              ],
-            },
-            {
-              id: 'br-vat-no',
-              name: 'Tạm ứng / Không VAT (Mặc định)',
-              priority: 2,
-              is_default: true,
-              nodes: [
-                { id: 'hd-hr-1', type: 'handler', label: 'Hành chính chi tiền mặt', approver_role: 'manager', approver_id: '', threshold_min_vnd: 0 },
-                { id: 'cc-fin-1', type: 'cc', label: 'Gửi CC Kế toán đối soát', cc_user_ids: [] },
-              ],
-            },
+          key: 'payment_method',
+          label: i18next.t('docsWorkflow:workflowPresets.vatExpense.fPaymentMethod'),
+          type: 'select',
+          options: [
+            i18next.t('docsWorkflow:workflowPresets.vatExpense.optBankTransfer'),
+            i18next.t('docsWorkflow:workflowPresets.vatExpense.optPersonalAdvance'),
           ],
+          required: true,
         },
-      ],
+        {
+          key: 'has_vat',
+          label: i18next.t('docsWorkflow:workflowPresets.vatExpense.fHasVat'),
+          type: 'select',
+          options: [
+            i18next.t('docsWorkflow:workflowPresets.vatExpense.optVatYes'),
+            i18next.t('docsWorkflow:workflowPresets.vatExpense.optVatNo'),
+          ],
+          required: true,
+        },
+        { key: 'bank_info', label: i18next.t('docsWorkflow:workflowPresets.vatExpense.fBankInfo'), type: 'text', required: false },
+        { key: 'note', label: i18next.t('docsWorkflow:workflowPresets.vatExpense.fNote'), type: 'textarea', required: true },
+      ];
+    },
+    get process_graph(): { version: number; start_label: string; nodes: any[] } {
+      return {
+        version: 1,
+        start_label: i18next.t('docsWorkflow:workflowPresets.vatExpense.startLabel'),
+        nodes: [
+          {
+            id: 'ap-mgr-1',
+            type: 'approver',
+            label: i18next.t('docsWorkflow:workflowPresets.vatExpense.nMgr'),
+            approver_role: 'manager',
+            approver_id: '',
+            threshold_min_vnd: 0,
+          },
+          {
+            id: 'cr-vat-1',
+            type: 'condition_router',
+            label: i18next.t('docsWorkflow:workflowPresets.vatExpense.nRouter'),
+            branches: [
+              {
+                id: 'br-vat-yes',
+                name: i18next.t('docsWorkflow:workflowPresets.vatExpense.brYes'),
+                priority: 1,
+                is_default: false,
+                conditions: {
+                  logic: 'and',
+                  rules: [
+                    {
+                      field: 'has_vat',
+                      operator: 'eq',
+                      value: i18next.t('docsWorkflow:workflowPresets.vatExpense.optVatYes'),
+                    },
+                  ],
+                },
+                nodes: [
+                  {
+                    id: 'ap-dir-1',
+                    type: 'approver',
+                    label: i18next.t('docsWorkflow:workflowPresets.vatExpense.nDir'),
+                    approver_role: 'admin',
+                    approver_id: '',
+                    threshold_min_vnd: 10000000,
+                  },
+                  {
+                    id: 'hd-kt-1',
+                    type: 'handler',
+                    label: i18next.t('docsWorkflow:workflowPresets.vatExpense.nAcct'),
+                    approver_role: 'admin',
+                    approver_id: '',
+                    threshold_min_vnd: 0,
+                  },
+                  {
+                    id: 'au-chat-vat',
+                    type: 'action_chat',
+                    label: i18next.t('docsWorkflow:workflowPresets.vatExpense.nChat'),
+                    channel_id: 'ch-general',
+                    trigger_timing: 'on_approved',
+                    message_template: i18next.t('docsWorkflow:workflowPresets.vatExpense.msgTpl', {
+                      title: '{{title}}',
+                      amount_vnd: '{{amount_vnd}}',
+                    }),
+                  },
+                ],
+              },
+              {
+                id: 'br-vat-no',
+                name: i18next.t('docsWorkflow:workflowPresets.vatExpense.brNo'),
+                priority: 2,
+                is_default: true,
+                nodes: [
+                  {
+                    id: 'hd-hr-1',
+                    type: 'handler',
+                    label: i18next.t('docsWorkflow:workflowPresets.vatExpense.nAdmin'),
+                    approver_role: 'manager',
+                    approver_id: '',
+                    threshold_min_vnd: 0,
+                  },
+                  {
+                    id: 'cc-fin-1',
+                    type: 'cc',
+                    label: i18next.t('docsWorkflow:workflowPresets.vatExpense.nCc'),
+                    cc_user_ids: [],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
     },
   },
   {
     id: 'preset-leave',
-    name: 'Xin nghỉ phép & Công tác',
+    get name() {
+      return i18next.t('docsWorkflow:workflowPresets.leave.name');
+    },
     type: 'leave',
     group_name: 'Nhân sự',
     icon_key: 'plane',
-    badge: 'Nhân sự',
-    description: 'Nghỉ dài ngày (> 2 ngày) tự động trình thêm Ban giám đốc và đồng bộ Bảng chấm công.',
-    form_schema: [
-      { key: 'leave_kind', label: 'Loại nghỉ', type: 'select', options: ['Nghỉ phép năm', 'Nghỉ việc riêng', 'Đi công tác'], required: true },
-      { key: 'date_span', label: 'Khoảng thời gian nghỉ', type: 'date_range', required: true },
-      { key: 'days', label: 'Số ngày nghỉ', type: 'number', required: true },
-      { key: 'handover', label: 'Người bàn giao công việc', type: 'user', required: false },
-    ],
-    process_graph: {
-      version: 1,
-      start_label: 'Nhân viên gửi đơn nghỉ',
-      nodes: [
-        { id: 'ap-lead-lv', type: 'approver', label: 'Trưởng bộ phận phê duyệt', approver_role: 'manager', approver_id: '', threshold_min_vnd: 0 },
+    get badge() {
+      return i18next.t('docsWorkflow:workflowPresets.leave.badge');
+    },
+    get description() {
+      return i18next.t('docsWorkflow:workflowPresets.leave.description');
+    },
+    get form_schema(): any[] {
+      return [
         {
-          id: 'cr-lv-days',
-          type: 'condition_router',
-          label: 'Kiểm tra thời lượng nghỉ',
-          branches: [
-            {
-              id: 'br-lv-long',
-              name: 'Nghỉ dài từ 3 ngày trở lên',
-              priority: 1,
-              is_default: false,
-              conditions: { logic: 'and', rules: [{ field: 'days', operator: 'gte', value: '3' }] },
-              nodes: [
-                { id: 'ap-gd-lv', type: 'approver', label: 'Ban Giám đốc phê duyệt', approver_role: 'admin', approver_id: '', threshold_min_vnd: 0 },
-                { id: 'au-chat-lv', type: 'action_chat', label: 'Thông báo lịch nghỉ lên Nhóm', channel_id: 'ch-general', trigger_timing: 'on_approved', message_template: '{{requester}} nghỉ {{days}} ngày ({{leave_kind}})' },
-              ],
-            },
-            {
-              id: 'br-lv-short',
-              name: 'Nghỉ ngắn ngày (Mặc định)',
-              priority: 2,
-              is_default: true,
-              nodes: [{ id: 'cc-hr-lv', type: 'cc', label: 'CC Bộ phận Nhân sự cập nhật công', cc_user_ids: [] }],
-            },
+          key: 'leave_kind',
+          label: i18next.t('docsWorkflow:workflowPresets.leave.fLeaveKind'),
+          type: 'select',
+          options: [
+            i18next.t('docsWorkflow:workflowPresets.leave.optAnnual'),
+            i18next.t('docsWorkflow:workflowPresets.leave.optPersonal'),
+            i18next.t('docsWorkflow:workflowPresets.leave.optBusinessTrip'),
           ],
+          required: true,
         },
-      ],
+        { key: 'date_span', label: i18next.t('docsWorkflow:workflowPresets.leave.fDateSpan'), type: 'date_range', required: true },
+        { key: 'days', label: i18next.t('docsWorkflow:workflowPresets.leave.fDays'), type: 'number', required: true },
+        { key: 'handover', label: i18next.t('docsWorkflow:workflowPresets.leave.fHandover'), type: 'user', required: false },
+      ];
+    },
+    get process_graph(): { version: number; start_label: string; nodes: any[] } {
+      return {
+        version: 1,
+        start_label: i18next.t('docsWorkflow:workflowPresets.leave.startLabel'),
+        nodes: [
+          {
+            id: 'ap-lead-lv',
+            type: 'approver',
+            label: i18next.t('docsWorkflow:workflowPresets.leave.nLead'),
+            approver_role: 'manager',
+            approver_id: '',
+            threshold_min_vnd: 0,
+          },
+          {
+            id: 'cr-lv-days',
+            type: 'condition_router',
+            label: i18next.t('docsWorkflow:workflowPresets.leave.nRouter'),
+            branches: [
+              {
+                id: 'br-lv-long',
+                name: i18next.t('docsWorkflow:workflowPresets.leave.brLong'),
+                priority: 1,
+                is_default: false,
+                conditions: { logic: 'and', rules: [{ field: 'days', operator: 'gte', value: '3' }] },
+                nodes: [
+                  {
+                    id: 'ap-gd-lv',
+                    type: 'approver',
+                    label: i18next.t('docsWorkflow:workflowPresets.leave.nDir'),
+                    approver_role: 'admin',
+                    approver_id: '',
+                    threshold_min_vnd: 0,
+                  },
+                  {
+                    id: 'au-chat-lv',
+                    type: 'action_chat',
+                    label: i18next.t('docsWorkflow:workflowPresets.leave.nChat'),
+                    channel_id: 'ch-general',
+                    trigger_timing: 'on_approved',
+                    message_template: i18next.t('docsWorkflow:workflowPresets.leave.msgTpl', {
+                      requester: '{{requester}}',
+                      days: '{{days}}',
+                      leave_kind: '{{leave_kind}}',
+                    }),
+                  },
+                ],
+              },
+              {
+                id: 'br-lv-short',
+                name: i18next.t('docsWorkflow:workflowPresets.leave.brShort'),
+                priority: 2,
+                is_default: true,
+                nodes: [
+                  {
+                    id: 'cc-hr-lv',
+                    type: 'cc',
+                    label: i18next.t('docsWorkflow:workflowPresets.leave.nCc'),
+                    cc_user_ids: [],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
     },
   },
   {
     id: 'preset-purchase',
-    name: 'Mua sắm & Cấp phát Thiết bị',
+    get name() {
+      return i18next.t('docsWorkflow:workflowPresets.purchase.name');
+    },
     type: 'purchase',
     group_name: 'Vận hành',
     icon_key: 'laptop',
-    badge: 'Vận hành',
-    description: 'Kèm bảng kê chi tiết thiết bị tự tính tổng tiền và tự tạo Task bàn giao IT.',
-    form_schema: [
-      { key: 'dept', label: 'Bộ phận sử dụng', type: 'department', required: true },
-      { key: 'items', label: 'Bảng kê thiết bị cần mua', type: 'table', columns: ['Tên thiết bị', 'Số lượng', 'Đơn giá'], required: true },
-      { key: 'need_date', label: 'Ngày cần bàn giao', type: 'date', required: true },
-    ],
-    process_graph: {
-      version: 1,
-      start_label: 'Gửi đề xuất mua sắm',
-      nodes: [
-        { id: 'ap-pur-1', type: 'approver', label: 'Quản lý bộ phận duyệt', approver_role: 'manager', approver_id: '', threshold_min_vnd: 0 },
-        { id: 'ap-pur-2', type: 'approver', label: 'Giám đốc duyệt ngân sách (>= 5 triệu)', approver_role: 'admin', approver_id: '', threshold_min_vnd: 5000000 },
-        { id: 'au-task-it', type: 'action_task', label: 'Tự động giao việc Mua sắm & Cấp phát', trigger_timing: 'on_approved', task_title: 'Mua sắm thiết bị: {{title}}', priority: 'high', due_days: 3 },
-      ],
+    get badge() {
+      return i18next.t('docsWorkflow:workflowPresets.purchase.badge');
+    },
+    get description() {
+      return i18next.t('docsWorkflow:workflowPresets.purchase.description');
+    },
+    get form_schema(): any[] {
+      return [
+        { key: 'dept', label: i18next.t('docsWorkflow:workflowPresets.purchase.fDept'), type: 'department', required: true },
+        {
+          key: 'items',
+          label: i18next.t('docsWorkflow:workflowPresets.purchase.fItems'),
+          type: 'table',
+          columns: [
+            i18next.t('docsWorkflow:workflowPresets.purchase.colDeviceName'),
+            i18next.t('docsWorkflow:workflowPresets.purchase.colQty'),
+            i18next.t('docsWorkflow:workflowPresets.purchase.colUnitPrice'),
+          ],
+          required: true,
+        },
+        { key: 'need_date', label: i18next.t('docsWorkflow:workflowPresets.purchase.fNeedDate'), type: 'date', required: true },
+      ];
+    },
+    get process_graph(): { version: number; start_label: string; nodes: any[] } {
+      return {
+        version: 1,
+        start_label: i18next.t('docsWorkflow:workflowPresets.purchase.startLabel'),
+        nodes: [
+          {
+            id: 'ap-pur-1',
+            type: 'approver',
+            label: i18next.t('docsWorkflow:workflowPresets.purchase.nMgr'),
+            approver_role: 'manager',
+            approver_id: '',
+            threshold_min_vnd: 0,
+          },
+          {
+            id: 'ap-pur-2',
+            type: 'approver',
+            label: i18next.t('docsWorkflow:workflowPresets.purchase.nDir'),
+            approver_role: 'admin',
+            approver_id: '',
+            threshold_min_vnd: 5000000,
+          },
+          {
+            id: 'au-task-it',
+            type: 'action_task',
+            label: i18next.t('docsWorkflow:workflowPresets.purchase.nTask'),
+            trigger_timing: 'on_approved',
+            task_title: i18next.t('docsWorkflow:workflowPresets.purchase.taskTitle', { title: '{{title}}' }),
+            priority: 'high',
+            due_days: 3,
+          },
+        ],
+      };
     },
   },
   {
     id: 'preset-contract',
-    name: 'Trình ký Hợp đồng Khách hàng',
+    get name() {
+      return i18next.t('docsWorkflow:workflowPresets.contract.name');
+    },
     type: 'contract',
     group_name: 'Tài chính',
     icon_key: 'building',
-    badge: 'Kinh doanh',
-    description: 'Tự động kiểm tra giá trị hợp đồng, trình Pháp chế & Giám đốc và lưu EkoBase.',
-    form_schema: [
-      { key: 'partner', label: 'Tên đối tác / Khách hàng', type: 'text', required: true },
-      { key: 'phone', label: 'SĐT liên hệ', type: 'phone', required: false },
-      { key: 'contract_type', label: 'Loại hợp đồng', type: 'select', options: ['Hợp đồng dịch vụ', 'Hợp đồng mua bán', 'NDA bảo mật'], required: true },
-      { key: 'file_doc', label: 'Tệp dự thảo đính kèm', type: 'attachment', required: true },
-    ],
-    process_graph: {
-      version: 1,
-      start_label: 'Kinh doanh trình hợp đồng',
-      nodes: [
-        { id: 'hd-legal', type: 'handler', label: 'Kiểm tra điều khoản pháp lý', approver_role: 'manager', approver_id: '', threshold_min_vnd: 0 },
-        { id: 'ap-ceo-ctr', type: 'approver', label: 'Giám đốc phê duyệt ký kết', approver_role: 'admin', approver_id: '', threshold_min_vnd: 0 },
-        { id: 'au-mail-ctr', type: 'action_email', label: 'Gửi Email xác nhận hoàn tất ký', trigger_timing: 'on_approved', subject_template: 'Hợp đồng đã duyệt ký: {{partner}}', body_template: 'Đề xuất {{title}} giá trị {{amount_vnd}} đ đã được phê duyệt.' },
-      ],
+    get badge() {
+      return i18next.t('docsWorkflow:workflowPresets.contract.badge');
+    },
+    get description() {
+      return i18next.t('docsWorkflow:workflowPresets.contract.description');
+    },
+    get form_schema(): any[] {
+      return [
+        { key: 'partner', label: i18next.t('docsWorkflow:workflowPresets.contract.fPartner'), type: 'text', required: true },
+        { key: 'phone', label: i18next.t('docsWorkflow:workflowPresets.contract.fPhone'), type: 'phone', required: false },
+        {
+          key: 'contract_type',
+          label: i18next.t('docsWorkflow:workflowPresets.contract.fContractType'),
+          type: 'select',
+          options: [
+            i18next.t('docsWorkflow:workflowPresets.contract.optService'),
+            i18next.t('docsWorkflow:workflowPresets.contract.optSales'),
+            i18next.t('docsWorkflow:workflowPresets.contract.optNda'),
+          ],
+          required: true,
+        },
+        { key: 'file_doc', label: i18next.t('docsWorkflow:workflowPresets.contract.fFileDoc'), type: 'attachment', required: true },
+      ];
+    },
+    get process_graph(): { version: number; start_label: string; nodes: any[] } {
+      return {
+        version: 1,
+        start_label: i18next.t('docsWorkflow:workflowPresets.contract.startLabel'),
+        nodes: [
+          {
+            id: 'hd-legal',
+            type: 'handler',
+            label: i18next.t('docsWorkflow:workflowPresets.contract.nLegal'),
+            approver_role: 'manager',
+            approver_id: '',
+            threshold_min_vnd: 0,
+          },
+          {
+            id: 'ap-ceo-ctr',
+            type: 'approver',
+            label: i18next.t('docsWorkflow:workflowPresets.contract.nCeo'),
+            approver_role: 'admin',
+            approver_id: '',
+            threshold_min_vnd: 0,
+          },
+          {
+            id: 'au-mail-ctr',
+            type: 'action_email',
+            label: i18next.t('docsWorkflow:workflowPresets.contract.nMail'),
+            trigger_timing: 'on_approved',
+            subject_template: i18next.t('docsWorkflow:workflowPresets.contract.subjectTpl', { partner: '{{partner}}' }),
+            body_template: i18next.t('docsWorkflow:workflowPresets.contract.bodyTpl', {
+              title: '{{title}}',
+              amount_vnd: '{{amount_vnd}}',
+            }),
+          },
+        ],
+      };
     },
   },
   {
     id: 'preset-attendance',
-    name: 'Giải trình Chấm công & Quên Check-In',
+    get name() {
+      return i18next.t('docsWorkflow:workflowPresets.attendance.name');
+    },
     type: 'attendance_correction',
     group_name: 'Nhân sự',
     icon_key: 'clock',
-    badge: 'Chấm công',
-    description: 'Cập nhật lại giờ công hợp lệ khi được quản lý xác nhận.',
-    form_schema: [
-      { key: 'work_date', label: 'Ngày cần giải trình', type: 'date', required: true },
-      { key: 'fix_type', label: 'Lý do giải trình', type: 'select', options: ['Quên chấm công vào', 'Quên chấm công ra', 'Gặp khách hàng ngoài'], required: true },
-      { key: 'detail', label: 'Mô tả chi tiết', type: 'textarea', required: true },
-    ],
-    process_graph: {
-      version: 1,
-      start_label: 'Nhân sự gửi giải trình công',
-      nodes: [
-        { id: 'ap-att-1', type: 'approver', label: 'Quản lý trực tiếp xác nhận', approver_role: 'manager', approver_id: '', threshold_min_vnd: 0 },
-      ],
+    get badge() {
+      return i18next.t('docsWorkflow:workflowPresets.attendance.badge');
+    },
+    get description() {
+      return i18next.t('docsWorkflow:workflowPresets.attendance.description');
+    },
+    get form_schema(): any[] {
+      return [
+        { key: 'work_date', label: i18next.t('docsWorkflow:workflowPresets.attendance.fWorkDate'), type: 'date', required: true },
+        {
+          key: 'fix_type',
+          label: i18next.t('docsWorkflow:workflowPresets.attendance.fFixType'),
+          type: 'select',
+          options: [
+            i18next.t('docsWorkflow:workflowPresets.attendance.optForgotIn'),
+            i18next.t('docsWorkflow:workflowPresets.attendance.optForgotOut'),
+            i18next.t('docsWorkflow:workflowPresets.attendance.optClientVisit'),
+          ],
+          required: true,
+        },
+        { key: 'detail', label: i18next.t('docsWorkflow:workflowPresets.attendance.fDetail'), type: 'textarea', required: true },
+      ];
+    },
+    get process_graph(): { version: number; start_label: string; nodes: any[] } {
+      return {
+        version: 1,
+        start_label: i18next.t('docsWorkflow:workflowPresets.attendance.startLabel'),
+        nodes: [
+          {
+            id: 'ap-att-1',
+            type: 'approver',
+            label: i18next.t('docsWorkflow:workflowPresets.attendance.nMgr'),
+            approver_role: 'manager',
+            approver_id: '',
+            threshold_min_vnd: 0,
+          },
+        ],
+      };
     },
   },
 ];

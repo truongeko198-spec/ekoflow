@@ -362,5 +362,92 @@
       "1h": "Sau 1 giờ",
       "tomorrow": "9 giờ sáng mai"
     }
+  },
+  "joinInvite": {
+    "title": "Lời mời vào nhóm",
+    "closeAria": "Đóng",
+    "loading": "Đang mở link mời…",
+    "openError": "Không mở được link mời",
+    "joinError": "Không vào được nhóm",
+    "memberCount": "{{count}} thành viên",
+    "alreadyMember": "Bạn đã ở trong nhóm, mở nhóm",
+    "pendingNotice": "Yêu cầu của bạn đang chờ quản trị nhóm duyệt.",
+    "sentPending": "Đã gửi yêu cầu. Bạn sẽ nhận thông báo khi quản trị nhóm duyệt.",
+    "notePlaceholder": "Lời nhắn cho quản trị nhóm (không bắt buộc)",
+    "orgSwitchHint": "Nhóm thuộc công ty khác với công ty bạn đang mở. Sau khi vào, ứng dụng sẽ chuyển sang công ty đó.",
+    "requestJoinBtn": "Gửi yêu cầu tham gia",
+    "joinBtn": "Vào nhóm",
+    "states": {
+      "revoked": "Link mời này đã bị thu hồi.",
+      "expired": "Link mời này đã hết hạn.",
+      "used_up": "Link mời này đã hết lượt dùng."
+    }
+  },
+  "moderation": {
+    "expiry": {
+      "1h": "1 giờ",
+      "1d": "1 ngày",
+      "7d": "7 ngày",
+      "30d": "30 ngày",
+      "never": "Không hết hạn"
+    },
+    "uses": {
+      "1": "1 lượt",
+      "10": "10 lượt",
+      "100": "100 lượt",
+      "unlimited": "Không giới hạn"
+    },
+    "slow": {
+      "off": "Tắt",
+      "5s": "5 giây",
+      "10s": "10 giây",
+      "30s": "30 giây",
+      "1m": "1 phút",
+      "5m": "5 phút",
+      "15m": "15 phút",
+      "1h": "1 giờ"
+    },
+    "states": {
+      "valid": "Đang dùng",
+      "revoked": "Đã thu hồi",
+      "expired": "Hết hạn",
+      "used_up": "Hết lượt"
+    },
+    "summaryUsedUnlimited": "{{count}} lượt đã dùng",
+    "summaryUsedLimited": "{{used}}/{{max}} lượt",
+    "summaryExpiresAt": "hết hạn {{date}}",
+    "summaryNeedsApproval": "cần duyệt",
+    "requestsTitle": "Yêu cầu tham gia ({{count}})",
+    "approveTitle": "Duyệt",
+    "rejectTitle": "Từ chối",
+    "approveError": "Không duyệt được",
+    "rejectError": "Không từ chối được",
+    "inviteSectionTitle": "Link mời vào nhóm",
+    "requireApprovalLabel": "Người vào phải chờ quản trị duyệt",
+    "createAndCopyBtn": "Tạo và chép link mời",
+    "createInviteError": "Không tạo được link mời",
+    "copiedNotice": "Đã chép link mời",
+    "orgOnlyHint": "Link chỉ dùng được cho người trong công ty.",
+    "copyLinkTitle": "Chép link",
+    "revokeLinkTitle": "Thu hồi link",
+    "revokedNotice": "Đã thu hồi link mời",
+    "revokeError": "Không thu hồi được",
+    "hideOldLinks": "Ẩn link cũ",
+    "showOldLinks": "Xem {{count}} link đã ngừng",
+    "oldUsesCount": "{{count}} lượt",
+    "whoCanPostTitle": "Ai được đăng bài",
+    "allMembers": "Mọi thành viên",
+    "adminsOnly": "Chỉ quản trị",
+    "modeAnnouncementNotice": "Chỉ quản trị được đăng bài, mọi người vẫn trả lời trong luồng",
+    "modeStandardNotice": "Mọi thành viên đều được đăng bài",
+    "modeChangeError": "Không đổi được chế độ đăng bài",
+    "forumModeHint": "Nhóm đang ở chế độ chủ đề, đổi ở phần chủ đề.",
+    "slowModeTitle": "Chế độ chậm",
+    "slowEnabledNotice": "Đã bật chế độ chậm",
+    "slowDisabledNotice": "Đã tắt chế độ chậm",
+    "slowModeHint": "Mỗi thành viên phải chờ giữa hai tin nhắn. Quản trị không bị giới hạn.",
+    "saveSettingsError": "Không lưu được cài đặt",
+    "whoCanPinTitle": "Ai được ghim tin nhắn",
+    "pinSavedNotice": "Đã lưu quyền ghim"
   }
 }

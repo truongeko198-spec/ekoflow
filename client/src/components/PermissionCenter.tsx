@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Bell,
   Camera,
@@ -22,17 +23,18 @@ interface PermissionCenterProps {
 
 type PermStatus = 'granted' | 'denied' | 'prompt' | 'unknown';
 
-function renderPermBadge(status: PermStatus) {
+function renderPermBadge(status: PermStatus, t: (key: string) => string) {
   if (status === 'granted') {
-    return <StatusBadge tone="success" icon={<CheckCircle2 className="w-3 h-3" />} label="Đã cấp quyền" />;
+    return <StatusBadge tone="success" icon={<CheckCircle2 className="w-3 h-3" />} label={t('permissions.status.granted')} />;
   }
   if (status === 'denied') {
-    return <StatusBadge tone="danger" icon={<ShieldAlert className="w-3 h-3" />} label="Đang bị chặn" />;
+    return <StatusBadge tone="danger" icon={<ShieldAlert className="w-3 h-3" />} label={t('permissions.status.denied')} />;
   }
-  return <StatusBadge tone="warning" icon={<ShieldCheck className="w-3 h-3" />} label="Chưa cấp" />;
+  return <StatusBadge tone="warning" icon={<ShieldCheck className="w-3 h-3" />} label={t('permissions.status.prompt')} />;
 }
 
 export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) => {
+  const { t } = useTranslation('modalsA');
   const [desktopSnap, setDesktopSnap] = useState<DesktopPermissionSnapshot | null>(null);
   const [camStatus, setCamStatus] = useState<PermStatus>('prompt');
   const [micStatus, setMicStatus] = useState<PermStatus>('prompt');
@@ -172,7 +174,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
         await window.ekoflowDesktop.requestMediaPermission('camera');
       }
       if (!navigator.mediaDevices?.getUserMedia) {
-        flash('Môi trường hiện tại không hỗ trợ API Camera.');
+        flash(t('permissions.camera.noApi'));
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -181,11 +183,15 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
       setCamStream(stream);
       setTestingCam(true);
       setCamStatus('granted');
-      flash('Camera đã hoạt động bình thường.');
+      flash(t('permissions.camera.ok'));
       await refreshAll();
     } catch (err: any) {
       setCamStatus('denied');
-      flash(err?.name === 'NotFoundError' ? 'Không tìm thấy thiết bị Camera trên máy.' : `Không bật được Camera: ${err?.message || err?.name}`);
+      flash(
+        err?.name === 'NotFoundError'
+          ? t('permissions.camera.notFound')
+          : t('permissions.camera.failed', { reason: err?.message || err?.name }),
+      );
     }
   }
 
@@ -199,7 +205,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
         await window.ekoflowDesktop.requestMediaPermission('microphone');
       }
       if (!navigator.mediaDevices?.getUserMedia) {
-        flash('Môi trường hiện tại không hỗ trợ API Micro.');
+        flash(t('permissions.mic.noApi'));
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -227,11 +233,15 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
         };
         rafRef.current = requestAnimationFrame(tick);
       }
-      flash('Micro đang thu âm — hãy thử nói để xem thanh âm lượng.');
+      flash(t('permissions.mic.recording'));
       await refreshAll();
     } catch (err: any) {
       setMicStatus('denied');
-      flash(err?.name === 'NotFoundError' ? 'Không tìm thấy Micro trên máy.' : `Không bật được Micro: ${err?.message || err?.name}`);
+      flash(
+        err?.name === 'NotFoundError'
+          ? t('permissions.mic.notFound')
+          : t('permissions.mic.failed', { reason: err?.message || err?.name }),
+      );
     }
   }
 
@@ -251,15 +261,15 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
       osc.start();
       osc.stop(ctx.currentTime + 0.45);
       window.setTimeout(() => ctx.close().catch(() => { /* Bỏ qua đóng AudioContext thử loa */ }), 550);
-      flash('Đã phát âm thử nghiệm ra loa.');
+      flash(t('permissions.speaker.ok'));
     } catch {
-      flash('Không phát được âm thanh thử nghiệm.');
+      flash(t('permissions.speaker.failed'));
     }
   }
 
   function handleTestGps() {
     if (!navigator.geolocation) {
-      flash('Thiết bị không hỗ trợ định vị GPS.');
+      flash(t('permissions.gps.unsupported'));
       return;
     }
     setGpsBusy(true);
@@ -275,12 +285,12 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
           lng: Number(pos.coords.longitude.toFixed(6)),
           acc: Math.round(pos.coords.accuracy || 0),
         });
-        flash('Đã lấy tọa độ GPS thành công.');
+        flash(t('permissions.gps.ok'));
       },
       (err) => {
         setGpsBusy(false);
         setGeoStatus('denied');
-        flash(`Không lấy được GPS (${err.message || 'Từ chối quyền vị trí'}).`);
+        flash(t('permissions.gps.failed', { reason: err.message || t('permissions.gps.deniedFallback') }));
       },
       { enableHighAccuracy: true, timeout: 10000 },
     );
@@ -290,36 +300,40 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
     if (window.ekoflowDesktop?.showNotification) {
       await window.ekoflowDesktop.setPermission('notifications', 'granted').catch(() => { /* Không bắt buộc trong web runtime */ });
       const r = await window.ekoflowDesktop.showNotification({
-        title: 'EkoFlow · Kiểm tra thông báo',
-        body: 'Quyền thông báo Desktop đang hoạt động bình thường.',
+        title: t('permissions.notifications.testTitle'),
+        body: t('permissions.notifications.desktopBody'),
         targetTab: 'home',
       });
       setNotifStatus(r.ok ? 'granted' : 'denied');
-      flash(r.ok ? 'Đã gửi thông báo Windows thành công.' : 'Hệ điều hành đang tắt thông báo ứng dụng.');
+      flash(r.ok ? t('permissions.notifications.windowsOk') : t('permissions.notifications.windowsOff'));
       return;
     }
     if (typeof Notification === 'undefined') {
-      flash('Trình duyệt không hỗ trợ thông báo.');
+      flash(t('permissions.notifications.unsupported'));
       return;
     }
     const perm = await Notification.requestPermission();
     setNotifStatus(perm === 'granted' ? 'granted' : 'denied');
     if (perm === 'granted') {
-      new Notification('EkoFlow · Kiểm tra thông báo', { body: 'Quyền thông báo đang hoạt động ổn định.' });
-      flash('Đã bật quyền thông báo.');
+      new Notification(t('permissions.notifications.testTitle'), { body: t('permissions.notifications.webBody') });
+      flash(t('permissions.notifications.enabled'));
     } else {
-      flash('Trình duyệt đã chặn quyền thông báo.');
+      flash(t('permissions.notifications.blocked'));
     }
   }
 
   async function handleCheckWifi() {
     if (!window.ekoflowDesktop?.getWifiInfo) {
-      flash('Tính năng đọc Wi-Fi BSSID tự động chỉ khả dụng trên bản Desktop .exe.');
+      flash(t('permissions.wifi.desktopOnly'));
       return;
     }
     const info = await window.ekoflowDesktop.getWifiInfo();
     setWifiResult(info);
-    flash(info.connected ? `Đang kết nối Wi-Fi: ${info.ssid} (${info.bssid})` : 'Không phát hiện kết nối Wi-Fi (đang dùng mạng dây LAN).');
+    flash(
+      info.connected
+        ? t('permissions.wifi.connected', { ssid: info.ssid, bssid: info.bssid })
+        : t('permissions.wifi.notConnected'),
+    );
   }
 
   return (
@@ -327,10 +341,10 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-bold text-[13px] text-[var(--text-primary)]">
-            Quyền ứng dụng &amp; Phần cứng thiết bị
+            {t('permissions.header.title')}
           </div>
           <div className="text-[11px] text-[var(--text-muted)]">
-            Kiểm tra, cấp quyền và thử trực tiếp Camera, Micro, GPS chấm công, Wi-Fi văn phòng và Thông báo.
+            {t('permissions.header.subtitle')}
           </div>
         </div>
         <button
@@ -338,7 +352,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
           onClick={refreshAll}
           className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] font-semibold flex items-center gap-1.5 cursor-pointer"
         >
-          <RefreshCw className="w-3.5 h-3.5" /> Quét lại
+          <RefreshCw className="w-3.5 h-3.5" /> {t('permissions.actions.rescan')}
         </button>
       </div>
 
@@ -350,9 +364,9 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
 
       {/* Camera */}
       <SectionCard
-        title="Camera · Họp Video & Chấm công"
-        subtitle={cameras.length > 0 ? `${cameras.length} thiết bị được phát hiện` : 'Chưa phát hiện thiết bị camera hoặc chưa cấp quyền'}
-        headerRight={renderPermBadge(camStatus)}
+        title={t('permissions.camera.title')}
+        subtitle={cameras.length > 0 ? t('permissions.camera.detected', { count: cameras.length }) : t('permissions.camera.noneDetected')}
+        headerRight={renderPermBadge(camStatus, t)}
       >
         <div className="space-y-2.5">
           {cameras.length > 0 && (
@@ -363,7 +377,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
             >
               {cameras.map((c, idx) => (
                 <option key={c.deviceId || idx} value={c.deviceId}>
-                  {c.label || `Camera ${idx + 1}`}
+                  {c.label || t('permissions.camera.fallbackLabel', { index: idx + 1 })}
                 </option>
               ))}
             </select>
@@ -381,7 +395,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
               className="studio-btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
-              {testingCam ? 'Tắt xem thử Camera' : 'Cấp quyền & Xem thử Camera'}
+              {testingCam ? t('permissions.camera.stopTest') : t('permissions.camera.startTest')}
             </button>
             {window.ekoflowDesktop?.openSystemPrivacy && (
               <button
@@ -389,7 +403,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
                 onClick={() => window.ekoflowDesktop?.openSystemPrivacy('camera')}
                 className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
               >
-                <ExternalLink className="w-3 h-3" /> Cài đặt Windows Camera
+                <ExternalLink className="w-3 h-3" /> {t('permissions.camera.windowsSettings')}
               </button>
             )}
           </div>
@@ -398,9 +412,9 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
 
       {/* Microphone & Speaker */}
       <SectionCard
-        title="Micro & Loa (Phòng họp & Ghi âm)"
-        subtitle={mics.length > 0 ? `${mics.length} micro được phát hiện` : 'Chưa phát hiện thiết bị micro'}
-        headerRight={renderPermBadge(micStatus)}
+        title={t('permissions.mic.title')}
+        subtitle={mics.length > 0 ? t('permissions.mic.detected', { count: mics.length }) : t('permissions.mic.noneDetected')}
+        headerRight={renderPermBadge(micStatus, t)}
       >
         <div className="space-y-2.5">
           {mics.length > 0 && (
@@ -411,14 +425,14 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
             >
               {mics.map((m, idx) => (
                 <option key={m.deviceId || idx} value={m.deviceId}>
-                  {m.label || `Micro ${idx + 1}`}
+                  {m.label || t('permissions.mic.fallbackLabel', { index: idx + 1 })}
                 </option>
               ))}
             </select>
           )}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
-              <span>Mức tín hiệu âm thanh đầu vào</span>
+              <span>{t('permissions.mic.inputLevel')}</span>
               <span className="font-num font-semibold">{micLevel}%</span>
             </div>
             <div className="h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
@@ -436,14 +450,14 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
               className="studio-btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <Mic className="w-3.5 h-3.5" />
-              {testingMic ? 'Dừng thử Micro' : 'Cấp quyền & Thử Micro'}
+              {testingMic ? t('permissions.mic.stopTest') : t('permissions.mic.startTest')}
             </button>
             <button
               type="button"
               onClick={handleTestSpeakerTone}
               className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <Volume2 className="w-3.5 h-3.5" /> Phát âm thử loa
+              <Volume2 className="w-3.5 h-3.5" /> {t('permissions.speaker.testBtn')}
             </button>
             {window.ekoflowDesktop?.openSystemPrivacy && (
               <button
@@ -451,7 +465,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
                 onClick={() => window.ekoflowDesktop?.openSystemPrivacy('microphone')}
                 className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
               >
-                <ExternalLink className="w-3 h-3" /> Cài đặt Windows Mic
+                <ExternalLink className="w-3 h-3" /> {t('permissions.mic.windowsSettings')}
               </button>
             )}
           </div>
@@ -460,11 +474,11 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
 
       {/* GPS, Wi-Fi & Notifications Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <SectionCard title="Vị trí GPS (Chấm công)" headerRight={renderPermBadge(geoStatus)}>
+        <SectionCard title={t('permissions.gps.title')} headerRight={renderPermBadge(geoStatus, t)}>
           <div className="space-y-2">
             {gpsResult && (
               <div className="text-[11px] font-num px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)]">
-                Vĩ độ: <b>{gpsResult.lat}</b> · Kinh độ: <b>{gpsResult.lng}</b> (±{gpsResult.acc}m)
+                {t('permissions.gps.lat')} <b>{gpsResult.lat}</b> · {t('permissions.gps.lng')} <b>{gpsResult.lng}</b> (±{gpsResult.acc}m)
               </div>
             )}
             <div className="flex flex-wrap gap-1.5">
@@ -475,7 +489,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
                 onClick={handleTestGps}
                 className="studio-btn-primary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
               >
-                <MapPin className="w-3.5 h-3.5" /> {gpsBusy ? 'Đang định vị...' : 'Lấy GPS thử'}
+                <MapPin className="w-3.5 h-3.5" /> {gpsBusy ? t('permissions.gps.locating') : t('permissions.gps.testBtn')}
               </button>
               {window.ekoflowDesktop?.openSystemPrivacy && (
                 <button
@@ -483,20 +497,20 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
                   onClick={() => window.ekoflowDesktop?.openSystemPrivacy('location')}
                   className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-[11px] font-semibold cursor-pointer"
                 >
-                  Cài đặt vị trí
+                  {t('permissions.gps.locationSettings')}
                 </button>
               )}
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard title="Thông báo & Chia sẻ màn hình" headerRight={renderPermBadge(notifStatus)}>
+        <SectionCard title={t('permissions.notifications.title')} headerRight={renderPermBadge(notifStatus, t)}>
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
               <span className="flex items-center gap-1">
-                <MonitorUp className="w-3.5 h-3.5" /> Chia sẻ màn hình
+                <MonitorUp className="w-3.5 h-3.5" /> {t('permissions.screen.label')}
               </span>
-              {renderPermBadge(screenStatus)}
+              {renderPermBadge(screenStatus, t)}
             </div>
             <div className="flex flex-wrap gap-1.5">
               <button
@@ -505,19 +519,19 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
                 onClick={handleTestNotification}
                 className="studio-btn-primary px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
               >
-                <Bell className="w-3.5 h-3.5" /> Bật &amp; Thử thông báo
+                <Bell className="w-3.5 h-3.5" /> {t('permissions.notifications.testBtn')}
               </button>
               <button
                 type="button"
                 onClick={handleCheckWifi}
                 className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
               >
-                <Wifi className="w-3.5 h-3.5" /> Đọc Wi-Fi
+                <Wifi className="w-3.5 h-3.5" /> {t('permissions.wifi.checkBtn')}
               </button>
             </div>
             {wifiResult && (
               <div className="text-[11px] font-num text-[var(--text-muted)]">
-                {wifiResult.connected ? `${wifiResult.ssid} · ${wifiResult.bssid}` : 'Không kết nối Wi-Fi'}
+                {wifiResult.connected ? `${wifiResult.ssid} · ${wifiResult.bssid}` : t('permissions.wifi.disconnectedShort')}
               </div>
             )}
           </div>
@@ -526,7 +540,7 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
 
       {desktopSnap && (
         <div className="text-[11px] text-[var(--text-muted)] px-1">
-          Môi trường Desktop ({desktopSnap.platform}) · Trạng thái OS: Cam <code>{desktopSnap.osMedia.camera}</code> · Mic{' '}
+          {t('permissions.desktopEnv', { platform: desktopSnap.platform })} · {t('permissions.osStatus')} Cam <code>{desktopSnap.osMedia.camera}</code> · Mic{' '}
           <code>{desktopSnap.osMedia.microphone}</code>
         </div>
       )}

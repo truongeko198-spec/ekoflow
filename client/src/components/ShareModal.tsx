@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Link2, Copy, Check, Lock, Users, Trash2, Shield } from 'lucide-react';
 import { api, publicUrl } from '../api';
 import type { CloudFile, CloudPermissionItem, Department, User } from '../types';
@@ -21,6 +22,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   onCreated,
   onUpdated,
 }) => {
+  const { t } = useTranslation('drive');
   const [tab, setTab] = useState<'acl' | 'link'>('acl');
   const [password, setPassword] = useState('');
   const [hours, setHours] = useState('168');
@@ -51,7 +53,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         if (Array.isArray(res?.permissions)) setPermissions(res.permissions);
       })
       .catch((err: unknown) => {
-        setErrorMsg(err instanceof Error ? err.message : 'Không tải được danh sách phân quyền');
+        setErrorMsg(err instanceof Error ? err.message : t('share.loadPermissionsError'));
       });
   }, [file?.id]);
 
@@ -80,7 +82,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       setLinksVersion((v) => v + 1);
       onCreated();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không tạo được liên kết chia sẻ');
+      setErrorMsg(err instanceof Error ? err.message : t('share.createLinkError'));
     } finally {
       setBusy(false);
     }
@@ -96,7 +98,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       onUpdated?.();
       onCreated();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không cập nhật được phạm vi truy cập');
+      setErrorMsg(err instanceof Error ? err.message : t('share.updateVisibilityError'));
     } finally {
       setAclBusy(false);
     }
@@ -118,7 +120,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       onUpdated?.();
       onCreated();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không thêm được quyền truy cập');
+      setErrorMsg(err instanceof Error ? err.message : t('share.addPermissionError'));
     } finally {
       setAclBusy(false);
     }
@@ -131,10 +133,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <Shield className="w-4 h-4 text-[#0052FF] shrink-0" />
             <h3 className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-              Chia sẻ & Phân quyền: {file.name}
+              {t('share.title', { name: file.name })}
             </h3>
           </div>
-          <button onClick={onClose} aria-label="Đóng" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer shrink-0">
+          <button onClick={onClose} aria-label={t('share.close')} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer shrink-0">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -148,7 +150,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               tab === 'acl' ? 'bg-[var(--bg-surface)] text-[#0052FF] shadow-sm' : 'text-[var(--text-muted)]'
             }`}
           >
-            <Users className="w-3.5 h-3.5" /> Người & Phòng ban
+            <Users className="w-3.5 h-3.5" /> {t('share.tabs.acl')}
           </button>
           <button
             type="button"
@@ -158,7 +160,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               tab === 'link' ? 'bg-[var(--bg-surface)] text-[#0052FF] shadow-sm' : 'text-[var(--text-muted)]'
             }`}
           >
-            <Link2 className="w-3.5 h-3.5" /> Liên kết chia sẻ
+            <Link2 className="w-3.5 h-3.5" /> {t('share.tabs.link')}
           </button>
         </div>
 
@@ -172,7 +174,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                Phạm vi truy cập chung
+                {t('share.visibilityLabel')}
               </label>
               <select
                 data-testid="cloud-visibility-select"
@@ -181,15 +183,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 onChange={(e) => handleVisibilityChange(e.target.value as 'workspace' | 'private' | 'restricted')}
                 className="studio-input w-full rounded-lg px-3 py-2 text-xs"
               >
-                <option value="workspace">Toàn công ty (Ai trong tổ chức cũng xem/tải được)</option>
-                <option value="restricted">Giới hạn (Chỉ người hoặc phòng ban được cấp quyền)</option>
-                <option value="private">Riêng tư (Chỉ chủ sở hữu & quản trị viên)</option>
+                <option value="workspace">{t('share.visibility.workspace')}</option>
+                <option value="restricted">{t('share.visibility.restricted')}</option>
+                <option value="private">{t('share.visibility.private')}</option>
               </select>
             </div>
 
             <form onSubmit={handleAddPermission} className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                Cấp quyền theo người dùng hoặc phòng ban
+                {t('share.grantTitle')}
               </div>
               <div className="grid grid-cols-12 gap-2">
                 <select
@@ -197,8 +199,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   onChange={(e) => setTargetType(e.target.value as 'user' | 'department')}
                   className="studio-input col-span-4 rounded-lg px-2 py-1.5 text-xs"
                 >
-                  <option value="user">Nhân sự</option>
-                  <option value="department">Phòng ban</option>
+                  <option value="user">{t('share.targetType.user')}</option>
+                  <option value="department">{t('share.targetType.department')}</option>
                 </select>
                 <select
                   value={targetId}
@@ -224,8 +226,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   onChange={(e) => setPermRole(e.target.value as 'view' | 'edit')}
                   className="studio-input col-span-3 rounded-lg px-2 py-1.5 text-xs"
                 >
-                  <option value="view">Xem</option>
-                  <option value="edit">Sửa</option>
+                  <option value="view">{t('share.role.view')}</option>
+                  <option value="edit">{t('share.role.edit')}</option>
                 </select>
               </div>
               <button
@@ -234,21 +236,21 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 data-testid="cloud-add-perm-btn"
                 className="studio-btn-primary w-full rounded-lg py-1.5 text-xs cursor-pointer disabled:opacity-50"
               >
-                {aclBusy ? 'Đang cập nhật...' : 'Thêm quyền truy cập'}
+                {aclBusy ? t('share.updating') : t('share.addPermission')}
               </button>
             </form>
 
             <div className="space-y-1.5 max-h-44 overflow-y-auto pt-1">
               {permissions.length === 0 ? (
                 <div className="text-[11px] py-2 text-center" style={{ color: 'var(--text-muted)' }}>
-                  Chưa có phân quyền riêng lẻ nào.
+                  {t('share.noPermissions')}
                 </div>
               ) : (
                 permissions.map((p) => {
                   const label =
                     p.target_type === 'user'
                       ? users.find((u) => u.id === p.target_id)?.name || p.target_id
-                      : `Phòng ban: ${p.target_id}`;
+                      : t('share.departmentPrefix', { name: p.target_id });
                   return (
                     <div
                       key={p.id}
@@ -271,13 +273,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                               if (Array.isArray(list?.permissions)) setPermissions(list.permissions);
                               onUpdated?.();
                             } catch (err: unknown) {
-                              setErrorMsg(err instanceof Error ? err.message : 'Lỗi đổi quyền');
+                              setErrorMsg(err instanceof Error ? err.message : t('share.changePermissionError'));
                             }
                           }}
                           className="studio-input rounded px-1.5 py-0.5 text-[11px]"
                         >
-                          <option value="view">Xem</option>
-                          <option value="edit">Sửa</option>
+                          <option value="view">{t('share.role.view')}</option>
+                          <option value="edit">{t('share.role.edit')}</option>
                         </select>
                         <button
                           type="button"
@@ -287,11 +289,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                               setPermissions((prev) => prev.filter((item) => item.id !== p.id));
                               onUpdated?.();
                             } catch (err: unknown) {
-                              setErrorMsg(err instanceof Error ? err.message : 'Lỗi thu hồi quyền');
+                              setErrorMsg(err instanceof Error ? err.message : t('share.revokePermissionError'));
                             }
                           }}
                           className="p-1 rounded text-rose-500 hover:bg-rose-500/10 cursor-pointer"
-                          title="Thu hồi quyền"
+                          title={t('share.revokePermissionTitle')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -307,14 +309,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             <form onSubmit={handleCreate} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                  Mật khẩu bảo vệ (tùy chọn)
+                  {t('share.passwordLabel')}
                 </label>
                 <div className="relative">
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Để trống nếu ai có link đều tải được"
+                    placeholder={t('share.passwordPlaceholder')}
                     className="studio-input w-full rounded-lg px-3 py-2 text-xs pr-8"
                   />
                   <Lock className="w-3.5 h-3.5 absolute right-2.5 top-2.5" style={{ color: 'var(--text-muted)' }} />
@@ -323,17 +325,17 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--text-secondary)' }}>
-                  Thời hạn liên kết
+                  {t('share.expiryLabel')}
                 </label>
                 <select
                   value={hours}
                   onChange={(e) => setHours(e.target.value)}
                   className="studio-input w-full rounded-lg px-3 py-2 text-xs"
                 >
-                  <option value="24">24 giờ</option>
-                  <option value="168">7 ngày</option>
-                  <option value="720">30 ngày</option>
-                  <option value="0">Không giới hạn</option>
+                  <option value="24">{t('share.expiry.hours24')}</option>
+                  <option value="168">{t('share.expiry.days7')}</option>
+                  <option value="720">{t('share.expiry.days30')}</option>
+                  <option value="0">{t('share.expiry.unlimited')}</option>
                 </select>
               </div>
 
@@ -343,13 +345,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 data-testid="share-create-btn"
                 className="studio-btn-primary w-full rounded-lg py-2 text-xs cursor-pointer"
               >
-                {busy ? 'Đang tạo liên kết...' : 'Tạo liên kết chia sẻ'}
+                {busy ? t('share.creatingLink') : t('share.createLink')}
               </button>
             </form>
 
             {createdUrl && (
               <div className="p-3 rounded-lg border space-y-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}>
-                <div className="text-[11px] font-bold text-[#0E9F6E]">Đã tạo liên kết chia sẻ thành công</div>
+                <div className="text-[11px] font-bold text-[#0E9F6E]">{t('share.linkCreated')}</div>
                 <div className="flex items-center gap-2">
                   <input
                     readOnly
@@ -364,7 +366,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                     className="px-2.5 py-1 rounded bg-[#0052FF] text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    {copied ? 'Đã chép' : 'Chép'}
+                    {copied ? t('share.copied') : t('share.copy')}
                   </button>
                 </div>
               </div>

@@ -1,0 +1,386 @@
+{
+  "fieldMeta": {
+    "text": {
+      "label": "Văn bản",
+      "description": "Văn bản ngắn hoặc mô tả nhiều dòng"
+    },
+    "single_select": {
+      "label": "Một lựa chọn",
+      "description": "Chọn một nhãn trạng thái hoặc danh mục"
+    },
+    "multi_select": {
+      "label": "Nhiều lựa chọn",
+      "description": "Gắn nhiều nhãn cùng lúc"
+    },
+    "person": {
+      "label": "Người",
+      "description": "Gán thành viên phụ trách trong tổ chức"
+    },
+    "date": {
+      "label": "Ngày",
+      "description": "Ngày tháng theo lịch chuẩn"
+    },
+    "attachment": {
+      "label": "Tập tin đính kèm",
+      "description": "Tải lên hình ảnh, video hoặc tài liệu cục bộ"
+    },
+    "number": {
+      "label": "Số",
+      "description": "Số lượng, chỉ số hoặc đơn vị"
+    },
+    "checkbox": {
+      "label": "Ô kiểm",
+      "description": "Đánh dấu hoàn thành hoặc kích hoạt"
+    },
+    "url": {
+      "label": "Liên kết",
+      "description": "URL và nhãn hiển thị tùy chọn"
+    },
+    "phone": {
+      "label": "Số điện thoại",
+      "description": "Số liên hệ bấm gọi nhanh"
+    },
+    "email": {
+      "label": "Email",
+      "description": "Địa chỉ email liên hệ"
+    },
+    "location": {
+      "label": "Vị trí",
+      "description": "Địa chỉ hoặc khu vực triển khai"
+    },
+    "barcode": {
+      "label": "Mã vạch",
+      "description": "SKU, QR hoặc mã vận đơn"
+    },
+    "signature": {
+      "label": "Chữ ký",
+      "description": "Ký tên trực tiếp trên canvas"
+    },
+    "progress": {
+      "label": "Tiến độ",
+      "description": "Thanh phần trăm hoàn thành 0–100%"
+    },
+    "currency_vnd": {
+      "label": "Tiền tệ",
+      "description": "Định dạng tiền tệ VNĐ gọn gàng"
+    },
+    "rating": {
+      "label": "Xếp hạng",
+      "description": "Đánh giá từ 1 đến 5 sao"
+    },
+    "link_record": {
+      "label": "Liên kết bảng",
+      "description": "Liên kết bản ghi từ bảng khác (1 chiều / 2 chiều)"
+    },
+    "lookup": {
+      "label": "Tra cứu (Lookup)",
+      "description": "Kéo giá trị từ bảng được liên kết"
+    },
+    "rollup": {
+      "label": "Tổng hợp (Rollup)",
+      "description": "Tính tổng, trung bình, đếm từ các dòng liên kết"
+    },
+    "formula": {
+      "label": "Công thức (Formula)",
+      "description": "Tính tự động theo công thức như Trang tính"
+    },
+    "auto_number": {
+      "label": "Số tự động",
+      "description": "Đánh số thứ tự tăng dần tự động cho mỗi bản ghi"
+    },
+    "created_by": {
+      "label": "Người tạo",
+      "description": "Tự động ghi nhận người tạo bản ghi"
+    },
+    "updated_by": {
+      "label": "Người sửa đổi",
+      "description": "Tự động ghi nhận người cập nhật gần nhất"
+    },
+    "created_at": {
+      "label": "Ngày tạo",
+      "description": "Thời điểm tạo bản ghi"
+    },
+    "updated_at": {
+      "label": "Ngày sửa đổi gần nhất",
+      "description": "Thời điểm chỉnh sửa gần nhất"
+    }
+  },
+  "fieldConfig": {
+    "defaultFieldName": "Trường mới",
+    "defaultOptions": {
+      "new": "Mới",
+      "inProgress": "Đang làm",
+      "done": "Hoàn thành"
+    },
+    "linkBidirectional": "Liên kết hai chiều",
+    "linkUnidirectional": "Liên kết một chiều",
+    "createTitle": "Tạo trường mới",
+    "editTitle": "Chỉnh sửa trường",
+    "close": "Đóng",
+    "namePlaceholder": "Tên trường...",
+    "descLabel": "Mô tả trường",
+    "descPlaceholder": "Ghi chú cách nhập liệu cho thành viên...",
+    "addDesc": "Thêm mô tả trường",
+    "fieldTypeLabel": "Loại trường",
+    "shortcutsToggle": "Khám phá phím tắt trường",
+    "shortcut1": "• Nhấp tiêu đề cột để mở menu 14 thao tác nhanh",
+    "shortcut2": "• Kéo mép phải tiêu đề cột để thay đổi độ rộng",
+    "shortcut3": "• Click vào số thứ tự `#` ở mỗi dòng để mở Drawer chi tiết",
+    "selectOptionsTitle": "Danh sách lựa chọn & mặc định",
+    "defaultValueTitle": "Giá trị mặc định",
+    "urlLabel": "Liên kết",
+    "urlPlaceholder": "Nhập liên kết (https://...)",
+    "urlTextLabel": "Văn bản",
+    "urlTextPlaceholder": "Nhập văn bản hiển thị",
+    "addOptionPlaceholder": "Thêm lựa chọn...",
+    "addOptionBtn": "Thêm",
+    "linkedTableLabel": "Bảng được liên kết",
+    "allowBidirectional": "Cho phép liên kết hai chiều",
+    "defaultCurrencyLabel": "Số tiền mặc định (VNĐ)",
+    "defaultProgressLabel": "Tiến độ mặc định (0–100%)",
+    "defaultNumberLabel": "Giá trị số mặc định",
+    "defaultCurrencyPlaceholder": "VD: 1500000",
+    "defaultNumberPlaceholder": "Nhập số...",
+    "defaultCheckboxLabel": "Đánh dấu sẵn cho bản ghi mới",
+    "defaultPersonNone": "-- Không chọn sẵn --",
+    "defaultScalarPlaceholder": "Nhập giá trị mặc định...",
+    "lookupLinkFieldLabel": "Cột liên kết trong bảng này",
+    "lookupNoLinkField": "-- Chưa có cột Liên kết bảng --",
+    "lookupTargetTableLabel": "Bảng đích",
+    "lookupTargetFieldLabel": "Trường lấy giá trị",
+    "rollupAggLabel": "Phép tổng hợp",
+    "rollupAgg": {
+      "sum": "Tổng (SUM)",
+      "avg": "Trung bình (AVG)",
+      "count": "Đếm số lượng (COUNT)",
+      "min": "Nhỏ nhất (MIN)",
+      "max": "Lớn nhất (MAX)"
+    },
+    "formulaLabel": "Công thức (dùng {Tên cột}, hỗ trợ IF, SUM, ROUND, CONCAT, DAYS_UNTIL...)",
+    "formulaPlaceholder": "VD: {Đơn giá} * {Số lượng} hoặc IF({Ngân sách} > 1000000, 'Lớn', 'Nhỏ')",
+    "autoPrefixLabel": "Tiền tố mã tự động (tùy chọn)",
+    "autoPrefixPlaceholder": "VD: KH -> KH-001 (để trống nếu chỉ dùng 1, 2, 3)",
+    "autoManagedDesc": "Giá trị được quản lý tự động trên từng ô.",
+    "cancel": "Hủy",
+    "confirm": "Xác nhận",
+    "searchPlaceholder": "Tìm kiếm",
+    "groupBasic": "Cơ bản",
+    "groupAdvanced": "Nâng cao",
+    "noTypeMatch": "Không tìm thấy loại trường phù hợp"
+  },
+  "automation": {
+    "drawerTitle": "Tự động hóa & Nhắc việc · {{tableName}}",
+    "drawerSubtitle": "Ghép luồng Mind-Map Non-Code: Tự nhắc hạn chót, gửi Chat/Email, tạo Task hoặc chạy Webhook",
+    "tabs": {
+      "rules": "Quy tắc Mind-Map",
+      "logs": "Nhật ký chạy"
+    },
+    "actions": {
+      "remindNotify": "Nhắc việc (Chuông thông báo)",
+      "chatMessage": "Gửi tin vào Kênh EkoChat",
+      "createTask": "Tạo Công việc (EkoTask)",
+      "sendEmail": "Gửi Email nhắc việc",
+      "updateRecord": "Cập nhật giá trị cột trong bảng",
+      "webhook": "Chạy Webhook ghép tính năng ngoài"
+    },
+    "defaultChatTemplate": "Có cập nhật mới từ bảng {{tableToken}}",
+    "newStepTemplate": "Nhắc việc từ bảng {{tableToken}}",
+    "presets": {
+      "heading": "Mẫu nhắc việc & ghép tính năng nhanh",
+      "defaultColName": "Tên mục",
+      "deadlineTitle": "Nhắc trước hạn",
+      "deadlineDesc": "Báo chuông + EkoChat trước 1 ngày",
+      "deadlineName": "Nhắc việc trước hạn chót 1 ngày",
+      "deadlineRemindTpl": "Sắp đến hạn xử lý: {{fieldToken}}",
+      "deadlineChatTpl": "Nhắc hạn xử lý ({{fieldToken}}) — vui lòng kiểm tra tiến độ.",
+      "dailyTitle": "Nhắc định kỳ",
+      "dailyDesc": "Tổng hợp gửi Chat + Email mỗi sáng",
+      "dailyName": "Nhắc việc định kỳ mỗi sáng 09:00",
+      "dailyChatTpl": "Báo cáo nhắc việc định kỳ bảng {{tableToken}}: {{fieldToken}}",
+      "dailyEmailSubject": "[Nhắc việc định kỳ] {{tableToken}}",
+      "dailyEmailBody": "Kiểm tra mục đang mở: {{fieldToken}}",
+      "webhookTitle": "Ghép Webhook",
+      "webhookDesc": "Đổi dòng → Tạo Task + Đẩy API",
+      "webhookName": "Khi cập nhật dòng -> Tạo Task & Bắn Webhook",
+      "webhookTaskTitle": "Xử lý: {{fieldToken}}",
+      "appliedNotice": "Đã áp dụng mẫu Mind-Map nhắc việc — bạn có thể chỉnh tiếp từng bước bên dưới"
+    },
+    "notice": {
+      "saved": "Đã lưu luồng Tự động hóa & Nhắc việc EkoBase",
+      "executed": "Đã chạy xong {{count}} lượt tự động hóa",
+      "runFailed": "Không thể chạy quy tắc tự động"
+    },
+    "form": {
+      "namePlaceholder": "Đặt tên luồng tự động (VD: Nhắc hạn thu công nợ trước 1 ngày)",
+      "triggerHeading": "1. Khi nào kích hoạt (Trigger)",
+      "triggerEvents": {
+        "recordCreated": "Khi thêm dòng dữ liệu mới",
+        "recordUpdated": "Khi cập nhật dữ liệu dòng",
+        "dateReminder": "Nhắc việc tự động theo cột Ngày / Hạn chót",
+        "scheduledRecurring": "Chạy lịch nhắc định kỳ hàng ngày"
+      },
+      "dateFieldLabel": "Theo cột Ngày",
+      "offsetLabel": "Mốc nhắc hạn",
+      "offsets": {
+        "before3": "Trước hạn 3 ngày",
+        "before1": "Trước hạn 1 ngày",
+        "onDay": "Đúng ngày hạn",
+        "after1": "Sau hạn 1 ngày (Quá hạn)"
+      },
+      "includeOverdue": "Tiếp tục nhắc các dòng đã chạm/vượt quá hạn chưa xử lý",
+      "recurringTimeLabel": "Giờ gửi nhắc mỗi ngày:",
+      "conditionHeading": "2. Điều kiện lọc dòng dữ liệu (Tùy chọn)",
+      "allRows": "Áp dụng mọi dòng",
+      "operators": {
+        "eq": "Bằng",
+        "neq": "Khác",
+        "contains": "Chứa nội dung",
+        "notEmpty": "Đã có dữ liệu"
+      },
+      "condEqualsPlaceholder": "Nhập giá trị khớp (VD: Chờ thanh toán)",
+      "channelOption": "Kênh: {{name}}",
+      "chatPlaceholder": "Nội dung gửi vào kênh...",
+      "remindPlaceholder": "Nội dung chuông nhắc việc...",
+      "taskTitlePlaceholder": "Tiêu đề việc cần làm...",
+      "taskDueDaysTitle": "Hạn hoàn thành (ngày)",
+      "emailSubjectPlaceholder": "Tiêu đề Email nhắc việc...",
+      "emailBodyPlaceholder": "Nội dung thư...",
+      "selectColumnOption": "-- Chọn cột --",
+      "updateValuePlaceholder": "Giá trị cập nhật (VD: Đã nhắc)",
+      "webhookPlaceholder": "https://erp.congty.vn/hooks/base-event",
+      "addStepBtn": "Thêm hành động tiếp theo",
+      "saving": "Đang lưu...",
+      "saveBtn": "Lưu quy tắc Mind-Map"
+    },
+    "list": {
+      "heading": "Quy tắc hiện có ({{count}})",
+      "runningAll": "Đang chạy...",
+      "runAll": "Chạy tất cả",
+      "empty": "Chưa có quy tắc tự động hóa nào.",
+      "triggerLabels": {
+        "dateReminder": "Nhắc việc theo hạn chót",
+        "scheduledRecurring": "Lịch nhắc định kỳ",
+        "recordUpdated": "Khi cập nhật dòng",
+        "recordCreated": "Khi thêm dòng mới"
+      },
+      "stepChainCount": "{{count}} bước hành động liên hoàn",
+      "actionSummary": {
+        "createTask": "Tạo công việc mới",
+        "remindNotify": "Gửi nhắc việc",
+        "chatMessage": "Gửi tin EkoChat"
+      },
+      "runNowTitle": "Chạy thử quy tắc ngay",
+      "runNow": "Chạy thử",
+      "enabled": "Đang bật",
+      "paused": "Tạm dừng",
+      "deleteTitle": "Xóa quy tắc",
+      "lastRunAt": "Chạy gần nhất:"
+    },
+    "logs": {
+      "heading": "Lịch sử thực thi gần đây ({{count}})",
+      "refresh": "Làm mới",
+      "loading": "Đang tải nhật ký...",
+      "empty": "Chưa có lượt chạy tự động nào được ghi nhận.",
+      "fallbackRuleName": "Quy tắc tự động",
+      "statusSuccess": "Thành công",
+      "statusError": "Lỗi",
+      "summary": "Dữ liệu: {{summary}}",
+      "actionCreateTask": "Tạo công việc",
+      "actionChatMessage": "Gửi tin EkoChat"
+    }
+  },
+  "grid": {
+    "summarySum": "Tổng {{value}}",
+    "summaryAvg": "TB {{value}}%",
+    "selectPlaceholder": "Chọn...",
+    "addTagPlaceholder": "+ Nhãn",
+    "selectPersonPlaceholder": "Chọn người...",
+    "publicFormAuthor": "Biểu mẫu công khai",
+    "enterLinkPlaceholder": "Nhập link...",
+    "uploadLocalFile": "Tải tệp cục bộ",
+    "signatureAlt": "Chữ ký",
+    "sign": "Ký tên",
+    "addLinkPlaceholder": "+ Liên kết",
+    "resizeColumnTitle": "Kéo để thay đổi độ rộng cột",
+    "addFieldTitle": "Thêm trường mới",
+    "peerActiveTitle": "{{name}} đang xem/chỉnh bản ghi này",
+    "expandRecordTitle": "Mở chi tiết bản ghi",
+    "deleteRecordTitle": "Xóa bản ghi",
+    "addRecord": "Thêm bản ghi mới",
+    "recordCount": "{{count}} bản ghi",
+    "colMenu": {
+      "editField": "Chỉnh sửa trường",
+      "editDesc": "Chỉnh sửa mô tả trường",
+      "colorRule": "Tô màu có điều kiện",
+      "duplicateField": "Nhân bản trường",
+      "hideField": "Ẩn trường",
+      "remindOnChange": "Nhắc khi {{name}} thay đổi",
+      "newBadge": "Mới",
+      "groupField": "Thêm trường vào nhóm",
+      "insertLeft": "Chèn sang trái",
+      "insertRight": "Chèn sang phải",
+      "unfreeze": "Bỏ đóng băng cột",
+      "freezeTo": "Đóng băng tới trường này",
+      "sortAsc": "Sắp xếp từ A đến Z",
+      "sortDesc": "Sắp xếp từ Z đến A",
+      "groupBy": "Nhóm theo {{name}}",
+      "filterBy": "Lọc theo {{name}}",
+      "deleteField": "Xóa trường"
+    },
+    "editor": {
+      "clearSelection": "Xóa lựa chọn",
+      "clearPerson": "Bỏ chọn người",
+      "urlLabel": "Liên kết",
+      "urlTextLabel": "Văn bản hiển thị",
+      "urlTextPlaceholder": "Tên liên kết...",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "linkTitle": "Chọn bản ghi liên kết",
+      "linkEmpty": "Chưa có bản ghi ở bảng đích"
+    },
+    "signatureModal": {
+      "title": "Ký tên xác nhận",
+      "clear": "Xóa chữ ký",
+      "cancel": "Hủy",
+      "save": "Lưu chữ ký"
+    }
+  },
+  "dashboard": {
+    "title": "Phân tích dữ liệu · {{tableName}}",
+    "subtitle": "Tổng hợp theo trường phân loại và chỉ số giá trị thực tế",
+    "groupByLabel": "Nhóm theo:",
+    "metricLabel": "Chỉ số:",
+    "countRecordsOption": "Đếm số bản ghi",
+    "refreshTitle": "Làm mới số liệu",
+    "refresh": "Làm mới",
+    "kpiTotalRecords": "Tổng bản ghi",
+    "kpiTotalMetric": "Tổng {{name}}",
+    "kpiTotalEntries": "Tổng lượt ghi nhận",
+    "kpiAvgPerRecord": "Trung bình / bản ghi",
+    "kpiGroupCount": "Số nhóm phân loại",
+    "chartTitle": "Phân bổ theo {{name}}",
+    "chartGroupFallback": "Nhóm",
+    "chartSubtitle": "Tỷ trọng giá trị và số lượng bản ghi từng nhóm",
+    "emptyChart": "Chưa có bản ghi nào để thống kê.",
+    "seriesCountShare": "{{count}} dòng · {{pct}}%",
+    "tableTitle": "Bảng tổng hợp chi tiết",
+    "tableSubtitle": "Số lượng và giá trị cộng dồn",
+    "colGroup": "Nhóm",
+    "colCount": "Số dòng",
+    "colSum": "Tổng giá trị",
+    "emptyTable": "Không có dữ liệu"
+  },
+  "calendar": {
+    "noDateField": "Bảng này chưa có cột kiểu Ngày. Hãy thêm một cột Ngày để sử dụng góc nhìn Lịch.",
+    "monthYear": "{{month}} / {{year}}",
+    "today": "Hôm nay",
+    "byField": "Theo cột:",
+    "addRecordOnDateTitle": "Thêm bản ghi vào ngày này"
+  },
+  "gantt": {
+    "noDateField": "Bảng chưa có cột Ngày để hiển thị biểu đồ Gantt / Timeline.",
+    "startLabel": "Bắt đầu:",
+    "endLabel": "Kết thúc:",
+    "recordCol": "Bản ghi"
+  }
+}

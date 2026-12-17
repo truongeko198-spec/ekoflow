@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Bookmark, ExternalLink, FileText, HardDrive, Mail, MessageSquare, Search, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, formatDateShort } from '../api';
 import { MotionDrawer } from './ui';
 import type { FavoriteItem, NavTab } from '../types';
@@ -10,15 +11,16 @@ interface FavoritesDrawerProps {
   onNavigateTab: (tab: NavTab) => void;
 }
 
-const TYPE_OPTIONS: { id: 'all' | 'message' | 'email' | 'doc' | 'file'; label: string }[] = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'message', label: 'Tin nhắn' },
-  { id: 'email', label: 'Email' },
-  { id: 'doc', label: 'Tài liệu' },
-  { id: 'file', label: 'Tệp' },
+const TYPE_OPTIONS: { id: 'all' | 'message' | 'email' | 'doc' | 'file'; labelKey: string }[] = [
+  { id: 'all', labelKey: 'favorites.types.all' },
+  { id: 'message', labelKey: 'favorites.types.message' },
+  { id: 'email', labelKey: 'favorites.types.email' },
+  { id: 'doc', labelKey: 'favorites.types.doc' },
+  { id: 'file', labelKey: 'favorites.types.file' },
 ];
 
 export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ open, onClose, onNavigateTab }) => {
+  const { t } = useTranslation('modalsB');
   const [items, setItems] = useState<FavoriteItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [typeFilter, setTypeFilter] = useState<'all' | 'message' | 'email' | 'doc' | 'file'>('all');
@@ -53,8 +55,8 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ open, onClose,
     <MotionDrawer
       open={open}
       onClose={onClose}
-      title="Mục đã lưu & Yêu thích"
-      subtitle="Tin nhắn, Email và Tài liệu quan trọng được lưu lại từ không gian làm việc"
+      title={t('favorites.title')}
+      subtitle={t('favorites.subtitle')}
       width="md"
     >
       <div className="space-y-3 text-xs" data-testid="favorites-drawer">
@@ -64,7 +66,7 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ open, onClose,
             value={query}
             data-testid="favorites-search-input"
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm trong mục đã lưu..."
+            placeholder={t('favorites.searchPlaceholder')}
             className="studio-input w-full pl-8 pr-3 py-1.5 rounded-[6px] text-xs"
           />
         </div>
@@ -82,20 +84,20 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ open, onClose,
               }`}
               style={typeFilter !== opt.id ? { color: 'var(--text-secondary)' } : undefined}
             >
-              {opt.label}
+              {t(opt.labelKey)}
             </button>
           ))}
         </div>
 
         {loading && items.length === 0 ? (
           <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>
-            Đang tải mục đã lưu...
+            {t('favorites.loading')}
           </div>
         ) : items.length === 0 ? (
           <div className="p-8 text-center rounded-xl border border-dashed space-y-2" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
             <Bookmark className="w-7 h-7 mx-auto opacity-35" />
-            <div className="font-semibold" style={{ color: 'var(--text-secondary)' }}>Chưa có mục nào được lưu</div>
-            <div className="text-[11px]">Bấm biểu tượng đánh dấu trên Tin nhắn Chat hoặc Email để lưu nhanh vào đây.</div>
+            <div className="font-semibold" style={{ color: 'var(--text-secondary)' }}>{t('favorites.emptyTitle')}</div>
+            <div className="text-[11px]">{t('favorites.emptyHint')}</div>
           </div>
         ) : (
           <div className="space-y-2">
@@ -125,7 +127,7 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ open, onClose,
                         onNavigateTab((fav.target_tab || 'chat') as NavTab);
                         onClose();
                       }}
-                      title="Mở nguồn"
+                      title={t('favorites.openSource')}
                       className="p-1 rounded-[4px] hover:bg-[var(--bg-hover)] text-[#0052FF] cursor-pointer"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -136,7 +138,7 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ open, onClose,
                         await api.deleteFavorite(fav.id);
                         setItems((prev) => prev.filter((x) => x.id !== fav.id));
                       }}
-                      title="Xóa khỏi mục đã lưu"
+                      title={t('favorites.removeTitle')}
                       className="p-1 rounded-[4px] hover:bg-red-500/10 text-[var(--text-muted)] hover:text-[#DC2626] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlignCenter,
   AlignLeft,
@@ -138,6 +139,7 @@ const RecipientChipField: React.FC<ChipInputProps> = ({
   placeholder,
   rightSlot,
 }) => {
+  const { t } = useTranslation('mailTasks');
   const [focused, setFocused] = useState(false);
 
   const suggestions = useMemo(() => {
@@ -193,7 +195,7 @@ const RecipientChipField: React.FC<ChipInputProps> = ({
                 type="button"
                 onClick={() => onChange(list.filter((x) => x !== email))}
                 className="p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
-                aria-label={`Bỏ ${email}`}
+                aria-label={t('composer.removeRecipientAria', { email })}
               >
                 <X className="w-2.5 h-2.5" />
               </button>
@@ -228,7 +230,7 @@ const RecipientChipField: React.FC<ChipInputProps> = ({
               onChange(list.slice(0, -1));
             }
           }}
-          placeholder={list.length === 0 ? placeholder : 'Thêm người nhận...'}
+          placeholder={list.length === 0 ? placeholder : t('composer.addRecipientPlaceholder')}
           className="flex-1 min-w-[140px] bg-transparent outline-none py-1 text-xs"
         />
       </div>
@@ -313,6 +315,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
   onDiscard,
   onNotice,
 }) => {
+  const { t } = useTranslation('mailTasks');
   const [minimized, setMinimized] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [showCc, setShowCc] = useState(ccList.length > 0);
@@ -461,15 +464,15 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
     e.target.value = '';
     if (!file) return;
     try {
-      const done = await uploadToCloudChunked(file, { folder_id: 'fld-root', change_note: 'Hình ảnh trong Email' });
+      const done = await uploadToCloudChunked(file, { folder_id: 'fld-root', change_note: t('composer.cloudImageChangeNote') });
       const cf = done?.file;
       if (cf?.id) {
         const src = withAuthUrl(`/api/cloud/files/${cf.id}/content`);
         insertHtmlAtCursor(`<p><img src="${src}" alt="${cf.name}" style="max-width:100%;border-radius:6px;margin:6px 0;" /></p>`);
-        onNotice(`Đã chèn hình ảnh "${cf.name}"`);
+        onNotice(t('composer.imageInserted', { name: cf.name }));
       }
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể tải ảnh lên');
+      onNotice(err?.message || t('composer.imageUploadFailed'));
     }
   };
 
@@ -480,15 +483,15 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
     const uploaded: CloudFile[] = [];
     for (const f of Array.from(files)) {
       try {
-        const done = await uploadToCloudChunked(f, { folder_id: 'fld-root', change_note: 'Tệp đính kèm Email' });
+        const done = await uploadToCloudChunked(f, { folder_id: 'fld-root', change_note: t('composer.cloudAttachmentChangeNote') });
         if (done?.file) uploaded.push(done.file);
       } catch (err: any) {
-        onNotice(err?.message || `Không thể tải lên ${f.name}`);
+        onNotice(err?.message || t('composer.fileUploadFailed', { name: f.name }));
       }
     }
     if (uploaded.length > 0) {
       onAttachFiles(uploaded);
-      onNotice(`Đã đính kèm ${uploaded.length} tệp`);
+      onNotice(t('composer.filesAttached', { count: uploaded.length }));
     }
   };
 
@@ -499,7 +502,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
       const parsedFrom = parseFromSender(fromInput || '');
       const dispName = parsedFrom.name || idn?.name || 'EkoTech Agency';
       const dispEmail = parsedFrom.email || idn?.email || 'minhanh@ekotech.io.vn';
-      raw = `Trân trọng,\n${dispName}\nEkoTech Workspace · ${dispEmail}`;
+      raw = t('composer.defaultSigBody', { name: dispName, email: dispEmail });
     } else {
       const sig = signatures.find((s) => s.id === sigId);
       if (!sig) return;
@@ -511,7 +514,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
       .replace(/>/g, '&gt;')
       .replace(/\n/g, '<br/>');
     insertHtmlAtCursor(`<div data-eko-sig="1" style="margin-top:16px;padding-top:10px;border-top:1px solid #cbd5e1;color:#5B6785;font-size:12px;">${safeLines}</div>`);
-    onNotice('Đã chèn chữ ký email');
+    onNotice(t('composer.signatureInserted'));
   };
 
   const handleApplyTemplate = (tplId: string) => {
@@ -527,7 +530,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
       editorRef.current.innerHTML = safeHtml;
       syncEditorContent();
     }
-    onNotice(`Đã chèn mẫu "${tpl.name}"`);
+    onNotice(t('composer.templateApplied', { name: tpl.name }));
   };
 
   const handleInsertCalendarEvent = async (e: React.FormEvent) => {
@@ -540,19 +543,19 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
         start_time: eventStart,
         end_time: eventEnd,
         event_type: 'meeting',
-        description: `Tạo từ EkoMail: ${subject || eventTitle.trim()}`,
+        description: t('composer.eventCreatedDesc', { subject: subject || eventTitle.trim() }),
       });
       insertHtmlAtCursor(
         `<div style="margin:10px 0;padding:10px 12px;border:1px solid #DBE7FF;background:#F5F8FE;border-radius:6px;">
-          <div style="font-weight:700;color:#0B1F5C;font-size:13px;">Lịch hẹn: ${eventTitle.trim()}</div>
-          <div style="font-size:12px;color:#5B6785;margin-top:2px;">Thời gian: ${eventDate} · ${eventStart} – ${eventEnd}</div>
+          <div style="font-weight:700;color:#0B1F5C;font-size:13px;">${t('composer.eventCardTitle', { title: eventTitle.trim() })}</div>
+          <div style="font-size:12px;color:#5B6785;margin-top:2px;">${t('composer.eventCardTime', { date: eventDate, start: eventStart, end: eventEnd })}</div>
         </div>`,
       );
       setEventModalOpen(false);
       setEventTitle('');
-      onNotice('Đã tạo sự kiện lịch và chèn vào nội dung thư');
+      onNotice(t('composer.eventInserted'));
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể tạo sự kiện');
+      onNotice(err?.message || t('composer.eventCreateFailed'));
     }
   };
 
@@ -591,7 +594,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
           onClick={() => setMinimized(false)}
           className="text-xs font-semibold truncate text-left flex-1 cursor-pointer"
         >
-          {subject.trim() || '(Không có tiêu đề)'}
+          {subject.trim() || t('composer.noSubject')}
         </button>
         <div className="flex items-center gap-1 shrink-0">
           <button type="button" onClick={() => setMinimized(false)} className="p-1 hover:bg-white/15 rounded-[4px] cursor-pointer">
@@ -630,10 +633,10 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
           style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
         >
           <div className="text-xs font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-            {subject.trim() || '(Không có tiêu đề)'}
+            {subject.trim() || t('composer.noSubject')}
             {editingDraftId && (
               <span className="ml-2 px-1.5 py-0.5 rounded-[4px] bg-amber-500/15 text-amber-600 text-[10px] font-semibold">
-                Đang sửa nháp
+                {t('composer.editingDraft')}
               </span>
             )}
           </div>
@@ -642,7 +645,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               type="button"
               onClick={() => setMinimized(true)}
               className="p-1.5 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer"
-              title="Thu nhỏ"
+              title={t('composer.minimize')}
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
@@ -650,7 +653,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               type="button"
               onClick={() => setMaximized((v) => !v)}
               className="p-1.5 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer"
-              title={maximized ? 'Thu về kích thước chuẩn' : 'Toàn màn hình'}
+              title={maximized ? t('composer.restoreSize') : t('composer.maximize')}
             >
               {maximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
@@ -658,7 +661,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               type="button"
               onClick={onClose}
               className="p-1.5 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer"
-              title="Đóng"
+              title={t('composer.close')}
             >
               <X className="w-4 h-4" />
             </button>
@@ -674,7 +677,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
           >
             <div className="relative flex items-center gap-2 min-w-0 flex-1">
               <span className="w-12 shrink-0 font-medium" style={{ color: 'var(--text-muted)' }}>
-                Từ:
+                {t('composer.fromLabel')}:
               </span>
               <input
                 type="text"
@@ -691,7 +694,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   );
                   onSenderAccountChange(matched ? matched.id : 'custom');
                 }}
-                placeholder="Nhập địa chỉ email gửi (VD: hoptac@ekotech.io.vn)..."
+                placeholder={t('composer.fromPlaceholder')}
                 className="flex-1 min-w-[200px] bg-transparent outline-none text-xs font-medium py-0.5 pr-1"
               />
               <button
@@ -699,7 +702,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 data-testid="mail-from-picker-btn"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setFromMenuOpen((v) => !v)}
-                title="Chọn tài khoản gửi đã cấu hình"
+                title={t('composer.pickFromTitle')}
                 className="p-1 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
                 style={{ color: 'var(--text-muted)' }}
               >
@@ -714,7 +717,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                     className="studio-popover absolute left-14 top-full mt-1 w-80 max-w-[calc(100vw-48px)] rounded-[8px] p-1.5 z-50 shadow-xl space-y-1"
                   >
                     <div className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                      Tài khoản / Địa chỉ gửi khả dụng
+                      {t('composer.availableIdentities')}
                     </div>
                     {identities.map((idn) => {
                       const activeIdn = idn.id === senderAccountId;
@@ -746,7 +749,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                             )}
                             {idn.is_default && (
                               <span className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[10px]">
-                                Mặc định
+                                {t('composer.defaultBadge')}
                               </span>
                             )}
                           </span>
@@ -765,7 +768,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                           className="w-full px-2 py-1.5 rounded-[5px] text-left text-[11.5px] font-semibold text-[#0052FF] hover:bg-[var(--accent-soft)] flex items-center gap-1.5 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5 shrink-0" />
-                          <span>+ Thêm tài khoản Email (Gmail, Outlook, Lark...)</span>
+                          <span>{t('composer.addAccountBtn')}</span>
                         </button>
                       )}
                       {onOpenMailGateway && (
@@ -780,7 +783,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                          <span>Quản lý cổng SMTP/IMAP công ty...</span>
+                          <span>{t('composer.manageGatewayBtn')}</span>
                         </button>
                       )}
                     </div>
@@ -819,23 +822,23 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   separateSend ? 'bg-[var(--accent-soft)] text-[#0052FF] font-semibold' : 'hover:bg-[var(--bg-hover)]'
                 }`}
                 style={separateSend ? undefined : { color: 'var(--text-secondary)' }}
-                title="Gửi riêng từng người nhận — mỗi người chỉ thấy địa chỉ của mình"
+                title={t('composer.separateSendTooltip')}
               >
-                Gửi riêng
+                {t('composer.separateSend')}
               </button>
             </div>
           </div>
 
           {/* Row 2: Đến (Chip Input + Autocomplete) */}
           <RecipientChipField
-            label="Đến"
+            label={t('composer.toLabel')}
             list={toList}
             onChange={onToListChange}
             draft={toDraft}
             onDraftChange={setToDraft}
             users={users}
             testId="mail-to-input"
-            placeholder="Nhập tên hoặc địa chỉ email..."
+            placeholder={t('composer.toPlaceholder')}
           />
 
           {showCc && (
@@ -847,7 +850,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               onDraftChange={setCcDraft}
               users={users}
               testId="mail-cc-input"
-              placeholder="Thêm người nhận Cc..."
+              placeholder={t('composer.ccPlaceholder')}
             />
           )}
 
@@ -860,7 +863,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               onDraftChange={setBccDraft}
               users={users}
               testId="mail-bcc-input"
-              placeholder="Thêm người nhận ẩn danh Bcc..."
+              placeholder={t('composer.bccPlaceholder')}
             />
           )}
 
@@ -870,23 +873,23 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
             style={{ borderColor: 'var(--border-hairline)' }}
           >
             <span className="w-12 shrink-0 font-medium" style={{ color: 'var(--text-muted)' }}>
-              Tiêu đề:
+              {t('composer.subjectLabel')}:
             </span>
             <input
               value={subject}
               onChange={(e) => onSubjectChange(e.target.value)}
               data-testid="mail-subject-input"
-              placeholder="Nhập tiêu đề email..."
+              placeholder={t('composer.subjectPlaceholder')}
               className="flex-1 bg-transparent outline-none text-xs font-semibold py-1"
             />
             {priority === 'high' && (
               <span className="px-2 py-0.5 rounded-[4px] bg-red-500/12 text-[#DC2626] text-[10.5px] font-bold shrink-0">
-                Ưu tiên cao
+                {t('composer.highPriorityBadge')}
               </span>
             )}
             {separateSend && (
               <span className="px-2 py-0.5 rounded-[4px] bg-[#0052FF]/12 text-[#0052FF] text-[10.5px] font-bold shrink-0">
-                Gửi riêng
+                {t('composer.separateSend')}
               </span>
             )}
           </div>
@@ -905,7 +908,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               }`}
             >
               <Type className="w-3.5 h-3.5" />
-              <span>Định dạng</span>
+              <span>{t('composer.toolbar.format')}</span>
             </button>
 
             <span className="h-4 w-px bg-[var(--border-subtle)] mx-0.5" />
@@ -924,7 +927,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               className="px-2 py-1 rounded-[6px] flex items-center gap-1.5 font-medium hover:bg-[var(--bg-hover)] cursor-pointer"
             >
               <ImageIcon className="w-3.5 h-3.5" />
-              <span>Hình ảnh</span>
+              <span>{t('composer.toolbar.image')}</span>
             </button>
 
             <input
@@ -942,7 +945,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 className="px-2 py-1 rounded-[6px] flex items-center gap-1.5 font-medium hover:bg-[var(--bg-hover)] cursor-pointer"
               >
                 <Paperclip className="w-3.5 h-3.5" />
-                <span>Tập tin đính kèm</span>
+                <span>{t('composer.toolbar.attachments')}</span>
               </button>
               {attachMenuOpen && (
                 <>
@@ -956,7 +959,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                       }}
                       className="w-full px-2.5 py-1.5 rounded-[4px] flex items-center gap-2 hover:bg-[var(--bg-hover)] cursor-pointer text-left"
                     >
-                      <Upload className="w-3.5 h-3.5 text-[#0052FF]" /> Tải tệp từ máy tính
+                      <Upload className="w-3.5 h-3.5 text-[#0052FF]" /> {t('composer.toolbar.uploadFromComputer')}
                     </button>
                     <button
                       type="button"
@@ -966,7 +969,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                       }}
                       className="w-full px-2.5 py-1.5 rounded-[4px] flex items-center gap-2 hover:bg-[var(--bg-hover)] cursor-pointer text-left"
                     >
-                      <Paperclip className="w-3.5 h-3.5 text-[#0052FF]" /> Chọn từ EkoDrive
+                      <Paperclip className="w-3.5 h-3.5 text-[#0052FF]" /> {t('composer.toolbar.pickFromDrive')}
                     </button>
                   </div>
                 </>
@@ -978,11 +981,11 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               variant="toolbar"
               preserveFocus
               value=""
-              displayLabel="Chữ ký"
+              displayLabel={t('composer.toolbar.signature')}
               menuWidthClass="min-w-[200px]"
               options={[
                 ...signatures.map((s) => ({ value: s.id, label: s.name })),
-                { value: '__default_ekotech__', label: 'Chữ ký chuẩn EkoTech' },
+                { value: '__default_ekotech__', label: t('composer.toolbar.defaultSignature') },
               ]}
               onChange={(val) => {
                 if (val) handleInsertSignature(val);
@@ -995,9 +998,9 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 variant="toolbar"
                 preserveFocus
                 value=""
-                displayLabel="Mẫu"
+                displayLabel={t('composer.toolbar.template')}
                 menuWidthClass="min-w-[200px]"
-                options={templates.map((t) => ({ value: t.id, label: t.name }))}
+                options={templates.map((tpl) => ({ value: tpl.id, label: tpl.name }))}
                 onChange={(val) => {
                   if (val) handleApplyTemplate(val);
                 }}
@@ -1007,9 +1010,9 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   type="button"
                   onClick={onSaveTemplate}
                   className="px-2 py-1 rounded-[6px] hover:bg-[var(--bg-hover)] flex items-center gap-1 text-[11px] font-medium cursor-pointer"
-                  title="Lưu thư hiện tại thành mẫu"
+                  title={t('composer.toolbar.saveTemplateTooltip')}
                 >
-                  <FileText className="w-3 h-3" /> Lưu mẫu
+                  <FileText className="w-3 h-3" /> {t('composer.toolbar.saveTemplate')}
                 </button>
               )}
             </div>
@@ -1021,7 +1024,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               className="px-2 py-1 rounded-[6px] flex items-center gap-1.5 font-medium hover:bg-[var(--bg-hover)] cursor-pointer"
             >
               <CalendarPlus className="w-3.5 h-3.5" />
-              <span>Sự kiện</span>
+              <span>{t('composer.toolbar.event')}</span>
             </button>
 
             <div className="relative">
@@ -1034,14 +1037,14 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Nâng cao</span>
+                <span>{t('composer.toolbar.advanced')}</span>
               </button>
               {advancedMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setAdvancedMenuOpen(false)} />
                   <div className="studio-popover absolute left-0 top-8 w-60 rounded-[6px] p-2.5 z-50 text-xs shadow-xl space-y-2">
                     <label className="flex items-center justify-between gap-2 cursor-pointer">
-                      <span>Đánh dấu ưu tiên cao</span>
+                      <span>{t('composer.toolbar.markHighPriority')}</span>
                       <input
                         type="checkbox"
                         checked={priority === 'high'}
@@ -1049,7 +1052,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                       />
                     </label>
                     <label className="flex items-center justify-between gap-2 cursor-pointer">
-                      <span>Yêu cầu xác nhận đã đọc</span>
+                      <span>{t('composer.toolbar.requestReadReceipt')}</span>
                       <input
                         type="checkbox"
                         checked={readReceipt}
@@ -1068,13 +1071,13 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               className="px-3 py-1 border-t flex items-center gap-0.5 flex-wrap text-xs"
               style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
             >
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('undo')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Hoàn tác">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('undo')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.undo')}>
                 <Undo2 className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('redo')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Làm lại">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('redo')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.redo')}>
                 <Redo2 className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('removeFormat')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Xóa định dạng">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('removeFormat')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.clearFormat')}>
                 <Eraser className="w-3.5 h-3.5" />
               </button>
 
@@ -1088,7 +1091,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 menuWidthClass="min-w-[140px]"
                 triggerClassName="text-[11px]"
                 options={[
-                  { value: 'Be Vietnam Pro', label: 'Mặc định' },
+                  { value: 'Be Vietnam Pro', label: t('composer.fmt.defaultFont') },
                   { value: 'Inter', label: 'Inter' },
                   { value: 'Georgia', label: 'Serif' },
                   { value: 'monospace', label: 'Monospace' },
@@ -1127,7 +1130,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setColorPickerOpen(colorPickerOpen === 'fore' ? null : 'fore')}
                   className="px-1.5 py-1 rounded-[4px] hover:bg-[var(--bg-hover)] text-[11px] font-bold flex items-center gap-0.5 cursor-pointer"
-                  title="Màu chữ"
+                  title={t('composer.fmt.textColor')}
                 >
                   <span className="underline decoration-[#0052FF] decoration-2">A</span>
                   <ChevronDown className="w-3 h-3" />
@@ -1160,7 +1163,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setColorPickerOpen(colorPickerOpen === 'hilite' ? null : 'hilite')}
                   className="px-1.5 py-1 rounded-[4px] hover:bg-[var(--bg-hover)] text-[11px] font-bold flex items-center gap-0.5 cursor-pointer"
-                  title="Màu tô nền chữ"
+                  title={t('composer.fmt.highlightColor')}
                 >
                   <span className="px-1 rounded-[2px] bg-amber-200 text-[#1F2329]">A</span>
                   <ChevronDown className="w-3 h-3" />
@@ -1189,40 +1192,40 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
 
               <span className="h-4 w-px bg-[var(--border-subtle)] mx-1" />
 
-              <button type="button" data-testid="mail-fmt-bold" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('bold')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="In đậm">
+              <button type="button" data-testid="mail-fmt-bold" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('bold')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.bold')}>
                 <Bold className="w-3.5 h-3.5" />
               </button>
-              <button type="button" data-testid="mail-fmt-italic" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('italic')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="In nghiêng">
+              <button type="button" data-testid="mail-fmt-italic" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('italic')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.italic')}>
                 <Italic className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('underline')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Gạch chân">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('underline')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.underline')}>
                 <Underline className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('strikeThrough')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Gạch ngang">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('strikeThrough')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.strikethrough')}>
                 <Strikethrough className="w-3.5 h-3.5" />
               </button>
 
               <span className="h-4 w-px bg-[var(--border-subtle)] mx-1" />
 
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('justifyLeft')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Căn trái">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('justifyLeft')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.alignLeft')}>
                 <AlignLeft className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('justifyCenter')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Căn giữa">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('justifyCenter')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.alignCenter')}>
                 <AlignCenter className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('justifyRight')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Căn phải">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('justifyRight')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.alignRight')}>
                 <AlignRight className="w-3.5 h-3.5" />
               </button>
 
               <span className="h-4 w-px bg-[var(--border-subtle)] mx-1" />
 
-              <button type="button" data-testid="mail-fmt-list" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('insertUnorderedList')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Danh sách chấm">
+              <button type="button" data-testid="mail-fmt-list" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('insertUnorderedList')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.bulletList')}>
                 <List className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('insertOrderedList')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Danh sách số">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('insertOrderedList')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.numberedList')}>
                 <ListOrdered className="w-3.5 h-3.5" />
               </button>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('formatBlock', 'blockquote')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title="Trích dẫn">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => execFmt('formatBlock', 'blockquote')} className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer" title={t('composer.fmt.quote')}>
                 <Quote className="w-3.5 h-3.5" />
               </button>
               <button
@@ -1235,7 +1238,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   setLinkModalOpen(true);
                 }}
                 className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer"
-                title="Chèn liên kết"
+                title={t('composer.fmt.insertLink')}
               >
                 <Link2 className="w-3.5 h-3.5" />
               </button>
@@ -1244,12 +1247,16 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 data-testid="mail-fmt-table"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
+                  const c1 = t('composer.fmt.tableCol', { index: 1 });
+                  const c2 = t('composer.fmt.tableCol', { index: 2 });
+                  const c3 = t('composer.fmt.tableCol', { index: 3 });
+                  const cell = t('composer.fmt.tableCell');
                   insertHtmlAtCursor(
-                    '<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:12px;"><thead><tr><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;text-align:left;color:#0B1F5C;">Cột 1</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;text-align:left;color:#0B1F5C;">Cột 2</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;text-align:left;color:#0B1F5C;">Cột 3</th></tr></thead><tbody><tr><td style="border:1px solid #cbd5e1;padding:6px 8px;">Nội dung</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">Nội dung</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">Nội dung</td></tr></tbody></table><p><br/></p>',
+                    `<table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:12px;"><thead><tr><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;text-align:left;color:#0B1F5C;">${c1}</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;text-align:left;color:#0B1F5C;">${c2}</th><th style="border:1px solid #cbd5e1;padding:6px 8px;background:#f8fafc;text-align:left;color:#0B1F5C;">${c3}</th></tr></thead><tbody><tr><td style="border:1px solid #cbd5e1;padding:6px 8px;">${cell}</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">${cell}</td><td style="border:1px solid #cbd5e1;padding:6px 8px;">${cell}</td></tr></tbody></table><p><br/></p>`,
                   );
                 }}
                 className="p-1.5 rounded-[4px] hover:bg-[var(--bg-hover)] cursor-pointer"
-                title="Chèn bảng 3 cột"
+                title={t('composer.fmt.insertTable')}
               >
                 <Table2 className="w-3.5 h-3.5" />
               </button>
@@ -1312,7 +1319,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               className="px-3 py-1.5 rounded-[6px] border text-xs font-semibold hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-50"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              {editingDraftId ? 'Cập nhật nháp' : 'Lưu nháp'}
+              {editingDraftId ? t('composer.updateDraft') : t('composer.saveDraft')}
             </button>
             {availableLabels.length > 0 && onToggleComposeLabel && (
               <div className="flex items-center gap-1 flex-wrap">
@@ -1344,7 +1351,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               onClick={onDiscard}
               className="p-1.5 rounded-[6px] border hover:bg-red-500/10 text-[var(--text-muted)] hover:text-[#DC2626] cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)' }}
-              title="Hủy thư đang soạn"
+              title={t('composer.discardTooltip')}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -1361,7 +1368,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               className="px-3 py-1.5 rounded-[6px] border text-xs font-semibold hover:bg-[var(--bg-hover)] flex items-center gap-1.5 cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              <Eye className="w-3.5 h-3.5" /> Xem trước
+              <Eye className="w-3.5 h-3.5" /> {t('composer.preview')}
             </button>
 
             {/* Split Send + Gửi sau Button (rounded-6px Lark Craft) */}
@@ -1374,7 +1381,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 className="bg-[#0052FF] hover:bg-[#0345D6] text-white px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Gửi</span>
+                <span>{t('composer.send')}</span>
               </button>
               <button
                 type="button"
@@ -1388,7 +1395,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   setScheduleOpen((v) => !v);
                 }}
                 className="bg-[#0052FF] hover:bg-[#0345D6] border-l border-white/25 text-white px-2 py-1.5 flex items-center cursor-pointer"
-                title="Tùy chọn Gửi sau"
+                title={t('composer.scheduleOptionsTooltip')}
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
@@ -1402,7 +1409,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                   className="studio-popover absolute right-0 bottom-11 w-64 rounded-[8px] p-3 z-50 shadow-2xl space-y-2.5 text-xs"
                 >
                   <div className="font-bold flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#0052FF]" /> Gửi sau (Hẹn giờ)
+                    <Clock className="w-3.5 h-3.5 text-[#0052FF]" /> {t('composer.scheduleTitle')}
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
@@ -1412,7 +1419,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                       className="px-2 py-1.5 rounded-[6px] border hover:bg-[var(--bg-hover)] text-[11px] font-semibold cursor-pointer"
                       style={{ borderColor: 'var(--border-subtle)' }}
                     >
-                      2 giờ nữa
+                      {t('composer.inTwoHours')}
                     </button>
                     <button
                       type="button"
@@ -1425,7 +1432,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                       className="px-2 py-1.5 rounded-[6px] border hover:bg-[var(--bg-hover)] text-[11px] font-semibold cursor-pointer"
                       style={{ borderColor: 'var(--border-subtle)' }}
                     >
-                      Sáng mai 08:00
+                      {t('composer.tomorrowMorning')}
                     </button>
                   </div>
                   <div className="space-y-1.5 pt-1 border-t" style={{ borderColor: 'var(--border-hairline)' }}>
@@ -1442,7 +1449,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                       onClick={() => triggerSend('sent', new Date(scheduleDatetime).toISOString())}
                       className="w-full py-1.5 rounded-[6px] bg-[#0052FF] hover:bg-[#0345D6] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
-                      Đặt lịch gửi
+                      {t('composer.scheduleSendBtn')}
                     </button>
                   </div>
                 </div>
@@ -1456,11 +1463,11 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
       {linkModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0B1F5C]/40" onClick={() => setLinkModalOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="studio-popover w-full max-w-sm rounded-[8px] p-4 space-y-3 text-xs">
-            <div className="font-bold text-sm">Chèn đường dẫn</div>
+            <div className="font-bold text-sm">{t('composer.linkModal.title')}</div>
             <input
               value={linkLabel}
               onChange={(e) => setLinkLabel(e.target.value)}
-              placeholder="Văn bản hiển thị (tùy chọn)"
+              placeholder={t('composer.linkModal.labelPlaceholder')}
               className="studio-input w-full px-3 py-1.5 text-xs"
             />
             <input
@@ -1471,7 +1478,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setLinkModalOpen(false)} className="px-3 py-1.5 rounded-[6px] border cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
-                Hủy
+                {t('composer.cancel')}
               </button>
               <button
                 type="button"
@@ -1485,7 +1492,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                 }}
                 className="studio-btn-primary px-3 py-1.5 text-xs cursor-pointer"
               >
-                Chèn liên kết
+                {t('composer.linkModal.insertBtn')}
               </button>
             </div>
           </div>
@@ -1496,12 +1503,12 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
       {eventModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0B1F5C]/40" onClick={() => setEventModalOpen(false)}>
           <form onSubmit={handleInsertCalendarEvent} onClick={(e) => e.stopPropagation()} className="studio-popover w-full max-w-sm rounded-[8px] p-4 space-y-3 text-xs">
-            <div className="font-bold text-sm">Tạo & Chèn sự kiện lịch</div>
+            <div className="font-bold text-sm">{t('composer.eventModal.title')}</div>
             <input
               required
               value={eventTitle}
               onChange={(e) => setEventTitle(e.target.value)}
-              placeholder="Tên cuộc họp / sự kiện..."
+              placeholder={t('composer.eventModal.titlePlaceholder')}
               className="studio-input w-full px-3 py-1.5 text-xs"
             />
             <div className="grid grid-cols-3 gap-2">
@@ -1511,10 +1518,10 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEventModalOpen(false)} className="px-3 py-1.5 rounded-[6px] border cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
-                Hủy
+                {t('composer.cancel')}
               </button>
               <button type="submit" className="studio-btn-primary px-3 py-1.5 text-xs cursor-pointer">
-                Tạo & Chèn
+                {t('composer.eventModal.submitBtn')}
               </button>
             </div>
           </form>
@@ -1530,20 +1537,20 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
             className="studio-popover w-full max-w-2xl max-h-[82vh] rounded-[8px] flex flex-col overflow-hidden"
           >
             <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-hairline)' }}>
-              <span className="text-sm font-bold">Xem trước email</span>
+              <span className="text-sm font-bold">{t('composer.previewModal.title')}</span>
               <button type="button" onClick={() => setPreviewOpen(false)} className="p-1 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-3 text-xs">
-              <div className="text-base font-extrabold">{subject.trim() || '(Không có tiêu đề)'}</div>
+              <div className="text-base font-extrabold">{subject.trim() || t('composer.noSubject')}</div>
               <div className="space-y-0.5 pb-3 border-b" style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}>
-                <div>Từ: {identities.find((i) => i.id === senderAccountId)?.label || identities[0]?.label}</div>
-                <div>Đến: {[...toList, ...parseEmailsInput(toDraft)].join(', ') || '—'}</div>
+                <div>{t('composer.fromLabel')}: {identities.find((i) => i.id === senderAccountId)?.label || identities[0]?.label}</div>
+                <div>{t('composer.toLabel')}: {[...toList, ...parseEmailsInput(toDraft)].join(', ') || '—'}</div>
               </div>
               <div
                 className="text-sm leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: editorRef.current?.innerHTML || initialBodyHtml || '<p>(Trống)</p>' }}
+                dangerouslySetInnerHTML={{ __html: editorRef.current?.innerHTML || initialBodyHtml || `<p>${t('composer.previewModal.emptyBody')}</p>` }}
               />
             </div>
           </div>

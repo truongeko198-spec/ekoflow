@@ -362,5 +362,92 @@
       "1h": "1 小时后",
       "tomorrow": "明天上午 9 点"
     }
+  },
+  "joinInvite": {
+    "title": "群聊邀请",
+    "closeAria": "关闭",
+    "loading": "正在打开邀请链接…",
+    "openError": "无法打开邀请链接",
+    "joinError": "无法加入群聊",
+    "memberCount": "{{count}} 名成员",
+    "alreadyMember": "您已在群聊中，打开群聊",
+    "pendingNotice": "您的申请正在等待群管理员审批。",
+    "sentPending": "已发送申请，群管理员审批通过后您将收到通知。",
+    "notePlaceholder": "给群管理员的留言（可选）",
+    "orgSwitchHint": "该群聊属于其他公司。加入后应用将自动切换到该公司工作区。",
+    "requestJoinBtn": "申请加入",
+    "joinBtn": "加入群聊",
+    "states": {
+      "revoked": "此邀请链接已被撤销。",
+      "expired": "此邀请链接已过期。",
+      "used_up": "此邀请链接使用次数已达上限。"
+    }
+  },
+  "moderation": {
+    "expiry": {
+      "1h": "1 小时",
+      "1d": "1 天",
+      "7d": "7 天",
+      "30d": "30 天",
+      "never": "永不过期"
+    },
+    "uses": {
+      "1": "1 次",
+      "10": "10 次",
+      "100": "100 次",
+      "unlimited": "不限次数"
+    },
+    "slow": {
+      "off": "关闭",
+      "5s": "5 秒",
+      "10s": "10 秒",
+      "30s": "30 秒",
+      "1m": "1 分钟",
+      "5m": "5 分钟",
+      "15m": "15 分钟",
+      "1h": "1 小时"
+    },
+    "states": {
+      "valid": "有效",
+      "revoked": "已撤销",
+      "expired": "已过期",
+      "used_up": "已用尽"
+    },
+    "summaryUsedUnlimited": "已使用 {{count}} 次",
+    "summaryUsedLimited": "已使用 {{used}}/{{max}} 次",
+    "summaryExpiresAt": "{{date}} 过期",
+    "summaryNeedsApproval": "需审批",
+    "requestsTitle": "入群申请 ({{count}})",
+    "approveTitle": "通过",
+    "rejectTitle": "拒绝",
+    "approveError": "无法通过申请",
+    "rejectError": "无法拒绝申请",
+    "inviteSectionTitle": "群聊邀请链接",
+    "requireApprovalLabel": "成员加入需管理员审批",
+    "createAndCopyBtn": "生成并复制邀请链接",
+    "createInviteError": "无法生成邀请链接",
+    "copiedNotice": "已复制邀请链接",
+    "orgOnlyHint": "链接仅限公司内部成员使用。",
+    "copyLinkTitle": "复制链接",
+    "revokeLinkTitle": "撤销链接",
+    "revokedNotice": "已撤销邀请链接",
+    "revokeError": "无法撤销链接",
+    "hideOldLinks": "隐藏失效链接",
+    "showOldLinks": "查看 {{count}} 个已停用链接",
+    "oldUsesCount": "{{count}} 次",
+    "whoCanPostTitle": "谁可以发帖",
+    "allMembers": "所有成员",
+    "adminsOnly": "仅管理员",
+    "modeAnnouncementNotice": "仅管理员可发帖，其他成员仍可在帖子下回复",
+    "modeStandardNotice": "所有成员均可发帖",
+    "modeChangeError": "无法更改发帖模式",
+    "forumModeHint": "当前群聊为话题模式，请在话题设置中更改权限。",
+    "slowModeTitle": "慢速模式",
+    "slowEnabledNotice": "已开启慢速模式",
+    "slowDisabledNotice": "已关闭慢速模式",
+    "slowModeHint": "成员连续发言之间需等待指定时间，管理员不受限制。",
+    "saveSettingsError": "无法保存设置",
+    "whoCanPinTitle": "谁可以置顶消息",
+    "pinSavedNotice": "已保存置顶权限"
   }
 }

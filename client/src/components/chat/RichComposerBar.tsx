@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Smile,
   AtSign,
@@ -73,6 +74,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
   onOpenTaskSkill,
   onOpenShortcuts,
 }) => {
+  const { t } = useTranslation('chatExtra');
   const [showFormatBar, setShowFormatBar] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [postTitle, setPostTitle] = useState('');
@@ -106,7 +108,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
       setScheduledList(rows || []);
     } catch (err) {
       setScheduledList([]);
-      onShowNotice(err instanceof Error ? err.message : 'Không thể tải danh sách tin hẹn giờ');
+      onShowNotice(err instanceof Error ? err.message : t('composer.errors.loadScheduled'));
     }
   };
 
@@ -122,7 +124,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
       return;
     }
     let cancelled = false;
-    const t = window.setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
       try {
         const res = await api.translateText(draft, targetLang);
         if (cancelled) return;
@@ -133,16 +135,16 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
         if (cancelled) return;
         setTranslatedPreview('');
         setTranslateApprox(false);
-        setTranslateError(err instanceof Error ? err.message : 'Không dịch được');
+        setTranslateError(err instanceof Error ? err.message : t('composer.errors.translateFailed'));
       }
     }, 450);
     return () => {
       cancelled = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [translateEnabled, draft, targetLang]);
 
-  function applyFormat(prefix: string, suffix = '', fallback = 'nội dung') {
+  function applyFormat(prefix: string, suffix = '', fallback = t('composer.format.defaultContent')) {
     const el = inputRef.current;
     if (!el) {
       setDraft((d) => `${d}${prefix}${fallback}${suffix}`);
@@ -158,7 +160,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
 
   async function handleScreenCapture() {
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      onShowNotice('Trình duyệt không hỗ trợ chụp màn hình trực tiếp — hãy dùng Ctrl+V dán ảnh!');
+      onShowNotice(t('composer.errors.screenCaptureUnsupported'));
       return;
     }
     try {
@@ -174,26 +176,26 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
       canvas.toBlob((blob) => {
         if (blob) {
           onStageFiles([new File([blob], `screenshot-${Date.now()}.png`, { type: 'image/png' })]);
-          onShowNotice('Đã chụp màn hình và đính kèm vào khung chat!');
+          onShowNotice(t('composer.notices.screenshotAttached'));
         }
       }, 'image/png');
     } catch {
-      onShowNotice('Đã hủy chụp màn hình (hoặc dùng Ctrl+V dán ảnh).');
+      onShowNotice(t('composer.notices.screenshotCancelled'));
     }
   }
 
   async function handleSchedule(sendAtIso: string) {
     if (!draft.trim()) {
-      onShowNotice('Vui lòng nhập nội dung trước khi hẹn giờ gửi!');
+      onShowNotice(t('composer.errors.scheduleEmpty'));
       return;
     }
     const ms = new Date(sendAtIso).getTime();
     if (!Number.isFinite(ms) || ms <= Date.now()) {
-      onShowNotice('Thời gian hẹn gửi phải ở trong tương lai');
+      onShowNotice(t('composer.errors.scheduleFuture'));
       return;
     }
     if (ms > Date.now() + 30 * 86400_000) {
-      onShowNotice('Thời gian hẹn gửi tối đa 30 ngày kể từ hiện tại');
+      onShowNotice(t('composer.errors.scheduleMaxDays'));
       return;
     }
     setScheduleBusy(true);
@@ -202,10 +204,10 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
       setDraft('');
       setScheduleOpen(false);
       setCustomScheduleAt('');
-      onShowNotice(`Đã hẹn giờ gửi lúc ${formatTimeShort(sendAtIso)}`);
+      onShowNotice(t('composer.notices.scheduledAt', { time: formatTimeShort(sendAtIso) }));
       await loadScheduled();
     } catch (err) {
-      onShowNotice(err instanceof Error ? err.message : 'Không thể đặt lịch gửi tin nhắn');
+      onShowNotice(err instanceof Error ? err.message : t('composer.errors.scheduleFailed'));
     } finally {
       setScheduleBusy(false);
     }
@@ -273,7 +275,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
               type="button"
               data-testid="translate-target"
               onClick={() => setTargetLang((l) => (l === 'en' ? 'zh' : l === 'zh' ? 'vi' : 'en'))}
-              title="Đổi ngôn ngữ đích"
+              title={t('composer.translate.switchTargetTitle')}
               className="px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[#0052FF] font-bold shrink-0 cursor-pointer"
             >
               {targetLang === 'en' ? '→ EN' : targetLang === 'zh' ? '→ 中文' : '→ VI'}
@@ -282,9 +284,9 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
               <span
                 className="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0"
                 style={{ background: 'var(--bg-hover)', color: 'var(--text-muted)' }}
-                title="Bản dịch gần đúng bằng từ điển nội bộ, chưa qua AI"
+                title={t('composer.translate.approxTitle')}
               >
-                Gần đúng
+                {t('composer.translate.approxBadge')}
               </span>
             )}
             <span
@@ -293,7 +295,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
               style={{ color: translateError ? 'var(--danger, #DC2626)' : 'var(--text-secondary)' }}
               title={translateError || translatedPreview || undefined}
             >
-              {translateError || translatedPreview || 'Gõ tin nhắn bên dưới để dịch tự động...'}
+              {translateError || translatedPreview || t('composer.translate.placeholder')}
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -303,7 +305,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 onClick={() => setDraft(`${draft.trim()}\n🌐 ${translatedPreview}`)}
                 className="px-2 py-1 rounded-lg bg-[#0052FF] text-white font-semibold cursor-pointer"
               >
-                Gửi song ngữ
+                {t('composer.translate.sendBilingual')}
               </button>
             )}
             <button
@@ -331,7 +333,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   value={editingSchedContent}
                   onChange={(e) => setEditingSchedContent(e.target.value)}
                   className="studio-input flex-1 min-w-[140px] rounded px-2 py-1 text-xs"
-                  placeholder="Nội dung tin hẹn giờ"
+                  placeholder={t('composer.scheduled.contentPlaceholder')}
                 />
                 <input
                   type="datetime-local"
@@ -344,13 +346,13 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   disabled={scheduleBusy}
                   onClick={async () => {
                     if (!editingSchedContent.trim()) {
-                      onShowNotice('Nội dung không được trống');
+                      onShowNotice(t('composer.errors.scheduledContentEmpty'));
                       return;
                     }
                     const nextIso = editingSchedAt ? vnLocalToUtcIso(editingSchedAt) : sc.send_at;
                     const ms = new Date(nextIso).getTime();
                     if (!Number.isFinite(ms) || ms <= Date.now() || ms > Date.now() + 30 * 86400_000) {
-                      onShowNotice('Thời gian hẹn gửi phải trong tương lai và không quá 30 ngày');
+                      onShowNotice(t('composer.errors.scheduleRange'));
                       return;
                     }
                     setScheduleBusy(true);
@@ -360,24 +362,24 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                         send_at: new Date(ms).toISOString(),
                       });
                       setEditingSchedId(null);
-                      onShowNotice('Đã cập nhật tin hẹn giờ');
+                      onShowNotice(t('composer.notices.scheduledUpdated'));
                       await loadScheduled();
                     } catch (err) {
-                      onShowNotice(err instanceof Error ? err.message : 'Không thể sửa tin hẹn giờ');
+                      onShowNotice(err instanceof Error ? err.message : t('composer.errors.scheduledUpdateFailed'));
                     } finally {
                       setScheduleBusy(false);
                     }
                   }}
                   className="text-[11px] font-bold text-[#0052FF] hover:underline cursor-pointer"
                 >
-                  Lưu
+                  {t('composer.scheduled.save')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingSchedId(null)}
                   className="text-[11px] text-[var(--text-muted)] hover:underline cursor-pointer"
                 >
-                  Đóng
+                  {t('composer.scheduled.close')}
                 </button>
               </div>
             ) : (
@@ -400,7 +402,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                     }}
                     className="text-[11px] font-semibold text-[var(--text-secondary)] hover:underline cursor-pointer"
                   >
-                    Sửa
+                    {t('composer.scheduled.edit')}
                   </button>
                   <button
                     type="button"
@@ -408,30 +410,30 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                     onClick={async () => {
                       try {
                         await api.sendScheduledNow(sc.id);
-                        onShowNotice('Đã gửi tin nhắn hẹn giờ');
+                        onShowNotice(t('composer.notices.scheduledSentNow'));
                         await loadScheduled();
                       } catch (err) {
-                        onShowNotice(err instanceof Error ? err.message : 'Không thể gửi ngay tin hẹn giờ');
+                        onShowNotice(err instanceof Error ? err.message : t('composer.errors.scheduledSendNowFailed'));
                       }
                     }}
                     className="text-[11px] font-bold text-[#0052FF] hover:underline cursor-pointer"
                   >
-                    Gửi ngay
+                    {t('composer.scheduled.sendNow')}
                   </button>
                   <button
                     type="button"
                     onClick={async () => {
                       try {
                         await api.cancelScheduledMessage(sc.id);
-                        onShowNotice('Đã hủy tin hẹn giờ');
+                        onShowNotice(t('composer.notices.scheduledCancelled'));
                         await loadScheduled();
                       } catch (err) {
-                        onShowNotice(err instanceof Error ? err.message : 'Không thể hủy tin hẹn giờ');
+                        onShowNotice(err instanceof Error ? err.message : t('composer.errors.scheduledCancelFailed'));
                       }
                     }}
                     className="text-[11px] text-[#DC2626] hover:underline cursor-pointer"
                   >
-                    Hủy
+                    {t('composer.scheduled.cancel')}
                   </button>
                 </div>
               </div>
@@ -452,7 +454,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
           <input
             value={postTitle}
             onChange={(e) => setPostTitle(e.target.value)}
-            placeholder="Tiêu đề bài viết (Rich Post)..."
+            placeholder={t('composer.postTitlePlaceholder')}
             className="w-full bg-transparent outline-none text-sm font-extrabold pb-1.5 mb-1.5 border-b"
             style={{ borderColor: 'var(--border-subtle)' }}
           />
@@ -478,7 +480,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 }
               }}
               data-testid="chat-input"
-              placeholder={`Tin nhắn ${channelName} · (Ctrl+Enter để gửi)`}
+              placeholder={t('composer.textareaPlaceholder', { channelName })}
               className="w-full bg-transparent outline-none text-[13.5px] resize-none"
             />
           ) : (
@@ -498,7 +500,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 if (imgs.length) {
                   e.preventDefault();
                   onStageFiles(imgs);
-                  onShowNotice('Đã dán ảnh từ Clipboard — bấm Gửi!');
+                  onShowNotice(t('composer.notices.pastedImage'));
                 }
               }}
               onChange={(e) => {
@@ -514,7 +516,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
               }}
               data-testid="chat-input"
               spellCheck={false}
-              placeholder={`Tin nhắn ${channelName}`}
+              placeholder={t('composer.inputPlaceholder', { channelName })}
               className="flex-1 bg-transparent outline-none text-[13.5px] py-0.5 min-w-0"
             />
           )}
@@ -526,7 +528,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 type="button"
                 onClick={() => setShowFormatBar((v) => !v)}
                 data-testid="composer-format-toggle"
-                title="Định dạng văn bản (Aa)"
+                title={t('composer.toolbar.format')}
                 className={`px-1.5 py-1 rounded-md text-xs font-extrabold cursor-pointer ${
                   showFormatBar ? 'bg-[var(--accent-soft)] text-[#0052FF]' : 'hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
@@ -541,7 +543,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   setEmojiOpen((v) => !v);
                 }}
                 data-testid="composer-emoji-btn"
-                title="Biểu tượng cảm xúc & Sticker"
+                title={t('composer.toolbar.emoji')}
                 className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <Smile className="w-4 h-4" />
@@ -553,7 +555,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   inputRef.current?.focus();
                 }}
                 data-testid="composer-mention-btn"
-                title="Nhắc đồng đội (@)"
+                title={t('composer.toolbar.mention')}
                 className="p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <AtSign className="w-4 h-4" />
@@ -562,7 +564,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 type="button"
                 onClick={handleScreenCapture}
                 data-testid="composer-screenshot-btn"
-                title="Chụp màn hình gửi ngay"
+                title={t('composer.toolbar.screenshot')}
                 className="hidden sm:flex p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 <Scissors className="w-4 h-4" />
@@ -571,7 +573,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 type="button"
                 onClick={onOpenCloudPicker}
                 data-testid="attach-cloud-btn"
-                title="Đính kèm từ EkoDrive Cloud"
+                title={t('composer.toolbar.cloud')}
                 className="hidden sm:flex p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[#0052FF] cursor-pointer"
               >
                 <HardDrive className="w-4 h-4" />
@@ -581,7 +583,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 type="button"
                 onClick={onToggleUrgent}
                 data-testid="toggle-urgent-btn"
-                title="Buzz Khẩn cấp"
+                title={t('composer.toolbar.urgentBuzz')}
                 className={`hidden sm:flex p-1.5 rounded-md cursor-pointer ${
                   isUrgent ? 'bg-[#F54A45] text-white' : 'hover:bg-[var(--bg-hover)]'
                 }`}
@@ -593,7 +595,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   type="button"
                   onClick={onToggleSilent}
                   data-testid="chat-silent-toggle"
-                  title="Gửi im lặng (không gửi thông báo)"
+                  title={t('composer.toolbar.silentSend')}
                   className={`hidden sm:flex p-1.5 rounded-md cursor-pointer ${
                     isSilent ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'hover:bg-[var(--bg-hover)]'
                   }`}
@@ -609,7 +611,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   setPlusOpen((v) => !v);
                 }}
                 data-testid="composer-plus-btn"
-                title="Thêm tính năng (+)"
+                title={t('composer.toolbar.more')}
                 className={`p-1.5 rounded-md cursor-pointer ${
                   plusOpen ? 'bg-[var(--accent-soft)] text-[#0052FF]' : 'hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
@@ -620,7 +622,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
                 data-testid="composer-expand-btn"
-                title={expanded ? 'Thu gọn khung soạn' : 'Mở rộng khung soạn thảo'}
+                title={expanded ? t('composer.toolbar.collapse') : t('composer.toolbar.expand')}
                 className="hidden sm:flex p-1.5 rounded-md hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 {expanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
@@ -632,7 +634,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 type="submit"
                 data-testid="chat-send-btn"
                 className="p-1.5 rounded-l-md text-[#0052FF] hover:bg-[var(--accent-soft)] cursor-pointer"
-                title="Gửi tin nhắn"
+                title={t('composer.toolbar.send')}
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -644,7 +646,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   setScheduleOpen((v) => !v);
                 }}
                 data-testid="composer-schedule-btn"
-                title="Hẹn giờ gửi tin nhắn"
+                title={t('composer.toolbar.schedule')}
                 className="p-1 rounded-r-md hover:bg-[var(--bg-hover)] cursor-pointer"
               >
                 <ChevronDown className="w-3.5 h-3.5" />
@@ -661,15 +663,15 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
             style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
           >
             {[
-              { id: 'bold', title: 'In đậm (**text**)', icon: Bold, fn: () => applyFormat('**', '**', 'chữ đậm') },
-              { id: 'strike', title: 'Gạch ngang (~~text~~)', icon: Strikethrough, fn: () => applyFormat('~~', '~~', 'gạch ngang') },
-              { id: 'italic', title: 'In nghiêng (*text*)', icon: Italic, fn: () => applyFormat('*', '*', 'chữ nghiêng') },
-              { id: 'underline', title: 'Gạch chân (__text__)', icon: Underline, fn: () => applyFormat('__', '__', 'gạch chân') },
-              { id: 'num', title: 'Danh sách số', icon: ListOrdered, fn: () => applyFormat('1. ', '', 'Mục số') },
-              { id: 'bullet', title: 'Danh sách chấm', icon: List, fn: () => applyFormat('- ', '', 'Gạch đầu dòng') },
-              { id: 'quote', title: 'Trích dẫn', icon: Quote, fn: () => applyFormat('> ', '', 'Trích dẫn') },
-              { id: 'link', title: 'Chèn liên kết', icon: Link2, fn: () => applyFormat('[', '](https://ekotech.io.vn)', 'Liên kết') },
-              { id: 'code', title: 'Mã nguồn (`code`)', icon: Braces, fn: () => applyFormat('`', '`', 'code') },
+              { id: 'bold', title: t('composer.format.boldTitle'), icon: Bold, fn: () => applyFormat('**', '**', t('composer.format.boldSample')) },
+              { id: 'strike', title: t('composer.format.strikeTitle'), icon: Strikethrough, fn: () => applyFormat('~~', '~~', t('composer.format.strikeSample')) },
+              { id: 'italic', title: t('composer.format.italicTitle'), icon: Italic, fn: () => applyFormat('*', '*', t('composer.format.italicSample')) },
+              { id: 'underline', title: t('composer.format.underlineTitle'), icon: Underline, fn: () => applyFormat('__', '__', t('composer.format.underlineSample')) },
+              { id: 'num', title: t('composer.format.orderedTitle'), icon: ListOrdered, fn: () => applyFormat('1. ', '', t('composer.format.orderedSample')) },
+              { id: 'bullet', title: t('composer.format.bulletTitle'), icon: List, fn: () => applyFormat('- ', '', t('composer.format.bulletSample')) },
+              { id: 'quote', title: t('composer.format.quoteTitle'), icon: Quote, fn: () => applyFormat('> ', '', t('composer.format.quoteSample')) },
+              { id: 'link', title: t('composer.format.linkTitle'), icon: Link2, fn: () => applyFormat('[', '](https://ekotech.io.vn)', t('composer.format.linkSample')) },
+              { id: 'code', title: t('composer.format.codeTitle'), icon: Braces, fn: () => applyFormat('`', '`', t('composer.format.codeSample')) },
             ].map((b) => {
               const Icon = b.icon;
               return (
@@ -719,7 +721,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
               className="studio-popover absolute right-0 bottom-12 z-50 w-64 rounded-2xl p-3 space-y-2 text-xs"
             >
               <div className="font-extrabold flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#0052FF]" /> Hẹn giờ gửi tin nhắn
+                <Clock className="w-3.5 h-3.5 text-[#0052FF]" /> {t('composer.schedulePopover.title')}
               </div>
               <button
                 type="button"
@@ -727,21 +729,21 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                 onClick={() => handleSchedule(new Date(Date.now() + 15 * 60000).toISOString())}
                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] font-semibold cursor-pointer"
               >
-                Sau 15 phút
+                {t('composer.schedulePopover.in15m')}
               </button>
               <button
                 type="button"
                 onClick={() => handleSchedule(new Date(Date.now() + 60 * 60000).toISOString())}
                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] font-semibold cursor-pointer"
               >
-                Sau 1 giờ
+                {t('composer.schedulePopover.in1h')}
               </button>
               <button
                 type="button"
                 onClick={() => handleSchedule(getTomorrowVn9AmUtcIso())}
                 className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] font-semibold cursor-pointer"
               >
-                09:00 sáng mai (GMT+7)
+                {t('composer.schedulePopover.tomorrow9am')}
               </button>
               <div className="pt-1 border-t space-y-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <input
@@ -756,7 +758,7 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
                   onClick={() => handleSchedule(vnLocalToUtcIso(customScheduleAt))}
                   className="studio-btn-primary w-full rounded-lg py-1.5 text-xs disabled:opacity-40 cursor-pointer"
                 >
-                  Đặt lịch tùy chỉnh (GMT+7)
+                  {t('composer.schedulePopover.customBtn')}
                 </button>
               </div>
             </div>

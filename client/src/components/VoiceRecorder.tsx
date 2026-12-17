@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, RotateCcw, Square } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface VoiceRecorderProps {
   onRecorded: (file: File) => void;
 }
 
 export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecorded }) => {
+  const { t } = useTranslation('modalsB');
   const [recording, setRecording] = useState(false);
   const [sec, setSec] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecorded }) => {
         await window.ekoflowDesktop.requestMediaPermission('microphone').catch(() => { /* Fallback qua getUserMedia chuẩn */ });
       }
       if (!navigator.mediaDevices?.getUserMedia) {
-        setErrorMsg('Thiết bị chưa hỗ trợ ghi âm Micro.');
+        setErrorMsg(t('voiceRecorder.errors.unsupported'));
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -67,13 +69,13 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecorded }) => {
     } catch (err: any) {
       const name = err?.name || '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setErrorMsg('Chưa cấp quyền Micro — hãy mở Quyền & Thiết bị để cho phép.');
+        setErrorMsg(t('voiceRecorder.errors.permissionDenied'));
       } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        setErrorMsg('Không tìm thấy thiết bị Micro gắn trên máy.');
+        setErrorMsg(t('voiceRecorder.errors.notFound'));
       } else if (name === 'NotReadableError') {
-        setErrorMsg('Micro đang được ứng dụng khác sử dụng.');
+        setErrorMsg(t('voiceRecorder.errors.inUse'));
       } else {
-        setErrorMsg('Không thể truy cập Micro để ghi âm.');
+        setErrorMsg(t('voiceRecorder.errors.generic'));
       }
     }
   }
@@ -92,7 +94,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecorded }) => {
         type="button"
         onClick={stop}
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DC2626] text-white text-xs font-bold cursor-pointer animate-pulse"
-        title="Dừng & đính kèm ghi âm"
+        title={t('voiceRecorder.stopTitle')}
       >
         <Square className="w-3 h-3 fill-current" />
         <span className="font-num">0:{String(sec).padStart(2, '0')}</span>
@@ -107,7 +109,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecorded }) => {
         onClick={start}
         className="p-2 rounded-full hover:bg-[#0052FF]/10 cursor-pointer transition"
         style={{ color: errorMsg ? '#DC2626' : 'var(--text-secondary)' }}
-        title={errorMsg || 'Ghi âm tin nhắn thoại'}
+        title={errorMsg || t('voiceRecorder.startTitle')}
       >
         <Mic className="w-4 h-4" />
       </button>
@@ -123,14 +125,14 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecorded }) => {
               }}
               className="px-2 py-1 rounded bg-[#0052FF] text-white font-semibold cursor-pointer"
             >
-              Mở cài đặt quyền
+              {t('voiceRecorder.openPermissions')}
             </button>
             <button
               type="button"
               onClick={start}
               className="px-2 py-1 rounded border border-[var(--border-hairline)] flex items-center gap-1 font-semibold cursor-pointer"
             >
-              <RotateCcw className="w-3 h-3" /> Thử lại
+              <RotateCcw className="w-3 h-3" /> {t('voiceRecorder.retry')}
             </button>
           </div>
         </div>

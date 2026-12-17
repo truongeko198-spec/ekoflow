@@ -1,41 +1,46 @@
 import React, { useEffect } from 'react';
 import { Keyboard, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface KeyboardShortcutsModalProps {
   open: boolean;
   onClose: () => void;
 }
 
-const SHORTCUT_GROUPS = [
+const SHORTCUT_GROUPS: {
+  titleKey: string;
+  items: { keys?: string; keysKey?: string; labelKey: string }[];
+}[] = [
   {
-    title: 'Điều hướng chung',
+    titleKey: 'shortcuts.groups.general.title',
     items: [
-      { keys: 'Ctrl / Cmd + K', label: 'Mở Tìm kiếm hợp nhất & Lệnh nhanh' },
-      { keys: '?', label: 'Mở bảng phím tắt nhanh' },
-      { keys: 'Esc', label: 'Đóng hộp thoại hoặc thoát chế độ nhập ô' },
+      { keys: 'Ctrl / Cmd + K', labelKey: 'shortcuts.groups.general.items.commandPalette' },
+      { keys: '?', labelKey: 'shortcuts.groups.general.items.help' },
+      { keys: 'Esc', labelKey: 'shortcuts.groups.general.items.escape' },
     ],
   },
   {
-    title: 'EkoSheet — Bảng tính',
+    titleKey: 'shortcuts.groups.sheet.title',
     items: [
-      { keys: 'Ctrl + F / Ctrl + H', label: 'Tìm kiếm & Thay thế trong trang tính' },
-      { keys: 'Ctrl + C / X / V', label: 'Sao chép, Cắt & Dán kèm tự dịch tham chiếu' },
-      { keys: 'Ctrl + Z / Ctrl + Y', label: 'Hoàn tác & Làm lại thao tác ô' },
-      { keys: 'Chuột phải ô', label: 'Mở thực đơn ngữ cảnh (chèn/xóa hàng, cột)' },
-      { keys: 'Nhấp đúp vạch cột', label: 'Tự động co giãn độ rộng cột theo nội dung' },
+      { keys: 'Ctrl + F / Ctrl + H', labelKey: 'shortcuts.groups.sheet.items.findReplace' },
+      { keys: 'Ctrl + C / X / V', labelKey: 'shortcuts.groups.sheet.items.clipboard' },
+      { keys: 'Ctrl + Z / Ctrl + Y', labelKey: 'shortcuts.groups.sheet.items.undoRedo' },
+      { keysKey: 'shortcuts.groups.sheet.items.contextMenuKeys', labelKey: 'shortcuts.groups.sheet.items.contextMenu' },
+      { keysKey: 'shortcuts.groups.sheet.items.autoFitKeys', labelKey: 'shortcuts.groups.sheet.items.autoFit' },
     ],
   },
   {
-    title: 'EkoMail & EkoDocs',
+    titleKey: 'shortcuts.groups.mailDocs.title',
     items: [
-      { keys: 'Ctrl / Cmd + Enter', label: 'Gửi nhanh thư đang soạn trong EkoMail' },
-      { keys: '/ (gõ ở đầu dòng)', label: 'Mở bảng chèn khối nội dung trong EkoDocs' },
-      { keys: 'Ctrl + Z / Ctrl + Y', label: 'Hoàn tác & Làm lại khi biên tập tài liệu' },
+      { keys: 'Ctrl / Cmd + Enter', labelKey: 'shortcuts.groups.mailDocs.items.sendMail' },
+      { keysKey: 'shortcuts.groups.mailDocs.items.slashCmdKeys', labelKey: 'shortcuts.groups.mailDocs.items.slashCmd' },
+      { keys: 'Ctrl + Z / Ctrl + Y', labelKey: 'shortcuts.groups.mailDocs.items.undoRedo' },
     ],
   },
 ];
 
 export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ open, onClose }) => {
+  const { t } = useTranslation('modalsB');
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -69,9 +74,9 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
               <Keyboard className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold">Phím tắt EkoFlow</h2>
+              <h2 className="text-sm font-extrabold">{t('shortcuts.title')}</h2>
               <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Thao tác nhanh trên toàn bộ không gian làm việc
+                {t('shortcuts.subtitle')}
               </p>
             </div>
           </div>
@@ -88,27 +93,30 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[65vh] overflow-y-auto pr-1">
           {SHORTCUT_GROUPS.map((grp) => (
             <div
-              key={grp.title}
+              key={grp.titleKey}
               className="rounded-xl border p-3.5 space-y-2.5"
               style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}
             >
-              <div className="text-xs font-bold text-[#0052FF]">{grp.title}</div>
+              <div className="text-xs font-bold text-[#0052FF]">{t(grp.titleKey)}</div>
               <div className="space-y-2">
-                {grp.items.map((it) => (
-                  <div key={it.keys} className="flex items-center justify-between gap-2 text-xs">
-                    <span style={{ color: 'var(--text-secondary)' }}>{it.label}</span>
-                    <kbd
-                      className="px-2 py-0.5 rounded-md border text-[10.5px] font-mono font-semibold shrink-0"
-                      style={{
-                        borderColor: 'var(--border-subtle)',
-                        background: 'var(--bg-surface-1)',
-                        color: 'var(--text-primary)',
-                      }}
-                    >
-                      {it.keys}
-                    </kbd>
-                  </div>
-                ))}
+                {grp.items.map((it) => {
+                  const keysText = it.keysKey ? t(it.keysKey) : it.keys;
+                  return (
+                    <div key={it.labelKey} className="flex items-center justify-between gap-2 text-xs">
+                      <span style={{ color: 'var(--text-secondary)' }}>{t(it.labelKey)}</span>
+                      <kbd
+                        className="px-2 py-0.5 rounded-md border text-[10.5px] font-mono font-semibold shrink-0"
+                        style={{
+                          borderColor: 'var(--border-subtle)',
+                          background: 'var(--bg-surface-1)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        {keysText}
+                      </kbd>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}

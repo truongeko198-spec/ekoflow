@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   Archive,
@@ -24,6 +25,7 @@ interface AdminVaultSectionProps {
 }
 
 export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, onNotice }) => {
+  const { t } = useTranslation('adminSectionsA');
   const [status, setStatus] = useState<any | null>(null);
   const [backups, setBackups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +42,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
       setAuditResult(st?.audit_chain || null);
       setBackups(bk?.backups || []);
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể tải trạng thái Kho mã hóa');
+      onNotice(err?.message || t('vault.errors.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -56,11 +58,15 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     try {
       const res = await api.adminVaultEncryptExisting();
       onNotice(
-        `Đã mã hóa xong: ${res?.chunks?.encryptedNow ?? 0} tệp lưu trữ, ${res?.recordings_encrypted_now ?? 0} bản ghi, ${res?.secrets_encrypted_now ?? 0} khóa bí mật`,
+        t('vault.notices.encryptExistingSuccess', {
+          chunks: res?.chunks?.encryptedNow ?? 0,
+          recordings: res?.recordings_encrypted_now ?? 0,
+          secrets: res?.secrets_encrypted_now ?? 0,
+        }),
       );
       await loadAll();
     } catch (err: any) {
-      onNotice(err?.message || 'Lỗi mã hóa tệp hiện có');
+      onNotice(err?.message || t('vault.errors.encryptExistingFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -71,10 +77,15 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     setBusyAction('rotate-key');
     try {
       const res = await api.adminVaultRotateKey();
-      onNotice(`Đã xoay khóa tổ chức lên phiên bản v${res?.key_version} (tái mã hóa ${res?.reencrypted_secrets ?? 0} khóa bí mật)`);
+      onNotice(
+        t('vault.notices.rotateKeySuccess', {
+          version: res?.key_version,
+          secrets: res?.reencrypted_secrets ?? 0,
+        }),
+      );
       await loadAll();
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể xoay khóa mã hóa');
+      onNotice(err?.message || t('vault.errors.rotateKeyFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -87,12 +98,12 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
       const res = await api.adminVaultVerifyAudit();
       setAuditResult(res);
       if (res?.valid) {
-        onNotice(`Chuỗi Audit Log toàn vẹn (${res.checked} bản ghi đã kiểm định)`);
+        onNotice(t('vault.notices.auditValid', { count: res.checked }));
       } else {
-        onNotice(`Cảnh báo: Phát hiện sai lệch chuỗi tại ${res?.broken_id || 'Audit Log'}`);
+        onNotice(t('vault.notices.auditBroken', { target: res?.broken_id || 'Audit Log' }));
       }
     } catch (err: any) {
-      onNotice(err?.message || 'Lỗi kiểm định chuỗi Audit Log');
+      onNotice(err?.message || t('vault.errors.verifyAuditFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -103,10 +114,10 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     setBusyAction('create-backup');
     try {
       const res = await api.adminVaultCreateBackup();
-      onNotice(`Đã tạo bản sao lưu mã hóa ${res?.backup?.file_name || ''}`);
+      onNotice(t('vault.notices.backupCreated', { fileName: res?.backup?.file_name || '' }));
       await loadAll();
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể tạo bản sao lưu');
+      onNotice(err?.message || t('vault.errors.createBackupFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -124,7 +135,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
       a.click();
       a.remove();
     } catch (err: any) {
-      setLastVerifyMsg({ id, ok: false, text: err?.message || 'Không tải được bản sao lưu' });
+      setLastVerifyMsg({ id, ok: false, text: err?.message || t('vault.errors.downloadBackupFailed') });
     } finally {
       setBusyAction(null);
     }
@@ -140,13 +151,13 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
         id,
         ok,
         text: ok
-          ? `Toàn vẹn (${res.integrity}, SHA-256 khớp)`
-          : `Lỗi kiểm định (${res?.integrity || 'corrupted'})`,
+          ? t('vault.backupVerify.ok', { integrity: res.integrity })
+          : t('vault.backupVerify.failed', { integrity: res?.integrity || 'corrupted' }),
       });
-      onNotice(ok ? 'Bản sao lưu vượt qua kiểm định toàn vẹn dữ liệu & chữ ký số' : 'Cảnh báo: Bản sao lưu có dấu hiệu hỏng!');
+      onNotice(ok ? t('vault.notices.backupVerifyOk') : t('vault.notices.backupVerifyFailed'));
       await loadAll();
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể kiểm tra bản sao lưu');
+      onNotice(err?.message || t('vault.errors.verifyBackupFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -158,9 +169,14 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     try {
       const res = await api.adminVaultInspectBackup(id);
       setInspectResult(res);
-      onNotice(`Đã giải mã kiểm tra nhanh ${res?.file_name || id}: ${res?.integrity || 'ok'}`);
+      onNotice(
+        t('vault.notices.inspectSuccess', {
+          fileName: res?.file_name || id,
+          integrity: res?.integrity || 'ok',
+        }),
+      );
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể xem nội dung bản sao lưu');
+      onNotice(err?.message || t('vault.errors.inspectBackupFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -172,10 +188,10 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     try {
       await api.adminVaultDeleteBackup(id);
       if (inspectResult?.id === id) setInspectResult(null);
-      onNotice(`Đã xóa bản sao lưu ${fileName}`);
+      onNotice(t('vault.notices.backupDeleted', { fileName }));
       await loadAll();
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể xóa bản sao lưu');
+      onNotice(err?.message || t('vault.errors.deleteBackupFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -187,13 +203,13 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     try {
       const res = await api.adminVaultPruneBackups(keep);
       if (res?.deleted_count > 0) {
-        onNotice(`Đã dọn dẹp ${res.deleted_count} bản sao lưu cũ (giữ ${res.keep} bản mới nhất)`);
+        onNotice(t('vault.notices.pruneDeleted', { count: res.deleted_count, keep: res.keep }));
       } else {
-        onNotice(`Hiện chỉ có ${res?.remaining_count ?? backups.length} bản sao lưu — không có bản cũ cần dọn`);
+        onNotice(t('vault.notices.pruneNone', { count: res?.remaining_count ?? backups.length }));
       }
       await loadAll();
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể dọn dẹp bản sao lưu cũ');
+      onNotice(err?.message || t('vault.errors.pruneBackupsFailed'));
     } finally {
       setBusyAction(null);
     }
@@ -202,7 +218,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
   if (loading && !status) {
     return (
       <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-        Đang kiểm tra trạng thái Kho mã hóa EkoVault KMS...
+        {t('vault.loading')}
       </div>
     );
   }
@@ -221,9 +237,9 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     <div data-testid="vault-status-panel" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold tracking-tight">Kho mã hóa &amp; Sao lưu (EkoVault KMS)</h1>
+          <h1 className="text-lg font-bold tracking-tight">{t('vault.header.title')}</h1>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Mã hóa dữ liệu chuẩn AES-256-GCM độc lập theo từng công ty · Quản lý vòng đời khóa &amp; sao lưu an toàn.
+            {t('vault.header.subtitle')}
           </p>
         </div>
 
@@ -235,7 +251,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${busyAction ? 'animate-spin' : ''}`} />
-          Làm mới
+          {t('vault.header.refreshBtn')}
         </button>
       </div>
 
@@ -247,7 +263,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Khóa tổ chức (DEK)
+              {t('vault.cards.dekTitle')}
             </span>
             <KeyRound className="w-4 h-4 text-[#0052FF]" />
           </div>
@@ -255,10 +271,10 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
             <span className="text-xl font-bold tabular-nums" data-testid="vault-key-version">
               v{status?.active_key_version ?? 1}
             </span>
-            <StatusBadge tone="accent" label="Đang hoạt động" />
+            <StatusBadge tone="accent" label={t('vault.cards.dekActive')} />
           </div>
           <div className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Bí mật mã hóa: {secEnc}/{secTotal} trường
+            {t('vault.cards.dekSecrets', { encrypted: secEnc, total: secTotal })}
           </div>
         </div>
 
@@ -268,7 +284,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Tệp dữ liệu đã mã hóa
+              {t('vault.cards.chunksTitle')}
             </span>
             <HardDrive className="w-4 h-4 text-[#0052FF]" />
           </div>
@@ -278,11 +294,11 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
             </span>
             <StatusBadge
               tone={status?.chunks?.plaintext > 0 ? 'warning' : 'success'}
-              label={status?.chunks?.plaintext > 0 ? `${status.chunks.plaintext} chưa mã hóa` : '100% An toàn'}
+              label={status?.chunks?.plaintext > 0 ? t('vault.cards.chunksPlaintext', { count: status.chunks.plaintext }) : t('vault.cards.chunksAllSafe')}
             />
           </div>
           <div className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Bản ghi cuộc gọi đã mã hóa: {recEnc}/{recTotal}
+            {t('vault.cards.recordingsEncrypted', { encrypted: recEnc, total: recTotal })}
           </div>
         </div>
 
@@ -292,7 +308,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Phiên đăng nhập băm
+              {t('vault.cards.sessionsTitle')}
             </span>
             <Lock className="w-4 h-4 text-[#10B981]" />
           </div>
@@ -303,7 +319,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
             <StatusBadge tone={sessTotal === sessHashed ? 'success' : 'warning'} label="SHA-256" />
           </div>
           <div className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Token thô không lưu trong CSDL
+            {t('vault.cards.sessionsDesc')}
           </div>
         </div>
 
@@ -313,7 +329,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Chuỗi Audit Log
+              {t('vault.cards.auditTitle')}
             </span>
             {auditValid ? (
               <ShieldCheck className="w-4 h-4 text-[#10B981]" />
@@ -327,19 +343,19 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
             </span>
             <StatusBadge
               tone={auditValid ? 'success' : 'danger'}
-              label={auditValid ? 'Toàn vẹn' : 'Phát hiện chỉnh sửa'}
+              label={auditValid ? t('vault.cards.auditValid') : t('vault.cards.auditTampered')}
             />
           </div>
           <div className="mt-1 text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-            {auditValid ? 'Chuỗi prev_hash hợp lệ' : `Lỗi tại: ${auditResult?.broken_id}`}
+            {auditValid ? t('vault.cards.auditPrevHashOk') : t('vault.cards.auditBrokenAt', { id: auditResult?.broken_id })}
           </div>
         </div>
       </div>
 
       {/* KMS Action Console */}
       <SectionCard
-        title="Thao tác bảo mật & Quản lý khóa"
-        subtitle="Thực hiện mã hóa dữ liệu cũ, xoay khóa định kỳ và kiểm định tính chống chối bỏ của nhật ký"
+        title={t('vault.actions.title')}
+        subtitle={t('vault.actions.subtitle')}
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -351,7 +367,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
             style={{ background: '#0B1F5C' }}
           >
             <Lock className="w-3.5 h-3.5" />
-            {busyAction === 'encrypt-existing' ? 'Đang mã hóa...' : 'Mã hóa toàn bộ tệp cũ'}
+            {busyAction === 'encrypt-existing' ? t('vault.actions.encrypting') : t('vault.actions.encryptExistingBtn')}
           </button>
 
           <button
@@ -362,7 +378,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
             className="studio-btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <KeyRound className="w-3.5 h-3.5" />
-            {busyAction === 'rotate-key' ? 'Đang xoay khóa...' : 'Xoay khóa DEK'}
+            {busyAction === 'rotate-key' ? t('vault.actions.rotatingKey') : t('vault.actions.rotateKeyBtn')}
           </button>
 
           <button
@@ -374,7 +390,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF]" />
-            {busyAction === 'verify-audit' ? 'Đang kiểm định...' : 'Kiểm định chuỗi Audit Log'}
+            {busyAction === 'verify-audit' ? t('vault.actions.verifyingAudit') : t('vault.actions.verifyAuditBtn')}
           </button>
         </div>
 
@@ -385,14 +401,14 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
           <div className="flex items-center gap-2">
             <Video className="w-4 h-4 text-[#0052FF]" />
             <span>
-              Bản ghi cuộc họp được mã hóa dòng trực tiếp chuẩn AES-256, đảm bảo an toàn tuyệt đối khi xem lại.
+              {t('vault.actions.streamEncryptionNote')}
             </span>
           </div>
           {auditResult && (
             <span className={`font-semibold ${auditValid ? 'text-[#10B981]' : 'text-[#DC2626]'}`}>
               {auditValid
-                ? `Audit Chain OK (${auditResult.checked} bản ghi)`
-                : `Lỗi Audit Chain (${auditResult.broken_id}): ${auditResult.reason}`}
+                ? t('vault.actions.auditChainOk', { count: auditResult.checked })
+                : t('vault.actions.auditChainError', { id: auditResult.broken_id, reason: auditResult.reason })}
             </span>
           )}
         </div>
@@ -400,8 +416,8 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
 
       {/* Encrypted Cold Backups (.ekobak) */}
       <SectionCard
-        title="Sao lưu CSDL mã hóa (.ekobak)"
-        subtitle="Ảnh chụp sao lưu dữ liệu công ty được mã hóa AES-256-GCM và xác thực toàn vẹn tự động"
+        title={t('vault.backups.title')}
+        subtitle={t('vault.backups.subtitle')}
         headerRight={
           <div className="flex items-center gap-2 flex-wrap">
             {backups.length > 1 && (
@@ -414,7 +430,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                {busyAction === 'prune-backups' ? 'Đang dọn...' : 'Giữ 5 bản mới nhất'}
+                {busyAction === 'prune-backups' ? t('vault.backups.pruningBtn') : t('vault.backups.pruneBtn')}
               </button>
             )}
             <button
@@ -425,7 +441,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
               className="studio-btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Archive className="w-3.5 h-3.5" />
-              {busyAction === 'create-backup' ? 'Đang sao lưu...' : 'Tạo bản sao lưu mã hóa'}
+              {busyAction === 'create-backup' ? t('vault.backups.creatingBtn') : t('vault.backups.createBtn')}
             </button>
           </div>
         }
@@ -445,19 +461,19 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
 
         {backups.length === 0 ? (
           <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            Chưa có bản sao lưu mã hóa nào. Nhấn <b>Tạo bản sao lưu mã hóa</b> để tạo ảnh chụp toàn hệ thống.
+            <Trans t={t} i18nKey="vault.backups.empty" components={{ b: <b /> }} />
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-                  <th className="py-2 pr-3 font-semibold">Tên tệp</th>
-                  <th className="py-2 px-3 font-semibold">Dung lượng</th>
-                  <th className="py-2 px-3 font-semibold">Khóa / SHA-256</th>
-                  <th className="py-2 px-3 font-semibold">Trạng thái</th>
-                  <th className="py-2 px-3 font-semibold">Thời gian</th>
-                  <th className="py-2 pl-3 font-semibold text-right">Thao tác</th>
+                  <th className="py-2 pr-3 font-semibold">{t('vault.backups.colFileName')}</th>
+                  <th className="py-2 px-3 font-semibold">{t('vault.backups.colSize')}</th>
+                  <th className="py-2 px-3 font-semibold">{t('vault.backups.colKeySha')}</th>
+                  <th className="py-2 px-3 font-semibold">{t('vault.backups.colStatus')}</th>
+                  <th className="py-2 px-3 font-semibold">{t('vault.backups.colTime')}</th>
+                  <th className="py-2 pl-3 font-semibold text-right">{t('vault.backups.colActions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -480,7 +496,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <StatusBadge
                         tone={b.status === 'verified' ? 'success' : b.status === 'corrupted' || b.status === 'missing' ? 'danger' : 'warning'}
-                        label={b.status === 'verified' ? 'Đã kiểm định' : b.status === 'missing' ? 'Thiếu tệp' : 'Lỗi toàn vẹn'}
+                        label={b.status === 'verified' ? t('vault.backups.statusVerified') : b.status === 'missing' ? t('vault.backups.statusMissing') : t('vault.backups.statusCorrupted')}
                       />
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
@@ -497,7 +513,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                           style={{ borderColor: 'var(--border-subtle)' }}
                         >
                           <Eye className="w-3 h-3 text-[#0052FF]" />
-                          {busyAction === `inspect-${b.id}` ? 'Đang mở...' : 'Xem nội dung'}
+                          {busyAction === `inspect-${b.id}` ? t('vault.backups.inspectingBtn') : t('vault.backups.inspectBtn')}
                         </button>
                         <button
                           type="button"
@@ -508,7 +524,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                           style={{ borderColor: 'var(--border-subtle)' }}
                         >
                           <FileCheck2 className="w-3 h-3 text-[#0052FF]" />
-                          {busyAction === `verify-${b.id}` ? 'Đang kiểm...' : 'Kiểm tra toàn vẹn'}
+                          {busyAction === `verify-${b.id}` ? t('vault.backups.verifyingBtn') : t('vault.backups.verifyBtn')}
                         </button>
                         <button
                           type="button"
@@ -519,7 +535,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                           style={{ borderColor: 'var(--border-subtle)' }}
                         >
                           <Download className="w-3 h-3" />
-                          Tải về
+                          {t('vault.backups.downloadBtn')}
                         </button>
                         <button
                           type="button"
@@ -528,7 +544,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                           disabled={!isAdmin || Boolean(busyAction)}
                           className="px-2 py-1 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 text-red-600 hover:bg-red-500/10 cursor-pointer disabled:opacity-50"
                           style={{ borderColor: 'var(--border-subtle)' }}
-                          title="Xóa bản sao lưu"
+                          title={t('vault.backups.deleteTitle')}
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -548,7 +564,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
           >
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="font-semibold">
-                Nội dung giải mã: <span className="font-mono">{inspectResult.file_name}</span> · Toàn vẹn:{' '}
+                {t('vault.inspect.titlePrefix')} <span className="font-mono">{inspectResult.file_name}</span> · {t('vault.inspect.integrityLabel')}{' '}
                 <span className={inspectResult.integrity === 'ok' ? 'text-emerald-600 font-bold' : 'text-red-600 font-bold'}>
                   {inspectResult.integrity}
                 </span>
@@ -557,7 +573,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                 type="button"
                 onClick={() => setInspectResult(null)}
                 className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
-                title="Đóng xem nhanh"
+                title={t('vault.inspect.closeTitle')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>

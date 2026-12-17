@@ -36,5 +36,287 @@
   "screenPickerLoading": "正在扫描打开的屏幕和窗口...",
   "screenPickerEmpty": "未能读取窗口列表。",
   "screenPickerPrimary": "共享主屏幕",
-  "shareSystemAudio": "共享电脑音频"
+  "shareSystemAudio": "共享电脑音频",
+  "huddle": {
+    "expandRoomTitle": "全屏展开会议室",
+    "participantsJoined": "{{count}} 人已加入",
+    "openRoom": "进入会议室",
+    "join": "加入",
+    "unmuteMic": "开启麦克风",
+    "muteMic": "静音",
+    "camera": "摄像头",
+    "shareScreen": "共享屏幕",
+    "endAndSendMinutes": "结束会议并发送纪要到聊天",
+    "end": "结束"
+  },
+  "incomingCall": {
+    "header": "来电 · EkoTech Meeting",
+    "dismissLabel": "忽略来电",
+    "roomCode": "会议室号：{{code}}",
+    "decline": "拒绝",
+    "accept": "接听"
+  },
+  "rtc": {
+    "devices": {
+      "camera": "摄像头",
+      "cameraLower": "摄像头",
+      "mic": "麦克风",
+      "micLower": "麦克风",
+      "cameraN": "摄像头 {{index}}",
+      "micN": "麦克风 {{index}}",
+      "speakerN": "扬声器 {{index}}"
+    },
+    "notices": {
+      "micLost": "麦克风已断开，正在切换至其他麦克风。",
+      "camLost": "摄像头已断开，正在切换至其他摄像头。",
+      "recordingSaved": "会议录像已保存"
+    },
+    "errors": {
+      "screenDenied": "屏幕共享已取消或权限被拒绝。",
+      "screenStartFailed": "无法在此设备上启动屏幕共享。",
+      "permissionDenied": "尚未授予{{device}}权限。请点击“授权”或打开权限与设备设置。",
+      "deviceBusy": "{{device}}正被其他应用占用（Zoom、Teams、Zalo 等）。",
+      "notFound": "未在电脑上检测到{{device}}硬件。",
+      "securityError": "浏览器拒绝访问{{device}} (SecurityError)。",
+      "hardwareDefault": "硬件错误",
+      "hardwareConnectFailed": "无法连接{{device}}：{{message}}。",
+      "roomClosedOrFull": "会议室已关闭或人数已达上限",
+      "micBlockedByPolicy": "浏览器或安全策略阻止了麦克风访问。",
+      "camBlockedByPolicy": "浏览器或安全策略阻止了摄像头访问。",
+      "syncMicFailed": "无法同步麦克风状态",
+      "updateMicFailed": "无法更新麦克风状态",
+      "updateCamFailed": "无法更新摄像头状态",
+      "syncCamOffFailed": "无法向服务器同步关闭摄像头状态",
+      "grantScreenFailed": "无法授予屏幕共享权限",
+      "screenUnsupported": "浏览器不支持或阻止了屏幕共享。",
+      "syncScreenStopFailed": "无法同步停止屏幕共享",
+      "syncScreenStartFailed": "无法同步屏幕共享状态",
+      "syncScreenOffFailed": "无法同步关闭屏幕共享",
+      "recordingUnsupported": "当前浏览器不支持直接录制",
+      "recordingNoTracks": "录制前请先开启麦克风、摄像头或屏幕共享",
+      "recordingSaveFailed": "无法将录像保存到服务器",
+      "recordingStartFailed": "无法启动录制器"
+    }
+  },
+  "modal": {
+    "warn10m": "距离会议自动结束还有 10 分钟（单场最长 {{max}} 分钟）。",
+    "warn5m": "剩余 5 分钟 — 请尽快确认会议纪要。",
+    "loadMessagesFailed": "无法加载会议消息",
+    "memberFallback": "成员",
+    "youFallback": "你",
+    "youTag": "(你)",
+    "autoSaveNotesFailed": "无法自动保存会议纪要",
+    "handRaiseFailed": "无法更新举手状态",
+    "reactionFailed": "无法发送会议表情",
+    "sendChatFailed": "发送消息失败",
+    "appendedToNotes": "已添加到会议纪要",
+    "savedToDocs": "纪要已保存到 EkoDocs",
+    "saveNotesFailed": "无法保存纪要",
+    "taskFromMeetingDesc": "创建自会议：{{title}}",
+    "taskTagMeeting": "会议",
+    "taskCreated": "已创建任务“{{title}}”",
+    "taskCreateFailed": "无法创建任务",
+    "tabs": {
+      "chat": "聊天",
+      "notes": "纪要",
+      "members": "成员"
+    },
+    "chat": {
+      "emptyTitle": "会议中暂无消息。",
+      "emptyDesc": "这里的任何讨论都可以一键添加到纪要或创建为任务。",
+      "addToNotes": "记入纪要",
+      "createTask": "建任务",
+      "placeholder": "在会议中发送消息...",
+      "sendTitle": "发送消息"
+    },
+    "notes": {
+      "autoSync": "自动同步至 EkoDocs",
+      "saving": "正在保存...",
+      "savedAt": "已保存 {{time}}",
+      "ready": "就绪",
+      "chipTopic": "+ 议题",
+      "chipDecision": "+ 决议",
+      "decisionHeading": "## 决议",
+      "chipTodo": "+ [ ] 待办事项",
+      "placeholder": "在会议期间记录要点、决议和待办事项...",
+      "saveToDocs": "保存到 EkoDocs",
+      "openDocs": "打开 EkoDocs",
+      "quickTaskHeading": "从会议快速创建任务",
+      "quickTaskPlaceholder": "输入待办事项后按 Enter...",
+      "quickTaskCreate": "创建"
+    },
+    "members": {
+      "inRoom": "会议中 ({{count}})",
+      "handRaisedTitle": "举手",
+      "inviteHeading": "邀请同事加入",
+      "invitePlaceholder": "搜索姓名或部门...",
+      "invitedNotice": "已向 {{name}} 发送邀请",
+      "invited": "已邀请",
+      "invite": "邀请",
+      "noInvitable": "所有符合条件的同事均已在场或无匹配结果。"
+    },
+    "header": {
+      "maxDurationTitle": "每场会议最长 {{minutes}} 分钟",
+      "remaining": "剩余 {{time}}",
+      "clipboardUnsupported": "浏览器不支持自动复制",
+      "copyFailed": "无法复制会议室号",
+      "copyTitle": "复制会议室号",
+      "roomCode": "会议室号：{{code}}",
+      "copied": "· 已复制",
+      "participantCap": "· {{current}}/{{max}} 位成员",
+      "chatAndNotes": "聊天与纪要",
+      "minimizeTitle": "最小化到屏幕角落",
+      "minimize": "最小化"
+    },
+    "stage": {
+      "retryHardware": "重试开启",
+      "permissionSettings": "权限设置",
+      "sharingScreen": "正在共享屏幕",
+      "stopSharing": "停止共享",
+      "screenActiveFallback": "屏幕演示进行中",
+      "handRaisedBadge": "✋ 已举手"
+    },
+    "drawer": {
+      "title": "讨论与纪要",
+      "closeLabel": "关闭侧边栏"
+    },
+    "controls": {
+      "unmuteMic": "开麦",
+      "muteMic": "静音",
+      "camOff": "关摄像头",
+      "camOn": "开摄像头",
+      "switchCamTitle": "切换前后摄像头",
+      "switchCamLabel": "切换摄像头",
+      "stopShare": "停止共享",
+      "share": "共享屏幕",
+      "devicesTitle": "音频与视频设备",
+      "devices": "设备",
+      "stopRecordingTitle": "停止录制并保存录像",
+      "startRecordingTitle": "录制会议",
+      "stopRecording": "停止录制",
+      "startRecording": "录制",
+      "lowerHand": "放下手",
+      "raiseHand": "举手",
+      "reactionsTitle": "发送表情",
+      "leave": "离开",
+      "end": "结束"
+    },
+    "devices": {
+      "heading": "音频与视频设备",
+      "rescanTitle": "重新扫描设备",
+      "cameraLabel": "摄像头",
+      "noCamera": "未检测到摄像头",
+      "micLabel": "麦克风",
+      "noMic": "未检测到麦克风",
+      "speakerLabel": "扬声器"
+    },
+    "screenPicker": {
+      "title": "选择要共享的屏幕或窗口",
+      "scanning": "正在扫描屏幕和已打开的窗口...",
+      "empty": "无法读取窗口列表。",
+      "sharePrimary": "共享主屏幕"
+    }
+  },
+  "meetings": {
+    "header": {
+      "title": "视频会议与会议室",
+      "subtitle": "在线视频会议、会中聊天、录制并自动同步会议纪要至 EkoDocs。",
+      "hideDeviceCheck": "隐藏设备检测",
+      "testDevices": "测试摄像头与麦克风",
+      "devicePermissions": "设备权限",
+      "openCalendar": "打开日程"
+    },
+    "hardware": {
+      "title": "会前硬件检测",
+      "cameraOff": "摄像头已关闭",
+      "cameraLabel": "摄像头",
+      "noCamera": "未找到摄像头",
+      "cameraN": "摄像头 {{index}}",
+      "micLabel": "麦克风",
+      "noMic": "未找到麦克风",
+      "micN": "麦克风 {{index}}",
+      "liveMicSignal": "实时麦克风信号",
+      "stopCamera": "关闭摄像头",
+      "testCamera": "开启测试摄像头",
+      "stopMic": "停止测试麦克风",
+      "testMic": "测试麦克风",
+      "testSpeaker": "测试扬声器",
+      "cameraNotFound": "设备上未找到摄像头",
+      "cameraStartFailed": "无法开启摄像头：{{message}}",
+      "micNotFound": "设备上未找到麦克风",
+      "micStartFailed": "无法开启麦克风：{{message}}",
+      "speakerTestPlayed": "已播放扬声器测试音。"
+    },
+    "instant": {
+      "title": "立即开会",
+      "subtitle": "开启视频会议并自动生成纪要",
+      "defaultTitle": "快速会议",
+      "titlePlaceholder": "会议名称（例如：早间站会）...",
+      "channelOption": "关联频道：#{{name}}",
+      "startBtn": "开始会议"
+    },
+    "joinByCode": {
+      "title": "通过会议号加入",
+      "subtitle": "输入同事的 9 位会议室号",
+      "placeholder": "例如：842-193-506",
+      "joining": "正在连接...",
+      "joinBtn": "进入会议室",
+      "notFound": "未找到该会议号对应的会议"
+    },
+    "scheduleCard": {
+      "title": "预约会议",
+      "subtitle": "安排日程并自动提醒参会成员",
+      "description": "创建同步的日历日程，让团队成员查看会议时间并一键开启视频会议。",
+      "button": "+ 预约新会议"
+    },
+    "live": {
+      "heading": "进行中的会议 ({{count}})",
+      "code": "会议号：{{code}}",
+      "participants": "· {{count}} 人参会",
+      "startedAt": "· 开始于 {{time}}",
+      "openRoom": "进入会议室"
+    },
+    "upcoming": {
+      "heading": "{{month}} 月会议日程",
+      "count": "{{count}} 个日程",
+      "empty": "本月暂无已预约的会议。",
+      "joinBtn": "入会",
+      "minutesBtn": "纪要"
+    },
+    "history": {
+      "heading": "会议记录与纪要",
+      "count": "{{count}} 场会议",
+      "empty": "暂无已结束的会议。点击“开始会议”立即体验。",
+      "messagesCount": "{{count}} 条消息",
+      "detailBtn": "纪要与录像"
+    },
+    "scheduleModal": {
+      "title": "预约新会议",
+      "defaultRoom": "EkoFlow 视频会议室",
+      "createdNotice": "已预约新会议",
+      "titlePlaceholder": "会议主题...",
+      "descPlaceholder": "会前准备事项...",
+      "submitBtn": "保存会议日程"
+    },
+    "detail": {
+      "title": "会议详情",
+      "loadFailed": "无法加载会议详情",
+      "subtitle": "会议室号：{{code}}",
+      "subtitleWithDuration": "会议室号：{{code}} · 时长 {{duration}}",
+      "loading": "正在加载会议内容...",
+      "recordingsHeading": "会议录像 ({{count}})",
+      "download": "下载",
+      "extractHeading": "将会议结论转化为任务",
+      "extractDesc": "自动从 `- [ ]` 纪要或会中消息提取待办事项，并关联会议纪要。",
+      "extractedNotice": "已创建 {{count}} 个关联会议纪要的任务",
+      "extracting": "正在提取...",
+      "extractBtn": "提取并分配任务",
+      "openTask": "打开 EkoTask →",
+      "minutesHeading": "会议纪要",
+      "openInDocs": "在 EkoDocs 中打开",
+      "emptyNotes": "本次会议暂无记录。",
+      "chatHistoryHeading": "会中聊天记录 ({{count}})",
+      "emptyChat": "本次会议期间没有发送消息。"
+    }
+  }
 }

@@ -1,0 +1,217 @@
+{
+  "ui": {
+    "dropdown": {
+      "placeholder": "Select...",
+      "empty": "No options"
+    },
+    "drawer": {
+      "closeAria": "Close drawer"
+    },
+    "modal": {
+      "closeAria": "Close dialog"
+    },
+    "segmentedTabs": {
+      "defaultAria": "Options"
+    },
+    "stepperRail": {
+      "defaultAria": "Setup steps"
+    }
+  },
+  "shortcuts": {
+    "title": "EkoFlow Shortcuts",
+    "subtitle": "Quick actions across your workspace",
+    "groups": {
+      "general": {
+        "title": "General Navigation",
+        "items": {
+          "commandPalette": "Open Unified Search & Quick Commands",
+          "help": "Open keyboard shortcuts",
+          "escape": "Close dialog or exit cell editing"
+        }
+      },
+      "sheet": {
+        "title": "EkoSheet — Spreadsheets",
+        "items": {
+          "findReplace": "Find & Replace in spreadsheet",
+          "clipboard": "Copy, Cut & Paste with auto-shifted references",
+          "undoRedo": "Undo & Redo cell edits",
+          "contextMenuKeys": "Right-click cell",
+          "contextMenu": "Open context menu (insert/delete rows & columns)",
+          "autoFitKeys": "Double-click column border",
+          "autoFit": "Auto-fit column width to content"
+        }
+      },
+      "mailDocs": {
+        "title": "EkoMail & EkoDocs",
+        "items": {
+          "sendMail": "Quick-send draft email in EkoMail",
+          "slashCmdKeys": "/ (at line start)",
+          "slashCmd": "Open content block menu in EkoDocs",
+          "undoRedo": "Undo & Redo while editing docs"
+        }
+      }
+    }
+  },
+  "voiceRecorder": {
+    "startTitle": "Record voice message",
+    "stopTitle": "Stop & attach recording",
+    "openPermissions": "Open permissions",
+    "retry": "Retry",
+    "errors": {
+      "unsupported": "Microphone recording is not supported on this device.",
+      "permissionDenied": "Microphone access denied — open Permissions & Devices to allow.",
+      "notFound": "No microphone device found on this machine.",
+      "inUse": "Microphone is currently in use by another app.",
+      "generic": "Unable to access microphone for recording."
+    }
+  },
+  "favorites": {
+    "title": "Saved & Favorites",
+    "subtitle": "Important messages, emails, and docs saved from your workspace",
+    "searchPlaceholder": "Search saved items...",
+    "loading": "Loading saved items...",
+    "emptyTitle": "No saved items yet",
+    "emptyHint": "Click the bookmark icon on any chat message or email to save it here.",
+    "openSource": "Open source",
+    "removeTitle": "Remove from saved",
+    "types": {
+      "all": "All",
+      "message": "Messages",
+      "email": "Email",
+      "doc": "Docs",
+      "file": "Files"
+    }
+  },
+  "entityLinks": {
+    "title": "Cross-module links ({{count}})",
+    "addLink": "Add link",
+    "closePicker": "Close",
+    "searchPlaceholder": "Search Tasks, Docs, Approvals, EkoBase, Calendar...",
+    "noResults": "No matching items found.",
+    "linkLabel": "Linked {{type}}",
+    "loading": "Loading links...",
+    "empty": "No cross-module links attached yet.",
+    "removeTitle": "Remove link",
+    "types": {
+      "task": "Task",
+      "approval": "Approval",
+      "doc": "Doc",
+      "base_record": "EkoBase",
+      "event": "Calendar Event",
+      "sheet": "Sheet",
+      "file": "EkoDrive"
+    }
+  },
+  "workspace": {
+    "title": "Workspaces",
+    "currentPrefix": "Active:",
+    "tabsAria": "Workspace options",
+    "codeLabel": "Code: {{code}}",
+    "createNewSpace": "Create new workspace",
+    "tabs": {
+      "list": "Organizations ({{count}})",
+      "create": "+ Create",
+      "join": "Invite code"
+    },
+    "create": {
+      "nameLabel": "Company / Organization name",
+      "namePlaceholder": "e.g. Eko Commerce Inc.",
+      "planLabel": "Default storage model",
+      "plans": {
+        "enterprise": "Enterprise Plan",
+        "startup": "Startup Plan"
+      },
+      "infoHint": "Automatically generates a member invite code and dedicated workspace storage for your organization.",
+      "submit": "Create workspace",
+      "submitting": "Creating..."
+    },
+    "join": {
+      "codeLabel": "Organization invite code",
+      "codePlaceholder": "e.g. EKO-8842-VN",
+      "submit": "Join",
+      "submitting": "Checking..."
+    },
+    "actions": {
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "createFailed": "Unable to create workspace",
+      "joinFailed": "Unable to join workspace",
+      "switchFailed": "Unable to switch workspace"
+    }
+  },
+  "publicForm": {
+    "badge": "EkoBase · Public Form",
+    "loading": "Loading form...",
+    "submittedTitle": "Response recorded!",
+    "submittedSubtitle": "Thank you for submitting {{title}}.",
+    "submitAnother": "Submit another response",
+    "selectPlaceholder": "Select...",
+    "checkboxYes": "Yes / Agree",
+    "submit": "Submit form",
+    "submitting": "Submitting...",
+    "errors": {
+      "loadFailed": "Failed to load form",
+      "submitFailed": "Failed to submit form"
+    }
+  },
+  "skillCard": {
+    "bot": {
+      "defaultTitle": "EkoBot Assistant"
+    },
+    "approval": {
+      "types": {
+        "leave": "Leave Request",
+        "attendanceCorrection": "Attendance Correction",
+        "expense": "Expense / Advance"
+      },
+      "status": {
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "returned": "Returned",
+        "cancelled": "Cancelled",
+        "withdrawn": "Withdrawn",
+        "cancelPending": "Cancel pending",
+        "step": "Step {{current}}/{{total}}"
+      },
+      "currentStep": "Current: {{name}}",
+      "byPrefix": "By",
+      "defaultRequester": "Member",
+      "reject": "Reject",
+      "approveCancel": "Approve cancel",
+      "approveNow": "Approve",
+      "rejectPlaceholder": "Enter rejection reason...",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "poll": {
+      "header_one": "Group poll · {{count}} vote",
+      "header_other": "Group poll · {{count}} votes"
+    },
+    "doc": {
+      "subtitle": "Docs & SOP · {{category}}"
+    },
+    "merged": {
+      "defaultTitle": "Merged messages",
+      "count_one": "{{count}} msg",
+      "count_other": "{{count}} msgs",
+      "more_one": "+{{count}} more message...",
+      "more_other": "+{{count}} more messages..."
+    },
+    "contact": {
+      "header": "Contact Card",
+      "messageDm": "Direct message"
+    },
+    "event": {
+      "header": "EkoCalendar Event",
+      "allDay": "All day",
+      "invitedBy": "Invited by {{name}}",
+      "rsvpError": "Could not submit response",
+      "rsvp": {
+        "accepted": "Going",
+        "tentative": "Maybe",
+        "declined": "Decline"
+      }
+    }
+  }
+}

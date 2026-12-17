@@ -16,6 +16,46 @@
       "file": "views/AttendanceView.tsx",
       "pattern": "leave_category:\\s*'Phép năm'",
       "reason": "Canonical backend leave_category API enum value preserved for R24/R25 compatibility"
+    },
+    {
+      "file": "i18n/localeState.ts",
+      "pattern": "label:\\s*'Tiếng Việt'",
+      "reason": "Native autonym displayed in the language switcher dropdown"
+    },
+    {
+      "file": "utils/fmt.ts",
+      "pattern": "symbol\\?:\\s*'VND'\\s*\\|\\s*'đ'\\s*\\|\\s*'₫'",
+      "reason": "Backwards-compatible TypeScript currency symbol option type in fmt.ts"
+    },
+    {
+      "file": "utils/vnDate.ts",
+      "pattern": "`Cả năm \\$\\{year(?: \\+ 1)?\\}`",
+      "reason": "Canonical OKR cycle DB value matched by FULL_YEAR_CYCLE_RE in GoalsView"
+    },
+    {
+      "file": "utils/workflowClientEval.ts",
+      "pattern": "(symbol:\\s*'đ'|group_name:\\s*'(?:Tài chính|Nhân sự|Vận hành)')",
+      "reason": "Canonical workflow group keys matched by WorkflowDesignerModal groupLabelMap and currency formatter symbol option"
+    },
+    {
+      "file": "views/admin/AdminPlatformOpsSection.tsx",
+      "pattern": "/ủy quyền\\|SUPPORT_ACCESS_REQUIRED/i",
+      "reason": "Regex matching backend 403 SUPPORT_ACCESS_REQUIRED error text"
+    },
+    {
+      "file": "views/base/BaseAutomationDrawer.tsx",
+      "pattern": "/hạn\\|ngày\\|due\\|deadline/i",
+      "reason": "Regex auto-detecting Vietnamese/English date column names in Base tables"
+    },
+    {
+      "file": "views/base/baseFieldMeta.ts",
+      "pattern": "normalized\\.includes\\('(?:hoàn thành|chờ|hủy|lỗi|eko|agency|sản xuất)'\\)",
+      "reason": "Pill color matcher against canonical Vietnamese/English option values stored in Base records"
+    },
+    {
+      "file": "components/SlashSkillModal.tsx",
+      "pattern": "(?:useState\\('(?:Cực sung|Ship thần tốc)'\\)|value=\"(?:Cực sung|Chạy deadline|Tích cực|Thư giãn|Ship thần tốc|Chiến thần GMV|Mắt thẩm mỹ đỉnh|Đồng đội vàng|Họp nhóm|Chiến dịch)\")",
+      "reason": "Canonical backend DB/API values for standup mood, kudos badge (db.mjs default), and doc category while labels render via t()"
     }
   ]
 }

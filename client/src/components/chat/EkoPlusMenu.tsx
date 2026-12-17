@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Image as ImageIcon,
   FileText,
@@ -40,19 +41,20 @@ export const EkoPlusMenu: React.FC<EkoPlusMenuProps> = ({
   onToggleTranslate,
   onOpenShortcuts,
 }) => {
+  const { t } = useTranslation('chatExtra');
   if (!open) return null;
 
   const items = [
-    { id: 'media', label: 'Hình ảnh và video', icon: ImageIcon, action: onPickMedia },
-    { id: 'files', label: 'Tập tin cục bộ', icon: FileText, action: onPickFiles },
-    { id: 'folder', label: 'Thư mục cục bộ', icon: FolderUp, action: onPickFolder },
+    { id: 'media', label: t('plusMenu.media'), icon: ImageIcon, action: onPickMedia },
+    { id: 'files', label: t('plusMenu.localFiles'), icon: FileText, action: onPickFiles },
+    { id: 'folder', label: t('plusMenu.localFolder'), icon: FolderUp, action: onPickFolder },
     { id: 'docs', label: 'EkoDocs', icon: BookOpen, action: onPickDocs },
-    { id: 'event', label: 'Sự kiện', icon: CalendarDays, action: onCreateEvent },
-    { id: 'contact', label: 'Thẻ liên hệ', icon: Contact2, action: onPickContact },
-    { id: 'task', label: 'Tác vụ', icon: CheckSquare, action: onCreateTask },
+    { id: 'event', label: t('plusMenu.event'), icon: CalendarDays, action: onCreateEvent },
+    { id: 'contact', label: t('plusMenu.contactCard'), icon: Contact2, action: onPickContact },
+    { id: 'task', label: t('plusMenu.task'), icon: CheckSquare, action: onCreateTask },
     {
       id: 'translate',
-      label: translateEnabled ? 'Dịch khi gõ (Đang bật)' : 'Dịch khi gõ',
+      label: translateEnabled ? t('plusMenu.translateActive') : t('plusMenu.translate'),
       icon: Languages,
       action: onToggleTranslate,
       active: translateEnabled,
@@ -102,7 +104,7 @@ export const EkoPlusMenu: React.FC<EkoPlusMenuProps> = ({
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left font-medium hover:bg-[var(--bg-hover)] cursor-pointer"
         >
           <LayoutGrid className="w-4 h-4 shrink-0" style={{ color: 'var(--text-secondary)' }} />
-          <span>Ứng dụng phím tắt</span>
+          <span>{t('plusMenu.appShortcuts')}</span>
         </button>
       </div>
     </>

@@ -1,6 +1,7 @@
 import React, { useId, useRef } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { EKO_SPRING } from './motionTokens';
 
 export interface StepperStep {
@@ -28,8 +29,10 @@ export const StepperRail: React.FC<StepperRailProps> = ({
   onSelect,
   layoutId,
   className = '',
-  ariaLabel = 'Các bước cấu hình',
+  ariaLabel,
 }) => {
+  const { t } = useTranslation('modalsB');
+  const resolvedAriaLabel = ariaLabel ?? t('ui.stepperRail.defaultAria');
   const autoId = useId();
   const resolvedLayoutId = layoutId || `eko-stepper-${autoId}`;
   const desktopRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -52,7 +55,7 @@ export const StepperRail: React.FC<StepperRailProps> = ({
   }
 
   return (
-    <nav aria-label={ariaLabel} className={`shrink-0 ${className}`}>
+    <nav aria-label={resolvedAriaLabel} className={`shrink-0 ${className}`}>
       {/* Desktop Left-Anchored Sticky Vertical Rail */}
       <div className="hidden md:flex flex-col w-[224px] sticky top-5 self-start border-l border-[var(--border-hairline)]">
         {steps.map((step, idx) => {

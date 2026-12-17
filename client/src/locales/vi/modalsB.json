@@ -1,0 +1,214 @@
+{
+  "ui": {
+    "dropdown": {
+      "placeholder": "Chọn...",
+      "empty": "Không có lựa chọn"
+    },
+    "drawer": {
+      "closeAria": "Đóng ngăn kéo"
+    },
+    "modal": {
+      "closeAria": "Đóng hộp thoại"
+    },
+    "segmentedTabs": {
+      "defaultAria": "Tùy chọn"
+    },
+    "stepperRail": {
+      "defaultAria": "Các bước cấu hình"
+    }
+  },
+  "shortcuts": {
+    "title": "Phím tắt EkoFlow",
+    "subtitle": "Thao tác nhanh trên toàn bộ không gian làm việc",
+    "groups": {
+      "general": {
+        "title": "Điều hướng chung",
+        "items": {
+          "commandPalette": "Mở Tìm kiếm hợp nhất & Lệnh nhanh",
+          "help": "Mở bảng phím tắt nhanh",
+          "escape": "Đóng hộp thoại hoặc thoát chế độ nhập ô"
+        }
+      },
+      "sheet": {
+        "title": "EkoSheet — Bảng tính",
+        "items": {
+          "findReplace": "Tìm kiếm & Thay thế trong trang tính",
+          "clipboard": "Sao chép, Cắt & Dán kèm tự dịch tham chiếu",
+          "undoRedo": "Hoàn tác & Làm lại thao tác ô",
+          "contextMenuKeys": "Chuột phải ô",
+          "contextMenu": "Mở thực đơn ngữ cảnh (chèn/xóa hàng, cột)",
+          "autoFitKeys": "Nhấp đúp vạch cột",
+          "autoFit": "Tự động co giãn độ rộng cột theo nội dung"
+        }
+      },
+      "mailDocs": {
+        "title": "EkoMail & EkoDocs",
+        "items": {
+          "sendMail": "Gửi nhanh thư đang soạn trong EkoMail",
+          "slashCmdKeys": "/ (gõ ở đầu dòng)",
+          "slashCmd": "Mở bảng chèn khối nội dung trong EkoDocs",
+          "undoRedo": "Hoàn tác & Làm lại khi biên tập tài liệu"
+        }
+      }
+    }
+  },
+  "voiceRecorder": {
+    "startTitle": "Ghi âm tin nhắn thoại",
+    "stopTitle": "Dừng & đính kèm ghi âm",
+    "openPermissions": "Mở cài đặt quyền",
+    "retry": "Thử lại",
+    "errors": {
+      "unsupported": "Thiết bị chưa hỗ trợ ghi âm Micro.",
+      "permissionDenied": "Chưa cấp quyền Micro — hãy mở Quyền & Thiết bị để cho phép.",
+      "notFound": "Không tìm thấy thiết bị Micro gắn trên máy.",
+      "inUse": "Micro đang được ứng dụng khác sử dụng.",
+      "generic": "Không thể truy cập Micro để ghi âm."
+    }
+  },
+  "favorites": {
+    "title": "Mục đã lưu & Yêu thích",
+    "subtitle": "Tin nhắn, Email và Tài liệu quan trọng được lưu lại từ không gian làm việc",
+    "searchPlaceholder": "Tìm trong mục đã lưu...",
+    "loading": "Đang tải mục đã lưu...",
+    "emptyTitle": "Chưa có mục nào được lưu",
+    "emptyHint": "Bấm biểu tượng đánh dấu trên Tin nhắn Chat hoặc Email để lưu nhanh vào đây.",
+    "openSource": "Mở nguồn",
+    "removeTitle": "Xóa khỏi mục đã lưu",
+    "types": {
+      "all": "Tất cả",
+      "message": "Tin nhắn",
+      "email": "Email",
+      "doc": "Tài liệu",
+      "file": "Tệp"
+    }
+  },
+  "entityLinks": {
+    "title": "Liên kết đa phân hệ ({{count}})",
+    "addLink": "Gắn liên kết",
+    "closePicker": "Đóng",
+    "searchPlaceholder": "Tìm Việc, Tài liệu, Phê duyệt, EkoBase, Lịch...",
+    "noResults": "Không tìm thấy mục phù hợp.",
+    "linkLabel": "Liên kết {{type}}",
+    "loading": "Đang tải liên kết...",
+    "empty": "Chưa gắn liên kết chéo sang phân hệ khác.",
+    "removeTitle": "Gỡ liên kết",
+    "types": {
+      "task": "Công việc",
+      "approval": "Phê duyệt",
+      "doc": "Tài liệu",
+      "base_record": "EkoBase",
+      "event": "Lịch họp",
+      "sheet": "Trang tính",
+      "file": "EkoDrive"
+    }
+  },
+  "workspace": {
+    "title": "Không gian Doanh nghiệp",
+    "currentPrefix": "Đang chọn:",
+    "tabsAria": "Tùy chọn không gian doanh nghiệp",
+    "codeLabel": "Mã: {{code}}",
+    "createNewSpace": "Tạo không gian công ty mới",
+    "tabs": {
+      "list": "Công ty ({{count}})",
+      "create": "+ Tạo công ty",
+      "join": "Mã mời"
+    },
+    "create": {
+      "nameLabel": "Tên công ty / Tổ chức mới",
+      "namePlaceholder": "VD: Công ty Cổ phần Eko Commerce...",
+      "planLabel": "Mô hình lưu trữ mặc định",
+      "plans": {
+        "enterprise": "Gói Doanh nghiệp",
+        "startup": "Gói Khởi nghiệp"
+      },
+      "infoHint": "Hệ thống tự động tạo mã mời thành viên và không gian lưu trữ riêng cho công ty của bạn.",
+      "submit": "Tạo công ty",
+      "submitting": "Đang khởi tạo..."
+    },
+    "join": {
+      "codeLabel": "Mã mời công ty",
+      "codePlaceholder": "VD: EKO-8842-VN",
+      "submit": "Tham gia",
+      "submitting": "Đang kiểm tra..."
+    },
+    "actions": {
+      "cancel": "Hủy"
+    },
+    "errors": {
+      "createFailed": "Không thể tạo công ty",
+      "joinFailed": "Không thể tham gia công ty",
+      "switchFailed": "Không thể chuyển công ty"
+    }
+  },
+  "publicForm": {
+    "badge": "EkoBase · Biểu mẫu công khai",
+    "loading": "Đang tải biểu mẫu...",
+    "submittedTitle": "Đã ghi nhận phản hồi!",
+    "submittedSubtitle": "Cảm ơn bạn đã điền thông tin vào {{title}}.",
+    "submitAnother": "Gửi phản hồi khác",
+    "selectPlaceholder": "Chọn...",
+    "checkboxYes": "Có / Đồng ý",
+    "submit": "Gửi biểu mẫu",
+    "submitting": "Đang gửi...",
+    "errors": {
+      "loadFailed": "Không tải được biểu mẫu",
+      "submitFailed": "Gửi biểu mẫu thất bại"
+    }
+  },
+  "skillCard": {
+    "bot": {
+      "defaultTitle": "EkoBot Trợ lý"
+    },
+    "approval": {
+      "types": {
+        "leave": "Phiếu nghỉ phép",
+        "attendanceCorrection": "Giải trình chấm công",
+        "expense": "Duyệt chi / Tạm ứng"
+      },
+      "status": {
+        "approved": "Đã duyệt",
+        "rejected": "Từ chối",
+        "returned": "Cần bổ sung",
+        "cancelled": "Đã hủy",
+        "withdrawn": "Đã thu hồi",
+        "cancelPending": "Chờ duyệt hủy",
+        "step": "Bước {{current}}/{{total}}"
+      },
+      "currentStep": "Hiện tại: {{name}}",
+      "byPrefix": "Bởi",
+      "defaultRequester": "Thành viên",
+      "reject": "Từ chối",
+      "approveCancel": "Duyệt hủy",
+      "approveNow": "Duyệt ngay",
+      "rejectPlaceholder": "Nhập lý do từ chối...",
+      "cancel": "Hủy",
+      "confirm": "Xác nhận"
+    },
+    "poll": {
+      "header": "Bình chọn nhóm · {{count}} lượt"
+    },
+    "doc": {
+      "subtitle": "Ghi chú & SOP · {{category}}"
+    },
+    "merged": {
+      "defaultTitle": "Tin nhắn gộp",
+      "count": "{{count}} tin",
+      "more": "+{{count}} tin nhắn khác..."
+    },
+    "contact": {
+      "header": "Thẻ liên hệ nội bộ",
+      "messageDm": "Nhắn tin 1-1"
+    },
+    "event": {
+      "header": "Sự kiện Lịch EkoCalendar",
+      "allDay": "Cả ngày",
+      "invitedBy": "Mời bởi {{name}}",
+      "rsvpError": "Không thể gửi phản hồi",
+      "rsvp": {
+        "accepted": "Tham gia",
+        "tentative": "Có thể",
+        "declined": "Từ chối"
+      }
+    }
+  }
+}

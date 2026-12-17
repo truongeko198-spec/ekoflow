@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Copy, History, Play, Plus, Trash2, Webhook } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, formatDateShort, formatTimeShort } from '../../api';
 import { SectionCard, StatusBadge } from '../../components/ui';
 
@@ -9,6 +10,7 @@ interface AdminWebhooksSectionProps {
 }
 
 export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAdmin, onNotice }) => {
+  const { t } = useTranslation('adminSectionsB');
   const [webhooks, setWebhooks] = useState<any[]>([]);
   const [availableEvents, setAvailableEvents] = useState<string[]>(['*']);
   const [loading, setLoading] = useState(true);
@@ -49,9 +51,9 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
       setUrl('');
       setSelectedEvents(['*']);
       await loadWebhooks();
-      onNotice('Đã tạo Webhook kết nối mới');
+      onNotice(t('webhooks.notices.created'));
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể tạo Webhook');
+      onNotice(err?.message || t('webhooks.notices.createFailed'));
     }
   }
 
@@ -69,10 +71,10 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
     <div className="space-y-5 max-w-5xl" data-testid="admin-webhooks-section">
       <div>
         <h2 className="text-base font-bold flex items-center gap-2">
-          <Webhook className="w-4 h-4 text-[#0052FF]" /> Webhook &amp; Tích hợp Doanh nghiệp
+          <Webhook className="w-4 h-4 text-[#0052FF]" /> {t('webhooks.title')}
         </h2>
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Gửi sự kiện thời gian thực (phê duyệt, công việc, sprint, thành viên) tới hệ thống ERP / CRM / BI nội bộ.
+          {t('webhooks.subtitle')}
         </p>
       </div>
 
@@ -83,53 +85,53 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
         >
           <div className="space-y-0.5 min-w-0">
             <div className="font-bold" style={{ color: 'var(--accent)' }}>
-              Signing Secret mới cho &ldquo;{revealedSecret.name}&rdquo; (chỉ hiển thị một lần)
+              {t('webhooks.secretBanner', { name: revealedSecret.name })}
             </div>
             <div className="font-mono text-[11px] break-all">{revealedSecret.secret}</div>
           </div>
           <button
             type="button"
             onClick={() => {
-              navigator.clipboard?.writeText(revealedSecret.secret).catch(() => { /* Trình duyệt từ chối clipboard */ });
-              onNotice('Đã chép Secret');
+              navigator.clipboard?.writeText(revealedSecret.secret).catch(() => { /* Browser denied clipboard access */ });
+              onNotice(t('webhooks.notices.secretCopied'));
             }}
             className="studio-btn-primary px-3 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer shrink-0"
           >
-            <Copy className="w-3.5 h-3.5" /> Chép Secret
+            <Copy className="w-3.5 h-3.5" /> {t('webhooks.copySecret')}
           </button>
         </div>
       )}
 
       {isAdmin && (
-        <SectionCard title="Thêm kết nối Webhook mới" subtitle="Hỗ trợ chữ ký HMAC SHA-256 ở header X-EkoFlow-Signature">
+        <SectionCard title={t('webhooks.createCard.title')} subtitle={t('webhooks.createCard.subtitle')}>
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>Tên kết nối</label>
+                <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>{t('webhooks.form.nameLabel')}</label>
                 <input
                   required
                   data-testid="webhook-name-input"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="VD: Đồng bộ ERP Kế toán"
+                  placeholder={t('webhooks.form.namePlaceholder')}
                   className="studio-input w-full rounded-lg px-3 py-2"
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>URL Endpoint (https://...)</label>
+                <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>{t('webhooks.form.urlLabel')}</label>
                 <input
                   required
                   data-testid="webhook-url-input"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://erp.company.vn/webhooks/ekoflow"
+                  placeholder={t('webhooks.form.urlPlaceholder')}
                   className="studio-input w-full rounded-lg px-3 py-2"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <div className="font-semibold" style={{ color: 'var(--text-muted)' }}>Sự kiện kích hoạt</div>
+              <div className="font-semibold" style={{ color: 'var(--text-muted)' }}>{t('webhooks.form.eventsLabel')}</div>
               <div className="flex flex-wrap gap-1.5">
                 {availableEvents.map((ev) => {
                   const active = selectedEvents.includes(ev);
@@ -154,7 +156,7 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
                           : { borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }
                       }
                     >
-                      {ev === '*' ? '* (Tất cả sự kiện)' : ev}
+                      {ev === '*' ? t('webhooks.form.allEvents') : ev}
                     </button>
                   );
                 })}
@@ -166,18 +168,18 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
               data-testid="webhook-create-btn"
               className="studio-btn-primary px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Tạo Webhook
+              <Plus className="w-3.5 h-3.5" /> {t('webhooks.form.submit')}
             </button>
           </form>
         </SectionCard>
       )}
 
-      <SectionCard title={`Danh sách Webhook (${webhooks.length})`} subtitle="Quản lý trạng thái, kiểm tra kết nối và nhật ký giao nhận">
+      <SectionCard title={t('webhooks.list.title', { total: webhooks.length })} subtitle={t('webhooks.list.subtitle')}>
         {loading ? (
-          <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>Đang tải...</div>
+          <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>{t('webhooks.loading')}</div>
         ) : webhooks.length === 0 ? (
           <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            Chưa có kết nối Webhook nào được cấu hình.
+            {t('webhooks.empty')}
           </div>
         ) : (
           <div className="space-y-3">
@@ -194,7 +196,7 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>{hk.name}</span>
-                        <StatusBadge tone={hk.enabled ? 'success' : 'neutral'} label={hk.enabled ? 'Đang bật' : 'Tạm tắt'} />
+                        <StatusBadge tone={hk.enabled ? 'success' : 'neutral'} label={hk.enabled ? t('webhooks.status.enabled') : t('webhooks.status.disabled')} />
                         {hk.secret_preview && (
                           <span className="font-mono text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
                             {hk.secret_preview}
@@ -222,7 +224,7 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
                           className="px-2.5 py-1 rounded-lg border font-semibold cursor-pointer"
                           style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-1)' }}
                         >
-                          {hk.enabled ? 'Tắt' : 'Bật'}
+                          {hk.enabled ? t('webhooks.actions.disable') : t('webhooks.actions.enable')}
                         </button>
                         <button
                           type="button"
@@ -234,12 +236,16 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
                               const fresh = await api.getAdminWebhookDeliveries(hk.id).catch(() => []);
                               setDeliveriesByHook((prev) => ({ ...prev, [hk.id]: fresh }));
                             }
-                            onNotice(d?.success ? `Gửi thử thành công (HTTP ${d.status_code})` : `Gửi thử thất bại (${d?.error || d?.status_code || 'Lỗi mạng'})`);
+                            onNotice(
+                              d?.success
+                                ? t('webhooks.notices.testSuccess', { code: d.status_code })
+                                : t('webhooks.notices.testFailed', { reason: d?.error || d?.status_code || t('webhooks.notices.networkError') }),
+                            );
                           }}
                           className="px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1 cursor-pointer"
                           style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                         >
-                          <Play className="w-3 h-3" /> Gửi thử
+                          <Play className="w-3 h-3" /> {t('webhooks.actions.test')}
                         </button>
                         <button
                           type="button"
@@ -247,14 +253,14 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
                           className="px-2.5 py-1 rounded-lg border font-semibold flex items-center gap-1 cursor-pointer"
                           style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-1)' }}
                         >
-                          <History className="w-3 h-3" /> Lịch sử
+                          <History className="w-3 h-3" /> {t('webhooks.actions.history')}
                         </button>
                         <button
                           type="button"
                           onClick={async () => {
                             await api.deleteAdminWebhook(hk.id);
                             await loadWebhooks();
-                            onNotice('Đã xóa Webhook');
+                            onNotice(t('webhooks.notices.deleted'));
                           }}
                           className="p-1.5 text-[#DC2626] hover:bg-red-500/10 rounded-lg cursor-pointer"
                         >
@@ -267,10 +273,10 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
                   {expanded && (
                     <div className="pt-2 border-t space-y-1.5" style={{ borderColor: 'var(--border-hairline)' }}>
                       <div className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                        Nhật ký gửi gần đây ({deliveries.length})
+                        {t('webhooks.deliveries.title', { total: deliveries.length })}
                       </div>
                       {deliveries.length === 0 ? (
-                        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>Chưa có lượt gửi nào.</div>
+                        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('webhooks.deliveries.empty')}</div>
                       ) : (
                         deliveries.slice(0, 10).map((d) => (
                           <div
@@ -279,7 +285,7 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
                             style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-1)' }}
                           >
                             <div className="flex items-center gap-2 min-w-0">
-                              <StatusBadge tone={d.success ? 'success' : 'danger'} label={d.status_code ? `HTTP ${d.status_code}` : 'Lỗi'} />
+                              <StatusBadge tone={d.success ? 'success' : 'danger'} label={d.status_code ? `HTTP ${d.status_code}` : t('webhooks.deliveries.error')} />
                               <span className="font-mono truncate">{d.event}</span>
                             </div>
                             <span className="tabular-nums shrink-0" style={{ color: 'var(--text-muted)' }}>

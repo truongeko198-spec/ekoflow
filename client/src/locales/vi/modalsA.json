@@ -1,0 +1,312 @@
+{
+  "slash": {
+    "titles": {
+      "approve": "Tạo phiếu Phê duyệt (/approve)",
+      "task": "Giao việc tức thì (/task)",
+      "poll": "Tạo Bình chọn nhóm (/poll)",
+      "standup": "Daily Standup 60s (/standup)",
+      "kudos": "Bắn Kudos & XP (/kudos)",
+      "deal": "Cập nhật Deal KOC (/deal)",
+      "doc": "Tạo nhanh Tài liệu (/doc)",
+      "huddle": "Mở phòng họp Huddle (/huddle)",
+      "remind": "Đặt nhắc việc (/remind)",
+      "fallback": "Thực thi Skill"
+    },
+    "approve": {
+      "types": {
+        "expense": "Duyệt chi / Tạm ứng",
+        "leave": "Xin nghỉ phép",
+        "purchase": "Mua sắm thiết bị"
+      },
+      "titlePlaceholder": "VD: Tạm ứng booking 10 KOC chiến dịch cuối tháng",
+      "amountPlaceholder": "Số tiền (VNĐ)",
+      "datePlaceholder": "Thời gian áp dụng",
+      "reasonPlaceholder": "Lý do / Ghi chú chi tiết..."
+    },
+    "task": {
+      "titlePlaceholder": "Tên công việc cần làm...",
+      "priorities": {
+        "urgent": "Khẩn cấp",
+        "high": "Cao",
+        "medium": "Trung bình",
+        "low": "Thấp"
+      }
+    },
+    "poll": {
+      "defaultOptions": "Phương án A\nPhương án B\nPhương án C",
+      "questionPlaceholder": "Câu hỏi bình chọn...",
+      "optionsLabel": "Mỗi dòng một lựa chọn:"
+    },
+    "standup": {
+      "defaultBlockers": "Không có",
+      "yesterdayPlaceholder": "Hôm qua đã làm được gì?",
+      "todayPlaceholder": "Mục tiêu trọng tâm hôm nay?",
+      "blockersPlaceholder": "Vướng mắc (nếu có)",
+      "moods": {
+        "energetic": "Cực sung",
+        "deadline": "Chạy deadline",
+        "positive": "Tích cực",
+        "relaxed": "Thư giãn"
+      }
+    },
+    "kudos": {
+      "giveTo": "Tặng {{name}}",
+      "badges": {
+        "fastShip": "Ship thần tốc",
+        "gmvChampion": "Chiến thần GMV",
+        "aestheticEye": "Mắt thẩm mỹ đỉnh",
+        "goldenTeammate": "Đồng đội vàng"
+      },
+      "messagePlaceholder": "Gửi lời ghi nhận chân thành (+30 XP)..."
+    },
+    "deal": {
+      "brandPlaceholder": "Tên nhãn hàng (VD: GlowLab Vietnam)",
+      "campaignPlaceholder": "Tên chiến dịch KOC",
+      "valuePlaceholder": "Giá trị (VNĐ)",
+      "kocsPlaceholder": "Số lượng KOC"
+    },
+    "doc": {
+      "symbolAria": "Ký hiệu tài liệu",
+      "titlePlaceholder": "Tiêu đề tài liệu / SOP...",
+      "defaultBody": "Nội dung khởi tạo nhanh từ chat EkoFlow.",
+      "categories": {
+        "sop": "SOP Quy trình",
+        "meeting": "Biên bản họp",
+        "campaign": "Brief Chiến dịch",
+        "onboarding": "Onboarding"
+      }
+    },
+    "huddle": {
+      "defaultTitle": "Huddle chốt việc nhanh 10 phút",
+      "titlePlaceholder": "Chủ đề họp nhanh...",
+      "channelLabel": "Kênh: #{{name}}",
+      "defaultChannel": "Tổng hợp"
+    },
+    "remind": {
+      "textPlaceholder": "Nhắc việc gì?",
+      "in1Hour": "Sau 1 giờ",
+      "in2Hours": "Sau 2 giờ",
+      "in4Hours": "Sau 4 giờ",
+      "tomorrow": "Ngày mai"
+    },
+    "errors": {
+      "submitFailed": "Không thể thực thi thao tác. Vui lòng thử lại."
+    },
+    "actions": {
+      "submitting": "Đang gửi...",
+      "submit": "Thực thi ngay"
+    }
+  },
+  "permissions": {
+    "status": {
+      "granted": "Đã cấp quyền",
+      "denied": "Đang bị chặn",
+      "prompt": "Chưa cấp"
+    },
+    "header": {
+      "title": "Quyền ứng dụng & Phần cứng thiết bị",
+      "subtitle": "Kiểm tra, cấp quyền và thử trực tiếp Camera, Micro, GPS chấm công, Wi-Fi văn phòng và Thông báo."
+    },
+    "actions": {
+      "rescan": "Quét lại"
+    },
+    "camera": {
+      "title": "Camera · Họp Video & Chấm công",
+      "detected": "{{count}} thiết bị được phát hiện",
+      "noneDetected": "Chưa phát hiện thiết bị camera hoặc chưa cấp quyền",
+      "fallbackLabel": "Camera {{index}}",
+      "startTest": "Cấp quyền & Xem thử Camera",
+      "stopTest": "Tắt xem thử Camera",
+      "windowsSettings": "Cài đặt Windows Camera",
+      "noApi": "Môi trường hiện tại không hỗ trợ API Camera.",
+      "ok": "Camera đã hoạt động bình thường.",
+      "notFound": "Không tìm thấy thiết bị Camera trên máy.",
+      "failed": "Không bật được Camera: {{reason}}"
+    },
+    "mic": {
+      "title": "Micro & Loa (Phòng họp & Ghi âm)",
+      "detected": "{{count}} micro được phát hiện",
+      "noneDetected": "Chưa phát hiện thiết bị micro",
+      "fallbackLabel": "Micro {{index}}",
+      "inputLevel": "Mức tín hiệu âm thanh đầu vào",
+      "startTest": "Cấp quyền & Thử Micro",
+      "stopTest": "Dừng thử Micro",
+      "windowsSettings": "Cài đặt Windows Mic",
+      "noApi": "Môi trường hiện tại không hỗ trợ API Micro.",
+      "recording": "Micro đang thu âm — hãy thử nói để xem thanh âm lượng.",
+      "notFound": "Không tìm thấy Micro trên máy.",
+      "failed": "Không bật được Micro: {{reason}}"
+    },
+    "speaker": {
+      "testBtn": "Phát âm thử loa",
+      "ok": "Đã phát âm thử nghiệm ra loa.",
+      "failed": "Không phát được âm thanh thử nghiệm."
+    },
+    "gps": {
+      "title": "Vị trí GPS (Chấm công)",
+      "lat": "Vĩ độ:",
+      "lng": "Kinh độ:",
+      "locating": "Đang định vị...",
+      "testBtn": "Lấy GPS thử",
+      "locationSettings": "Cài đặt vị trí",
+      "unsupported": "Thiết bị không hỗ trợ định vị GPS.",
+      "ok": "Đã lấy tọa độ GPS thành công.",
+      "deniedFallback": "Từ chối quyền vị trí",
+      "failed": "Không lấy được GPS ({{reason}})."
+    },
+    "notifications": {
+      "title": "Thông báo & Chia sẻ màn hình",
+      "testTitle": "EkoFlow · Kiểm tra thông báo",
+      "desktopBody": "Quyền thông báo Desktop đang hoạt động bình thường.",
+      "webBody": "Quyền thông báo đang hoạt động ổn định.",
+      "windowsOk": "Đã gửi thông báo Windows thành công.",
+      "windowsOff": "Hệ điều hành đang tắt thông báo ứng dụng.",
+      "unsupported": "Trình duyệt không hỗ trợ thông báo.",
+      "enabled": "Đã bật quyền thông báo.",
+      "blocked": "Trình duyệt đã chặn quyền thông báo.",
+      "testBtn": "Bật & Thử thông báo"
+    },
+    "screen": {
+      "label": "Chia sẻ màn hình"
+    },
+    "wifi": {
+      "checkBtn": "Đọc Wi-Fi",
+      "desktopOnly": "Tính năng đọc Wi-Fi BSSID tự động chỉ khả dụng trên bản Desktop .exe.",
+      "connected": "Đang kết nối Wi-Fi: {{ssid}} ({{bssid}})",
+      "notConnected": "Không phát hiện kết nối Wi-Fi (đang dùng mạng dây LAN).",
+      "disconnectedShort": "Không kết nối Wi-Fi"
+    },
+    "desktopEnv": "Môi trường Desktop ({{platform}})",
+    "osStatus": "Trạng thái OS:"
+  },
+  "billing": {
+    "header": {
+      "freeTierBadge": "Miễn phí tối đa 15 nhân sự / Startup",
+      "title": "Nâng cấp gói Startup Pro & Thanh toán"
+    },
+    "actions": {
+      "close": "Đóng",
+      "done": "Hoàn tất"
+    },
+    "cycle": {
+      "monthly": {
+        "title": "Thanh toán theo tháng",
+        "price": "$2.50 / user",
+        "desc": "Linh hoạt từng tháng theo quy mô thực tế"
+      },
+      "annual": {
+        "title": "Mua cả năm (Tiết kiệm 20.4%)",
+        "price": "$1.99 / user",
+        "desc": "Trọn gói 12 tháng + Tắt quảng cáo toàn công ty"
+      }
+    },
+    "seats": {
+      "label": "Số lượng nhân sự (Seats)",
+      "minHint": "Tối thiểu {{min}} nhân sự (vượt mốc 15 miễn phí)",
+      "savings": "Tiết kiệm ${{amount}}"
+    },
+    "tabs": {
+      "vietqr": "Chuyển khoản VietQR",
+      "card": "Thẻ Visa / Mastercard / JCB"
+    },
+    "vietqr": {
+      "title": "Thanh toán quét mã VietQR theo công ty",
+      "desc": "Hỗ trợ mọi app ngân hàng tại Việt Nam. Tạo hóa đơn chứa nội dung chuyển khoản định danh để chống spam & đối soát tự động.",
+      "generating": "Đang tạo QR...",
+      "generateBtn": "Tạo mã QR thanh toán",
+      "alt": "Mã QR thanh toán VietQR",
+      "transferInfoTitle": "Thông tin chuyển khoản",
+      "bank": "Ngân hàng:",
+      "accountNo": "Số tài khoản:",
+      "accountName": "Chủ tài khoản:",
+      "amount": "Số tiền:",
+      "transferContent": "Nội dung CK:",
+      "activating": "Đang kích hoạt...",
+      "confirmBtn": "Tôi đã chuyển khoản — Kích hoạt gói"
+    },
+    "card": {
+      "genericBrand": "Thẻ",
+      "holderLabel": "Tên chủ thẻ (không dấu)",
+      "numberLabel": "Số thẻ",
+      "luhnValid": "· Hợp lệ (Luhn)",
+      "luhnInvalid": "· Kiểm tra số thẻ",
+      "expMonth": "Tháng hết hạn",
+      "expYear": "Năm hết hạn",
+      "securityNote": "Chỉ lưu 4 số cuối thẻ, không lưu PAN/CVC thô",
+      "processing": "Đang xử lý...",
+      "payBtn": "Thanh toán ${{amount}}"
+    },
+    "success": {
+      "card": "Thanh toán {{code}} thành công! Đã mở rộng giới hạn {{maxUsers}} thành viên.",
+      "qr": "Đã kích hoạt hóa đơn {{code}}! Hạn mức mới: {{maxUsers}} thành viên."
+    },
+    "errors": {
+      "cardFailed": "Thanh toán thẻ thất bại",
+      "qrCreateFailed": "Không thể tạo mã VietQR",
+      "qrConfirmFailed": "Không thể xác nhận hóa đơn"
+    }
+  },
+  "quickTask": {
+    "priority": {
+      "tooltip": "Độ ưu tiên",
+      "urgent": "Khẩn cấp",
+      "high": "Cao",
+      "medium": "Trung bình",
+      "low": "Thấp"
+    },
+    "titlePlaceholder": "Nhấn Enter để thêm nhiệm vụ",
+    "actions": {
+      "close": "Đóng",
+      "cancel": "Hủy",
+      "create": "Tạo",
+      "creating": "Đang tạo..."
+    },
+    "createdInChat": "Đã tạo trong trò chuyện: #{{channel}}",
+    "owners": {
+      "removeTooltip": "Bỏ khỏi danh sách chủ sở hữu",
+      "add": "Thêm chủ sở hữu",
+      "label": "Chủ sở hữu",
+      "allMustComplete": "Tất cả phải xong",
+      "anyCanComplete": "1 người xong là đạt",
+      "popoverTitle": "Thêm chủ sở hữu"
+    },
+    "project": {
+      "tooltip": "Dự án / Nhóm công việc",
+      "defaultGroup": "Nhóm mặc định"
+    },
+    "schedule": {
+      "today": "Hôm nay",
+      "tomorrow": "Ngày mai",
+      "pickBtn": "Lịch, giờ & lặp lại"
+    },
+    "descPlaceholder": "Nhập mô tả chi tiết, tiêu chí nghiệm thu...",
+    "addDesc": "Thêm mô tả",
+    "subtasks": {
+      "cyclePriorityTooltip": "Đổi độ ưu tiên tác vụ con",
+      "setDueTooltip": "Đặt hạn tác vụ con",
+      "addOwnerTooltip": "Thêm chủ sở hữu tác vụ con",
+      "ownerPopoverTitle": "Chủ sở hữu tác vụ con",
+      "deleteTooltip": "Xóa tác vụ con",
+      "inputPlaceholder": "Nhấn Enter để tạo tác vụ con...",
+      "addBtn": "Thêm"
+    },
+    "followers": {
+      "labelColon": "Người theo dõi:",
+      "btn": "Người theo dõi",
+      "countBtn": "Người theo dõi ({{count}})",
+      "popoverTitle": "Thêm người theo dõi"
+    },
+    "estimate": {
+      "label": "Ước tính:",
+      "unit": "h"
+    },
+    "toolbar": {
+      "subtasksTooltip": "Tác vụ con",
+      "attachTooltip": "Đính kèm tệp từ EkoDrive"
+    },
+    "postToChannel": "Gửi tới:",
+    "errors": {
+      "createFailed": "Không thể tạo công việc, vui lòng thử lại."
+    }
+  }
+}

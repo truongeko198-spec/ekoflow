@@ -31,6 +31,19 @@ import viAdminPlatformOps from '../locales/vi/adminPlatformOps.json';
 import viAdminDiagnostics from '../locales/vi/adminDiagnostics.json';
 import viAdminConfig from '../locales/vi/adminConfig.json';
 import viAdminOrg from '../locales/vi/adminOrg.json';
+import viCalls from '../locales/vi/calls.json';
+import viDrive from '../locales/vi/drive.json';
+import viAdminSectionsA from '../locales/vi/adminSectionsA.json';
+import viAdminSectionsB from '../locales/vi/adminSectionsB.json';
+import viBaseExtra from '../locales/vi/baseExtra.json';
+import viChatExtra from '../locales/vi/chatExtra.json';
+import viMailTasks from '../locales/vi/mailTasks.json';
+import viDocsWorkflow from '../locales/vi/docsWorkflow.json';
+import viHome from '../locales/vi/home.json';
+import viSocial from '../locales/vi/social.json';
+import viModalsA from '../locales/vi/modalsA.json';
+import viModalsB from '../locales/vi/modalsB.json';
+import viRuntime from '../locales/vi/runtime.json';
 
 import enCommon from '../locales/en/common.json';
 import enAuth from '../locales/en/auth.json';
@@ -52,6 +65,19 @@ import enAdminPlatformOps from '../locales/en/adminPlatformOps.json';
 import enAdminDiagnostics from '../locales/en/adminDiagnostics.json';
 import enAdminConfig from '../locales/en/adminConfig.json';
 import enAdminOrg from '../locales/en/adminOrg.json';
+import enCalls from '../locales/en/calls.json';
+import enDrive from '../locales/en/drive.json';
+import enAdminSectionsA from '../locales/en/adminSectionsA.json';
+import enAdminSectionsB from '../locales/en/adminSectionsB.json';
+import enBaseExtra from '../locales/en/baseExtra.json';
+import enChatExtra from '../locales/en/chatExtra.json';
+import enMailTasks from '../locales/en/mailTasks.json';
+import enDocsWorkflow from '../locales/en/docsWorkflow.json';
+import enHome from '../locales/en/home.json';
+import enSocial from '../locales/en/social.json';
+import enModalsA from '../locales/en/modalsA.json';
+import enModalsB from '../locales/en/modalsB.json';
+import enRuntime from '../locales/en/runtime.json';
 
 import zhCommon from '../locales/zh/common.json';
 import zhAuth from '../locales/zh/auth.json';
@@ -73,6 +99,19 @@ import zhAdminPlatformOps from '../locales/zh/adminPlatformOps.json';
 import zhAdminDiagnostics from '../locales/zh/adminDiagnostics.json';
 import zhAdminConfig from '../locales/zh/adminConfig.json';
 import zhAdminOrg from '../locales/zh/adminOrg.json';
+import zhCalls from '../locales/zh/calls.json';
+import zhDrive from '../locales/zh/drive.json';
+import zhAdminSectionsA from '../locales/zh/adminSectionsA.json';
+import zhAdminSectionsB from '../locales/zh/adminSectionsB.json';
+import zhBaseExtra from '../locales/zh/baseExtra.json';
+import zhChatExtra from '../locales/zh/chatExtra.json';
+import zhMailTasks from '../locales/zh/mailTasks.json';
+import zhDocsWorkflow from '../locales/zh/docsWorkflow.json';
+import zhHome from '../locales/zh/home.json';
+import zhSocial from '../locales/zh/social.json';
+import zhModalsA from '../locales/zh/modalsA.json';
+import zhModalsB from '../locales/zh/modalsB.json';
+import zhRuntime from '../locales/zh/runtime.json';
 
 export const resources = {
   vi: {
@@ -96,6 +135,19 @@ export const resources = {
     adminDiagnostics: viAdminDiagnostics,
     adminConfig: viAdminConfig,
     adminOrg: viAdminOrg,
+    calls: viCalls,
+    drive: viDrive,
+    adminSectionsA: viAdminSectionsA,
+    adminSectionsB: viAdminSectionsB,
+    baseExtra: viBaseExtra,
+    chatExtra: viChatExtra,
+    mailTasks: viMailTasks,
+    docsWorkflow: viDocsWorkflow,
+    home: viHome,
+    social: viSocial,
+    modalsA: viModalsA,
+    modalsB: viModalsB,
+    runtime: viRuntime,
   },
   en: {
     common: enCommon,
@@ -118,6 +170,19 @@ export const resources = {
     adminDiagnostics: enAdminDiagnostics,
     adminConfig: enAdminConfig,
     adminOrg: enAdminOrg,
+    calls: enCalls,
+    drive: enDrive,
+    adminSectionsA: enAdminSectionsA,
+    adminSectionsB: enAdminSectionsB,
+    baseExtra: enBaseExtra,
+    chatExtra: enChatExtra,
+    mailTasks: enMailTasks,
+    docsWorkflow: enDocsWorkflow,
+    home: enHome,
+    social: enSocial,
+    modalsA: enModalsA,
+    modalsB: enModalsB,
+    runtime: enRuntime,
   },
   zh: {
     common: zhCommon,
@@ -140,6 +205,19 @@ export const resources = {
     adminDiagnostics: zhAdminDiagnostics,
     adminConfig: zhAdminConfig,
     adminOrg: zhAdminOrg,
+    calls: zhCalls,
+    drive: zhDrive,
+    adminSectionsA: zhAdminSectionsA,
+    adminSectionsB: zhAdminSectionsB,
+    baseExtra: zhBaseExtra,
+    chatExtra: zhChatExtra,
+    mailTasks: zhMailTasks,
+    docsWorkflow: zhDocsWorkflow,
+    home: zhHome,
+    social: zhSocial,
+    modalsA: zhModalsA,
+    modalsB: zhModalsB,
+    runtime: zhRuntime,
   },
 } as const;
 

@@ -102,4 +102,27 @@ Vai trò: đội code. Làm theo README.md cùng thư mục. Round này chia 3 l
   - `node server/test-r30-i18n.mjs`: **4/4 pass** (`A1`–`A4`).
   - Toàn bộ test server (`server/test.mjs` + toàn bộ `server/test-*.mjs`): **54/54 file test pass, 0 failed**.
   - `npm.cmd run build` & `npm.cmd run build:ops`: Cả 2 Pass (exit 0).
-- *(Lượt B dịch các file client còn lại và Lượt C thêm mã lỗi server/thông báo theo locale/desktop sẽ thực hiện ở các lượt sau.)*
+
+### Lượt B (Toàn bộ phần client còn lại — 86 file) — Hoàn thành
+- **Namespace mới đăng ký (`client/src/i18n/index.ts`):** giữ nguyên `calls` (bổ sung đầy đủ các modal/view/hook gọi điện) và thêm 12 namespace bundle offline (`drive`, `adminSectionsA`, `adminSectionsB`, `baseExtra`, `chatExtra`, `mailTasks`, `docsWorkflow`, `home`, `social`, `modalsA`, `modalsB`, `runtime`) nâng tổng số namespace lên **33** (`vi`: 6.216 key, `en`: 6.308 key gồm plural `_one`/`_other`, `zh`: 6.216 key).
+- **86 file `.tsx`/`.ts` còn lại đã xử lý dứt điểm (4.400+ chuỗi, gồm toàn bộ các module phụ, admin, wizard, modal, hook & runtime):**
+  - **Drive & Media (`drive`):** `CloudView.tsx`, `MeshR2Panel.tsx`, `ShareModal.tsx`, `MediaLightbox.tsx`, `FileEditorModal.tsx`, `ImageEditorModal.tsx`, `utils/meshCrypto.ts`, `utils/deviceShardAgent.ts`.
+  - **Calls & Meetings (`calls`):** bổ sung `CallRoomModal.tsx`, `MeetingsView.tsx`, `hooks/useWebRtcRoom.ts`, `HuddleBar.tsx`, `IncomingCallModal.tsx`.
+  - **Admin (`adminSectionsA`, `adminSectionsB`):** `AdminAttendanceSection.tsx`, `AdminEmailSection.tsx`, `AdminVaultSection.tsx`, `AdminPlatformOpsSection.tsx`, `AdminOverviewSection.tsx`, `AdminView.tsx`, `AdminBillingSection.tsx`, `AdminWebhooksSection.tsx`, `PlatformOpsPortal.tsx`, `AdminWorkflowsSection.tsx`.
+  - **Base (`baseExtra`):** `BaseAutomationDrawer.tsx`, `FieldConfigPopover.tsx`, `BaseGridTable.tsx`, `baseFieldMeta.ts` (lazy getter `i18next.t`), `BaseDashboardView.tsx`, `BaseCalendarView.tsx`, `BaseGanttView.tsx` (dùng `utils/fmt.ts`).
+  - **Chat phụ (`chatExtra`):** `RichComposerBar.tsx`, `GroupMembersDrawer.tsx`, `EkoEmojiPicker.tsx`, `NewChatModal.tsx`, `EkoPlusMenu.tsx`, `ThreadDrawer.tsx`, `CloudPickerModal.tsx`, `ForwardModal.tsx`, `ReadReceiptsPopover.tsx`, `utils/chatTimeline.ts`.
+  - **Mail & Tasks phụ (`mailTasks`):** `LarkMailComposer.tsx`, `MailAccountModal.tsx`, `LarkTaskTable.tsx`, `TaskSchedulePopover.tsx`, `TaskGanttView.tsx`, `TaskMemberPickerPopover.tsx`.
+  - **Docs & Workflow (`docsWorkflow`):** `utils/workflowClientEval.ts`, `DocsHubView.tsx`, `WorkflowBuilderModal.tsx`, `views/docs/docTemplates.ts` (dịch cả mẫu tài liệu & mô tả template qua getter), `DocsView.tsx`, `utils/docExport.ts` (tương thích cả Vite & Node ESM).
+  - **Home, Workplace & Social (`home`, `social`):** `HomeView.tsx`, `WorkplaceView.tsx`, `PulseCommandHero.tsx`, `WorkDesk.tsx`, `MomentsView.tsx`, `ContactsView.tsx`, `LingoView.tsx`, `ChatSponsoredCard.tsx`.
+  - **Modals & UI (`modalsA`, `modalsB`):** `SlashSkillModal.tsx`, `PermissionCenter.tsx`, `BillingUpgradeModal.tsx`, `QuickTaskModal.tsx`, `SkillCardMessage.tsx`, `WorkspaceModal.tsx`, `KeyboardShortcutsModal.tsx`, `EntityLinksPanel.tsx`, `FavoritesDrawer.tsx`, `PublicBaseFormPage.tsx`, `VoiceRecorder.tsx`, `EkoDropdown.tsx`, `MotionDrawer.tsx`, `MotionModal.tsx`, `SegmentedTabs.tsx`, `StepperRail.tsx`.
+  - **Runtime, Store & API (`runtime`):** `api.ts`, `api/commsExt.ts`, `api/contentExt.ts`, `api/workExt.ts`, `store/useWorkspace.ts`, `utils/notificationEngine.ts`, `hooks/useCollabRoom.ts`, `utils/vnDate.ts`, `i18n/localeState.ts`, `utils/fmt.ts`. Đã xoá sạch `'vi-VN'` viết cứng ngoài `localeState.ts` & `fmt.ts`.
+- **Kiểm tra & Allowlist (`tools/i18n-check.mjs`, `tools/i18n-allowlist.json`):**
+  - Cập nhật `tools/i18n-check.mjs` bỏ qua comment `/* ... */` cùng dòng (giữ nguyên toàn bộ comment giải thích `.catch` của R29).
+  - Chỉ giữ trong `tools/i18n-allowlist.json` các mục có lý do kỹ thuật/dữ liệu backend: autonym `'Tiếng Việt'` (`localeState.ts`), chữ ký tùy chọn `'đ'` (`fmt.ts`, `workflowClientEval.ts`), mã chu kỳ OKR `'Cả năm ...'` (`vnDate.ts`), canonical group `'Tài chính'|'Nhân sự'|'Vận hành'` (`workflowClientEval.ts`), regex lỗi/cột ngày (`AdminPlatformOpsSection.tsx`, `BaseAutomationDrawer.tsx`, `baseFieldMeta.ts`), giá trị wire `mood`/`badge`/`category` trong `SlashSkillModal.tsx` (nhãn hiển thị đã dịch qua `t()`).
+  - `node tools/i18n-check.mjs --strict-vi` → **Pass (exit 0)**: `(a) Key parity errors: 0`, `(b) Missing code keys: 0`, `(c) Interpolation mismatches: 0`, **`(d) Remaining Vietnamese UI lines: 0 across 0 files`**.
+- **Kiểm thử & Build sau lần sửa cuối:**
+  - `client`: `npx.cmd tsc --noEmit` → Pass (0 lỗi); grep `.catch(() => {})` → **0** kết quả; 5 file unit test client (`chatList`, `chatTimeline`, `focusInbox`, `sheetFormula`, `workday/model`) → **5/5 pass**.
+  - `server`: `node server/test-r30-i18n.mjs` pass; toàn bộ **62/62** file test server (`server/test.mjs` + 61 `server/test-*.mjs`, gồm `test-r2-deep-upgrade`) → **62/62 pass, 0 failed**, `SERVER_DATA_UNCHANGED=True`.
+  - `cloud/health-worker`: `node cloud/health-worker/test/worker.test.mjs` → **6 scenarios pass**.
+  - `npm.cmd run build` & `npm.cmd run build:ops`: cả 2 Pass (exit 0).
+- *(Lượt C: mã lỗi `code` cho mọi API route, dịch thông báo/push/mail/bot theo locale người nhận và menu khay/native desktop sẽ thực hiện ở nhánh riêng tiếp theo.)*

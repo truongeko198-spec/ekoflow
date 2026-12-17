@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -37,6 +38,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
   onSaved,
   onDeleted,
 }) => {
+  const { t } = useTranslation('mailTasks');
   const [provider, setProvider] = useState<string>('outlook');
   const [emailAddress, setEmailAddress] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -95,7 +97,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
         if (res?.providers) setLocalOAuthStatus(res.providers);
       })
       .catch((err: unknown) => {
-        setErrorMsg(err instanceof Error ? err.message : 'Không kiểm tra được trạng thái kết nối OAuth');
+        setErrorMsg(err instanceof Error ? err.message : t('mailAccount.errors.oauthStatusFailed'));
       });
     if (editingAccount) {
       setProvider(editingAccount.provider || 'custom');
@@ -159,7 +161,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
       );
       if (!popup) {
         setOauthBusyProvider(null);
-        setErrorMsg('Trình duyệt đang chặn cửa sổ bật lên (Popup). Vui lòng cho phép mở Popup để tiếp tục.');
+        setErrorMsg(t('mailAccount.errors.popupBlocked'));
         return;
       }
 
@@ -178,11 +180,11 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
           onSaved(
             d.account,
             editingAccount ? 'update' : 'create',
-            `Đã kết nối ${d.account.email_address} qua OAuth2 thành công!`,
+            t('mailAccount.messages.oauthConnected', { email: d.account.email_address }),
           );
           onClose();
         } else {
-          setErrorMsg(d.error || 'Xác thực OAuth2 không thành công');
+          setErrorMsg(d.error || t('mailAccount.errors.oauthFailed'));
         }
       };
 
@@ -194,7 +196,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
       }, 600);
     } catch (err: any) {
       setOauthBusyProvider(null);
-      setErrorMsg(err?.message || 'Không thể bắt đầu kết nối OAuth2');
+      setErrorMsg(err?.message || t('mailAccount.errors.oauthStartFailed'));
     }
   };
 
@@ -202,7 +204,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
     e.preventDefault();
     const cleanEmail = emailAddress.trim();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMsg('Vui lòng nhập địa chỉ email hợp lệ');
+      setErrorMsg(t('mailAccount.errors.invalidEmail'));
       return;
     }
     setSaving(true);
@@ -227,15 +229,15 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
 
       if (editingAccount) {
         const res = await api.patchMailAccount(editingAccount.id, payload);
-        onSaved(res.account, 'update', `Đã cập nhật hộp thư ${res.account.email_address}`);
+        onSaved(res.account, 'update', t('mailAccount.messages.accountUpdated', { email: res.account.email_address }));
         onClose();
       } else {
         const res = await api.createMailAccount(payload);
-        onSaved(res.account, 'create', `Đã thêm hộp thư ${res.account.email_address}`);
+        onSaved(res.account, 'create', t('mailAccount.messages.accountAdded', { email: res.account.email_address }));
         onClose();
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Không thể lưu cấu hình hộp thư');
+      setErrorMsg(err?.message || t('mailAccount.errors.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -249,19 +251,27 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
       const res = await api.testMailAccount(editingAccount.id);
       const parts: string[] = [];
       if (res.smtp && !res.smtp.skipped) {
-        parts.push(res.smtp.ok ? `SMTP OK (${res.smtp.latency_ms}ms)` : `SMTP lỗi: ${res.smtp.error}`);
+        parts.push(
+          res.smtp.ok
+            ? t('mailAccount.test.smtpOk', { ms: res.smtp.latency_ms })
+            : t('mailAccount.test.smtpError', { error: res.smtp.error }),
+        );
       }
       if (res.imap && !res.imap.skipped) {
-        parts.push(res.imap.ok ? `IMAP OK (${res.imap.messages} thư)` : `IMAP lỗi: ${res.imap.error}`);
+        parts.push(
+          res.imap.ok
+            ? t('mailAccount.test.imapOk', { count: res.imap.messages })
+            : t('mailAccount.test.imapError', { error: res.imap.error }),
+        );
       }
       setTestResult({
         ok: Boolean(res.ok),
-        text: parts.join(' · ') || 'Kiểm tra hoàn tất',
+        text: parts.join(' · ') || t('mailAccount.test.completed'),
       });
     } catch (err: any) {
       setTestResult({
         ok: false,
-        text: err?.message || 'Kiểm tra kết nối thất bại',
+        text: err?.message || t('mailAccount.test.failed'),
       });
     } finally {
       setTesting(false);
@@ -276,7 +286,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
       onDeleted(editingAccount.id);
       onClose();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Không thể xóa hộp thư');
+      setErrorMsg(err?.message || t('mailAccount.errors.deleteFailed'));
     } finally {
       setSaving(false);
     }
@@ -309,7 +319,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
             </span>
             <div className="min-w-0">
               <div className="text-xs font-bold truncate">
-                {editingAccount ? editingAccount.email_address : 'Thêm tài khoản Email'}
+                {editingAccount ? editingAccount.email_address : t('mailAccount.addTitle')}
               </div>
             </div>
           </div>
@@ -330,7 +340,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
               </div>
               {editingAccount?.auth_type === 'oauth2' && (
                 <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-[#0E9F6E] text-[10px] font-bold">
-                  Đang dùng OAuth2 ({editingAccount.oauth_provider || editingAccount.provider})
+                  {t('mailAccount.oauth.usingOAuth', { provider: editingAccount.oauth_provider || editingAccount.provider })}
                 </span>
               )}
             </div>
@@ -344,7 +354,9 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                 style={{ background: 'var(--bg-surface-1)', borderColor: 'var(--border-subtle)' }}
               >
                 <span className="truncate">
-                  {oauthBusyProvider === 'google' ? 'Đang kết nối Google...' : 'Kết nối Google / Gmail'}
+                  {oauthBusyProvider === 'google'
+                    ? t('mailAccount.oauth.connectingGoogle')
+                    : t('mailAccount.oauth.connectGoogle')}
                 </span>
                 <span
                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
@@ -353,7 +365,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                       : 'bg-black/5 dark:bg-white/10 text-[var(--text-muted)]'
                   }`}
                 >
-                  {effectiveOAuthStatus.google?.configured ? 'Sẵn sàng' : 'Chưa bật'}
+                  {effectiveOAuthStatus.google?.configured ? t('mailAccount.oauth.ready') : t('mailAccount.oauth.notConfigured')}
                 </span>
               </button>
 
@@ -366,7 +378,9 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                 style={{ background: 'var(--bg-surface-1)', borderColor: 'var(--border-subtle)' }}
               >
                 <span className="truncate">
-                  {oauthBusyProvider === 'microsoft' ? 'Đang kết nối Microsoft...' : 'Kết nối Microsoft / Outlook'}
+                  {oauthBusyProvider === 'microsoft'
+                    ? t('mailAccount.oauth.connectingMicrosoft')
+                    : t('mailAccount.oauth.connectMicrosoft')}
                 </span>
                 <span
                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
@@ -375,7 +389,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                       : 'bg-black/5 dark:bg-white/10 text-[var(--text-muted)]'
                   }`}
                 >
-                  {effectiveOAuthStatus.microsoft?.configured ? 'Sẵn sàng' : 'Chưa bật'}
+                  {effectiveOAuthStatus.microsoft?.configured ? t('mailAccount.oauth.ready') : t('mailAccount.oauth.notConfigured')}
                 </span>
               </button>
             </div>
@@ -393,7 +407,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                   }
                   className="text-[11px] font-semibold text-[#0052FF] hover:underline cursor-pointer"
                 >
-                  Kết nối lại OAuth2
+                  {t('mailAccount.oauth.reconnect')}
                 </button>
               </div>
             )}
@@ -407,7 +421,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
           {/* Provider Presets */}
           <div className="space-y-1.5">
             <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-              Nhà cung cấp
+              {t('mailAccount.providerLabel')}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {providers.map((p) => {
@@ -438,7 +452,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <label className="block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  Địa chỉ Email *
+                  {t('mailAccount.emailLabel')}
                 </label>
                 <input
                   type="email"
@@ -451,20 +465,20 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                     if (!smtpUser || smtpUser === emailAddress) setSmtpUser(v);
                     if (!imapUser || imapUser === emailAddress) setImapUser(v);
                   }}
-                  placeholder="sales@congty.vn hoặc ban@gmail.com"
+                  placeholder={t('mailAccount.emailPlaceholder')}
                   className="studio-input w-full px-2.5 py-1.5 text-xs"
                 />
               </div>
               <div className="space-y-1">
                 <label className="block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  Tên hiển thị khi gửi
+                  {t('mailAccount.displayNameLabel')}
                 </label>
                 <input
                   type="text"
                   data-testid="mail-acc-name-input"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Minh Anh · Kinh doanh"
+                  placeholder={t('mailAccount.displayNamePlaceholder')}
                   className="studio-input w-full px-2.5 py-1.5 text-xs"
                 />
               </div>
@@ -472,7 +486,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
 
             <div className="space-y-1">
               <label className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                <Lock className="w-3 h-3" /> Mật khẩu ứng dụng (App Password)
+                <Lock className="w-3 h-3" /> {t('mailAccount.appPasswordLabel')}
               </label>
               <input
                 type="password"
@@ -481,8 +495,8 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                 onChange={(e) => setAppPassword(e.target.value)}
                 placeholder={
                   editingAccount?.has_smtp_pass || editingAccount?.has_imap_pass
-                    ? '•••••••• (để trống nếu giữ nguyên mật khẩu cũ)'
-                    : 'Nhập mật khẩu ứng dụng 16 ký tự...'
+                    ? t('mailAccount.appPasswordKeepPlaceholder')
+                    : t('mailAccount.appPasswordPlaceholder')
                 }
                 className="studio-input w-full px-2.5 py-1.5 text-xs"
               />
@@ -492,7 +506,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  Màu phân biệt:
+                  {t('mailAccount.colorLabel')}
                 </span>
                 <div className="flex items-center gap-1.5">
                   {ACCOUNT_COLORS.map((c) => (
@@ -516,7 +530,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                   checked={isDefault}
                   onChange={(e) => setIsDefault(e.target.checked)}
                 />
-                <span>Đặt làm địa chỉ gửi mặc định</span>
+                <span>{t('mailAccount.setDefaultLabel')}</span>
               </label>
             </div>
           </div>
@@ -532,7 +546,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
             >
               <span className="flex items-center gap-1.5">
                 <Server className="w-3.5 h-3.5 text-[#0052FF]" />
-                <span>Cài đặt máy chủ nâng cao (SMTP / IMAP)</span>
+                <span>{t('mailAccount.advancedToggle')}</span>
               </span>
               {advancedOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
@@ -542,7 +556,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div className="sm:col-span-2 space-y-1">
                     <label className="block text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      Máy chủ gửi (SMTP Host)
+                      {t('mailAccount.smtpHostLabel')}
                     </label>
                     <input
                       type="text"
@@ -555,7 +569,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      Cổng SMTP
+                      {t('mailAccount.smtpPortLabel')}
                     </label>
                     <div className="flex items-center gap-2">
                       <input
@@ -576,7 +590,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div className="sm:col-span-2 space-y-1">
                     <label className="block text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      Máy chủ nhận (IMAP Host)
+                      {t('mailAccount.imapHostLabel')}
                     </label>
                     <input
                       type="text"
@@ -589,7 +603,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      Cổng IMAP
+                      {t('mailAccount.imapPortLabel')}
                     </label>
                     <div className="flex items-center gap-2">
                       <input
@@ -610,7 +624,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <label className="block text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      Tên đăng nhập SMTP
+                      {t('mailAccount.smtpUserLabel')}
                     </label>
                     <input
                       type="text"
@@ -621,7 +635,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                   </div>
                   <div className="space-y-1">
                     <label className="block text-[10.5px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      Tên đăng nhập IMAP
+                      {t('mailAccount.imapUserLabel')}
                     </label>
                     <input
                       type="text"
@@ -672,7 +686,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                     className="studio-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testing ? 'animate-spin' : ''}`} />
-                    <span>Kiểm tra kết nối</span>
+                    <span>{t('mailAccount.testBtn')}</span>
                   </button>
                   <button
                     type="button"
@@ -682,7 +696,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                     className="px-2.5 py-1.5 rounded-[6px] border border-red-500/30 text-[#DC2626] hover:bg-red-500/10 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Ngắt kết nối</span>
+                    <span>{t('mailAccount.disconnectBtn')}</span>
                   </button>
                 </>
               )}
@@ -690,7 +704,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
 
             <div className="flex items-center gap-2">
               <button type="button" onClick={onClose} className="studio-btn-secondary px-3 py-1.5 text-xs cursor-pointer">
-                Hủy
+                {t('mailAccount.cancelBtn')}
               </button>
               <button
                 type="submit"
@@ -698,7 +712,11 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                 disabled={saving}
                 className="studio-btn-primary px-3.5 py-1.5 text-xs cursor-pointer"
               >
-                {saving ? 'Đang lưu...' : editingAccount ? 'Lưu thay đổi' : 'Lưu & Kết nối'}
+                {saving
+                  ? t('mailAccount.saving')
+                  : editingAccount
+                  ? t('mailAccount.saveChanges')
+                  : t('mailAccount.saveAndConnect')}
               </button>
             </div>
           </div>

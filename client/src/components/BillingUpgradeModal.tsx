@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Copy,
@@ -95,6 +96,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
   initialSummary = null,
   reasonMessage = null,
 }) => {
+  const { t } = useTranslation('modalsA');
   const [summary, setSummary] = useState<BillingSummaryPayload | null>(initialSummary);
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
   const [seats, setSeats] = useState<number>(20);
@@ -141,7 +143,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
         if (!cancelled) setQuote(q);
       })
       .catch((err: unknown) => {
-        if (!cancelled) console.warn('Không tải được báo giá nâng cấp gói:', err);
+        if (!cancelled) console.warn('Failed to load billing upgrade quote:', err);
       });
     return () => {
       cancelled = true;
@@ -174,10 +176,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
         exp_year: expYear.trim(),
         cvc: cvc.trim(),
       });
-      setSuccessMsg(`Thanh toán ${res.invoice.invoice_code} thành công! Đã mở rộng giới hạn ${res.max_users} thành viên.`);
+      setSuccessMsg(t('billing.success.card', { code: res.invoice.invoice_code, maxUsers: res.max_users }));
       await onUpgraded?.();
     } catch (err: any) {
-      setError(err?.message || 'Thanh toán thẻ thất bại');
+      setError(err?.message || t('billing.errors.cardFailed'));
     } finally {
       setBusy(false);
     }
@@ -194,7 +196,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
       });
       setQrInvoice(res.invoice);
     } catch (err: any) {
-      setError(err?.message || 'Không thể tạo mã VietQR');
+      setError(err?.message || t('billing.errors.qrCreateFailed'));
     } finally {
       setBusy(false);
     }
@@ -206,10 +208,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
     setBusy(true);
     try {
       const res = await api.confirmBillingInvoice(qrInvoice.id);
-      setSuccessMsg(`Đã kích hoạt hóa đơn ${res.invoice.invoice_code}! Hạn mức mới: ${res.max_users} thành viên.`);
+      setSuccessMsg(t('billing.success.qr', { code: res.invoice.invoice_code, maxUsers: res.max_users }));
       await onUpgraded?.();
     } catch (err: any) {
-      setError(err?.message || 'Không thể xác nhận hóa đơn');
+      setError(err?.message || t('billing.errors.qrConfirmFailed'));
     } finally {
       setBusy(false);
     }
@@ -233,14 +235,14 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
               <span className="px-2 py-0.5 rounded bg-white/15 text-[10.5px] font-bold tracking-wide">
                 EKOTECH BILLING
               </span>
-              <span className="text-[11px] text-[#DBE7FF]">Miễn phí tối đa 15 nhân sự / Startup</span>
+              <span className="text-[11px] text-[#DBE7FF]">{t('billing.header.freeTierBadge')}</span>
             </div>
-            <h3 className="text-base font-extrabold mt-1">Nâng cấp gói Startup Pro &amp; Thanh toán</h3>
+            <h3 className="text-base font-extrabold mt-1">{t('billing.header.title')}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t('billing.actions.close')}
             className="p-1.5 rounded-lg hover:bg-white/15 text-white cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -269,7 +271,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2 rounded-lg bg-[#0052FF] text-white font-bold cursor-pointer"
               >
-                Hoàn tất
+                {t('billing.actions.done')}
               </button>
             </div>
           ) : (
@@ -290,10 +292,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold">Thanh toán theo tháng</span>
-                    <span className="font-num font-extrabold text-sm text-[#0052FF]">$2.50 / user</span>
+                    <span className="font-bold">{t('billing.cycle.monthly.title')}</span>
+                    <span className="font-num font-extrabold text-sm text-[#0052FF]">{t('billing.cycle.monthly.price')}</span>
                   </div>
-                  <div className="text-[11px] mt-1 opacity-75">Linh hoạt từng tháng theo quy mô thực tế</div>
+                  <div className="text-[11px] mt-1 opacity-75">{t('billing.cycle.monthly.desc')}</div>
                 </button>
 
                 <button
@@ -310,10 +312,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold">Mua cả năm (Tiết kiệm 20.4%)</span>
-                    <span className="font-num font-extrabold text-sm text-[#0052FF]">$1.99 / user</span>
+                    <span className="font-bold">{t('billing.cycle.annual.title')}</span>
+                    <span className="font-num font-extrabold text-sm text-[#0052FF]">{t('billing.cycle.annual.price')}</span>
                   </div>
-                  <div className="text-[11px] mt-1 opacity-75">Trọn gói 12 tháng + Tắt quảng cáo toàn công ty</div>
+                  <div className="text-[11px] mt-1 opacity-75">{t('billing.cycle.annual.desc')}</div>
                 </button>
               </div>
 
@@ -326,9 +328,9 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     <Users className="w-4 h-4" />
                   </div>
                   <div>
-                    <label className="font-bold block">Số lượng nhân sự (Seats)</label>
+                    <label className="font-bold block">{t('billing.seats.label')}</label>
                     <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Tối thiểu {minAllowedSeats} nhân sự (vượt mốc 15 miễn phí)
+                      {t('billing.seats.minHint', { min: minAllowedSeats })}
                     </span>
                   </div>
                 </div>
@@ -351,7 +353,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     </div>
                     <div className="text-[11px] font-num" style={{ color: 'var(--text-muted)' }}>
                       ≈ {formatVnd(computedTotalVnd)}
-                      {computedSavingsUsd > 0 && ` (Tiết kiệm $${computedSavingsUsd.toFixed(2)})`}
+                      {computedSavingsUsd > 0 && ` (${t('billing.seats.savings', { amount: computedSavingsUsd.toFixed(2) })})`}
                     </div>
                   </div>
                 </div>
@@ -367,7 +369,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     method === 'vietqr' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
                   }`}
                 >
-                  <QrCode className="w-3.5 h-3.5" /> Chuyển khoản VietQR
+                  <QrCode className="w-3.5 h-3.5" /> {t('billing.tabs.vietqr')}
                 </button>
                 <button
                   type="button"
@@ -377,7 +379,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     method === 'card' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
                   }`}
                 >
-                  <CreditCard className="w-3.5 h-3.5" /> Thẻ Visa / Mastercard / JCB
+                  <CreditCard className="w-3.5 h-3.5" /> {t('billing.tabs.card')}
                 </button>
               </div>
 
@@ -386,9 +388,9 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   {!qrInvoice ? (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: 'var(--border-subtle)' }}>
                       <div className="space-y-1">
-                        <div className="font-bold text-[13px]">Thanh toán quét mã VietQR theo công ty</div>
+                        <div className="font-bold text-[13px]">{t('billing.vietqr.title')}</div>
                         <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          Hỗ trợ mọi app ngân hàng tại Việt Nam. Tạo hóa đơn chứa nội dung chuyển khoản định danh để chống spam &amp; đối soát tự động.
+                          {t('billing.vietqr.desc')}
                         </p>
                       </div>
                       <button
@@ -398,7 +400,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                         onClick={handleCreateQr}
                         className="px-4 py-2 rounded-lg bg-[#0052FF] text-white font-bold shrink-0 cursor-pointer disabled:opacity-60"
                       >
-                        {busy ? 'Đang tạo QR...' : 'Tạo mã QR thanh toán'}
+                        {busy ? t('billing.vietqr.generating') : t('billing.vietqr.generateBtn')}
                       </button>
                     </div>
                   ) : (
@@ -407,7 +409,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                         {!qrImgFailed && qrInvoice.qr_image_url ? (
                           <img
                             src={qrInvoice.qr_image_url}
-                            alt="VietQR Payment"
+                            alt={t('billing.vietqr.alt')}
                             onError={() => setQrImgFailed(true)}
                             className="w-44 h-44 object-contain rounded-lg border bg-white p-1"
                             style={{ borderColor: 'var(--border-subtle)' }}
@@ -420,26 +422,26 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                         </span>
                       </div>
                       <div className="sm:col-span-7 space-y-2">
-                        <div className="font-bold text-sm">Thông tin chuyển khoản</div>
+                        <div className="font-bold text-sm">{t('billing.vietqr.transferInfoTitle')}</div>
                         <div className="space-y-1.5 text-[11.5px]">
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Ngân hàng:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('billing.vietqr.bank')}</span>
                             <span className="font-semibold">{summary?.bank_info?.bank_name || 'MB Bank'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Số tài khoản:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('billing.vietqr.accountNo')}</span>
                             <span className="font-mono font-bold">{summary?.bank_info?.account_no || '0988868686'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Chủ tài khoản:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('billing.vietqr.accountName')}</span>
                             <span className="font-semibold">{summary?.bank_info?.account_name || 'CONG TY TNHH EKOTECH AGENCY'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Số tiền:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('billing.vietqr.amount')}</span>
                             <span className="font-num font-extrabold text-[#0052FF]">{formatVnd(qrInvoice.total_vnd)}</span>
                           </div>
                           <div className="flex items-center justify-between gap-2 pt-1">
-                            <span style={{ color: 'var(--text-muted)' }}>Nội dung CK:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('billing.vietqr.transferContent')}</span>
                             <button
                               type="button"
                               onClick={() => navigator.clipboard?.writeText(qrInvoice.transfer_content || '')}
@@ -458,7 +460,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                             onClick={handleConfirmQr}
                             className="flex-1 px-3.5 py-2 rounded-lg bg-[#0052FF] text-white font-bold cursor-pointer disabled:opacity-60"
                           >
-                            {busy ? 'Đang kích hoạt...' : 'Tôi đã chuyển khoản — Kích hoạt gói'}
+                            {busy ? t('billing.vietqr.activating') : t('billing.vietqr.confirmBtn')}
                           </button>
                         </div>
                       </div>
@@ -468,7 +470,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
               ) : (
                 <form onSubmit={handleCardCheckout} className="space-y-3" data-testid="billing-card-pane">
                   <div>
-                    <label className="block font-semibold mb-1">Tên chủ thẻ (không dấu)</label>
+                    <label className="block font-semibold mb-1">{t('billing.card.holderLabel')}</label>
                     <input
                       required
                       value={cardholder}
@@ -480,10 +482,11 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="font-semibold">Số thẻ</label>
+                      <label className="font-semibold">{t('billing.card.numberLabel')}</label>
                       {cleanCardDigits.length >= 4 && (
                         <span className={`text-[10.5px] font-bold ${cardLuhnOk ? 'text-[#0F9D76]' : 'text-[#DC2626]'}`}>
-                          {cardBrand} {cardLuhnOk ? '· Hợp lệ (Luhn)' : '· Kiểm tra số thẻ'}
+                          {cardBrand === 'Card' ? t('billing.card.genericBrand') : cardBrand}{' '}
+                          {cardLuhnOk ? t('billing.card.luhnValid') : t('billing.card.luhnInvalid')}
                         </span>
                       )}
                     </div>
@@ -499,7 +502,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="block font-semibold mb-1">Tháng hết hạn</label>
+                      <label className="block font-semibold mb-1">{t('billing.card.expMonth')}</label>
                       <input
                         required
                         maxLength={2}
@@ -510,7 +513,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold mb-1">Năm hết hạn</label>
+                      <label className="block font-semibold mb-1">{t('billing.card.expYear')}</label>
                       <input
                         required
                         maxLength={4}
@@ -536,7 +539,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   </div>
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[11px] flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#0F9D76]" /> Chỉ lưu 4 số cuối thẻ, không lưu PAN/CVC thô
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0F9D76]" /> {t('billing.card.securityNote')}
                     </span>
                     <button
                       type="submit"
@@ -544,7 +547,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                       data-testid="billing-card-submit"
                       className="px-4 py-2 rounded-lg bg-[#0052FF] text-white font-bold cursor-pointer disabled:opacity-60"
                     >
-                      {busy ? 'Đang xử lý...' : `Thanh toán $${computedTotalUsd.toFixed(2)}`}
+                      {busy ? t('billing.card.processing') : t('billing.card.payBtn', { amount: computedTotalUsd.toFixed(2) })}
                     </button>
                   </div>
                 </form>

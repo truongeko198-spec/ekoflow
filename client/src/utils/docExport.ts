@@ -1,3 +1,6 @@
+import i18next from 'i18next';
+import viDocsWorkflow from '../locales/vi/docsWorkflow.json' with { type: 'json' };
+
 export interface DocHeadingItem {
   id: string;
   level: 1 | 2 | 3;
@@ -72,7 +75,10 @@ export function computeDocStats(title: string, blocks: any[]): DocStatsSummary {
 }
 
 export function blocksToMarkdown(title: string, blocks: any[]): string {
-  const lines: string[] = [`# ${title?.trim() || 'Tài liệu không tiêu đề'}`, ''];
+  const lines: string[] = [
+    `# ${title?.trim() || (i18next.isInitialized ? i18next.t('docsWorkflow:docExport.untitledMarkdown') : viDocsWorkflow.docExport.untitledMarkdown)}`,
+    '',
+  ];
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || typeof b !== 'object') continue;
     const text = String(b.text || '');
@@ -99,7 +105,10 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
         lines.push(`> ${text}`, '');
         break;
       case 'callout':
-        lines.push(`> **Ghi chú:** ${text}`, '');
+        lines.push(
+          `> **${i18next.isInitialized ? i18next.t('docsWorkflow:docExport.calloutNote') : viDocsWorkflow.docExport.calloutNote}:** ${text}`,
+          '',
+        );
         break;
       case 'code':
         lines.push('```' + String(b.lang || ''), String(b.code || text), '```', '');
@@ -124,14 +133,23 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
         break;
       }
       case 'image':
-        lines.push(`![${b.caption || b.name || 'Hình ảnh'}](${b.url || ''})`, '');
+        lines.push(
+          `![${b.caption || b.name || (i18next.isInitialized ? i18next.t('docsWorkflow:docExport.imageAlt') : viDocsWorkflow.docExport.imageAlt)}](${b.url || ''})`,
+          '',
+        );
         break;
       case 'file':
       case 'video':
-        lines.push(`[${b.name || text || 'Tệp đính kèm'}](${b.url || ''})`, '');
+        lines.push(
+          `[${b.name || text || (i18next.isInitialized ? i18next.t('docsWorkflow:docExport.attachmentLabel') : viDocsWorkflow.docExport.attachmentLabel)}](${b.url || ''})`,
+          '',
+        );
         break;
       case 'link':
-        lines.push(`[${text || b.url || 'Liên kết'}](${b.url || ''})`, '');
+        lines.push(
+          `[${text || b.url || (i18next.isInitialized ? i18next.t('docsWorkflow:docExport.linkLabel') : viDocsWorkflow.docExport.linkLabel)}](${b.url || ''})`,
+          '',
+        );
         break;
       default:
         lines.push(text, '');
@@ -141,9 +159,13 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 
-export function buildPrintableDocHtml(title: string, blocks: any[], authorName = 'Thành viên EkoTech'): string {
-  const safeTitle = escapeHtml(title?.trim() || 'Tài liệu EkoDocs');
-  const safeAuthor = escapeHtml(authorName);
+export function buildPrintableDocHtml(title: string, blocks: any[], authorName?: string): string {
+  const safeTitle = escapeHtml(
+    title?.trim() || (i18next.isInitialized ? i18next.t('docsWorkflow:docExport.defaultDocTitle') : viDocsWorkflow.docExport.defaultDocTitle),
+  );
+  const safeAuthor = escapeHtml(
+    authorName ?? (i18next.isInitialized ? i18next.t('docsWorkflow:docExport.defaultAuthor') : viDocsWorkflow.docExport.defaultAuthor),
+  );
   const bodyParts: string[] = [];
 
   for (const b of Array.isArray(blocks) ? blocks : []) {
@@ -170,7 +192,9 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
         bodyParts.push(`<blockquote>${t}</blockquote>`);
         break;
       case 'callout':
-        bodyParts.push(`<div class="callout"><strong>Ghi chú:</strong> ${t}</div>`);
+        bodyParts.push(
+          `<div class="callout"><strong>${escapeHtml(i18next.isInitialized ? i18next.t('docsWorkflow:docExport.calloutNote') : viDocsWorkflow.docExport.calloutNote)}:</strong> ${t}</div>`,
+        );
         break;
       case 'code':
         bodyParts.push(`<pre><code>${escapeHtml(b.code || b.text || '')}</code></pre>`);
@@ -201,7 +225,7 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
   }
 
   return `<!DOCTYPE html>
-<html lang="vi">
+<html lang="${escapeHtml(i18next.language || 'vi')}">
 <head>
   <meta charset="utf-8" />
   <title>${safeTitle}</title>
@@ -225,7 +249,7 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
 </head>
 <body>
   <h1 class="doc-title">${safeTitle}</h1>
-  <div class="meta">Tác giả: ${safeAuthor} · EkoTech Workspace</div>
+  <div class="meta">${escapeHtml(i18next.isInitialized ? i18next.t('docsWorkflow:docExport.authorMeta', { author: safeAuthor }) : viDocsWorkflow.docExport.authorMeta.replace('{{author}}', safeAuthor))} · EkoTech Workspace</div>
   ${bodyParts.join('\n  ')}
 </body>
 </html>`;

@@ -1,0 +1,296 @@
+{
+  "header": {
+    "title": "今日工作",
+    "titleWithName": "今日工作 · {{name}}",
+    "composeMail": "写邮件",
+    "assignTask": "新建任务",
+    "createApproval": "发起审批",
+    "createBase": "新建多维表格"
+  },
+  "aria": {
+    "dismissError": "关闭错误提示",
+    "moduleNav": "模块导航"
+  },
+  "errors": {
+    "loadCalendar": "无法加载今日日程。",
+    "loadActivity": "无法加载动态日志。",
+    "checkinFailed": "无法打卡，请检查网络连接或班次规则。",
+    "decideApprovalFailed": "无法处理审批申请。",
+    "toggleTaskFailed": "无法更新任务状态。",
+    "toggleReminderFailed": "无法更新提醒状态。"
+  },
+  "attendance": {
+    "onShiftLabel": "当前班次进行中",
+    "systemTimeLabel": "系统时间 (GMT+7)",
+    "modeAriaLabel": "办公方式",
+    "workingSince": "工作中 ({{time}})",
+    "checkInButton": "上班打卡",
+    "modes": {
+      "onsite": "办公室",
+      "wfh": "远程",
+      "remote": "出差"
+    }
+  },
+  "telemetry": {
+    "unreadChat": "未读消息",
+    "unreadMail": "未读邮件",
+    "openTasks": "进行中任务",
+    "driveFiles": "EkoDrive 文件"
+  },
+  "quickNav": {
+    "chatMeta": "{{count}} 个群组",
+    "mailMeta": "{{count}} 封新",
+    "calendarMeta": "{{count}} 项日程",
+    "docsMeta": "{{count}} 篇文档",
+    "sheetsMeta": "{{count}} 个表格",
+    "baseMeta": "{{count}} 个数据表",
+    "driveMeta": "{{count}} 个文件",
+    "tasksLabel": "任务",
+    "tasksMeta": "{{count}} 待办",
+    "goalsLabel": "目标 OKR",
+    "attendanceLabel": "考勤",
+    "attendanceActive": "工作中",
+    "attendanceReady": "待打卡",
+    "approvalsLabel": "审批",
+    "approvalsMeta": "{{count}} 待审",
+    "adminLabel": "管理",
+    "adminMeta": "系统"
+  },
+  "priority": {
+    "urgent": "紧急",
+    "high": "高",
+    "medium": "中",
+    "low": "低"
+  },
+  "approvalTypes": {
+    "leave": "请假",
+    "expense": "报销",
+    "purchase": "采购",
+    "attendance_correction": "补卡",
+    "default": "申请"
+  },
+  "approvals": {
+    "title": "待我审批",
+    "subtitle": "当前流转到您待处理的审批申请",
+    "pendingBadge": "{{count}} 待审",
+    "openLink": "打开审批",
+    "emptyTitle": "暂无待审批申请",
+    "emptyDesc": "当前所有审批申请均已处理完成。",
+    "createNew": "发起新申请",
+    "requester": "申请人：{{name}}",
+    "memberFallback": "成员",
+    "rejectReasonPlaceholder": "拒绝原因...",
+    "cancel": "取消",
+    "send": "提交",
+    "reject": "拒绝",
+    "approve": "同意",
+    "waitingStatus": "审批中"
+  },
+  "tasks": {
+    "title": "我今日的工作",
+    "subtitle": "分配给您的任务及个人提醒",
+    "tabTasks": "任务",
+    "tabReminders": "提醒",
+    "emptyTitle": "所有任务已完成",
+    "emptyDesc": "当前暂无进行中的任务。",
+    "createNew": "新建任务",
+    "markDoneAria": "将 {{title}} 标为完成",
+    "yours": "指派给您",
+    "unassigned": "未分配",
+    "dueDate": "截止 {{date}}",
+    "openKanban": "打开任务看板"
+  },
+  "reminders": {
+    "emptyTitle": "暂无个人提醒",
+    "emptyDesc": "快速设置提醒，不错过重要事项。",
+    "createButton": "新建提醒",
+    "addButton": "添加提醒"
+  },
+  "calendar": {
+    "title": "今日日程",
+    "subtitleToday": "今日会议与日程安排",
+    "subtitleUpcoming": "本月即将开始的日程",
+    "openLink": "打开 EkoCalendar",
+    "loading": "正在加载日程...",
+    "emptyTitle": "暂无即将开始的日程",
+    "emptyDesc": "您本月的日程当前为空。",
+    "todayBadge": "今天"
+  },
+  "activity": {
+    "title": "近期动态",
+    "subtitle": "工作区最新操作记录",
+    "newMailBadge": "{{count}} 封新邮件",
+    "loading": "正在加载动态...",
+    "emptyTitle": "暂无近期动态",
+    "emptyDesc": "任务、文档和审批更新将显示在这里。"
+  },
+  "pulse": {
+    "title": "EkoFlow Pulse · 调度中心",
+    "healthScore": "运营健康度 {{score}}%",
+    "subtitle": "智能串联消息讨论、审批、任务、云文档与 EkoBase 到期提醒",
+    "nudging": "发送中...",
+    "nudgeButton": "催办阻塞项",
+    "nudgeSent": "已向 {{count}} 项待办任务 / 待审批单发送催办提醒",
+    "nudgeRecent": "所有任务和审批单在过去 12 小时内均已提醒过。",
+    "launchBundleButton": "发起五合一项目",
+    "bottlenecksTitle": "待清理阻塞项 ({{count}})",
+    "activeCrossLinks": "{{count}} 条活跃跨模块关联",
+    "overdueTasks": "逾期任务",
+    "pendingApprovals": "待审批",
+    "baseReminders": "EkoBase 到期提醒",
+    "tagPendingApproval": "待审批：",
+    "waitingFor": "待 {{name}} 处理 · {{hours}}小时",
+    "tagOverdue": "已逾期：",
+    "tagBaseDue": "Base 到期：",
+    "graphTitle": "跨模块关联图谱",
+    "graphHint": "点击节点跳转对应模块",
+    "graphEmpty": "暂无跨模块关联 — 点击“发起五合一项目”，即可体验生态自动串联。",
+    "nodeLabels": {
+      "doc": "云文档",
+      "task": "任务",
+      "approval": "审批",
+      "base_record": "EkoBase",
+      "event": "日历",
+      "sheet": "EkoSheet",
+      "file": "EkoDrive"
+    },
+    "bundleModal": {
+      "title": "发起五合一联动项目",
+      "subtitle": "同步群聊频道 + 项目 + SOP 文档 + EkoBase 数据表 + 任务",
+      "createdToast": "已创建五合一套件“{{name}}”（{{count}} 条跨模块关联）",
+      "autoCreateTitle": "系统将自动创建并关联：",
+      "itemChannel": "• 专属讨论频道 + 项目欢迎消息",
+      "itemDoc": "• EkoDocs 项目启动 SOP 文档",
+      "itemBase": "• EkoBase 进度跟踪表 + 提前 1 天到期提醒规则",
+      "itemTask": "• 已关联多模块的初始任务",
+      "nameLabel": "项目 / 活动名称 *",
+      "namePlaceholder": "例如：2027 Q1 新品发布",
+      "descLabel": "简要目标",
+      "descPlaceholder": "项目目标、预期 KPI 或主要范围...",
+      "cancel": "取消",
+      "launching": "创建中...",
+      "submit": "一键同步创建"
+    }
+  },
+  "workplace": {
+    "header": {
+      "title": "工作台 · {{org}}",
+      "subtitle": "汇聚企业全部应用、内部流程与日常办公工具。"
+    },
+    "searchPlaceholder": "搜索应用...",
+    "doneEditing": "完成",
+    "customizeFavorites": "管理常用",
+    "retry": "重试",
+    "favoritesTitle": "常用应用 ({{count}})",
+    "favoritesEmpty": "点击下方任意应用的星标，即可将其固定到常用应用。",
+    "unpin": "取消固定",
+    "removeFromFavorites": "从常用移除",
+    "pinToFavorites": "添加到常用",
+    "emptySearch": "未找到符合当前筛选条件的应用。",
+    "errors": {
+      "loadFavorites": "无法加载常用应用列表",
+      "toggleFavorite": "无法更新常用应用"
+    },
+    "categories": {
+      "all": "全部",
+      "recent": "最近使用",
+      "comms": "沟通与会议",
+      "docs": "办公与文档",
+      "hr": "人事与考勤",
+      "finance": "审批与财务",
+      "okr": "管理与 OKR",
+      "automation": "自动化"
+    },
+    "badges": {
+      "pending": "{{count}} 待审",
+      "assistant": "助手",
+      "newCount": "{{count}} 新"
+    },
+    "apps": {
+      "approvals": {
+        "name": "通用审批",
+        "subtitle": "发起申请、多级审批流程与审批授权"
+      },
+      "leave": {
+        "name": "请假申请",
+        "subtitle": "按标准模板快速提交请假/出差申请"
+      },
+      "expense": {
+        "name": "报销付款申请",
+        "subtitle": "预支、报销与部门预算审批"
+      },
+      "attendance": {
+        "name": "考勤与排班",
+        "subtitle": "打卡签到、排班、考勤表及迟到/加班记录"
+      },
+      "tasks": {
+        "name": "任务与项目",
+        "subtitle": "看板、甘特图、截止日历与工时跟踪"
+      },
+      "goals": {
+        "name": "目标 OKR",
+        "subtitle": "跟踪关键指标与 CRM 销售业绩"
+      },
+      "ekobot": {
+        "name": "EkoBot 助手",
+        "subtitle": "快速查询报表、内容汇总与工作建议"
+      },
+      "meetings": {
+        "name": "视频会议室",
+        "subtitle": "在线会议、会中聊天与会议纪要"
+      },
+      "quickCall": {
+        "name": "快速通话",
+        "subtitle": "与当前频道成员立即发起会议"
+      },
+      "calendar": {
+        "name": "日历与订会议室",
+        "subtitle": "管理个人日程、查找共同空闲时段及创建事项"
+      },
+      "notes": {
+        "name": "EkoDocs 云文档",
+        "subtitle": "团队知识库、会议纪要与块级协同编辑"
+      },
+      "sheets": {
+        "name": "EkoSheet 表格",
+        "subtitle": "公式表格、图表及 CSV 导入导出"
+      },
+      "base": {
+        "name": "EkoBase 多维表格",
+        "subtitle": "支持表格、看板、卡片等多视图数据管理"
+      },
+      "cloud": {
+        "name": "EkoDrive 云盘",
+        "subtitle": "按团队文件夹安全存储与共享文件"
+      },
+      "mail": {
+        "name": "EkoMail 邮箱",
+        "subtitle": "企业邮箱、自动过滤规则与邮件模板"
+      },
+      "contacts": {
+        "name": "组织通讯录",
+        "subtitle": "部门架构、员工档案与一键联系"
+      },
+      "chat": {
+        "name": "EkoChat 消息",
+        "subtitle": "即时消息、话题讨论与文件共享"
+      },
+      "home": {
+        "name": "今日工作概览",
+        "subtitle": "今日任务、考勤与通知总览"
+      },
+      "moments": {
+        "name": "Moments 动态",
+        "subtitle": "内部动态、同事点赞与匿名问答"
+      },
+      "lingo": {
+        "name": "EkoLingo 词典",
+        "subtitle": "企业缩写、内部术语与聊天划词释义"
+      },
+      "admin": {
+        "name": "管理后台",
+        "subtitle": "成员管理、权限配置、部门与安全设置"
+      }
+    }
+  }
+}

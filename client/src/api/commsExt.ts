@@ -1,4 +1,5 @@
 import { apiUrl, getAuthToken, withAuthUrl } from '../api';
+import i18next from '../i18n';
 
 async function commsReq<T>(url: string, options?: RequestInit): Promise<T> {
   const token = getAuthToken();
@@ -10,7 +11,7 @@ async function commsReq<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(apiUrl(url), { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || `Lỗi ${res.status}`);
+    throw new Error(err.error || i18next.t('runtime:errors.httpStatus', { status: res.status }));
   }
   return res.json();
 }

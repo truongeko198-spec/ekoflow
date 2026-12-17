@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link2, Users, X } from 'lucide-react';
 import { api } from '../../api';
 import type { InvitePreview } from '../../types';
@@ -31,10 +32,10 @@ export function clearPendingInvite() {
   } catch {}
 }
 
-const STATE_TEXT: Record<string, string> = {
-  revoked: 'Link mời này đã bị thu hồi.',
-  expired: 'Link mời này đã hết hạn.',
-  used_up: 'Link mời này đã hết lượt dùng.',
+const STATE_TEXT_KEYS: Record<string, string> = {
+  revoked: 'joinInvite.states.revoked',
+  expired: 'joinInvite.states.expired',
+  used_up: 'joinInvite.states.used_up',
 };
 
 interface Props {
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel, onSwitchOrg }) => {
+  const { t } = useTranslation('chat');
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -56,11 +58,11 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
     api
       .previewInvite(code)
       .then((p) => alive && setPreview(p))
-      .catch((err) => alive && setError(err instanceof Error ? err.message : 'Không mở được link mời'));
+      .catch((err) => alive && setError(err instanceof Error ? err.message : t('joinInvite.openError')));
     return () => {
       alive = false;
     };
-  }, [code]);
+  }, [code, t]);
 
   async function openIn(channelId: string, orgId: string, needsSwitch: boolean) {
     if (needsSwitch) await onSwitchOrg(orgId);
@@ -75,12 +77,12 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
     try {
       const r = await api.joinInvite(code, note.trim());
       if (r.status === 'pending') {
-        setDone('Đã gửi yêu cầu. Bạn sẽ nhận thông báo khi quản trị nhóm duyệt.');
+        setDone(t('joinInvite.sentPending'));
       } else {
         await openIn(r.channel_id, preview.org.id, Boolean(r.needs_org_switch));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không vào được nhóm');
+      setError(err instanceof Error ? err.message : t('joinInvite.joinError'));
     } finally {
       setBusy(false);
     }
@@ -93,14 +95,14 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
       <div className="studio-card rounded-2xl w-full max-w-sm p-5 space-y-3" style={{ background: 'var(--bg-elevated, var(--bg-surface))' }}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-sm">
-            <Link2 className="w-4 h-4 text-[#0052FF]" /> Lời mời vào nhóm
+            <Link2 className="w-4 h-4 text-[#0052FF]" /> {t('joinInvite.title')}
           </div>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer" aria-label="Đóng">
+          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer" aria-label={t('joinInvite.closeAria')}>
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {!preview && !error && <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Đang mở link mời…</div>}
+        {!preview && !error && <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('joinInvite.loading')}</div>}
 
         {preview && (
           <div className="space-y-1">
@@ -111,7 +113,7 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
               </div>
             )}
             <div className="text-xs flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
-              <Users className="w-3.5 h-3.5" /> {preview.channel.member_count} thành viên
+              <Users className="w-3.5 h-3.5" /> {t('joinInvite.memberCount', { count: preview.channel.member_count })}
             </div>
             {preview.channel.description && (
               <div className="text-xs pt-1" style={{ color: 'var(--text-secondary)' }}>
@@ -121,7 +123,7 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
           </div>
         )}
 
-        {blocked && <div className="text-xs text-[#DC2626]">{STATE_TEXT[preview!.state]}</div>}
+        {blocked && <div className="text-xs text-[#DC2626]">{STATE_TEXT_KEYS[preview!.state] ? t(STATE_TEXT_KEYS[preview!.state]) : ''}</div>}
         {error && <div className="text-xs text-[#DC2626]">{error}</div>}
         {done && <div className="text-xs text-emerald-600">{done}</div>}
 
@@ -133,11 +135,11 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
                 onClick={() => openIn(preview.channel.id, preview.org.id, preview.needs_org_switch)}
                 className="studio-btn-primary w-full rounded-lg py-2 text-xs font-semibold cursor-pointer"
               >
-                Bạn đã ở trong nhóm, mở nhóm
+                {t('joinInvite.alreadyMember')}
               </button>
             ) : preview.pending_request ? (
               <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Yêu cầu của bạn đang chờ quản trị nhóm duyệt.
+                {t('joinInvite.pendingNotice')}
               </div>
             ) : !blocked ? (
               <>
@@ -147,13 +149,13 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
                     onChange={(e) => setNote(e.target.value)}
                     maxLength={300}
                     rows={2}
-                    placeholder="Lời nhắn cho quản trị nhóm (không bắt buộc)"
+                    placeholder={t('joinInvite.notePlaceholder')}
                     className="studio-input w-full rounded px-2.5 py-1.5 text-xs"
                   />
                 )}
                 {preview.needs_org_switch && (
                   <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Nhóm thuộc công ty khác với công ty bạn đang mở. Sau khi vào, ứng dụng sẽ chuyển sang công ty đó.
+                    {t('joinInvite.orgSwitchHint')}
                   </div>
                 )}
                 <button
@@ -163,7 +165,7 @@ export const JoinInviteDialog: React.FC<Props> = ({ code, onClose, onOpenChannel
                   data-testid="join-invite-submit"
                   className="studio-btn-primary w-full rounded-lg py-2 text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  {preview.requires_approval ? 'Gửi yêu cầu tham gia' : 'Vào nhóm'}
+                  {preview.requires_approval ? t('joinInvite.requestJoinBtn') : t('joinInvite.joinBtn')}
                 </button>
               </>
             ) : null}

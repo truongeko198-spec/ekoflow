@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   X,
   UserPlus,
@@ -49,6 +50,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
   onChannelUpdated,
   onPreviewFile,
 }) => {
+  const { t } = useTranslation('chatExtra');
   const [tab, setTab] = useState<'members' | 'pins' | 'media' | 'settings'>(initialTab);
   const [mediaSub, setMediaSub] = useState<'images' | 'files' | 'links' | 'voice'>('images');
 
@@ -141,12 +143,12 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
       const matches = m.content.match(rx);
       if (matches) {
         for (const u of matches) {
-          links.push({ url: u, senderName: getUser(m.sender_id)?.name || 'Thành viên', msgId: m.id });
+          links.push({ url: u, senderName: getUser(m.sender_id)?.name || t('membersDrawer.memberFallback'), msgId: m.id });
         }
       }
     }
     return links;
-  }, [messages, getUser]);
+  }, [messages, getUser, t]);
 
   if (!open) return null;
 
@@ -159,7 +161,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
       setAddOpen(false);
       onChannelUpdated();
     } catch (err) {
-      showDrawerNotice(err instanceof Error ? err.message : 'Không thể thêm thành viên vào nhóm');
+      showDrawerNotice(err instanceof Error ? err.message : t('membersDrawer.errors.addMembers'));
     } finally {
       setBusy(false);
     }
@@ -173,11 +175,11 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
       {/* Header */}
       <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
-          Chi tiết Nhóm
+          {t('membersDrawer.title')}
         </div>
         <button
           onClick={onClose}
-          aria-label="Đóng chi tiết nhóm"
+          aria-label={t('membersDrawer.closeAria')}
           data-testid="close-members-drawer"
           className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
         >
@@ -188,10 +190,10 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
       {/* Tabs */}
       <div className="px-2 py-2 border-b grid grid-cols-4 gap-1" style={{ borderColor: 'var(--border-subtle)' }}>
         {([
-          ['members', `Thành viên`, Users],
-          ['media', `Kho Media`, ImageIcon],
-          ['pins', `Ghim (${pinnedMsgs.length})`, Pin],
-          ['settings', 'Cài đặt', Settings],
+          ['members', t('membersDrawer.tabs.members'), Users],
+          ['media', t('membersDrawer.tabs.media'), ImageIcon],
+          ['pins', t('membersDrawer.tabs.pins', { count: pinnedMsgs.length }), Pin],
+          ['settings', t('membersDrawer.tabs.settings'), Settings],
         ] as const).map(([id, label, Icon]) => (
           <button
             key={id}
@@ -227,7 +229,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                 data-testid="open-add-members"
                 className="studio-btn-primary w-full rounded-lg py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <UserPlus className="w-3.5 h-3.5" /> Thêm người vào nhóm
+                <UserPlus className="w-3.5 h-3.5" /> {t('membersDrawer.addMemberBtn')}
               </button>
             )}
 
@@ -238,14 +240,14 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                   <input
                     value={searchAdd}
                     onChange={(e) => setSearchAdd(e.target.value)}
-                    placeholder="Tìm nhân sự..."
+                    placeholder={t('membersDrawer.searchPlaceholder')}
                     className="bg-transparent outline-none text-xs w-full"
                   />
                 </div>
                 <div className="max-h-40 overflow-y-auto space-y-1">
                   {nonMembers.length === 0 ? (
                     <div className="text-[11px] py-2 text-center" style={{ color: 'var(--text-muted)' }}>
-                      Tất cả nhân sự đã ở trong nhóm này.
+                      {t('membersDrawer.allMembersInGroup')}
                     </div>
                   ) : (
                     nonMembers.map((u) => {
@@ -280,7 +282,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                 </div>
                 <div className="flex justify-end gap-1.5">
                   <button type="button" onClick={() => setAddOpen(false)} className="px-2.5 py-1 text-xs cursor-pointer">
-                    Hủy
+                    {t('membersDrawer.cancel')}
                   </button>
                   <button
                     type="button"
@@ -289,7 +291,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                     data-testid="confirm-add-members"
                     className="studio-btn-primary rounded px-3 py-1 text-xs disabled:opacity-45 cursor-pointer"
                   >
-                    Thêm ({selectedToAdd.length})
+                    {t('membersDrawer.addConfirm', { count: selectedToAdd.length })}
                   </button>
                 </div>
               </div>
@@ -314,7 +316,12 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold truncate">{u.name}</div>
                       <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                        {m.member_role === 'owner' ? 'Trưởng nhóm' : m.member_role === 'admin' ? 'Phó nhóm' : 'Thành viên'} · {u.role}
+                        {m.member_role === 'owner'
+                          ? t('membersDrawer.roles.owner')
+                          : m.member_role === 'admin'
+                            ? t('membersDrawer.roles.admin')
+                            : t('membersDrawer.roles.member')}{' '}
+                        · {u.role}
                       </div>
                     </div>
                     {canManage && m.user_id !== currentUserId && channel.type === 'channel' && (
@@ -338,7 +345,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                           }}
                           data-testid={`remove-member-${m.user_id}`}
                           className="p-1 rounded text-[#DC2626] hover:bg-red-500/10 cursor-pointer"
-                          title="Mời ra khỏi nhóm"
+                          title={t('membersDrawer.removeMemberTitle')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -355,10 +362,10 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
           <div className="space-y-3">
             <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-[var(--bg-subtle)] text-[10.5px] font-bold">
               {[
-                { id: 'images', label: `Ảnh (${sharedImages.length})` },
-                { id: 'files', label: `Tệp (${sharedDocs.length})` },
-                { id: 'links', label: `Link (${sharedLinks.length})` },
-                { id: 'voice', label: `Voice (${sharedVoice.length})` },
+                { id: 'images', label: t('membersDrawer.media.imagesTab', { count: sharedImages.length }) },
+                { id: 'files', label: t('membersDrawer.media.filesTab', { count: sharedDocs.length }) },
+                { id: 'links', label: t('membersDrawer.media.linksTab', { count: sharedLinks.length }) },
+                { id: 'voice', label: t('membersDrawer.media.voiceTab', { count: sharedVoice.length }) },
               ].map((s) => (
                 <button
                   key={s.id}
@@ -375,7 +382,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
 
             {mediaSub === 'images' && (
               sharedImages.length === 0 ? (
-                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>Chưa có hình ảnh nào trong kênh.</div>
+                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>{t('membersDrawer.media.emptyImages')}</div>
               ) : (
                 <div className="grid grid-cols-3 gap-1.5">
                   {sharedImages.map((img, i) => (
@@ -404,7 +411,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
 
             {mediaSub === 'files' && (
               sharedDocs.length === 0 ? (
-                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>Chưa có tài liệu nào trong kênh.</div>
+                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>{t('membersDrawer.media.emptyFiles')}</div>
               ) : (
                 <div className="space-y-1.5">
                   {sharedDocs.map((f, i) => (
@@ -439,7 +446,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
 
             {mediaSub === 'links' && (
               sharedLinks.length === 0 ? (
-                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>Chưa có liên kết nào được gửi.</div>
+                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>{t('membersDrawer.media.emptyLinks')}</div>
               ) : (
                 <div className="space-y-1.5">
                   {sharedLinks.map((lk, i) => (
@@ -453,7 +460,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                       <Link2 className="w-4 h-4 text-[#0052FF] shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold text-[#0052FF] truncate">{lk.url}</div>
-                        <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Gửi bởi {lk.senderName}</div>
+                        <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{t('membersDrawer.media.sentBy', { name: lk.senderName })}</div>
                       </div>
                     </a>
                   ))}
@@ -463,7 +470,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
 
             {mediaSub === 'voice' && (
               sharedVoice.length === 0 ? (
-                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>Chưa có tin nhắn thoại nào.</div>
+                <div className="text-xs py-8 text-center" style={{ color: 'var(--text-muted)' }}>{t('membersDrawer.media.emptyVoice')}</div>
               ) : (
                 <div className="space-y-2">
                   {sharedVoice.map((v, i) => (
@@ -485,11 +492,11 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
           <div className="space-y-4">
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
-                Tin nhắn đã ghim ({pinnedMsgs.length})
+                {t('membersDrawer.pins.pinnedMessages', { count: pinnedMsgs.length })}
               </div>
               {pinnedMsgs.length === 0 ? (
                 <div className="text-xs py-3 text-center" style={{ color: 'var(--text-muted)' }}>
-                  Chưa có tin nhắn nào được ghim.
+                  {t('membersDrawer.pins.emptyPinned')}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -505,7 +512,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
 
             <div>
               <div className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
-                Tệp chia sẻ trong nhóm ({sharedFiles.length})
+                {t('membersDrawer.pins.sharedFiles', { count: sharedFiles.length })}
               </div>
               <div className="space-y-1.5">
                 {sharedFiles.map((f, i) => (
@@ -546,24 +553,24 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                   await api.updateChannelMember(channel.id, currentUserId, { pinned_chat: !channel.pinned_chat });
                   onChannelUpdated();
                 } catch (err) {
-                  showDrawerNotice(err instanceof Error ? err.message : 'Không thể ghim/bỏ ghim hội thoại');
+                  showDrawerNotice(err instanceof Error ? err.message : t('membersDrawer.errors.pinChat'));
                 }
               }}
               className="w-full studio-card rounded-lg py-2 px-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Pin className="w-3.5 h-3.5 text-[#0052FF]" />
-              {channel.pinned_chat ? 'Bỏ ghim hội thoại' : 'Ghim hội thoại lên đầu'}
+              {channel.pinned_chat ? t('membersDrawer.settings.unpinChat') : t('membersDrawer.settings.pinChat')}
             </button>
 
             <div className="studio-card rounded-lg p-2.5 space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                Chế độ thông báo kênh
+                {t('membersDrawer.settings.notifModeTitle')}
               </div>
               <div className="grid grid-cols-3 gap-1">
                 {([
-                  { id: 'all', label: 'Tất cả', Icon: Bell },
-                  { id: 'mentions', label: 'Chỉ @mình', Icon: AtSign },
-                  { id: 'mute', label: 'Tắt tiếng', Icon: BellOff },
+                  { id: 'all', label: t('membersDrawer.settings.notifAll'), Icon: Bell },
+                  { id: 'mentions', label: t('membersDrawer.settings.notifMentions'), Icon: AtSign },
+                  { id: 'mute', label: t('membersDrawer.settings.notifMute'), Icon: BellOff },
                 ] as const).map(({ id, label, Icon }) => {
                   const selected = notifModeLocal === id;
                   return (
@@ -577,10 +584,10 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                         try {
                           await api.updateChannelNotificationMode(channel.id, id);
                           onChannelUpdated();
-                          showDrawerNotice(`Đã chuyển thông báo kênh sang "${label}"`);
+                          showDrawerNotice(t('membersDrawer.notices.notifModeChanged', { mode: label }));
                         } catch (err) {
                           setNotifModeLocal(prev);
-                          showDrawerNotice(err instanceof Error ? err.message : 'Không thể cập nhật chế độ thông báo');
+                          showDrawerNotice(err instanceof Error ? err.message : t('membersDrawer.errors.notifMode'));
                         }
                       }}
                       className={`py-1.5 px-1.5 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer border transition ${
@@ -604,25 +611,25 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                   try {
                     await api.updateChannel(channel.id, { name: editName, description: editDesc, visibility: editVis });
                     onChannelUpdated();
-                    showDrawerNotice('Đã lưu cài đặt nhóm');
+                    showDrawerNotice(t('membersDrawer.notices.savedSettings'));
                   } catch (err) {
-                    showDrawerNotice(err instanceof Error ? err.message : 'Không thể lưu cài đặt nhóm');
+                    showDrawerNotice(err instanceof Error ? err.message : t('membersDrawer.errors.saveSettings'));
                   }
                 }}
                 className="studio-card rounded-lg p-3 space-y-2.5"
               >
                 <div className="text-[11px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
-                  Thông tin nhóm
+                  {t('membersDrawer.settings.groupInfoTitle')}
                 </div>
                 <input value={editName} onChange={(e) => setEditName(e.target.value)} className="studio-input w-full rounded px-2.5 py-1.5 text-xs" />
                 <textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} rows={2} className="studio-input w-full rounded px-2.5 py-1.5 text-xs" />
                 <select value={editVis} onChange={(e) => setEditVis(e.target.value)} className="studio-input w-full rounded px-2.5 py-1.5 text-xs">
-                  <option value="public">Công khai (Toàn công ty)</option>
-                  <option value="private">Nhóm kín (Chỉ thành viên)</option>
-                  <option value="guest">Cho phép CTV / Guest</option>
+                  <option value="public">{t('membersDrawer.settings.visPublic')}</option>
+                  <option value="private">{t('membersDrawer.settings.visPrivate')}</option>
+                  <option value="guest">{t('membersDrawer.settings.visGuest')}</option>
                 </select>
                 <button type="submit" className="studio-btn-primary w-full rounded py-1.5 text-xs cursor-pointer">
-                  Lưu cài đặt nhóm
+                  {t('membersDrawer.settings.saveBtn')}
                 </button>
               </form>
             )}
@@ -639,12 +646,12 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                     onChannelUpdated();
                     onClose();
                   } catch (err) {
-                    showDrawerNotice(err instanceof Error ? err.message : 'Không thể rời khỏi nhóm');
+                    showDrawerNotice(err instanceof Error ? err.message : t('membersDrawer.errors.leaveGroup'));
                   }
                 }}
                 className="w-full py-2 rounded-lg bg-red-500/10 text-[#DC2626] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" /> Rời khỏi nhóm
+                <LogOut className="w-3.5 h-3.5" /> {t('membersDrawer.settings.leaveGroup')}
               </button>
             )}
           </div>

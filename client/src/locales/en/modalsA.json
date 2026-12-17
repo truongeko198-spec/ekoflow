@@ -1,0 +1,315 @@
+{
+  "slash": {
+    "titles": {
+      "approve": "Create Approval Request (/approve)",
+      "task": "Assign Quick Task (/task)",
+      "poll": "Create Team Poll (/poll)",
+      "standup": "Daily Standup 60s (/standup)",
+      "kudos": "Send Kudos & XP (/kudos)",
+      "deal": "Update KOC Deal (/deal)",
+      "doc": "Quick Create Doc (/doc)",
+      "huddle": "Start Huddle Meeting (/huddle)",
+      "remind": "Set Reminder (/remind)",
+      "fallback": "Run Skill"
+    },
+    "approve": {
+      "types": {
+        "expense": "Expense / Advance",
+        "leave": "Leave Request",
+        "purchase": "Equipment Purchase"
+      },
+      "titlePlaceholder": "e.g. Advance for booking 10 KOCs for month-end campaign",
+      "amountPlaceholder": "Amount (VND)",
+      "datePlaceholder": "Effective date / period",
+      "reasonPlaceholder": "Reason / detailed notes..."
+    },
+    "task": {
+      "titlePlaceholder": "Task title...",
+      "priorities": {
+        "urgent": "Urgent",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      }
+    },
+    "poll": {
+      "defaultOptions": "Option A\nOption B\nOption C",
+      "questionPlaceholder": "Poll question...",
+      "optionsLabel": "One option per line:"
+    },
+    "standup": {
+      "defaultBlockers": "None",
+      "yesterdayPlaceholder": "What did you accomplish yesterday?",
+      "todayPlaceholder": "Top focus for today?",
+      "blockersPlaceholder": "Blockers (if any)",
+      "moods": {
+        "energetic": "Fired up",
+        "deadline": "Crunching deadline",
+        "positive": "Positive",
+        "relaxed": "Relaxed"
+      }
+    },
+    "kudos": {
+      "giveTo": "To {{name}}",
+      "badges": {
+        "fastShip": "Lightning Shipper",
+        "gmvChampion": "GMV Champion",
+        "aestheticEye": "Design Visionary",
+        "goldenTeammate": "Golden Teammate"
+      },
+      "messagePlaceholder": "Write a heartfelt appreciation (+30 XP)..."
+    },
+    "deal": {
+      "brandPlaceholder": "Brand name (e.g. GlowLab Vietnam)",
+      "campaignPlaceholder": "KOC campaign title",
+      "valuePlaceholder": "Deal value (VND)",
+      "kocsPlaceholder": "Number of KOCs"
+    },
+    "doc": {
+      "symbolAria": "Document symbol",
+      "titlePlaceholder": "Document / SOP title...",
+      "defaultBody": "Quickly created from EkoFlow chat.",
+      "categories": {
+        "sop": "SOP Process",
+        "meeting": "Meeting Notes",
+        "campaign": "Campaign Brief",
+        "onboarding": "Onboarding"
+      }
+    },
+    "huddle": {
+      "defaultTitle": "10-min quick sync Huddle",
+      "titlePlaceholder": "Quick meeting topic...",
+      "channelLabel": "Channel: #{{name}}",
+      "defaultChannel": "General"
+    },
+    "remind": {
+      "textPlaceholder": "What should we remind you about?",
+      "in1Hour": "In 1 hour",
+      "in2Hours": "In 2 hours",
+      "in4Hours": "In 4 hours",
+      "tomorrow": "Tomorrow"
+    },
+    "errors": {
+      "submitFailed": "Could not execute action. Please try again."
+    },
+    "actions": {
+      "submitting": "Sending...",
+      "submit": "Run now"
+    }
+  },
+  "permissions": {
+    "status": {
+      "granted": "Granted",
+      "denied": "Blocked",
+      "prompt": "Not granted"
+    },
+    "header": {
+      "title": "App Permissions & Device Hardware",
+      "subtitle": "Check, grant permissions, and test Camera, Microphone, Attendance GPS, Office Wi-Fi, and Notifications."
+    },
+    "actions": {
+      "rescan": "Rescan"
+    },
+    "camera": {
+      "title": "Camera · Video Meetings & Attendance",
+      "detected_one": "{{count}} device detected",
+      "detected_other": "{{count}} devices detected",
+      "noneDetected": "No camera device detected or permission not granted",
+      "fallbackLabel": "Camera {{index}}",
+      "startTest": "Grant & Preview Camera",
+      "stopTest": "Stop Camera Preview",
+      "windowsSettings": "Windows Camera Settings",
+      "noApi": "Current environment does not support the Camera API.",
+      "ok": "Camera is working normally.",
+      "notFound": "No Camera device found on this machine.",
+      "failed": "Unable to start Camera: {{reason}}"
+    },
+    "mic": {
+      "title": "Microphone & Speaker (Meetings & Recording)",
+      "detected_one": "{{count}} microphone detected",
+      "detected_other": "{{count}} microphones detected",
+      "noneDetected": "No microphone device detected",
+      "fallbackLabel": "Microphone {{index}}",
+      "inputLevel": "Audio input signal level",
+      "startTest": "Grant & Test Mic",
+      "stopTest": "Stop Mic Test",
+      "windowsSettings": "Windows Mic Settings",
+      "noApi": "Current environment does not support the Microphone API.",
+      "recording": "Microphone is recording — try speaking to check the level meter.",
+      "notFound": "No Microphone found on this machine.",
+      "failed": "Unable to start Microphone: {{reason}}"
+    },
+    "speaker": {
+      "testBtn": "Play Test Tone",
+      "ok": "Played test tone to speaker.",
+      "failed": "Could not play test audio."
+    },
+    "gps": {
+      "title": "GPS Location (Attendance)",
+      "lat": "Lat:",
+      "lng": "Lng:",
+      "locating": "Locating...",
+      "testBtn": "Test GPS",
+      "locationSettings": "Location Settings",
+      "unsupported": "Device does not support GPS geolocation.",
+      "ok": "GPS coordinates retrieved successfully.",
+      "deniedFallback": "Location permission denied",
+      "failed": "Could not retrieve GPS ({{reason}})."
+    },
+    "notifications": {
+      "title": "Notifications & Screen Sharing",
+      "testTitle": "EkoFlow · Notification Test",
+      "desktopBody": "Desktop notification permission is working normally.",
+      "webBody": "Notification permission is working properly.",
+      "windowsOk": "Windows notification sent successfully.",
+      "windowsOff": "Operating system notifications are turned off for this app.",
+      "unsupported": "Browser does not support notifications.",
+      "enabled": "Notification permission enabled.",
+      "blocked": "Browser blocked notification permission.",
+      "testBtn": "Enable & Test Notification"
+    },
+    "screen": {
+      "label": "Screen Sharing"
+    },
+    "wifi": {
+      "checkBtn": "Check Wi-Fi",
+      "desktopOnly": "Automatic Wi-Fi BSSID reading is only available in the Desktop .exe app.",
+      "connected": "Connected Wi-Fi: {{ssid}} ({{bssid}})",
+      "notConnected": "No Wi-Fi connection detected (using wired LAN).",
+      "disconnectedShort": "Not connected to Wi-Fi"
+    },
+    "desktopEnv": "Desktop Environment ({{platform}})",
+    "osStatus": "OS Status:"
+  },
+  "billing": {
+    "header": {
+      "freeTierBadge": "Free up to 15 members / Startup",
+      "title": "Upgrade to Startup Pro & Billing"
+    },
+    "actions": {
+      "close": "Close",
+      "done": "Done"
+    },
+    "cycle": {
+      "monthly": {
+        "title": "Monthly billing",
+        "price": "$2.50 / user",
+        "desc": "Flexible month-to-month based on team size"
+      },
+      "annual": {
+        "title": "Annual plan (Save 20.4%)",
+        "price": "$1.99 / user",
+        "desc": "12-month bundle + Ad-free workspace for all"
+      }
+    },
+    "seats": {
+      "label": "Number of seats",
+      "minHint": "Minimum {{min}} seats (above 15 free tier)",
+      "savings": "Save ${{amount}}"
+    },
+    "tabs": {
+      "vietqr": "VietQR Bank Transfer",
+      "card": "Visa / Mastercard / JCB Card"
+    },
+    "vietqr": {
+      "title": "Company VietQR Scan-to-Pay",
+      "desc": "Supports all Vietnamese banking apps. Generates an invoice with a unique transfer reference for automatic reconciliation.",
+      "generating": "Generating QR...",
+      "generateBtn": "Generate Payment QR",
+      "alt": "VietQR Payment",
+      "transferInfoTitle": "Transfer Details",
+      "bank": "Bank:",
+      "accountNo": "Account No.:",
+      "accountName": "Account Name:",
+      "amount": "Amount:",
+      "transferContent": "Reference:",
+      "activating": "Activating...",
+      "confirmBtn": "I've transferred — Activate Plan"
+    },
+    "card": {
+      "genericBrand": "Card",
+      "holderLabel": "Cardholder name",
+      "numberLabel": "Card number",
+      "luhnValid": "· Valid (Luhn)",
+      "luhnInvalid": "· Check card number",
+      "expMonth": "Exp. month",
+      "expYear": "Exp. year",
+      "securityNote": "Only the last 4 digits are stored; raw PAN/CVC are never saved",
+      "processing": "Processing...",
+      "payBtn": "Pay ${{amount}}"
+    },
+    "success": {
+      "card": "Payment {{code}} succeeded! Workspace limit expanded to {{maxUsers}} members.",
+      "qr": "Invoice {{code}} activated! New limit: {{maxUsers}} members."
+    },
+    "errors": {
+      "cardFailed": "Card payment failed",
+      "qrCreateFailed": "Could not generate VietQR code",
+      "qrConfirmFailed": "Could not confirm invoice"
+    }
+  },
+  "quickTask": {
+    "priority": {
+      "tooltip": "Priority",
+      "urgent": "Urgent",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "titlePlaceholder": "Press Enter to add task",
+    "actions": {
+      "close": "Close",
+      "cancel": "Cancel",
+      "create": "Create",
+      "creating": "Creating..."
+    },
+    "createdInChat": "Created from chat: #{{channel}}",
+    "owners": {
+      "removeTooltip": "Remove owner",
+      "add": "Add owner",
+      "label": "Owners",
+      "allMustComplete": "All must complete",
+      "anyCanComplete": "Any owner can complete",
+      "popoverTitle": "Add owners"
+    },
+    "project": {
+      "tooltip": "Project / Task group",
+      "defaultGroup": "Default group"
+    },
+    "schedule": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "pickBtn": "Date, time & repeat"
+    },
+    "descPlaceholder": "Enter details, acceptance criteria...",
+    "addDesc": "Add description",
+    "subtasks": {
+      "cyclePriorityTooltip": "Change subtask priority",
+      "setDueTooltip": "Set subtask due date",
+      "addOwnerTooltip": "Add subtask owner",
+      "ownerPopoverTitle": "Subtask owners",
+      "deleteTooltip": "Delete subtask",
+      "inputPlaceholder": "Press Enter to add subtask...",
+      "addBtn": "Add"
+    },
+    "followers": {
+      "labelColon": "Followers:",
+      "btn": "Followers",
+      "countBtn_one": "Follower ({{count}})",
+      "countBtn_other": "Followers ({{count}})",
+      "popoverTitle": "Add followers"
+    },
+    "estimate": {
+      "label": "Estimate:",
+      "unit": "h"
+    },
+    "toolbar": {
+      "subtasksTooltip": "Subtasks",
+      "attachTooltip": "Attach file from EkoDrive"
+    },
+    "postToChannel": "Post to:",
+    "errors": {
+      "createFailed": "Could not create task, please try again."
+    }
+  }
+}

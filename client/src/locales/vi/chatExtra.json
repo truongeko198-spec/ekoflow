@@ -1,0 +1,231 @@
+{
+  "timeline": {
+    "today": "Hôm nay",
+    "yesterday": "Hôm qua"
+  },
+  "composer": {
+    "postTitlePlaceholder": "Tiêu đề bài viết (Rich Post)...",
+    "textareaPlaceholder": "Tin nhắn {{channelName}} · (Ctrl+Enter để gửi)",
+    "inputPlaceholder": "Tin nhắn {{channelName}}",
+    "translate": {
+      "switchTargetTitle": "Đổi ngôn ngữ đích",
+      "approxTitle": "Bản dịch gần đúng bằng từ điển nội bộ, chưa qua AI",
+      "approxBadge": "Gần đúng",
+      "placeholder": "Gõ tin nhắn bên dưới để dịch tự động...",
+      "sendBilingual": "Gửi song ngữ"
+    },
+    "scheduled": {
+      "contentPlaceholder": "Nội dung tin hẹn giờ",
+      "save": "Lưu",
+      "close": "Đóng",
+      "edit": "Sửa",
+      "sendNow": "Gửi ngay",
+      "cancel": "Hủy"
+    },
+    "toolbar": {
+      "format": "Định dạng văn bản (Aa)",
+      "emoji": "Biểu tượng cảm xúc & Sticker",
+      "mention": "Nhắc đồng đội (@)",
+      "screenshot": "Chụp màn hình gửi ngay",
+      "cloud": "Đính kèm từ EkoDrive Cloud",
+      "urgentBuzz": "Buzz Khẩn cấp",
+      "silentSend": "Gửi im lặng (không gửi thông báo)",
+      "more": "Thêm tính năng (+)",
+      "collapse": "Thu gọn khung soạn",
+      "expand": "Mở rộng khung soạn thảo",
+      "send": "Gửi tin nhắn",
+      "schedule": "Hẹn giờ gửi tin nhắn"
+    },
+    "format": {
+      "defaultContent": "nội dung",
+      "boldTitle": "In đậm (**text**)",
+      "boldSample": "chữ đậm",
+      "strikeTitle": "Gạch ngang (~~text~~)",
+      "strikeSample": "gạch ngang",
+      "italicTitle": "In nghiêng (*text*)",
+      "italicSample": "chữ nghiêng",
+      "underlineTitle": "Gạch chân (__text__)",
+      "underlineSample": "gạch chân",
+      "orderedTitle": "Danh sách số",
+      "orderedSample": "Mục số",
+      "bulletTitle": "Danh sách chấm",
+      "bulletSample": "Gạch đầu dòng",
+      "quoteTitle": "Trích dẫn",
+      "quoteSample": "Trích dẫn",
+      "linkTitle": "Chèn liên kết",
+      "linkSample": "Liên kết",
+      "codeTitle": "Mã nguồn (`code`)",
+      "codeSample": "code"
+    },
+    "schedulePopover": {
+      "title": "Hẹn giờ gửi tin nhắn",
+      "in15m": "Sau 15 phút",
+      "in1h": "Sau 1 giờ",
+      "tomorrow9am": "09:00 sáng mai (GMT+7)",
+      "customBtn": "Đặt lịch tùy chỉnh (GMT+7)"
+    },
+    "notices": {
+      "screenshotAttached": "Đã chụp màn hình và đính kèm vào khung chat!",
+      "screenshotCancelled": "Đã hủy chụp màn hình (hoặc dùng Ctrl+V dán ảnh).",
+      "scheduledAt": "Đã hẹn giờ gửi lúc {{time}}",
+      "scheduledUpdated": "Đã cập nhật tin hẹn giờ",
+      "scheduledSentNow": "Đã gửi tin nhắn hẹn giờ",
+      "scheduledCancelled": "Đã hủy tin hẹn giờ",
+      "pastedImage": "Đã dán ảnh từ Clipboard — bấm Gửi!"
+    },
+    "errors": {
+      "loadScheduled": "Không thể tải danh sách tin hẹn giờ",
+      "translateFailed": "Không dịch được",
+      "screenCaptureUnsupported": "Trình duyệt không hỗ trợ chụp màn hình trực tiếp — hãy dùng Ctrl+V dán ảnh!",
+      "scheduleEmpty": "Vui lòng nhập nội dung trước khi hẹn giờ gửi!",
+      "scheduleFuture": "Thời gian hẹn gửi phải ở trong tương lai",
+      "scheduleMaxDays": "Thời gian hẹn gửi tối đa 30 ngày kể từ hiện tại",
+      "scheduleFailed": "Không thể đặt lịch gửi tin nhắn",
+      "scheduledContentEmpty": "Nội dung không được trống",
+      "scheduleRange": "Thời gian hẹn gửi phải trong tương lai và không quá 30 ngày",
+      "scheduledUpdateFailed": "Không thể sửa tin hẹn giờ",
+      "scheduledSendNowFailed": "Không thể gửi ngay tin hẹn giờ",
+      "scheduledCancelFailed": "Không thể hủy tin hẹn giờ"
+    }
+  },
+  "emoji": {
+    "recentlyUsed": "Thường dùng",
+    "defaultEmojis": "Biểu tượng cảm xúc mặc định",
+    "smeStickersHint": "Sticker công việc EkoTech SME (bấm để gửi ngay)",
+    "favoritesTitle": "Cảm xúc yêu thích",
+    "tabStickerTitle": "Sticker SME",
+    "tabEmojiTitle": "Emoji",
+    "tabFavTitle": "Yêu thích",
+    "stickerBtnLabel": "Sticker SME",
+    "stickers": {
+      "approved": "ĐÃ DUYỆT",
+      "shipNow": "SHIP NGAY",
+      "okBoss": "OK SẾP",
+      "done": "HOÀN THÀNH",
+      "checking": "ĐANG CHECK",
+      "thanksTeam": "CẢM ƠN TEAM",
+      "quickMeet": "HỌP NHANH",
+      "dealClosed": "CHỐT DEAL"
+    }
+  },
+  "plusMenu": {
+    "media": "Hình ảnh và video",
+    "localFiles": "Tập tin cục bộ",
+    "localFolder": "Thư mục cục bộ",
+    "event": "Sự kiện",
+    "contactCard": "Thẻ liên hệ",
+    "task": "Tác vụ",
+    "translateActive": "Dịch khi gõ (Đang bật)",
+    "translate": "Dịch khi gõ",
+    "appShortcuts": "Ứng dụng phím tắt"
+  },
+  "membersDrawer": {
+    "title": "Chi tiết Nhóm",
+    "closeAria": "Đóng chi tiết nhóm",
+    "memberFallback": "Thành viên",
+    "tabs": {
+      "members": "Thành viên",
+      "media": "Kho Media",
+      "pins": "Ghim ({{count}})",
+      "settings": "Cài đặt"
+    },
+    "addMemberBtn": "Thêm người vào nhóm",
+    "searchPlaceholder": "Tìm nhân sự...",
+    "allMembersInGroup": "Tất cả nhân sự đã ở trong nhóm này.",
+    "cancel": "Hủy",
+    "addConfirm": "Thêm ({{count}})",
+    "roles": {
+      "owner": "Trưởng nhóm",
+      "admin": "Phó nhóm",
+      "member": "Thành viên"
+    },
+    "removeMemberTitle": "Mời ra khỏi nhóm",
+    "media": {
+      "imagesTab": "Ảnh ({{count}})",
+      "filesTab": "Tệp ({{count}})",
+      "linksTab": "Link ({{count}})",
+      "voiceTab": "Voice ({{count}})",
+      "emptyImages": "Chưa có hình ảnh nào trong kênh.",
+      "emptyFiles": "Chưa có tài liệu nào trong kênh.",
+      "emptyLinks": "Chưa có liên kết nào được gửi.",
+      "sentBy": "Gửi bởi {{name}}",
+      "emptyVoice": "Chưa có tin nhắn thoại nào."
+    },
+    "pins": {
+      "pinnedMessages": "Tin nhắn đã ghim ({{count}})",
+      "emptyPinned": "Chưa có tin nhắn nào được ghim.",
+      "sharedFiles": "Tệp chia sẻ trong nhóm ({{count}})"
+    },
+    "settings": {
+      "pinChat": "Ghim hội thoại lên đầu",
+      "unpinChat": "Bỏ ghim hội thoại",
+      "notifModeTitle": "Chế độ thông báo kênh",
+      "notifAll": "Tất cả",
+      "notifMentions": "Chỉ @mình",
+      "notifMute": "Tắt tiếng",
+      "groupInfoTitle": "Thông tin nhóm",
+      "visPublic": "Công khai (Toàn công ty)",
+      "visPrivate": "Nhóm kín (Chỉ thành viên)",
+      "visGuest": "Cho phép CTV / Guest",
+      "saveBtn": "Lưu cài đặt nhóm",
+      "leaveGroup": "Rời khỏi nhóm"
+    },
+    "notices": {
+      "notifModeChanged": "Đã chuyển thông báo kênh sang \"{{mode}}\"",
+      "savedSettings": "Đã lưu cài đặt nhóm"
+    },
+    "errors": {
+      "addMembers": "Không thể thêm thành viên vào nhóm",
+      "pinChat": "Không thể ghim/bỏ ghim hội thoại",
+      "notifMode": "Không thể cập nhật chế độ thông báo",
+      "saveSettings": "Không thể lưu cài đặt nhóm",
+      "leaveGroup": "Không thể rời khỏi nhóm"
+    }
+  },
+  "newChat": {
+    "newGroupTab": "Tạo Nhóm mới",
+    "dmTab": "Nhắn tin 1-1",
+    "closeAria": "Đóng",
+    "groupNamePlaceholder": "Tên nhóm (VD: Team Launch Q1)",
+    "groupDescPlaceholder": "Mô tả mục tiêu nhóm...",
+    "visPrivate": "Nhóm kín",
+    "visPublic": "Công khai",
+    "visGuest": "Gồm CTV",
+    "selectMembers": "Chọn thành viên ban đầu ({{count}} đã chọn)",
+    "creating": "Đang tạo nhóm...",
+    "createBtn": "Tạo Nhóm"
+  },
+  "thread": {
+    "title": "Luồng phản hồi (Thread)",
+    "closeAria": "Đóng Thread",
+    "loading": "Đang tải luồng thảo luận...",
+    "replyCount": "{{count}} phản hồi trong luồng",
+    "replyPlaceholder": "Trả lời trong luồng...",
+    "errors": {
+      "markRead": "Không thể cập nhật trạng thái đã đọc luồng",
+      "load": "Không thể tải luồng phản hồi",
+      "sendReply": "Không thể gửi phản hồi trong luồng"
+    }
+  },
+  "cloudPicker": {
+    "title": "Chọn tệp từ EkoDrive",
+    "closeAria": "Đóng",
+    "searchPlaceholder": "Tìm tệp trên Cloud...",
+    "cancel": "Hủy",
+    "attachCount": "Đính kèm ({{count}})"
+  },
+  "forward": {
+    "title": "Chuyển tiếp tin nhắn",
+    "closeAria": "Đóng",
+    "attachmentFallback": "Tệp đính kèm",
+    "cancel": "Hủy",
+    "submitCount": "Chuyển tiếp ({{count}})"
+  },
+  "readReceipts": {
+    "title": "Trạng thái Đã xem (Read Receipts)",
+    "closeAria": "Đóng",
+    "loading": "Đang tải...",
+    "readCount": "Đã xem ({{count}})",
+    "unreadCount": "Chưa xem ({{count}})"
+  }
+}

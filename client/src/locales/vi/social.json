@@ -1,0 +1,162 @@
+{
+  "moments": {
+    "header": {
+      "title": "Bảng tin nội bộ EkoMoments",
+      "subtitle": "Chia sẻ văn hóa doanh nghiệp, tin nội bộ, lời khen đồng đội và hỏi đáp ẩn danh trong công ty."
+    },
+    "categories": {
+      "all": "Tất cả",
+      "announcement": "Thông báo",
+      "culture": "Văn hóa & Chia sẻ",
+      "praise": "Khen ngợi",
+      "qa": "Hỏi đáp"
+    },
+    "badges": {
+      "announcement": "Thông báo",
+      "culture": "Văn hóa",
+      "praise": "Khen ngợi",
+      "qa": "Hỏi đáp"
+    },
+    "composer": {
+      "placeholder": "Chia sẻ điều gì đó tích cực cùng cả công ty...",
+      "imageAlt": "Ảnh đính kèm",
+      "removeImage": "Gỡ ảnh",
+      "uploadingImage": "Đang tải ảnh...",
+      "attachImage": "Đính kèm ảnh",
+      "anonymousOn": "Đang bật Ẩn danh",
+      "anonymousOff": "Đăng ẩn danh",
+      "publish": "Đăng bài"
+    },
+    "filter": {
+      "searchPlaceholder": "Tìm bài viết..."
+    },
+    "feed": {
+      "loading": "Đang tải Bảng tin...",
+      "empty": "Chưa có bài đăng nào trong chuyên mục này."
+    },
+    "post": {
+      "pinned": "Đã ghim",
+      "defaultRole": "Thành viên",
+      "editTitle": "Sửa bài viết",
+      "pinTitle": "Ghim / Bỏ ghim",
+      "deleteTitle": "Xóa bài",
+      "cancelEdit": "Hủy",
+      "savingEdit": "Đang lưu...",
+      "saveEdit": "Lưu sửa",
+      "imageAlt": "Hình ảnh bài đăng",
+      "commentsCount": "{{count}} bình luận",
+      "commentPlaceholder": "Viết bình luận...",
+      "sendComment": "Gửi"
+    },
+    "notices": {
+      "published": "Đã đăng bài lên Bảng tin nội bộ",
+      "deleted": "Đã xóa bài viết",
+      "updated": "Đã cập nhật bài viết"
+    },
+    "errors": {
+      "loadFailed": "Không tải được bảng tin EkoMoments",
+      "publishFailed": "Không thể đăng bài",
+      "uploadImageFailed": "Không tải được ảnh đính kèm",
+      "pinFailed": "Không ghim được bài viết",
+      "deleteFailed": "Không xóa được bài viết",
+      "updateFailed": "Không sửa được bài viết",
+      "reactFailed": "Không thể thả cảm xúc",
+      "commentFailed": "Không gửi được bình luận"
+    }
+  },
+  "contacts": {
+    "sidebar": {
+      "title": "Danh bạ tổ chức",
+      "allMembers": "Tất cả nhân sự",
+      "rolesHeading": "Vai trò",
+      "channelsHeading": "Nhóm & Kênh nội bộ ({{count}})"
+    },
+    "header": {
+      "showingCount": "Hiển thị {{count}} thành viên"
+    },
+    "filters": {
+      "departmentAria": "Lọc theo phòng ban",
+      "allDepartments": "Tất cả phòng ban",
+      "roleAria": "Lọc theo vai trò",
+      "allRoles": "Mọi vai trò",
+      "searchPlaceholder": "Tìm tên, email, chức danh..."
+    },
+    "roles": {
+      "admin": "Quản trị viên",
+      "manager": "Quản lý",
+      "member": "Thành viên",
+      "guest": "Cộng tác viên"
+    },
+    "rolesFilter": {
+      "all": "Tất cả vai trò",
+      "admin": "Quản trị",
+      "manager": "Quản lý",
+      "member": "Thành viên",
+      "guest": "Cộng tác viên",
+      "guestShort": "CTV"
+    },
+    "actions": {
+      "message": "Nhắn tin",
+      "callNow": "Gọi ngay"
+    },
+    "profile": {
+      "noPhone": "Chưa cập nhật số điện thoại",
+      "companyWide": "Toàn công ty"
+    },
+    "card": {
+      "you": "(Bạn)"
+    },
+    "drawer": {
+      "title": "Hồ sơ thành viên"
+    },
+    "notices": {
+      "emailCopied": "Đã sao chép {{email}}"
+    },
+    "empty": "Không tìm thấy nhân sự nào khớp bộ lọc."
+  },
+  "lingo": {
+    "header": {
+      "title": "Từ điển doanh nghiệp EkoLingo",
+      "subtitle": "Chuẩn hóa từ viết tắt & thuật ngữ nội bộ. Các từ khóa này sẽ tự động được gạch chân giải nghĩa ngay trong tin nhắn EkoChat."
+    },
+    "actions": {
+      "addTerm": "Thêm thuật ngữ",
+      "editTerm": "Sửa thuật ngữ",
+      "deleteTerm": "Xóa thuật ngữ"
+    },
+    "form": {
+      "createTitle": "Định nghĩa thuật ngữ mới",
+      "editTitle": "Chỉnh sửa thuật ngữ",
+      "defaultCategory": "Vận hành",
+      "termPlaceholder": "Từ khóa (VD: CAC, LTV, AOV)",
+      "aliasesPlaceholder": "Tên gọi khác (cách nhau dấu phẩy)",
+      "categoryPlaceholder": "Nhóm (Tăng trưởng, Kỹ thuật...)",
+      "definitionPlaceholder": "Giải thích chi tiết ý nghĩa và ngữ cảnh sử dụng trong công ty...",
+      "cancel": "Hủy",
+      "save": "Lưu thuật ngữ"
+    },
+    "filter": {
+      "all": "Tất cả",
+      "searchPlaceholder": "Tìm thuật ngữ..."
+    },
+    "loading": "Đang tải Từ điển nội bộ...",
+    "notices": {
+      "created": "Đã thêm thuật ngữ \"{{term}}\" vào Từ điển công ty",
+      "updated": "Đã cập nhật thuật ngữ \"{{term}}\"",
+      "deleted": "Đã xóa thuật ngữ \"{{term}}\""
+    },
+    "errors": {
+      "loadFailed": "Không tải được từ điển nội bộ",
+      "saveFailed": "Không thể lưu thuật ngữ",
+      "deleteFailed": "Không thể xóa thuật ngữ"
+    }
+  },
+  "sponsoredCard": {
+    "dismissedToast": "Đã ẩn thẻ gợi ý trong 3 ngày",
+    "defaultBadge": "Tài trợ",
+    "slideAria": "Gợi ý {{index}}",
+    "dismissTitle": "Ẩn gợi ý trong 3 ngày (hoặc vuốt ngang mạnh)",
+    "swipeHint": "Vuốt ngang để đổi / ẩn 3 ngày",
+    "defaultCta": "Xem thêm"
+  }
+}

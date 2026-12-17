@@ -1,3 +1,4 @@
+import i18next from '../../i18n';
 import type { DocBlock } from '../../types';
 
 export interface DocStarterTemplate {
@@ -15,74 +16,140 @@ export interface DocStarterTemplate {
 export const DOC_STARTER_TEMPLATES: DocStarterTemplate[] = [
   {
     key: 'todo',
-    label: 'To-Do List',
-    subtitle: 'Danh sách đầu việc & mục tiêu tuần',
+    get label() {
+      return i18next.t('docsWorkflow:docTemplates.todo.label');
+    },
+    get subtitle() {
+      return i18next.t('docsWorkflow:docTemplates.todo.subtitle');
+    },
     doc_type: 'note',
     location_space: 'drive',
-    folder: 'Công việc',
-    title: 'To-Do List — Sprint tuần này',
+    get folder() {
+      return i18next.t('docsWorkflow:docTemplates.todo.folder');
+    },
+    get title() {
+      return i18next.t('docsWorkflow:docTemplates.todo.title');
+    },
     accent: '#0052FF',
-    blocks: [
-      { id: 'td1', type: 'h2', text: 'Ưu tiên cao hôm nay' },
-      { id: 'td2', type: 'todo', text: 'Rà soát báo cáo tiến độ KOC & đối tác brand', checked: false },
-      { id: 'td3', type: 'todo', text: 'Chốt tài liệu quy trình onboarding nhân sự mới', checked: false },
-      { id: 'td4', type: 'callout', text: 'Mẹo: Di chuột vào dòng checklist và bấm "→ Task" để đẩy thẳng vào bảng Kanban.' },
-    ],
+    get blocks(): DocBlock[] {
+      return [
+        { id: 'td1', type: 'h2', text: i18next.t('docsWorkflow:docTemplates.todo.h2') },
+        { id: 'td2', type: 'todo', text: i18next.t('docsWorkflow:docTemplates.todo.todo1'), checked: false },
+        { id: 'td3', type: 'todo', text: i18next.t('docsWorkflow:docTemplates.todo.todo2'), checked: false },
+        { id: 'td4', type: 'callout', text: i18next.t('docsWorkflow:docTemplates.todo.callout') },
+      ];
+    },
   },
   {
     key: 'weekly',
-    label: 'Weekly Status Report',
-    subtitle: 'Báo cáo tổng kết tuần theo team',
+    get label() {
+      return i18next.t('docsWorkflow:docTemplates.weekly.label');
+    },
+    get subtitle() {
+      return i18next.t('docsWorkflow:docTemplates.weekly.subtitle');
+    },
     doc_type: 'wiki',
     location_space: 'wiki',
-    folder: 'Báo cáo tuần',
-    title: 'Weekly Status Report — Báo cáo tuần',
+    get folder() {
+      return i18next.t('docsWorkflow:docTemplates.weekly.folder');
+    },
+    get title() {
+      return i18next.t('docsWorkflow:docTemplates.weekly.title');
+    },
     accent: '#0E9F6E',
-    blocks: [
-      { id: 'wk1', type: 'h2', text: '1. Kết quả hoàn thành' },
-      {
-        id: 'wk2',
-        type: 'table',
-        text: 'Bảng tiến độ',
-        rows: [
-          ['Hạng mục', 'Phụ trách', 'Trạng thái'],
-          ['Chiến dịch Brand T11', 'Thảo Vy', 'Hoàn thành'],
-          ['Tối ưu EkoDrive & Mail', 'Gia Huy', 'Đang chạy'],
-        ],
-      },
-      { id: 'wk3', type: 'h2', text: '2. Điểm nghẽn & Đề xuất tuần tới' },
-      { id: 'wk4', type: 'bullet', text: 'Cần xác nhận ngân sách Q4 từ Ban Điều hành.' },
-    ],
+    get blocks(): DocBlock[] {
+      return [
+        { id: 'wk1', type: 'h2', text: i18next.t('docsWorkflow:docTemplates.weekly.h2Done') },
+        {
+          id: 'wk2',
+          type: 'table',
+          text: i18next.t('docsWorkflow:docTemplates.weekly.tableText'),
+          rows: [
+            [
+              i18next.t('docsWorkflow:docTemplates.weekly.colItem'),
+              i18next.t('docsWorkflow:docTemplates.weekly.colOwner'),
+              i18next.t('docsWorkflow:docTemplates.weekly.colStatus'),
+            ],
+            [
+              i18next.t('docsWorkflow:docTemplates.weekly.row1Item'),
+              i18next.t('docsWorkflow:docTemplates.weekly.row1Owner'),
+              i18next.t('docsWorkflow:docTemplates.weekly.row1Status'),
+            ],
+            [
+              i18next.t('docsWorkflow:docTemplates.weekly.row2Item'),
+              i18next.t('docsWorkflow:docTemplates.weekly.row2Owner'),
+              i18next.t('docsWorkflow:docTemplates.weekly.row2Status'),
+            ],
+          ],
+        },
+        { id: 'wk3', type: 'h2', text: i18next.t('docsWorkflow:docTemplates.weekly.h2Blockers') },
+        { id: 'wk4', type: 'bullet', text: i18next.t('docsWorkflow:docTemplates.weekly.bullet') },
+      ];
+    },
   },
   {
     key: 'plan',
-    label: 'Project Plan',
-    subtitle: 'Kế hoạch triển khai & phân rã mốc',
+    get label() {
+      return i18next.t('docsWorkflow:docTemplates.plan.label');
+    },
+    get subtitle() {
+      return i18next.t('docsWorkflow:docTemplates.plan.subtitle');
+    },
     doc_type: 'wiki',
     location_space: 'wiki',
-    folder: 'Dự án',
-    title: 'Project Plan — Kế hoạch dự án',
+    get folder() {
+      return i18next.t('docsWorkflow:docTemplates.plan.folder');
+    },
+    get title() {
+      return i18next.t('docsWorkflow:docTemplates.plan.title');
+    },
     accent: '#7C3AED',
-    blocks: [
-      { id: 'pl1', type: 'h1', text: 'Bối cảnh & Mục tiêu' },
-      { id: 'pl2', type: 'p', text: 'Mô tả phạm vi dự án, KPI đầu ra và tiêu chí nghiệm thu của Eko Tech Agency.' },
-      { id: 'pl3', type: 'columns', text: '', columns: ['Mục tiêu kinh doanh\n• Tăng 30% hiệu suất phối hợp', 'Nguồn lực & Rủi ro\n• 5 nhân sự core · Mốc 4 tuần'] },
-      { id: 'pl4', type: 'todo', text: 'Chốt kickoff & phân công nhiệm vụ từng bộ phận', checked: false },
-    ],
+    get blocks(): DocBlock[] {
+      return [
+        { id: 'pl1', type: 'h1', text: i18next.t('docsWorkflow:docTemplates.plan.h1') },
+        { id: 'pl2', type: 'p', text: i18next.t('docsWorkflow:docTemplates.plan.p') },
+        {
+          id: 'pl3',
+          type: 'columns',
+          text: '',
+          columns: [
+            i18next.t('docsWorkflow:docTemplates.plan.colLeft'),
+            i18next.t('docsWorkflow:docTemplates.plan.colRight'),
+          ],
+        },
+        { id: 'pl4', type: 'todo', text: i18next.t('docsWorkflow:docTemplates.plan.todo'), checked: false },
+      ];
+    },
   },
   {
     key: 'sop',
-    label: 'Quy trình SOP (Wiki)',
-    subtitle: 'Tài liệu chuẩn hóa quy trình nội bộ',
+    get label() {
+      return i18next.t('docsWorkflow:docTemplates.sop.label');
+    },
+    get subtitle() {
+      return i18next.t('docsWorkflow:docTemplates.sop.subtitle');
+    },
     doc_type: 'wiki',
     location_space: 'wiki',
-    folder: 'SOP',
-    title: 'SOP: Quy trình chuẩn vận hành',
+    get folder() {
+      return i18next.t('docsWorkflow:docTemplates.sop.folder');
+    },
+    get title() {
+      return i18next.t('docsWorkflow:docTemplates.sop.title');
+    },
     accent: '#D97706',
-    blocks: [
-      { id: 'sp1', type: 'h1', text: '1. Phạm vi áp dụng' },
-      { id: 'sp2', type: 'p', text: 'Áp dụng cho toàn thể nhân sự và cộng tác viên chính thức.' },
-      { id: 'sp3', type: 'toggle', text: 'Checklist bàn giao tài liệu chuẩn', open: true, childrenText: 'Kiểm tra đặt tên file, lưu bản gốc lên EkoDrive và gắn link trong EkoBase.' },
-    ],
+    get blocks(): DocBlock[] {
+      return [
+        { id: 'sp1', type: 'h1', text: i18next.t('docsWorkflow:docTemplates.sop.h1') },
+        { id: 'sp2', type: 'p', text: i18next.t('docsWorkflow:docTemplates.sop.p') },
+        {
+          id: 'sp3',
+          type: 'toggle',
+          text: i18next.t('docsWorkflow:docTemplates.sop.toggleText'),
+          open: true,
+          childrenText: i18next.t('docsWorkflow:docTemplates.sop.toggleChildren'),
+        },
+      ];
+    },
   },
 ];

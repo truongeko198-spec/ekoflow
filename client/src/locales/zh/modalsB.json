@@ -1,0 +1,214 @@
+{
+  "ui": {
+    "dropdown": {
+      "placeholder": "请选择...",
+      "empty": "暂无选项"
+    },
+    "drawer": {
+      "closeAria": "关闭抽屉"
+    },
+    "modal": {
+      "closeAria": "关闭弹窗"
+    },
+    "segmentedTabs": {
+      "defaultAria": "选项"
+    },
+    "stepperRail": {
+      "defaultAria": "配置步骤"
+    }
+  },
+  "shortcuts": {
+    "title": "EkoFlow 快捷键",
+    "subtitle": "跨工作台快速操作",
+    "groups": {
+      "general": {
+        "title": "全局导航",
+        "items": {
+          "commandPalette": "打开全局搜索与快捷命令",
+          "help": "打开快捷键面板",
+          "escape": "关闭弹窗或退出单元格编辑"
+        }
+      },
+      "sheet": {
+        "title": "EkoSheet — 电子表格",
+        "items": {
+          "findReplace": "在表格中查找与替换",
+          "clipboard": "复制、剪切与粘贴（自动偏移引用）",
+          "undoRedo": "撤销与重做单元格操作",
+          "contextMenuKeys": "右键单元格",
+          "contextMenu": "打开右键菜单（插入/删除行和列）",
+          "autoFitKeys": "双击列边界",
+          "autoFit": "根据内容自动调整列宽"
+        }
+      },
+      "mailDocs": {
+        "title": "EkoMail 与 EkoDocs",
+        "items": {
+          "sendMail": "在 EkoMail 中快速发送草稿邮件",
+          "slashCmdKeys": "/（在行首输入）",
+          "slashCmd": "在 EkoDocs 中打开内容块插入菜单",
+          "undoRedo": "编辑云文档时撤销与重做"
+        }
+      }
+    }
+  },
+  "voiceRecorder": {
+    "startTitle": "录制语音消息",
+    "stopTitle": "停止并附加录音",
+    "openPermissions": "打开权限设置",
+    "retry": "重试",
+    "errors": {
+      "unsupported": "当前设备不支持麦克风录音。",
+      "permissionDenied": "未授予麦克风权限 — 请前往“权限与设备”开启。",
+      "notFound": "未检测到设备上的麦克风。",
+      "inUse": "麦克风正被其他应用占用。",
+      "generic": "无法访问麦克风进行录音。"
+    }
+  },
+  "favorites": {
+    "title": "收藏与已保存",
+    "subtitle": "来自工作台的重要消息、邮件与云文档",
+    "searchPlaceholder": "搜索已保存项目...",
+    "loading": "正在加载已保存项目...",
+    "emptyTitle": "暂无已保存项目",
+    "emptyHint": "点击聊天消息或邮件上的收藏图标即可快速保存到此处。",
+    "openSource": "打开来源",
+    "removeTitle": "取消收藏",
+    "types": {
+      "all": "全部",
+      "message": "消息",
+      "email": "邮件",
+      "doc": "云文档",
+      "file": "文件"
+    }
+  },
+  "entityLinks": {
+    "title": "跨模块关联 ({{count}})",
+    "addLink": "添加关联",
+    "closePicker": "关闭",
+    "searchPlaceholder": "搜索任务、云文档、审批、EkoBase、日程...",
+    "noResults": "未找到匹配项。",
+    "linkLabel": "关联 {{type}}",
+    "loading": "正在加载关联...",
+    "empty": "尚未关联其他模块内容。",
+    "removeTitle": "移除关联",
+    "types": {
+      "task": "任务",
+      "approval": "审批",
+      "doc": "云文档",
+      "base_record": "EkoBase",
+      "event": "日程",
+      "sheet": "表格",
+      "file": "EkoDrive"
+    }
+  },
+  "workspace": {
+    "title": "企业工作空间",
+    "currentPrefix": "当前选择：",
+    "tabsAria": "工作空间选项",
+    "codeLabel": "代码：{{code}}",
+    "createNewSpace": "创建新企业空间",
+    "tabs": {
+      "list": "企业 ({{count}})",
+      "create": "+ 创建企业",
+      "join": "邀请码"
+    },
+    "create": {
+      "nameLabel": "新企业 / 组织名称",
+      "namePlaceholder": "例如：Eko Commerce 科技有限公司...",
+      "planLabel": "默认存储方案",
+      "plans": {
+        "enterprise": "企业版",
+        "startup": "创业版"
+      },
+      "infoHint": "系统将自动为您的企业生成成员邀请码和专属存储空间。",
+      "submit": "创建企业",
+      "submitting": "正在创建..."
+    },
+    "join": {
+      "codeLabel": "企业邀请码",
+      "codePlaceholder": "例如：EKO-8842-VN",
+      "submit": "加入",
+      "submitting": "正在验证..."
+    },
+    "actions": {
+      "cancel": "取消"
+    },
+    "errors": {
+      "createFailed": "无法创建企业",
+      "joinFailed": "无法加入企业",
+      "switchFailed": "无法切换企业"
+    }
+  },
+  "publicForm": {
+    "badge": "EkoBase · 公开表单",
+    "loading": "正在加载表单...",
+    "submittedTitle": "已记录您的回复！",
+    "submittedSubtitle": "感谢您填写《{{title}}》。",
+    "submitAnother": "再提交一份",
+    "selectPlaceholder": "请选择...",
+    "checkboxYes": "是 / 同意",
+    "submit": "提交表单",
+    "submitting": "正在提交...",
+    "errors": {
+      "loadFailed": "无法加载表单",
+      "submitFailed": "提交表单失败"
+    }
+  },
+  "skillCard": {
+    "bot": {
+      "defaultTitle": "EkoBot 助手"
+    },
+    "approval": {
+      "types": {
+        "leave": "请假申请",
+        "attendanceCorrection": "考勤异常说明",
+        "expense": "费用报销 / 预支"
+      },
+      "status": {
+        "approved": "已通过",
+        "rejected": "已拒绝",
+        "returned": "待补充",
+        "cancelled": "已撤销",
+        "withdrawn": "已撤回",
+        "cancelPending": "撤销审批中",
+        "step": "第 {{current}}/{{total}} 步"
+      },
+      "currentStep": "当前节点：{{name}}",
+      "byPrefix": "发起人",
+      "defaultRequester": "成员",
+      "reject": "拒绝",
+      "approveCancel": "同意撤销",
+      "approveNow": "立即通过",
+      "rejectPlaceholder": "请输入拒绝原因...",
+      "cancel": "取消",
+      "confirm": "确认"
+    },
+    "poll": {
+      "header": "群投票 · {{count}} 票"
+    },
+    "doc": {
+      "subtitle": "云文档与 SOP · {{category}}"
+    },
+    "merged": {
+      "defaultTitle": "合并消息",
+      "count": "{{count}} 条",
+      "more": "+{{count}} 条更多消息..."
+    },
+    "contact": {
+      "header": "内部联系人名片",
+      "messageDm": "发起单聊"
+    },
+    "event": {
+      "header": "EkoCalendar 日程事件",
+      "allDay": "全天",
+      "invitedBy": "由 {{name}} 邀请",
+      "rsvpError": "无法发送回复",
+      "rsvp": {
+        "accepted": "参加",
+        "tentative": "待定",
+        "declined": "拒绝"
+      }
+    }
+  }
+}

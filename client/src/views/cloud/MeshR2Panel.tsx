@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Download,
@@ -36,6 +37,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
   onRefresh,
   onNotice,
 }) => {
+  const { t } = useTranslation('drive');
   const [uploading, setUploading] = useState(false);
   const [decommissioningId, setDecommissioningId] = useState<string | null>(null);
   const [localStats, setLocalStats] = useState<LocalShardStats | null>(null);
@@ -57,7 +59,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
     e.target.value = '';
     if (!file) return;
     if (e2eePassphrase.trim().length < 6) {
-      onNotice('Mật khẩu Vault cục bộ cần tối thiểu 6 ký tự');
+      onNotice(t('mesh.e2ee.passphraseMinLength'));
       return;
     }
     setE2eeBusy(true);
@@ -71,10 +73,10 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
         client_wrap_meta: packed.client_wrap_meta,
         shards: packed.shards,
       });
-      onNotice(`Đã mã hóa E2EE trên máy & phân mảnh RS(2,2) tệp "${file.name}"`);
+      onNotice(t('mesh.e2ee.uploadSuccess', { name: file.name }));
       await onRefresh();
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể mã hóa và tải tệp E2EE');
+      onNotice(err?.message || t('mesh.e2ee.uploadError'));
     } finally {
       setE2eeBusy(false);
     }
@@ -83,10 +85,10 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
   async function handleE2eeDecryptDownload(manifestId: string, fallbackName: string) {
     let pass = e2eePassphrase.trim();
     if (pass.length < 6 && typeof window !== 'undefined') {
-      pass = (window.prompt('Nhập mật khẩu Vault cục bộ để giải mã tệp:') || '').trim();
+      pass = (window.prompt(t('mesh.e2ee.decryptPrompt')) || '').trim();
     }
     if (pass.length < 6) {
-      onNotice('Cần mật khẩu Vault cục bộ (tối thiểu 6 ký tự) để giải mã');
+      onNotice(t('mesh.e2ee.decryptPassphraseRequired'));
       return;
     }
     setE2eeBusy(true);
@@ -107,9 +109,9 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      onNotice(`Đã giải mã cục bộ & kiểm tra toàn vẹn SHA-256 cho "${a.download}"`);
+      onNotice(t('mesh.e2ee.decryptSuccess', { name: a.download }));
     } catch (err: any) {
-      onNotice(err?.message || 'Sai mật khẩu Vault hoặc thiếu phân mảnh để giải mã');
+      onNotice(err?.message || t('mesh.e2ee.decryptError'));
     } finally {
       setE2eeBusy(false);
     }
@@ -130,7 +132,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
         const stats = await getLocalDeviceShardStats(orgId, u.id);
         setLocalStats(stats);
         await onRefresh();
-        onNotice(`Đã đồng bộ ${res.synced} mảnh mã hóa về bộ nhớ thiết bị này (${stats.shardCount} mảnh cục bộ).`);
+        onNotice(t('mesh.deviceSynced', { count: res.synced, total: stats.shardCount }));
       }
     } finally {
       setSyncingDevice(false);
@@ -149,9 +151,9 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
         content_base64,
       });
       await onRefresh();
-      onNotice(`Đã tải lên & bảo vệ an toàn tệp "${file.name}"`);
+      onNotice(t('mesh.uploadSuccess', { name: file.name }));
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể tải tệp lên');
+      onNotice(err?.message || t('mesh.uploadError'));
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -170,9 +172,9 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
       setDeviceName('');
       setAddNodeOpen(false);
       await onRefresh();
-      onNotice('Đã thêm thiết bị đồng bộ mới');
+      onNotice(t('mesh.nodeAdded'));
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể thêm thiết bị đồng bộ');
+      onNotice(err?.message || t('mesh.nodeAddError'));
     }
   }
 
@@ -216,13 +218,13 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
           <h2 className="text-base font-extrabold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
             <ShieldCheck className="w-4 h-4 text-[#0052FF]" />
             <span>
-              {adminMode ? 'Dung lượng lưu trữ & Thiết bị đồng bộ' : 'Thiết bị đồng bộ & Kho tệp bảo mật'}
+              {adminMode ? t('mesh.header.adminTitle') : t('mesh.header.userTitle')}
             </span>
           </h2>
           <p className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
             {adminMode
-              ? 'Mỗi công ty được bảo vệ bằng khóa mã hóa độc lập. Tài liệu được tự động sao lưu dự phòng trên nhiều thiết bị.'
-              : 'Quản lý máy tính và điện thoại đang đồng bộ tệp bảo mật trong không gian làm việc.'}
+              ? t('mesh.header.adminSubtitle')
+              : t('mesh.header.userSubtitle')}
           </p>
         </div>
 
@@ -236,13 +238,15 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             style={{ borderColor: 'var(--border-subtle)' }}
             title={
               localStats
-                ? `Lưu trữ thật trên thiết bị (${localStats.storageMode === 'electron-disk' ? 'Ổ đĩa Laptop' : 'IndexedDB Mobile/Web'})`
-                : 'Đồng bộ mảnh mã hóa về máy này'
+                ? t('mesh.syncBtnTitleActive', {
+                    mode: localStats.storageMode === 'electron-disk' ? t('mesh.storageMode.electron') : t('mesh.storageMode.web'),
+                  })
+                : t('mesh.syncBtnTitleDefault')
             }
           >
             <RefreshCw className={`w-3.5 h-3.5 text-[#0052FF] ${syncingDevice ? 'animate-spin' : ''}`} />
             <span>
-              Đồng bộ về máy ({localStats?.shardCount ?? 0} mảnh · {formatBytes(localStats?.usedBytes ?? 0)})
+              {t('mesh.syncBtnLabel', { count: localStats?.shardCount ?? 0, size: formatBytes(localStats?.usedBytes ?? 0) })}
             </span>
           </button>
           <button
@@ -253,7 +257,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             className="studio-btn-primary rounded-[6px] px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <UploadCloud className="w-3.5 h-3.5" />
-            <span>{uploading ? 'Đang tải lên...' : 'Tải tệp bảo mật'}</span>
+            <span>{uploading ? t('mesh.uploading') : t('mesh.uploadBtn')}</span>
           </button>
         </div>
       </div>
@@ -264,10 +268,10 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
           <div className="studio-card rounded-xl p-4 space-y-2" data-testid="tenant-storage-quota-card">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
-                <HardDrive className="w-4 h-4 text-[#0052FF]" /> Gói dung lượng công ty
+                <HardDrive className="w-4 h-4 text-[#0052FF]" /> {t('mesh.cards.orgQuota')}
               </span>
               <span className="px-2 py-0.5 rounded-[4px] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold text-[10px]">
-                {storageUsagePct}% đã dùng
+                {t('mesh.cards.percentUsed', { pct: storageUsagePct })}
               </span>
             </div>
             <div className="text-lg font-extrabold font-num" style={{ color: 'var(--text-primary)' }}>
@@ -286,41 +290,41 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
               />
             </div>
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Không gian lưu trữ độc lập cho tổ chức · Mã hóa AES-256
+              {t('mesh.cards.orgQuotaHint')}
             </div>
           </div>
 
           <div className="studio-card rounded-xl p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-[#0052FF] flex items-center gap-1.5">
-                <Laptop className="w-4 h-4" /> Thiết bị đồng bộ tổ chức
+                <Laptop className="w-4 h-4" /> {t('mesh.cards.orgDevices')}
               </span>
               <span className="px-2 py-0.5 rounded-[4px] bg-emerald-500/15 text-[#0F9D76] font-semibold text-[10px]">
-                {summary?.desktopNodesOnline || 0} máy tính · {summary?.mobileNodesOnline || 0} điện thoại
+                {t('mesh.cards.desktopCount', { count: summary?.desktopNodesOnline || 0 })} · {t('mesh.cards.mobileCount', { count: summary?.mobileNodesOnline || 0 })}
               </span>
             </div>
             <div className="text-lg font-extrabold font-num" style={{ color: 'var(--text-primary)' }}>
               {formatBytes(devicePoolBytes)}
             </div>
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Tổng dung lượng đóng góp từ ứng dụng nhân sự
+              {t('mesh.cards.orgDevicesHint')}
             </div>
           </div>
 
           <div className="studio-card rounded-xl p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-[#0F9D76] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4" /> Bảo vệ dữ liệu tổ chức
+                <ShieldCheck className="w-4 h-4" /> {t('mesh.cards.dataProtection')}
               </span>
               <span className="px-2 py-0.5 rounded-[4px] bg-[#0052FF]/12 text-[#0052FF] font-semibold text-[10px]">
-                {healthyFiles}/{totalProtectedFiles} tệp
+                {t('mesh.cards.filesCount', { healthy: healthyFiles, total: totalProtectedFiles })}
               </span>
             </div>
             <div className="text-lg font-extrabold font-num" style={{ color: 'var(--text-primary)' }}>
-              {protectionHealthPct}% An toàn
+              {t('mesh.cards.protectionSafe', { pct: protectionHealthPct })}
             </div>
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Tự động sao lưu dự phòng &amp; bảo vệ khi gỡ ứng dụng
+              {t('mesh.cards.dataProtectionHint')}
             </div>
           </div>
         </div>
@@ -332,9 +336,9 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             </div>
             <div>
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Máy tính đang đồng bộ
+                {t('mesh.cards.syncingDesktops')}
               </div>
-              <div className="text-base font-extrabold font-num">{summary?.desktopNodesOnline || 0} thiết bị</div>
+              <div className="text-base font-extrabold font-num">{t('mesh.cards.deviceCount', { count: summary?.desktopNodesOnline || 0 })}</div>
             </div>
           </div>
           <div className="studio-card rounded-xl p-4 flex items-center gap-3">
@@ -343,9 +347,9 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             </div>
             <div>
               <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Điện thoại đang liên kết
+                {t('mesh.cards.linkedPhones')}
               </div>
-              <div className="text-base font-extrabold font-num">{summary?.mobileNodesOnline || 0} thiết bị</div>
+              <div className="text-base font-extrabold font-num">{t('mesh.cards.deviceCount', { count: summary?.mobileNodesOnline || 0 })}</div>
             </div>
           </div>
         </div>
@@ -360,10 +364,10 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
         <div className="space-y-0.5 min-w-0">
           <div className="font-bold text-[13px] flex items-center gap-1.5" style={{ color: '#0B1F5C' }}>
             <Lock className="w-4 h-4 text-[#0052FF] shrink-0" />
-            <span style={{ color: 'var(--text-primary)' }}>Kho mã hóa Zero-Knowledge trên thiết bị</span>
+            <span style={{ color: 'var(--text-primary)' }}>{t('mesh.e2ee.title')}</span>
           </div>
           <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Mật khẩu chỉ nằm trên thiết bị của bạn — tệp được mã hóa AES-256-GCM và băm nhỏ 4 mảnh RS(2,2) trước khi rời trình duyệt.
+            {t('mesh.e2ee.subtitle')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -378,7 +382,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             type="password"
             value={e2eePassphrase}
             onChange={(e) => setE2eePassphrase(e.target.value)}
-            placeholder="Mật khẩu Vault cục bộ (>= 6 ký tự)"
+            placeholder={t('mesh.e2ee.passphrasePlaceholder')}
             data-testid="mesh-e2ee-passphrase-input"
             className="studio-input rounded-[6px] px-2.5 py-1.5 text-xs w-56"
           />
@@ -388,7 +392,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             data-testid="mesh-e2ee-upload-btn"
             onClick={() => {
               if (e2eePassphrase.trim().length < 6) {
-                onNotice('Nhập mật khẩu Vault cục bộ (ít nhất 6 ký tự) trước khi chọn tệp');
+                onNotice(t('mesh.e2ee.passphraseRequiredBeforePick'));
                 return;
               }
               e2eeFileInputRef.current?.click();
@@ -396,7 +400,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             className="px-3 py-1.5 rounded-[6px] bg-[#0052FF] hover:bg-[#0041CC] text-white font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <KeyRound className="w-3.5 h-3.5" />
-            {e2eeBusy ? 'Đang mã hóa...' : 'Tải tệp E2EE (Mã hóa trên máy)'}
+            {e2eeBusy ? t('mesh.e2ee.encrypting') : t('mesh.e2ee.uploadBtn')}
           </button>
         </div>
       </div>
@@ -408,8 +412,8 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             <Server className="w-4 h-4 text-[#0052FF]" />
             <span>
               {adminMode
-                ? `Thiết bị nhân sự đang liên kết (${endUserNodes.length})`
-                : `Thiết bị đã liên kết (${endUserNodes.length})`}
+                ? t('mesh.devices.adminTitle', { total: endUserNodes.length })
+                : t('mesh.devices.userTitle', { total: endUserNodes.length })}
             </span>
           </div>
           <button
@@ -418,7 +422,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
             onClick={() => setAddNodeOpen((v) => !v)}
             className="px-2.5 py-1 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold flex items-center gap-1 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" /> Thêm thiết bị
+            <Plus className="w-3.5 h-3.5" /> {t('mesh.devices.addBtn')}
           </button>
         </div>
 
@@ -432,7 +436,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
               required
               value={deviceName}
               onChange={(e) => setDeviceName(e.target.value)}
-              placeholder="Tên thiết bị (VD: MacBook Văn phòng)"
+              placeholder={t('mesh.devices.namePlaceholder')}
               className="studio-input rounded-[6px] px-2.5 py-1.5 text-xs sm:col-span-2"
             />
             <select
@@ -440,8 +444,8 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
               onChange={(e) => setPlatform(e.target.value as any)}
               className="studio-input rounded-[6px] px-2.5 py-1.5 text-xs"
             >
-              <option value="desktop">Máy tính (Desktop)</option>
-              <option value="mobile">Điện thoại (Mobile)</option>
+              <option value="desktop">{t('mesh.devices.platformDesktop')}</option>
+              <option value="mobile">{t('mesh.devices.platformMobile')}</option>
             </select>
             <div className="flex gap-1.5">
               <input
@@ -450,10 +454,10 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                 value={allocatedGb}
                 onChange={(e) => setAllocatedGb(Number(e.target.value))}
                 className="studio-input rounded-[6px] px-2 py-1.5 text-xs w-20"
-                title="Dung lượng đóng góp (GB)"
+                title={t('mesh.devices.allocatedGbTitle')}
               />
               <button type="submit" className="studio-btn-primary px-3 py-1.5 rounded-[6px] text-xs flex-1 cursor-pointer">
-                Lưu
+                {t('mesh.devices.saveBtn')}
               </button>
             </div>
           </form>
@@ -475,7 +479,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                       {cleanName}
                     </div>
                     <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      {node.platform === 'mobile' ? 'Ứng dụng di động' : 'Ứng dụng máy tính'}
+                      {node.platform === 'mobile' ? t('mesh.devices.mobileApp') : t('mesh.devices.desktopApp')}
                     </div>
                   </div>
                   <span
@@ -487,7 +491,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                         : 'bg-[var(--bg-surface-2)] text-[var(--text-muted)]'
                     }`}
                   >
-                    {node.decommissioned_at ? 'Đã thu hồi' : isOnline ? 'Đang hoạt động' : 'Ngoại tuyến'}
+                    {node.decommissioned_at ? t('mesh.devices.statusDecommissioned') : isOnline ? t('mesh.devices.statusOnline') : t('mesh.devices.statusOffline')}
                   </span>
                 </div>
 
@@ -496,7 +500,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                   style={{ borderColor: 'var(--border-subtle)' }}
                 >
                   <span style={{ color: 'var(--text-muted)' }}>
-                    Đã dùng: <b>{formatBytes(node.used_bytes)}</b> / {formatBytes(node.allocated_bytes)}
+                    {t('mesh.devices.usedLabel')} <b>{formatBytes(node.used_bytes)}</b> / {formatBytes(node.allocated_bytes)}
                   </span>
                   {(adminMode || canAdmin) && (
                     <div className="flex items-center gap-1.5">
@@ -510,15 +514,15 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                             try {
                               await api.decommissionMeshNode(node.id);
                               await onRefresh();
-                              onNotice(`Đã thu hồi thiết bị "${cleanName}" và đảm bảo an toàn dữ liệu cho công ty.`);
+                              onNotice(t('mesh.devices.decommissionSuccess', { name: cleanName }));
                             } finally {
                               setDecommissioningId(null);
                             }
                           }}
                           className="text-[#C97A16] hover:underline font-sans font-semibold text-[10.5px] cursor-pointer"
-                          title="Thu hồi quyền thiết bị và tự động đồng bộ lại dữ liệu sang thiết bị khác"
+                          title={t('mesh.devices.decommissionTitle')}
                         >
-                          {decommissioningId === node.id ? 'Đang xử lý...' : 'Thu hồi thiết bị'}
+                          {decommissioningId === node.id ? t('mesh.devices.decommissioning') : t('mesh.devices.decommissionBtn')}
                         </button>
                       )}
                       <button
@@ -528,7 +532,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                           await onRefresh();
                         }}
                         className="text-[var(--text-muted)] hover:text-[#DC2626] cursor-pointer"
-                        title="Xóa thiết bị"
+                        title={t('mesh.devices.deleteTitle')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -549,10 +553,10 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
         >
           <div className="font-bold text-[13px] flex items-center gap-2">
             <Lock className="w-4 h-4 text-[#0F9D76]" />
-            <span>Kho tệp bảo mật công ty ({manifests.length})</span>
+            <span>{t('mesh.files.title', { total: manifests.length })}</span>
           </div>
           <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Mã hóa riêng theo tổ chức
+            {t('mesh.files.orgEncryptedHint')}
           </span>
         </div>
 
@@ -560,7 +564,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
           <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>
             <HardDrive className="w-8 h-8 mx-auto mb-2 opacity-30" />
             <div>
-              Chưa có tệp nào. Bấm <b>"Tải tệp bảo mật"</b> để bắt đầu.
+              {t('mesh.files.emptyPrefix')} <b>"{t('mesh.uploadBtn')}"</b> {t('mesh.files.emptySuffix')}
             </div>
           </div>
         ) : (
@@ -571,11 +575,11 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                 style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}
               >
                 <tr>
-                  <th className="py-2 px-4 font-bold">Tên tệp</th>
-                  <th className="py-2 px-3 font-bold">Dung lượng</th>
-                  <th className="py-2 px-3 font-bold">Trạng thái bảo vệ</th>
-                  <th className="py-2 px-3 font-bold">Cập nhật</th>
-                  <th className="py-2 px-4 text-right font-bold">Thao tác</th>
+                  <th className="py-2 px-4 font-bold">{t('mesh.files.colName')}</th>
+                  <th className="py-2 px-3 font-bold">{t('mesh.files.colSize')}</th>
+                  <th className="py-2 px-3 font-bold">{t('mesh.files.colProtection')}</th>
+                  <th className="py-2 px-3 font-bold">{t('mesh.files.colUpdated')}</th>
+                  <th className="py-2 px-4 text-right font-bold">{t('mesh.files.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -603,7 +607,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                           }`}
                         >
                           <CheckCircle2 className="w-3 h-3" />
-                          {protectedOk ? 'Đã bảo vệ an toàn' : 'Đang đồng bộ'}
+                          {protectedOk ? t('mesh.files.statusProtected') : t('mesh.files.statusSyncing')}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -618,7 +622,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                             onClick={() => handleE2eeDecryptDownload(m.id, m.file_name)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[#0052FF]/12 text-[#0052FF] font-semibold hover:opacity-90 cursor-pointer disabled:opacity-50"
                           >
-                            <KeyRound className="w-3.5 h-3.5" /> Giải mã cục bộ
+                            <KeyRound className="w-3.5 h-3.5" /> {t('mesh.files.decryptLocal')}
                           </button>
                         ) : (
                           <a
@@ -627,7 +631,7 @@ export const MeshR2Panel: React.FC<MeshR2PanelProps> = ({
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-[var(--accent-soft)] text-[var(--accent)] font-semibold hover:opacity-90"
                           >
-                            <Download className="w-3.5 h-3.5" /> Tải về
+                            <Download className="w-3.5 h-3.5" /> {t('mesh.files.download')}
                           </a>
                         )}
                       </td>

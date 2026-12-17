@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { Mic, MicOff, Video, VideoOff, MonitorUp, PhoneOff, Headphones, Maximize2 } from 'lucide-react';
 import { EKO_SPRING } from './ui';
@@ -23,6 +24,7 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
   onJoin,
   onEnd,
 }) => {
+  const { t } = useTranslation('calls');
   const [muted, setMuted] = useState(false);
   const [camOn, setCamOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
@@ -56,7 +58,7 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
         <div
           onClick={() => onExpand?.()}
           className="flex items-center gap-3 min-w-0 cursor-pointer hover:opacity-90"
-          title="Mở toàn màn hình phòng họp"
+          title={t('huddle.expandRoomTitle')}
         >
           <div className="w-9 h-9 rounded-full bg-[#12A594]/25 border border-[#29D3B7]/50 flex items-center justify-center shrink-0">
             <Headphones className="w-4 h-4 text-[#29D3B7]" />
@@ -79,7 +81,7 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
                 ))}
               </div>
               <span className="text-[11px] text-white/75">
-                {huddle.participants.length} đang tham gia
+                {t('huddle.participantsJoined', { count: huddle.participants.length })}
               </span>
               <div className="flex -space-x-1.5 ml-1">
                 {huddle.participants.slice(0, 4).map((uid) => {
@@ -107,7 +109,7 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
               data-testid="huddle-expand-btn"
               onClick={onExpand}
               className="p-2 rounded-full bg-white/15 text-white hover:bg-white/25 cursor-pointer transition"
-              title="Mở phòng họp"
+              title={t('huddle.openRoom')}
             >
               <Maximize2 className="w-4 h-4" />
             </button>
@@ -117,7 +119,7 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
               onClick={() => onJoin(huddle.id)}
               className="px-3 py-1.5 rounded-full bg-[#12A594] text-white text-xs font-bold cursor-pointer hover:opacity-90"
             >
-              Tham gia
+              {t('huddle.join')}
             </button>
           )}
           <button
@@ -125,7 +127,7 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
             className={`p-2 rounded-full cursor-pointer transition ${
               muted ? 'bg-[#E5484D] text-white' : 'bg-white/15 text-white hover:bg-white/25'
             }`}
-            title={muted ? 'Bật Mic' : 'Tắt Mic'}
+            title={muted ? t('huddle.unmuteMic') : t('huddle.muteMic')}
           >
             {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </button>
@@ -134,7 +136,7 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
             className={`p-2 rounded-full cursor-pointer transition ${
               camOn ? 'bg-[#0052FF] text-white' : 'bg-white/15 text-white hover:bg-white/25'
             }`}
-            title="Camera"
+            title={t('huddle.camera')}
           >
             {camOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
           </button>
@@ -143,17 +145,17 @@ export const HuddleBar: React.FC<HuddleBarProps> = ({
             className={`hidden sm:flex p-2 rounded-full cursor-pointer transition ${
               screenOn ? 'bg-[#FF6B2C] text-white' : 'bg-white/15 text-white hover:bg-white/25'
             }`}
-            title="Chia sẻ màn hình"
+            title={t('huddle.shareScreen')}
           >
             <MonitorUp className="w-4 h-4" />
           </button>
           <button
             onClick={() => onEnd(huddle.id, durationText)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E5484D] text-white text-xs font-bold cursor-pointer hover:opacity-90"
-            title="Kết thúc và gửi biên bản vào chat"
+            title={t('huddle.endAndSendMinutes')}
           >
             <PhoneOff className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Kết thúc</span>
+            <span className="hidden sm:inline">{t('huddle.end')}</span>
           </button>
         </div>
       </div>

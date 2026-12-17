@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, CheckCircle2, XCircle, Clock, CheckSquare, FileText, ChevronRight, Bot, Mail, Layers, CalendarDays, MapPin, MessageSquare, RotateCcw, Ban } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, formatVnd } from '../api';
 import type { ChatMessage, NavTab, User } from '../types';
 
@@ -28,6 +29,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
   onRunBotCmd,
   onStartDm,
 }) => {
+  const { t } = useTranslation('modalsB');
   const [rejectingCard, setRejectingCard] = useState(false);
   const [rejectComment, setRejectComment] = useState('');
   const [cardBusy, setCardBusy] = useState(false);
@@ -42,7 +44,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
     return (
       <div className="studio-card rounded-lg p-3.5 mt-1.5 max-w-lg border-l-4 border-l-[#0B1F5C] space-y-2">
         <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0052FF]">
-          <Bot className="w-3.5 h-3.5" /> {card_payload.title || 'EkoBot Trợ lý'}
+          <Bot className="w-3.5 h-3.5" /> {card_payload.title || t('skillCard.bot.defaultTitle')}
         </div>
         {card_payload.summary && (
           <div className="text-xs font-medium leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--text-primary)' }}>
@@ -96,16 +98,16 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
 
     const statusBadge =
       status === 'approved'
-        ? { cls: 'bg-[#0E9F6E]/12 text-[#0E9F6E]', icon: <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />, label: 'Đã duyệt' }
+        ? { cls: 'bg-[#0E9F6E]/12 text-[#0E9F6E]', icon: <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />, label: t('skillCard.approval.status.approved') }
         : status === 'rejected'
-        ? { cls: 'bg-red-500/12 text-[#DC2626]', icon: <XCircle className="w-3.5 h-3.5" strokeWidth={1.75} />, label: 'Từ chối' }
+        ? { cls: 'bg-red-500/12 text-[#DC2626]', icon: <XCircle className="w-3.5 h-3.5" strokeWidth={1.75} />, label: t('skillCard.approval.status.rejected') }
         : status === 'returned'
-        ? { cls: 'bg-amber-500/12 text-[#D97706]', icon: <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />, label: 'Cần bổ sung' }
+        ? { cls: 'bg-amber-500/12 text-[#D97706]', icon: <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />, label: t('skillCard.approval.status.returned') }
         : status === 'withdrawn' || status === 'cancelled'
-        ? { cls: 'bg-slate-500/12 text-[var(--text-muted)]', icon: <Ban className="w-3.5 h-3.5" strokeWidth={1.75} />, label: status === 'cancelled' ? 'Đã hủy' : 'Đã thu hồi' }
+        ? { cls: 'bg-slate-500/12 text-[var(--text-muted)]', icon: <Ban className="w-3.5 h-3.5" strokeWidth={1.75} />, label: status === 'cancelled' ? t('skillCard.approval.status.cancelled') : t('skillCard.approval.status.withdrawn') }
         : status === 'cancel_pending'
-        ? { cls: 'bg-amber-500/12 text-[#D97706]', icon: <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />, label: 'Chờ duyệt hủy' }
-        : { cls: 'bg-amber-500/12 text-[#D97706]', icon: <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />, label: `Bước ${currentStep}/${totalSteps}` };
+        ? { cls: 'bg-amber-500/12 text-[#D97706]', icon: <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />, label: t('skillCard.approval.status.cancelPending') }
+        : { cls: 'bg-amber-500/12 text-[#D97706]', icon: <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />, label: t('skillCard.approval.status.step', { current: currentStep, total: totalSteps }) };
 
     const handleCardAction = async (dec: 'approved' | 'rejected', note?: string) => {
       if (cardBusy) return;
@@ -126,10 +128,10 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF]">
             {card_payload.type === 'leave'
-              ? 'Phiếu nghỉ phép'
+              ? t('skillCard.approval.types.leave')
               : card_payload.type === 'attendance_correction'
-              ? 'Giải trình chấm công'
-              : 'Duyệt chi / Tạm ứng'}
+              ? t('skillCard.approval.types.attendanceCorrection')
+              : t('skillCard.approval.types.expense')}
           </span>
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${statusBadge.cls}`}>
             {statusBadge.icon} {statusBadge.label}
@@ -146,7 +148,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
         )}
         {card_payload.currentStepName && isActionable && (
           <div className="text-[10.5px] font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
-            Hiện tại: {card_payload.currentStepName}
+            {t('skillCard.approval.currentStep', { name: card_payload.currentStepName })}
           </div>
         )}
         {card_payload.reason && (
@@ -157,7 +159,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
 
         <div className="flex items-center justify-between pt-2 border-t text-[11px]" style={{ borderColor: 'var(--border-subtle)' }}>
           <span style={{ color: 'var(--text-muted)' }}>
-            Bởi <b>{requester?.name || 'Thành viên'}</b>
+            {t('skillCard.approval.byPrefix')} <b>{requester?.name || t('skillCard.approval.defaultRequester')}</b>
           </span>
           {showActionButtons && !rejectingCard && (
             <div className="flex items-center gap-1.5">
@@ -167,7 +169,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
                 onClick={() => setRejectingCard(true)}
                 className="px-2.5 py-1 rounded bg-red-500/10 text-[#DC2626] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
               >
-                Từ chối
+                {t('skillCard.approval.reject')}
               </button>
               <button
                 type="button"
@@ -176,7 +178,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
                 data-testid={`approve-btn-${card_payload.approvalId}`}
                 className="px-3 py-1 rounded bg-[#0052FF] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
               >
-                {status === 'cancel_pending' ? 'Duyệt hủy' : 'Duyệt ngay'}
+                {status === 'cancel_pending' ? t('skillCard.approval.approveCancel') : t('skillCard.approval.approveNow')}
               </button>
             </div>
           )}
@@ -187,7 +189,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
               type="text"
               value={rejectComment}
               onChange={(e) => setRejectComment(e.target.value)}
-              placeholder="Nhập lý do từ chối..."
+              placeholder={t('skillCard.approval.rejectPlaceholder')}
               className="studio-input flex-1 px-2.5 py-1 rounded text-[11px]"
             />
             <button
@@ -200,7 +202,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
               className="px-2 py-1 rounded border text-[11px] cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              Hủy
+              {t('skillCard.approval.cancel')}
             </button>
             <button
               type="button"
@@ -208,7 +210,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
               onClick={() => void handleCardAction('rejected', rejectComment.trim())}
               className="px-2.5 py-1 rounded bg-[#DC2626] text-white text-[11px] font-bold cursor-pointer disabled:opacity-40"
             >
-              Xác nhận
+              {t('skillCard.approval.confirm')}
             </button>
           </div>
         )}
@@ -227,7 +229,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
     return (
       <div className="studio-card rounded-lg p-3.5 mt-2 max-w-md border-l-4 border-l-[#0052FF]">
         <div className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF] mb-1">
-          Bình chọn nhóm · {totalVotes} lượt
+          {t('skillCard.poll.header', { count: totalVotes })}
         </div>
         <div className="font-bold text-xs mb-2.5" style={{ color: 'var(--text-primary)' }}>
           {card_payload.question}
@@ -307,7 +309,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
         <div className="min-w-0">
           <div className="text-xs font-bold truncate">{card_payload.title}</div>
           <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-            Ghi chú & SOP · {card_payload.category}
+            {t('skillCard.doc.subtitle', { category: card_payload.category })}
           </div>
         </div>
         <FileText className="w-4 h-4 text-[#0052FF] shrink-0" />
@@ -343,10 +345,10 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
       <div className="studio-card rounded-xl p-3 mt-1.5 w-full max-w-full sm:max-w-md min-w-0 overflow-hidden border-l-4 border-l-[#0052FF] space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#0052FF]">
-            <Layers className="w-3.5 h-3.5" /> {card_payload.title || 'Tin nhắn gộp'}
+            <Layers className="w-3.5 h-3.5" /> {card_payload.title || t('skillCard.merged.defaultTitle')}
           </span>
           <span className="text-[10px] font-num px-1.5 py-0.5 rounded bg-[var(--bg-subtle)]">
-            {items.length} tin
+            {t('skillCard.merged.count', { count: items.length })}
           </span>
         </div>
         <div className="space-y-1.5 pl-2 border-l" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -360,7 +362,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
           ))}
           {items.length > 5 && (
             <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-              +{items.length - 5} tin nhắn khác...
+              {t('skillCard.merged.more', { count: items.length - 5 })}
             </div>
           )}
         </div>
@@ -372,7 +374,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
     const u = getUser(card_payload.userId);
     return (
       <div className="studio-card rounded-xl p-3 mt-1.5 w-full max-w-full sm:max-w-xs min-w-0 overflow-hidden space-y-2.5">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF]">Thẻ liên hệ nội bộ</div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#0052FF]">{t('skillCard.contact.header')}</div>
         <div className="flex items-center gap-2.5">
           <div
             className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
@@ -396,7 +398,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
             onClick={() => onStartDm(card_payload.userId)}
             className="w-full py-1.5 rounded-lg bg-[var(--accent-soft)] text-[#0052FF] text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#0052FF] hover:text-white cursor-pointer transition"
           >
-            <MessageSquare className="w-3.5 h-3.5" /> Nhắn tin 1-1
+            <MessageSquare className="w-3.5 h-3.5" /> {t('skillCard.contact.messageDm')}
           </button>
         )}
       </div>
@@ -406,7 +408,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
   if (card_type === 'event') {
     const eventId = card_payload.event_id ? String(card_payload.event_id) : null;
     const dateLabel = card_payload.all_day
-      ? `${card_payload.event_date}${card_payload.end_date && card_payload.end_date !== card_payload.event_date ? ` → ${card_payload.end_date}` : ''} · Cả ngày`
+      ? `${card_payload.event_date}${card_payload.end_date && card_payload.end_date !== card_payload.event_date ? ` → ${card_payload.end_date}` : ''} · ${t('skillCard.event.allDay')}`
       : `${card_payload.event_date} · ${card_payload.start_time}–${card_payload.end_time}`;
     return (
       <div
@@ -416,11 +418,11 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
       >
         <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-[#059669]">
           <span className="flex items-center gap-1.5">
-            <CalendarDays className="w-3.5 h-3.5" /> Sự kiện Lịch EkoCalendar
+            <CalendarDays className="w-3.5 h-3.5" /> {t('skillCard.event.header')}
           </span>
           {card_payload.creator_name && (
             <span className="font-semibold normal-case" style={{ color: 'var(--text-muted)' }}>
-              Mời bởi {card_payload.creator_name}
+              {t('skillCard.event.invitedBy', { name: card_payload.creator_name })}
             </span>
           )}
         </div>
@@ -439,9 +441,9 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
           <div className="pt-1.5 border-t space-y-1" style={{ borderColor: 'var(--border-hairline)' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-1.5">
               {([
-                ['accepted', 'Tham gia', Check],
-                ['tentative', 'Có thể', Clock],
-                ['declined', 'Từ chối', Ban],
+                ['accepted', t('skillCard.event.rsvp.accepted'), Check],
+                ['tentative', t('skillCard.event.rsvp.tentative'), Clock],
+                ['declined', t('skillCard.event.rsvp.declined'), Ban],
               ] as const).map(([statusKey, label, Icon]) => {
                 const chosen = eventRsvpStatus === statusKey;
                 return (
@@ -457,7 +459,7 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
                         await api.submitCalendarRsvp(eventId, statusKey);
                         setEventRsvpStatus(statusKey);
                       } catch (err: any) {
-                        setEventRsvpErr(err?.message || 'Không thể gửi phản hồi');
+                        setEventRsvpErr(err?.message || t('skillCard.event.rsvpError'));
                       } finally {
                         setCardBusy(false);
                       }

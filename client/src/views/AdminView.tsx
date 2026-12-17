@@ -49,27 +49,27 @@ interface AdminViewProps {
 }
 
 const ORG_NAV = [
-  { id: 'overview', label: 'Tổng quan tổ chức', icon: LayoutDashboard },
-  { id: 'members', label: 'Thành viên và Bộ phận', icon: Users },
-  { id: 'groups', label: 'Nhóm người dùng', icon: Building2 },
-  { id: 'attendance-groups', label: 'Nhóm chấm công & Ca làm', icon: Clock },
-  { id: 'workflows', label: 'Quy trình Phê duyệt', icon: GitBranch },
-  { id: 'rbac', label: 'Ma trận Phân quyền', icon: Shield },
-  { id: 'webhooks', label: 'Webhook & Tích hợp', icon: Webhook },
-  { id: 'resources', label: 'Bộ nhớ nội bộ (50 GB)', icon: HardDrive },
-  { id: 'billing', label: 'Gói cước & Thanh toán', icon: CreditCard },
-  { id: 'security', label: 'Bảo mật & tuân thủ', icon: ShieldCheck },
-  { id: 'org-settings', label: 'Cài đặt tổ chức', icon: Settings },
-  { id: 'company-config', label: 'Cấu hình công ty', labelNs: 'adminConfig', labelKey: 'nav', icon: SlidersHorizontal },
-  { id: 'diagnostics', label: 'Chẩn đoán hệ thống', labelKey: 'nav', icon: Activity },
+  { id: 'overview', labelKey: 'adminView.orgNav.overview', icon: LayoutDashboard },
+  { id: 'members', labelKey: 'adminView.orgNav.members', icon: Users },
+  { id: 'groups', labelKey: 'adminView.orgNav.groups', icon: Building2 },
+  { id: 'attendance-groups', labelKey: 'adminView.orgNav.attendanceGroups', icon: Clock },
+  { id: 'workflows', labelKey: 'adminView.orgNav.workflows', icon: GitBranch },
+  { id: 'rbac', labelKey: 'adminView.orgNav.rbac', icon: Shield },
+  { id: 'webhooks', labelKey: 'adminView.orgNav.webhooks', icon: Webhook },
+  { id: 'resources', labelKey: 'adminView.orgNav.resources', icon: HardDrive },
+  { id: 'billing', labelKey: 'adminView.orgNav.billing', icon: CreditCard },
+  { id: 'security', labelKey: 'adminView.orgNav.security', icon: ShieldCheck },
+  { id: 'org-settings', labelKey: 'adminView.orgNav.orgSettings', icon: Settings },
+  { id: 'company-config', labelNs: 'adminConfig', labelKey: 'nav', icon: SlidersHorizontal },
+  { id: 'diagnostics', labelNs: 'adminDiagnostics', labelKey: 'nav', icon: Activity },
 ] as const;
 
 const EMAIL_NAV = [
-  { id: 'domains', label: 'Quản lý tên miền', icon: Globe },
-  { id: 'gateway', label: 'Cổng gửi/nhận (SMTP/IMAP)', icon: Mail },
-  { id: 'addresses', label: 'Quản lý địa chỉ', icon: Users },
-  { id: 'security', label: 'Bảo mật và chống thư rác', icon: ShieldCheck },
-  { id: 'compliance', label: 'Tuân thủ dữ liệu', icon: Lock },
+  { id: 'domains', labelKey: 'adminView.emailNav.domains', icon: Globe },
+  { id: 'gateway', labelKey: 'adminView.emailNav.gateway', icon: Mail },
+  { id: 'addresses', labelKey: 'adminView.emailNav.addresses', icon: Users },
+  { id: 'security', labelKey: 'adminView.emailNav.security', icon: ShieldCheck },
+  { id: 'compliance', labelKey: 'adminView.emailNav.compliance', icon: Lock },
 ] as const;
 
 export const AdminView: React.FC<AdminViewProps> = ({
@@ -91,10 +91,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [adminQuery, setAdminQuery] = useState('');
 
   const isAdmin = hasPerm('*');
+  const { t } = useTranslation('adminSectionsB');
   const { t: tDiag } = useTranslation('adminDiagnostics');
   const { t: tCfg } = useTranslation('adminConfig');
-  const navLabel = (item: { label: string; labelKey?: string; labelNs?: string }) =>
-    item.labelKey ? (item.labelNs === 'adminConfig' ? tCfg(item.labelKey) : tDiag(item.labelKey)) : item.label;
+  const navLabel = (item: { labelKey: string; labelNs?: string }) => {
+    if (item.labelNs === 'adminConfig') return tCfg(item.labelKey);
+    if (item.labelNs === 'adminDiagnostics') return tDiag(item.labelKey);
+    return t(item.labelKey);
+  };
 
   async function loadConsole() {
     setLoading(true);
@@ -106,12 +110,12 @@ export const AdminView: React.FC<AdminViewProps> = ({
       if (err?.status === 403) {
         setLoadError({
           kind: 'forbidden',
-          message: err?.message || 'Bảng điều khiển Admin Console chỉ dành cho vai trò Admin hoặc Manager.',
+          message: err?.message || t('adminView.errors.forbiddenFallback'),
         });
       } else {
         setLoadError({
           kind: 'network',
-          message: err?.message || 'Không thể kết nối tới máy chủ quản trị. Vui lòng kiểm tra server và thử lại.',
+          message: err?.message || t('adminView.errors.networkFallback'),
         });
       }
     } finally {
@@ -132,16 +136,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
     const q = adminQuery.trim().toLowerCase();
     if (!q) return [];
     const items = [
-      ...ORG_NAV.map((n) => ({ label: `Tổ chức · ${n.label}`, act: () => { setMode('org'); setOrgSection(n.id); } })),
-      ...EMAIL_NAV.map((n) => ({ label: `Email · ${n.label}`, act: () => { setMode('email'); setEmailSection(n.id); } })),
+      ...ORG_NAV.map((n) => ({
+        label: t('adminView.search.orgPrefix', { label: navLabel(n) }),
+        act: () => { setMode('org'); setOrgSection(n.id); },
+      })),
+      ...EMAIL_NAV.map((n) => ({
+        label: t('adminView.search.emailPrefix', { label: navLabel(n) }),
+        act: () => { setMode('email'); setEmailSection(n.id); },
+      })),
     ];
     return items.filter((i) => i.label.toLowerCase().includes(q)).slice(0, 6);
-  }, [adminQuery]);
+  }, [adminQuery, t, tDiag, tCfg]);
 
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center text-xs" style={{ background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
-        Đang tải Admin Console...
+        {t('adminView.loading')}
       </div>
     );
   }
@@ -158,10 +168,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <Lock className="w-6 h-6" />
         </div>
         <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-          {isDenied ? 'Truy cập bị hạn chế (403 Forbidden)' : 'Không thể kết nối máy chủ Admin Console'}
+          {isDenied ? t('adminView.errors.forbiddenTitle') : t('adminView.errors.networkTitle')}
         </h2>
         <p className="text-xs max-w-md" style={{ color: 'var(--text-muted)' }}>
-          {loadError?.message || 'Bảng điều khiển Admin Console chỉ dành cho vai trò Admin hoặc Manager.'}
+          {loadError?.message || t('adminView.errors.forbiddenFallback')}
         </p>
         <div className="flex items-center gap-2">
           {!isDenied && (
@@ -170,7 +180,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               onClick={loadConsole}
               className="studio-btn-primary px-4 py-2 rounded-lg text-xs cursor-pointer"
             >
-              Thử tải lại
+              {t('adminView.errors.retry')}
             </button>
           )}
           {onExitAdmin && (
@@ -180,7 +190,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               className={`${isDenied ? 'studio-btn-primary' : 'px-4 py-2 rounded-lg border text-xs font-semibold hover:bg-[var(--bg-hover)]'} px-4 py-2 rounded-lg text-xs cursor-pointer`}
               style={!isDenied ? { borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' } : undefined}
             >
-              Quay lại Workspace
+              {t('adminView.backToWorkspace')}
             </button>
           )}
         </div>
@@ -194,7 +204,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const sidebarList = (
     <nav className="p-2.5 space-y-0.5">
       <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-        {mode === 'org' ? 'Tổ chức & Phân quyền' : 'EkoMail · Quản lý Dịch vụ'}
+        {mode === 'org' ? t('adminView.sidebar.orgHeading') : t('adminView.sidebar.emailHeading')}
       </div>
       {sideItems.map((item) => {
         const Icon = item.icon;
@@ -234,14 +244,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
             type="button"
             onClick={() => setMobileNavOpen((v) => !v)}
             className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
-            aria-label="Menu quản trị"
+            aria-label={t('adminView.navAriaLabel')}
           >
             <Menu className="w-4 h-4" />
           </button>
 
           <div className="flex items-center gap-2 shrink-0">
             <img src="/brand/ekotech-appicon-blue.svg" alt="Admin" className="w-7 h-7 rounded-lg" />
-            <span className="text-[14px] font-bold tracking-tight hidden sm:inline">Admin Console</span>
+            <span className="text-[14px] font-bold tracking-tight hidden sm:inline">{t('adminView.title')}</span>
           </div>
 
           <div className="h-4 w-px bg-[var(--border-subtle)] hidden sm:block" />
@@ -258,8 +268,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
             }`}
           >
             <Building2 className="w-3.5 h-3.5 hidden sm:block" />
-            <span className="sm:hidden">Tổ chức</span>
-            <span className="hidden sm:inline">Quản lý tổ chức</span>
+            <span className="sm:hidden">{t('adminView.mode.orgShort')}</span>
+            <span className="hidden sm:inline">{t('adminView.mode.orgFull')}</span>
           </button>
 
           {/* Cài đặt sản phẩm 2-Column Popover (Image 8) */}
@@ -272,8 +282,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 mode === 'email' || productMenuOpen ? 'bg-[var(--accent-soft)] text-[#0052FF]' : 'hover:bg-[var(--bg-hover)]'
               }`}
             >
-              <span className="sm:hidden">{mode === 'email' ? 'Email' : 'Sản phẩm'}</span>
-              <span className="hidden sm:inline">{mode === 'email' ? 'Email' : 'Cài đặt sản phẩm'}</span>
+              <span className="sm:hidden">{mode === 'email' ? t('adminView.mode.email') : t('adminView.mode.productsShort')}</span>
+              <span className="hidden sm:inline">{mode === 'email' ? t('adminView.mode.email') : t('adminView.mode.productsFull')}</span>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
 
@@ -286,22 +296,22 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 >
                   <div>
                     <div className="text-[11px] font-semibold pb-2 mb-2 border-b" style={{ color: 'var(--text-muted)', borderColor: 'var(--border-subtle)' }}>
-                      Eko Office
+                      {t('adminView.productMenu.officeGroup')}
                     </div>
                     <div className="space-y-0.5 text-xs">
                       {[
-                        { label: 'Wiki & EkoDocs', icon: FileText, color: '#0052FF', act: () => { setMode('org'); setOrgSection('org-settings'); } },
-                        { label: 'Email', icon: Mail, color: '#0E9F6E', testId: 'product-opt-email', act: () => { setMode('email'); setEmailSection('domains'); } },
-                        { label: 'EkoChat', icon: MessageSquare, color: '#0052FF', act: () => { setMode('org'); setOrgSection('security'); } },
-                        { label: 'Lịch EkoCalendar', icon: CalendarDays, color: '#0B1F5C', act: () => { setMode('org'); setOrgSection('org-settings'); } },
-                        { label: 'EkoBase', icon: Table2, color: '#0052FF', act: () => { setMode('org'); setOrgSection('org-settings'); } },
-                        { label: 'EkoSheet', icon: FileSpreadsheet, color: '#10B981', act: () => { setMode('org'); setOrgSection('org-settings'); } },
-                        { label: 'EkoDrive & Lưu trữ', icon: HardDrive, color: '#0284C7', act: () => { setMode('org'); setOrgSection('resources'); } },
+                        { id: 'wiki', label: t('adminView.productMenu.wikiDocs'), icon: FileText, color: '#0052FF', act: () => { setMode('org'); setOrgSection('org-settings'); } },
+                        { id: 'email', label: t('adminView.productMenu.email'), icon: Mail, color: '#0E9F6E', testId: 'product-opt-email', act: () => { setMode('email'); setEmailSection('domains'); } },
+                        { id: 'chat', label: t('adminView.productMenu.chat'), icon: MessageSquare, color: '#0052FF', act: () => { setMode('org'); setOrgSection('security'); } },
+                        { id: 'calendar', label: t('adminView.productMenu.calendar'), icon: CalendarDays, color: '#0B1F5C', act: () => { setMode('org'); setOrgSection('org-settings'); } },
+                        { id: 'base', label: t('adminView.productMenu.base'), icon: Table2, color: '#0052FF', act: () => { setMode('org'); setOrgSection('org-settings'); } },
+                        { id: 'sheet', label: t('adminView.productMenu.sheet'), icon: FileSpreadsheet, color: '#10B981', act: () => { setMode('org'); setOrgSection('org-settings'); } },
+                        { id: 'drive', label: t('adminView.productMenu.drive'), icon: HardDrive, color: '#0284C7', act: () => { setMode('org'); setOrgSection('resources'); } },
                       ].map((p) => {
                         const Icon = p.icon;
                         return (
                           <button
-                            key={p.label}
+                            key={p.id}
                             type="button"
                             data-testid={p.testId}
                             onClick={() => {
@@ -320,19 +330,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                   <div>
                     <div className="text-[11px] font-semibold pb-2 mb-2 border-b" style={{ color: 'var(--text-muted)', borderColor: 'var(--border-subtle)' }}>
-                      Công cụ dành cho doanh nghiệp
+                      {t('adminView.productMenu.enterpriseGroup')}
                     </div>
                     <div className="space-y-0.5 text-xs">
                       {[
-                        { label: 'Ma trận Phân quyền RBAC', icon: Shield, color: '#0052FF', act: () => { setMode('org'); setOrgSection('rbac'); } },
-                        { label: 'Nhóm chấm công & Ca làm', icon: Clock, color: '#0EA5E9', act: () => { setMode('org'); setOrgSection('attendance-groups'); } },
-                        { label: 'Phê duyệt & Quy trình', icon: CheckSquare, color: '#0E9F6E', act: () => { setMode('org'); setOrgSection('workflows'); } },
-                        { label: 'Bộ nhớ nội bộ (50 GB)', icon: HardDrive, color: '#0B1F5C', act: () => { setMode('org'); setOrgSection('resources'); } },
+                        { id: 'rbac', label: t('adminView.productMenu.rbac'), icon: Shield, color: '#0052FF', act: () => { setMode('org'); setOrgSection('rbac'); } },
+                        { id: 'attendance', label: t('adminView.productMenu.attendanceGroups'), icon: Clock, color: '#0EA5E9', act: () => { setMode('org'); setOrgSection('attendance-groups'); } },
+                        { id: 'workflows', label: t('adminView.productMenu.approvalsWorkflows'), icon: CheckSquare, color: '#0E9F6E', act: () => { setMode('org'); setOrgSection('workflows'); } },
+                        { id: 'resources', label: t('adminView.productMenu.storage'), icon: HardDrive, color: '#0B1F5C', act: () => { setMode('org'); setOrgSection('resources'); } },
                       ].map((p) => {
                         const Icon = p.icon;
                         return (
                           <button
-                            key={p.label}
+                            key={p.id}
                             type="button"
                             onClick={() => {
                               p.act();
@@ -361,7 +371,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <input
                 value={adminQuery}
                 onChange={(e) => setAdminQuery(e.target.value)}
-                placeholder="Tìm điều hướng, tính năng..."
+                placeholder={t('adminView.search.placeholder')}
                 className="flex-1 bg-transparent outline-none min-w-0 text-xs"
               />
             </div>
@@ -399,8 +409,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
               style={{ borderColor: 'var(--border-subtle)' }}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Quay lại Workspace</span>
-              <span className="sm:hidden">Workspace</span>
+              <span className="hidden sm:inline">{t('adminView.backToWorkspace')}</span>
+              <span className="sm:hidden">{t('adminView.backShort')}</span>
             </button>
           )}
         </div>
@@ -432,7 +442,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
             >
               <div className="h-[54px] px-4 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
-                <span className="text-sm font-bold">Admin Console</span>
+                <span className="text-sm font-bold">{t('adminView.title')}</span>
                 <button type="button" onClick={() => setMobileNavOpen(false)} className="p-1 cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>

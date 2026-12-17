@@ -1,0 +1,56 @@
+{
+  "errors": {
+    "httpStatus": "Lỗi {{status}}",
+    "connectionTimeout": "Hết thời gian kết nối (4.5s)",
+    "serverUnreachable": "Không kết nối được máy chủ",
+    "actionFailed": "Thao tác thất bại, vui lòng thử lại",
+    "exportTasksCsvFailed": "Không xuất được CSV công việc",
+    "exportDocxFailed": "Không xuất được tệp Word (.docx)",
+    "importDocxFailed": "Không nhập được tệp Word (.docx)",
+    "exportApprovalsCsvFailed": "Không xuất được CSV phê duyệt",
+    "exportAttendanceCsvFailed": "Không xuất được bảng công CSV",
+    "uploadRecordingFailed": "Không thể tải lên bản ghi cuộc họp",
+    "loadPublicFormFailed": "Không tải được biểu mẫu công khai",
+    "submitFormFailed": "Không gửi được biểu mẫu",
+    "exportBaseCsvFailed": "Không xuất được CSV bảng Base"
+  },
+  "upload": {
+    "cancelled": "Đã hủy tải lên",
+    "ekoDriveChangeNote": "Tải lên EkoDrive",
+    "failed": "Lỗi tải tệp lên",
+    "failedWithStatus": "Lỗi tải lên ({{status}})",
+    "invalidResponse": "Phản hồi upload không hợp lệ",
+    "networkError": "Lỗi kết nối khi tải tệp lên",
+    "fileCancelled": "Đã hủy tải tệp"
+  },
+  "collab": {
+    "denied": "Không có quyền cộng tác tài liệu này"
+  },
+  "push": {
+    "unsupported": "Trình duyệt không hỗ trợ thông báo hệ thống.",
+    "permissionDenied": "Bạn chưa cấp quyền hiển thị thông báo trên trình duyệt.",
+    "enabledBrowser": "Đã bật thông báo trên trình duyệt hiện tại.",
+    "deviceMobile": "Thiết bị di động",
+    "deviceDesktop": "Trình duyệt máy tính",
+    "activatedBackground": "Đã kích hoạt thông báo đẩy nền cho thiết bị này.",
+    "subscribeFailed": "Không thể đăng ký kênh đẩy nền trên trình duyệt này."
+  },
+  "toast": {
+    "markReadFailed": "Không thể đánh dấu đã đọc",
+    "loadMessagesFailed": "Không thể tải tin nhắn kênh",
+    "refreshChannelsFailed": "Không thể làm mới danh sách kênh",
+    "updateNotificationFailed": "Không thể cập nhật trạng thái thông báo",
+    "snoozeNotificationFailed": "Không thể hoãn thông báo",
+    "markAllNotificationsFailed": "Không thể đánh dấu tất cả thông báo"
+  },
+  "chat": {
+    "messageRecalled": "Tin nhắn đã thu hồi",
+    "attachmentSent": "Đã gửi tệp đính kèm"
+  },
+  "calls": {
+    "incomingTitle": "Cuộc gọi đến từ {{name}}",
+    "declinedTitle": "{{name}} đã từ chối cuộc gọi",
+    "colleagueFallback": "Đồng nghiệp",
+    "videoMeetingFallback": "Cuộc họp video"
+  }
+}

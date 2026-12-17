@@ -1,0 +1,306 @@
+{
+  "header": {
+    "title": "Today's Work",
+    "titleWithName": "Today's Work · {{name}}",
+    "composeMail": "Compose",
+    "assignTask": "New Task",
+    "createApproval": "New Request",
+    "createBase": "New Base"
+  },
+  "aria": {
+    "dismissError": "Dismiss error alert",
+    "moduleNav": "Module navigation"
+  },
+  "errors": {
+    "loadCalendar": "Could not load today's schedule.",
+    "loadActivity": "Could not load activity feed.",
+    "checkinFailed": "Could not check in/out. Please check your connection or shift policy.",
+    "decideApprovalFailed": "Could not process approval request.",
+    "toggleTaskFailed": "Could not update task status.",
+    "toggleReminderFailed": "Could not update reminder status."
+  },
+  "attendance": {
+    "onShiftLabel": "Active shift",
+    "systemTimeLabel": "System time (GMT+7)",
+    "modeAriaLabel": "Work mode",
+    "workingSince": "Working ({{time}})",
+    "checkInButton": "Check in",
+    "modes": {
+      "onsite": "Office",
+      "wfh": "Remote",
+      "remote": "Business trip"
+    }
+  },
+  "telemetry": {
+    "unreadChat": "Unread chats",
+    "unreadMail": "Unread mail",
+    "openTasks": "Open tasks",
+    "driveFiles": "EkoDrive files"
+  },
+  "quickNav": {
+    "chatMeta_one": "{{count}} channel",
+    "chatMeta_other": "{{count}} channels",
+    "mailMeta": "{{count}} new",
+    "calendarMeta_one": "{{count}} event",
+    "calendarMeta_other": "{{count}} events",
+    "docsMeta_one": "{{count}} doc",
+    "docsMeta_other": "{{count}} docs",
+    "sheetsMeta_one": "{{count}} sheet",
+    "sheetsMeta_other": "{{count}} sheets",
+    "baseMeta_one": "{{count}} table",
+    "baseMeta_other": "{{count}} tables",
+    "driveMeta_one": "{{count}} file",
+    "driveMeta_other": "{{count}} files",
+    "tasksLabel": "Tasks",
+    "tasksMeta": "{{count}} open",
+    "goalsLabel": "OKR",
+    "attendanceLabel": "Attendance",
+    "attendanceActive": "On shift",
+    "attendanceReady": "Ready",
+    "approvalsLabel": "Approval",
+    "approvalsMeta": "{{count}} pending",
+    "adminLabel": "Admin",
+    "adminMeta": "System"
+  },
+  "priority": {
+    "urgent": "Urgent",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "approvalTypes": {
+    "leave": "Leave",
+    "expense": "Expense",
+    "purchase": "Purchase",
+    "attendance_correction": "Attendance fix",
+    "default": "Request"
+  },
+  "approvals": {
+    "title": "Pending my approval",
+    "subtitle": "Requests currently waiting for your decision",
+    "pendingBadge": "{{count}} pending",
+    "openLink": "Open Approval",
+    "emptyTitle": "No pending requests",
+    "emptyDesc": "All current approval requests have been handled.",
+    "createNew": "New request",
+    "requester": "From: {{name}}",
+    "memberFallback": "Member",
+    "rejectReasonPlaceholder": "Reason for rejecting...",
+    "cancel": "Cancel",
+    "send": "Submit",
+    "reject": "Reject",
+    "approve": "Approve",
+    "waitingStatus": "Pending"
+  },
+  "tasks": {
+    "title": "My work today",
+    "subtitle": "Tasks assigned to you and personal reminders",
+    "tabTasks": "Tasks",
+    "tabReminders": "Reminders",
+    "emptyTitle": "All caught up",
+    "emptyDesc": "No open tasks assigned to you right now.",
+    "createNew": "New task",
+    "markDoneAria": "Mark {{title}} as done",
+    "yours": "Assigned to you",
+    "unassigned": "Unassigned",
+    "dueDate": "Due {{date}}",
+    "openKanban": "Open Kanban board"
+  },
+  "reminders": {
+    "emptyTitle": "No personal reminders",
+    "emptyDesc": "Create quick reminders so nothing important slips through.",
+    "createButton": "Set reminder",
+    "addButton": "Add reminder"
+  },
+  "calendar": {
+    "title": "Today's schedule",
+    "subtitleToday": "Meetings & events for today",
+    "subtitleUpcoming": "Upcoming events this month",
+    "openLink": "Open EkoCalendar",
+    "loading": "Loading schedule...",
+    "emptyTitle": "No upcoming events",
+    "emptyDesc": "Your calendar is clear for the rest of this month.",
+    "todayBadge": "Today"
+  },
+  "activity": {
+    "title": "Recent activity",
+    "subtitle": "Latest updates across your workspace",
+    "newMailBadge_one": "{{count}} new email",
+    "newMailBadge_other": "{{count}} new emails",
+    "loading": "Loading activity...",
+    "emptyTitle": "No recent activity",
+    "emptyDesc": "Task, doc, and approval updates will appear here."
+  },
+  "pulse": {
+    "title": "EkoFlow Pulse · Command Center",
+    "healthScore": "Ops health {{score}}%",
+    "subtitle": "Smart links across Messenger, Approval, Tasks, Docs & EkoBase reminders",
+    "nudging": "Sending...",
+    "nudgeButton": "Nudge bottlenecks",
+    "nudgeSent_one": "Sent reminder for {{count}} task / pending approval",
+    "nudgeSent_other": "Sent reminders for {{count}} tasks / pending approvals",
+    "nudgeRecent": "All tasks and approvals were already nudged within the last 12 hours.",
+    "launchBundleButton": "Launch 5-in-1 Project",
+    "bottlenecksTitle": "Bottlenecks to clear ({{count}})",
+    "activeCrossLinks_one": "{{count}} active cross-link",
+    "activeCrossLinks_other": "{{count}} active cross-links",
+    "overdueTasks": "Overdue tasks",
+    "pendingApprovals": "Pending approvals",
+    "baseReminders": "EkoBase reminders",
+    "tagPendingApproval": "Approval:",
+    "waitingFor": "Waiting on {{name}} · {{hours}}h",
+    "tagOverdue": "Overdue:",
+    "tagBaseDue": "Base due:",
+    "graphTitle": "Cross-Module Link Map",
+    "graphHint": "Click a node to open its module",
+    "graphEmpty": "No cross-links yet — click \"Launch 5-in-1 Project\" to see the workspace connect automatically.",
+    "nodeLabels": {
+      "doc": "Docs",
+      "task": "Tasks",
+      "approval": "Approval",
+      "base_record": "EkoBase",
+      "event": "Calendar",
+      "sheet": "EkoSheet",
+      "file": "EkoDrive"
+    },
+    "bundleModal": {
+      "title": "Launch 5-in-1 Linked Project",
+      "subtitle": "Sync Channel + Project + SOP + EkoBase Table + Tasks",
+      "createdToast_one": "Launched 5-in-1 bundle \"{{name}}\" ({{count}} cross-link)",
+      "createdToast_other": "Launched 5-in-1 bundle \"{{name}}\" ({{count}} cross-links)",
+      "autoCreateTitle": "Automatically creates & links:",
+      "itemChannel": "• Dedicated discussion channel + project welcome",
+      "itemDoc": "• Kickoff SOP document in EkoDocs",
+      "itemBase": "• Progress tracking EkoBase table + 1-day-ahead reminder rule",
+      "itemTask": "• Starter task pre-linked across modules",
+      "nameLabel": "Project / Campaign name *",
+      "namePlaceholder": "e.g. Q1/2027 Product Launch",
+      "descLabel": "Brief objective",
+      "descPlaceholder": "Goals, target KPIs, or key scope...",
+      "cancel": "Cancel",
+      "launching": "Launching...",
+      "submit": "Create 5-in-1 Bundle"
+    }
+  },
+  "workplace": {
+    "header": {
+      "title": "Workplace · {{org}}",
+      "subtitle": "Central hub for all workspace apps, internal workflows, and daily tools."
+    },
+    "searchPlaceholder": "Search apps...",
+    "doneEditing": "Done",
+    "customizeFavorites": "Customize favorites",
+    "retry": "Retry",
+    "favoritesTitle": "Favorites ({{count}})",
+    "favoritesEmpty": "Click the star icon on any app below to pin it to Favorites.",
+    "unpin": "Unpin",
+    "removeFromFavorites": "Remove from Favorites",
+    "pinToFavorites": "Pin to Favorites",
+    "emptySearch": "No apps match the current filter.",
+    "errors": {
+      "loadFavorites": "Could not load favorite apps",
+      "toggleFavorite": "Could not update favorites"
+    },
+    "categories": {
+      "all": "All",
+      "recent": "Recently used",
+      "comms": "Comms & Meetings",
+      "docs": "Docs & Office",
+      "hr": "HR & Attendance",
+      "finance": "Approval & Finance",
+      "okr": "Management & OKR",
+      "automation": "Automation"
+    },
+    "badges": {
+      "pending": "{{count}} pending",
+      "assistant": "AI",
+      "newCount": "{{count}} new"
+    },
+    "apps": {
+      "approvals": {
+        "name": "Approvals",
+        "subtitle": "Create requests, multi-step workflows & delegation"
+      },
+      "leave": {
+        "name": "Leave request",
+        "subtitle": "Submit leave or business trip requests with standard templates"
+      },
+      "expense": {
+        "name": "Expense claim",
+        "subtitle": "Advances, reimbursements & department budget approvals"
+      },
+      "attendance": {
+        "name": "Attendance & Shifts",
+        "subtitle": "Check-in, shifts, timesheets, tardiness & overtime"
+      },
+      "tasks": {
+        "name": "Tasks & Projects",
+        "subtitle": "Kanban, Gantt, deadline calendar & time tracking"
+      },
+      "goals": {
+        "name": "OKR & Goals",
+        "subtitle": "Track key results and CRM revenue targets"
+      },
+      "ekobot": {
+        "name": "EkoBot Assistant",
+        "subtitle": "Quick report lookups, summaries & task suggestions"
+      },
+      "meetings": {
+        "name": "Video Meetings",
+        "subtitle": "Online meetings, in-call chat & meeting minutes"
+      },
+      "quickCall": {
+        "name": "Instant Call",
+        "subtitle": "Start an instant meeting with the current channel"
+      },
+      "calendar": {
+        "name": "Calendar & Rooms",
+        "subtitle": "Manage personal schedule, find free slots & create tasks"
+      },
+      "notes": {
+        "name": "EkoDocs",
+        "subtitle": "Internal wiki, meeting notes & block-based editing"
+      },
+      "sheets": {
+        "name": "EkoSheet",
+        "subtitle": "Spreadsheets with formulas, charts & CSV import/export"
+      },
+      "base": {
+        "name": "EkoBase",
+        "subtitle": "Manage structured tables across Grid, Kanban & Card views"
+      },
+      "cloud": {
+        "name": "EkoDrive",
+        "subtitle": "Secure file storage & sharing across team folders"
+      },
+      "mail": {
+        "name": "EkoMail",
+        "subtitle": "Business email, auto-filter rules & templates"
+      },
+      "contacts": {
+        "name": "Org Directory",
+        "subtitle": "Org chart, employee profiles & one-tap contact"
+      },
+      "chat": {
+        "name": "EkoChat",
+        "subtitle": "Instant messaging, threaded replies & file sharing"
+      },
+      "home": {
+        "name": "Today Dashboard",
+        "subtitle": "Daily overview of tasks, attendance & notifications"
+      },
+      "moments": {
+        "name": "Moments",
+        "subtitle": "Company news, peer kudos & anonymous Q&A"
+      },
+      "lingo": {
+        "name": "EkoLingo",
+        "subtitle": "Company acronyms, glossary & quick lookup in Chat"
+      },
+      "admin": {
+        "name": "Admin Console",
+        "subtitle": "Manage members, roles, departments & security"
+      }
+    }
+  }
+}

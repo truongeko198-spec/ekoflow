@@ -1,0 +1,165 @@
+{
+  "moments": {
+    "header": {
+      "title": "EkoMoments Feed",
+      "subtitle": "Share company culture, internal news, peer recognition, and anonymous Q&A across your workspace."
+    },
+    "categories": {
+      "all": "All",
+      "announcement": "Announcement",
+      "culture": "Culture & Sharing",
+      "praise": "Praise",
+      "qa": "Q&A"
+    },
+    "badges": {
+      "announcement": "Announcement",
+      "culture": "Culture",
+      "praise": "Praise",
+      "qa": "Q&A"
+    },
+    "composer": {
+      "placeholder": "Share something positive with the whole company...",
+      "imageAlt": "Attached image",
+      "removeImage": "Remove image",
+      "uploadingImage": "Uploading image...",
+      "attachImage": "Attach image",
+      "anonymousOn": "Anonymous ON",
+      "anonymousOff": "Post anonymously",
+      "publish": "Post"
+    },
+    "filter": {
+      "searchPlaceholder": "Search posts..."
+    },
+    "feed": {
+      "loading": "Loading Moments...",
+      "empty": "No posts in this category yet."
+    },
+    "post": {
+      "pinned": "Pinned",
+      "defaultRole": "Member",
+      "editTitle": "Edit post",
+      "pinTitle": "Pin / Unpin",
+      "deleteTitle": "Delete post",
+      "cancelEdit": "Cancel",
+      "savingEdit": "Saving...",
+      "saveEdit": "Save changes",
+      "imageAlt": "Post image",
+      "commentsCount_one": "{{count}} comment",
+      "commentsCount_other": "{{count}} comments",
+      "commentPlaceholder": "Write a comment...",
+      "sendComment": "Send"
+    },
+    "notices": {
+      "published": "Published post to Moments feed",
+      "deleted": "Post deleted",
+      "updated": "Post updated"
+    },
+    "errors": {
+      "loadFailed": "Failed to load EkoMoments feed",
+      "publishFailed": "Unable to publish post",
+      "uploadImageFailed": "Failed to upload attached image",
+      "pinFailed": "Unable to pin post",
+      "deleteFailed": "Unable to delete post",
+      "updateFailed": "Unable to update post",
+      "reactFailed": "Unable to add reaction",
+      "commentFailed": "Unable to send comment"
+    }
+  },
+  "contacts": {
+    "sidebar": {
+      "title": "Directory",
+      "allMembers": "All members",
+      "rolesHeading": "Role",
+      "channelsHeading_one": "Groups & Channels ({{count}})",
+      "channelsHeading_other": "Groups & Channels ({{count}})"
+    },
+    "header": {
+      "showingCount_one": "Showing {{count}} member",
+      "showingCount_other": "Showing {{count}} members"
+    },
+    "filters": {
+      "departmentAria": "Filter by department",
+      "allDepartments": "All departments",
+      "roleAria": "Filter by role",
+      "allRoles": "All roles",
+      "searchPlaceholder": "Search name, email, title..."
+    },
+    "roles": {
+      "admin": "Administrator",
+      "manager": "Manager",
+      "member": "Member",
+      "guest": "Guest"
+    },
+    "rolesFilter": {
+      "all": "All roles",
+      "admin": "Admin",
+      "manager": "Manager",
+      "member": "Member",
+      "guest": "Guest",
+      "guestShort": "Guest"
+    },
+    "actions": {
+      "message": "Message",
+      "callNow": "Call"
+    },
+    "profile": {
+      "noPhone": "No phone number added",
+      "companyWide": "Company-wide"
+    },
+    "card": {
+      "you": "(You)"
+    },
+    "drawer": {
+      "title": "Member profile"
+    },
+    "notices": {
+      "emailCopied": "Copied {{email}}"
+    },
+    "empty": "No contacts match your filters."
+  },
+  "lingo": {
+    "header": {
+      "title": "EkoLingo Glossary",
+      "subtitle": "Standardize company acronyms and internal terms. Highlighted terms automatically show definitions in EkoChat messages."
+    },
+    "actions": {
+      "addTerm": "Add term",
+      "editTerm": "Edit term",
+      "deleteTerm": "Delete term"
+    },
+    "form": {
+      "createTitle": "Define new term",
+      "editTitle": "Edit term",
+      "defaultCategory": "Operations",
+      "termPlaceholder": "Term (e.g. CAC, LTV, AOV)",
+      "aliasesPlaceholder": "Aliases (comma-separated)",
+      "categoryPlaceholder": "Category (Growth, Engineering...)",
+      "definitionPlaceholder": "Detailed explanation of meaning and company usage context...",
+      "cancel": "Cancel",
+      "save": "Save term"
+    },
+    "filter": {
+      "all": "All",
+      "searchPlaceholder": "Search terms..."
+    },
+    "loading": "Loading glossary...",
+    "notices": {
+      "created": "Added term \"{{term}}\" to company glossary",
+      "updated": "Updated term \"{{term}}\"",
+      "deleted": "Deleted term \"{{term}}\""
+    },
+    "errors": {
+      "loadFailed": "Failed to load company glossary",
+      "saveFailed": "Unable to save term",
+      "deleteFailed": "Unable to delete term"
+    }
+  },
+  "sponsoredCard": {
+    "dismissedToast": "Recommendation card hidden for 3 days",
+    "defaultBadge": "Sponsored",
+    "slideAria": "Recommendation {{index}}",
+    "dismissTitle": "Hide for 3 days (or swipe hard horizontally)",
+    "swipeHint": "Swipe to switch / hide 3 days",
+    "defaultCta": "Learn more"
+  }
+}

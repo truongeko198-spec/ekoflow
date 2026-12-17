@@ -1,0 +1,349 @@
+{
+  "docExport": {
+    "untitledMarkdown": "Untitled Document",
+    "calloutNote": "Note",
+    "imageAlt": "Image",
+    "attachmentLabel": "Attachment",
+    "linkLabel": "Link",
+    "defaultAuthor": "EkoTech Member",
+    "defaultDocTitle": "EkoDocs Document",
+    "authorMeta": "Author: {{author}}"
+  },
+  "docTemplates": {
+    "todo": {
+      "label": "To-Do List",
+      "subtitle": "Weekly tasks & goals checklist",
+      "folder": "Tasks",
+      "title": "To-Do List — This Week's Sprint",
+      "h2": "Top Priorities Today",
+      "todo1": "Review KOC & brand partner progress report",
+      "todo2": "Finalize new-hire onboarding process doc",
+      "callout": "Tip: Hover over a checklist item and click \"→ Task\" to push it straight to the Kanban board."
+    },
+    "weekly": {
+      "label": "Weekly Status Report",
+      "subtitle": "Weekly team summary report",
+      "folder": "Weekly Reports",
+      "title": "Weekly Status Report",
+      "h2Done": "1. Completed Outcomes",
+      "tableText": "Progress Table",
+      "colItem": "Item",
+      "colOwner": "Owner",
+      "colStatus": "Status",
+      "row1Item": "Nov Brand Campaign",
+      "row1Owner": "Thao Vy",
+      "row1Status": "Completed",
+      "row2Item": "Optimize EkoDrive & Mail",
+      "row2Owner": "Gia Huy",
+      "row2Status": "In Progress",
+      "h2Blockers": "2. Blockers & Next Week Proposals",
+      "bullet": "Need Q4 budget confirmation from Executive Board."
+    },
+    "plan": {
+      "label": "Project Plan",
+      "subtitle": "Execution plan & milestone breakdown",
+      "folder": "Projects",
+      "title": "Project Plan",
+      "h1": "Background & Objectives",
+      "p": "Describe project scope, output KPIs, and acceptance criteria for Eko Tech Agency.",
+      "colLeft": "Business Goals\n• Increase collaboration efficiency by 30%",
+      "colRight": "Resources & Risks\n• 5 core members · 4-week milestone",
+      "todo": "Confirm kickoff & assign tasks by department"
+    },
+    "sop": {
+      "label": "SOP Process (Wiki)",
+      "subtitle": "Standardized internal process documentation",
+      "folder": "SOP",
+      "title": "SOP: Standard Operating Procedure",
+      "h1": "1. Scope",
+      "p": "Applies to all full-time employees and official collaborators.",
+      "toggleText": "Standard Document Handover Checklist",
+      "toggleChildren": "Verify file naming, save the original to EkoDrive, and link it in EkoBase."
+    }
+  },
+  "docsView": {
+    "defaults": {
+      "noteCategory": "Notes",
+      "generalFolder": "General",
+      "subpageTitle": "Subpage — {{parentTitle}}",
+      "docFallback": "Document",
+      "untitled": "Untitled document"
+    },
+    "flash": {
+      "importedDocx": "Imported \"{{title}}\" from Word (.docx)",
+      "deleted": "Document deleted",
+      "sharedToChat": "Shared document to Chat channel"
+    },
+    "chatShare": {
+      "content": "Shared document: {{title}}"
+    },
+    "errors": {
+      "updateOpenTimeFailed": "Could not update document last-opened time",
+      "createDocFailed": "Could not create new document",
+      "createFromTemplateFailed": "Could not create document from template",
+      "importDocxFailed": "Could not import Word (.docx) file",
+      "createSubpageFailed": "Could not create subpage",
+      "toggleStarFailed": "Could not update favorite status",
+      "togglePinFailed": "Could not update pin status",
+      "deleteFailed": "Could not delete document",
+      "shareToChatFailed": "Could not share document to Chat"
+    }
+  },
+  "docsHub": {
+    "sidebar": {
+      "title": "Docs",
+      "searchPlaceholder": "Search",
+      "home": "Home",
+      "ekoDriveDesc": "Enterprise file storage",
+      "wiki": "Wiki",
+      "pinnedDocs": "Pinned documents",
+      "noPinnedDocs": "No pinned documents",
+      "myLibrary": "My Document Library",
+      "newPageTitle": "Create new page"
+    },
+    "header": {
+      "wikiSpace": "Wiki Space",
+      "home": "Home"
+    },
+    "cards": {
+      "newTitle": "New",
+      "newSubtitle": "Create a new document",
+      "uploadTitle": "Upload",
+      "uploadSubtitle": "Upload local files",
+      "templatesTitle": "Templates",
+      "templatesSubtitle": "Browse template gallery"
+    },
+    "newMenu": {
+      "templates": "Templates (Presets)",
+      "wikiSop": "Wiki SOP",
+      "importDocx": "Import Word (.docx)",
+      "ekoDriveFolder": "EkoDrive Folder"
+    },
+    "upload": {
+      "uploadingCount": "Uploading {{name}} ({{current}}/{{total}})...",
+      "changeNote": "Uploaded from Docs Hub",
+      "uploadingProgress": "Uploading {{name}}: {{percent}}%",
+      "uploadedCount_one": "Saved {{count}} file to EkoDrive!",
+      "uploadedCount_other": "Saved {{count}} files to EkoDrive!"
+    },
+    "tabs": {
+      "recent": "Recent",
+      "shared": "Shared with me",
+      "starred": "Favorites"
+    },
+    "viewMode": {
+      "list": "List view",
+      "grid": "Grid view"
+    },
+    "empty": {
+      "prompt": "No documents in this section. Click <b>New</b> or <b>Templates</b> to get started."
+    },
+    "table": {
+      "name": "Name",
+      "location": "Location",
+      "owner": "Owner",
+      "created": "Created",
+      "recent": "Recent ↓"
+    },
+    "doc": {
+      "untitled": "Untitled document",
+      "generalFolder": "General",
+      "memberFallback": "Member"
+    },
+    "actions": {
+      "unstar": "Remove from favorites",
+      "star": "Add to favorites",
+      "unpin": "Unpin document",
+      "pin": "Pin document",
+      "createSubpage": "Create subpage",
+      "delete": "Delete document"
+    },
+    "templateModal": {
+      "title": "EkoDocs Template Gallery"
+    }
+  },
+  "workflowBuilder": {
+    "types": {
+      "expense": "Expense / Payment",
+      "leave": "Leave",
+      "equipment": "Equipment Purchase",
+      "contract": "Contract",
+      "attendance_correction": "Attendance Correction"
+    },
+    "roles": {
+      "manager": "Direct Manager",
+      "hr": "Human Resources (HR)",
+      "admin": "Administrator"
+    },
+    "defaults": {
+      "deptHeadStep": "Department Head Approval",
+      "managerStep": "Manager Approval",
+      "directorStep": "Executive Board Approval"
+    },
+    "header": {
+      "editTitle": "Edit workflow: {{name}}",
+      "createTitle": "Create approval workflow"
+    },
+    "fields": {
+      "nameLabel": "Workflow name *",
+      "namePlaceholder": "e.g., Marketing Expense Approval",
+      "typeLabel": "Category"
+    },
+    "steps": {
+      "sectionTitle": "Approval steps ({{count}}/{{max}})",
+      "addBtn": "Add step",
+      "numbered": "Step {{index}}",
+      "deleteTitle": "Delete step",
+      "namePlaceholder": "Step name",
+      "thresholdPlaceholder": "Minimum threshold (VND)",
+      "modeRole": "Approve by role",
+      "modeUser": "Assign specific person",
+      "selectApproverPlaceholder": "Select approver..."
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "saving": "Saving...",
+      "save": "Save workflow"
+    },
+    "flash": {
+      "updated": "Workflow template updated",
+      "created": "New workflow template created"
+    },
+    "errors": {
+      "missingName": "Please enter a workflow name",
+      "minSteps": "At least 1 approval step is required",
+      "missingApprover": "Each step must specify an approver role or person",
+      "saveFailed": "Could not save workflow"
+    }
+  },
+  "workflowEval": {
+    "operators": {
+      "eq": "equals",
+      "neq": "does not equal",
+      "gt": "greater than",
+      "gte": "at least",
+      "lt": "less than",
+      "lte": "at most",
+      "contains": "contains"
+    },
+    "rule": {
+      "customCondition": "Custom condition",
+      "amountVnd": "Requested amount",
+      "genericField": "Form field",
+      "opGte": "{{field}} is at least {{value}}",
+      "opLte": "{{field}} is at most {{value}}",
+      "opGt": "{{field}} is greater than {{value}}",
+      "opLt": "{{field}} is less than {{value}}",
+      "opNeq": "{{field}} does not equal {{value}}",
+      "opContains": "{{field}} contains {{value}}",
+      "opEq": "{{field}} equals {{value}}"
+    },
+    "branch": {
+      "defaultBranch": "All other cases (Default branch)",
+      "orJoiner": "OR",
+      "andJoiner": "AND",
+      "unconfigured": "No condition configured"
+    },
+    "node": {
+      "handlerFallback": "Handler",
+      "approverFallback": "Approval",
+      "webhookFallback": "External Webhook",
+      "automationFallback": "Automation",
+      "defaultBranchName": "Default branch"
+    }
+  },
+  "workflowPresets": {
+    "vatExpense": {
+      "name": "Expense Request & VAT Invoice",
+      "badge": "Popular",
+      "description": "Auto-routes between Accounting (with VAT) and Admin (no VAT), sends Chat cards & logs entries.",
+      "fPaymentMethod": "Payment Method",
+      "optBankTransfer": "Company Bank Transfer",
+      "optPersonalAdvance": "Personal Advance",
+      "fHasVat": "VAT Invoice Issued?",
+      "optVatYes": "With VAT Invoice",
+      "optVatNo": "No VAT",
+      "fBankInfo": "Bank Name & Account Number",
+      "fNote": "Expense Details",
+      "startLabel": "Employee submits expense request",
+      "nMgr": "Direct Manager Approval",
+      "nRouter": "Branch by VAT Invoice",
+      "brYes": "With VAT Invoice",
+      "nDir": "Director Budget Approval",
+      "nAcct": "Accounting VAT Check & Payment Order",
+      "nChat": "Notify Finance Channel on Approval",
+      "msgTpl": "Expense approved (VAT): {{title}} · {{amount_vnd}} VND",
+      "brNo": "Advance / No VAT (Default)",
+      "nAdmin": "Admin Cash Disbursement",
+      "nCc": "CC Accounting for Reconciliation"
+    },
+    "leave": {
+      "name": "Leave & Business Trip Request",
+      "badge": "HR",
+      "description": "Extended leave (> 2 days) auto-escalates to Executive Board and syncs with Attendance.",
+      "fLeaveKind": "Leave Type",
+      "optAnnual": "Annual Leave",
+      "optPersonal": "Personal Leave",
+      "optBusinessTrip": "Business Trip",
+      "fDateSpan": "Leave Date Range",
+      "fDays": "Number of Days",
+      "fHandover": "Handover Person",
+      "startLabel": "Employee submits leave request",
+      "nLead": "Department Head Approval",
+      "nRouter": "Check Leave Duration",
+      "brLong": "3 or more days",
+      "nDir": "Executive Board Approval",
+      "nChat": "Post Leave Notice to Group",
+      "msgTpl": "{{requester}} on leave for {{days}} day(s) ({{leave_kind}})",
+      "brShort": "Short Leave (Default)",
+      "nCc": "CC HR to Update Attendance"
+    },
+    "purchase": {
+      "name": "Equipment Purchase & Allocation",
+      "badge": "Operations",
+      "description": "Includes itemized equipment table with auto-total and creates an IT handover Task.",
+      "fDept": "Requesting Department",
+      "fItems": "Equipment List",
+      "colDeviceName": "Equipment Name",
+      "colQty": "Quantity",
+      "colUnitPrice": "Unit Price",
+      "fNeedDate": "Required Delivery Date",
+      "startLabel": "Submit purchase request",
+      "nMgr": "Department Manager Approval",
+      "nDir": "Director Budget Approval (>= 5M VND)",
+      "nTask": "Auto-assign Purchase & Handover Task",
+      "taskTitle": "Purchase equipment: {{title}}"
+    },
+    "contract": {
+      "name": "Client Contract Sign-off",
+      "badge": "Sales",
+      "description": "Checks contract value, routes to Legal & Director, and archives to EkoBase.",
+      "fPartner": "Partner / Client Name",
+      "fPhone": "Contact Phone",
+      "fContractType": "Contract Type",
+      "optService": "Service Agreement",
+      "optSales": "Sales Contract",
+      "optNda": "Confidentiality NDA",
+      "fFileDoc": "Attached Draft File",
+      "startLabel": "Sales submits contract",
+      "nLegal": "Legal Terms Review",
+      "nCeo": "Director Sign-off Approval",
+      "nMail": "Send Signing Confirmation Email",
+      "subjectTpl": "Contract approved for signing: {{partner}}",
+      "bodyTpl": "Request {{title}} valued at {{amount_vnd}} VND has been approved."
+    },
+    "attendance": {
+      "name": "Attendance Correction & Missed Check-In",
+      "badge": "Attendance",
+      "description": "Updates valid working hours once confirmed by manager.",
+      "fWorkDate": "Date to Correct",
+      "fFixType": "Correction Reason",
+      "optForgotIn": "Missed Check-In",
+      "optForgotOut": "Missed Check-Out",
+      "optClientVisit": "Off-site Client Meeting",
+      "fDetail": "Detailed Description",
+      "startLabel": "Employee submits attendance correction",
+      "nMgr": "Direct Manager Confirmation"
+    }
+  }
+}

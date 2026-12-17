@@ -1,0 +1,372 @@
+{
+  "crypto": {
+    "sha256RequiresHttps": "WebCrypto SHA-256 yêu cầu môi trường bảo mật HTTPS hoặc localhost",
+    "insufficientShards": "Không đủ mảnh (tối thiểu 2/4) để giải mã tệp",
+    "nonInvertibleShardPair": "Cặp mảnh RS(2,2) không khả nghịch",
+    "zkRequiresHttps": "Mã hóa Zero-Knowledge trên trình duyệt yêu cầu HTTPS hoặc localhost",
+    "passphraseMinLength": "Vui lòng nhập Mật khẩu Kho mật tối thiểu 6 ký tự (chỉ lưu trên thiết bị)",
+    "wrongPassphrase": "Sai Mật khẩu Kho mật — không thể mở khóa tệp E2EE",
+    "sha256VerificationFailed": "Kiểm chứng toàn vẹn SHA-256 tệp sau giải mã thất bại"
+  },
+  "deviceAgent": {
+    "defaultMember": "Nhân sự",
+    "laptopLabel": "Laptop ({{name}})",
+    "phoneLabel": "Điện thoại ({{name}})",
+    "browserLabel": "Trình duyệt ({{name}})"
+  },
+  "share": {
+    "title": "Chia sẻ & Phân quyền: {{name}}",
+    "close": "Đóng",
+    "loadPermissionsError": "Không tải được danh sách phân quyền",
+    "createLinkError": "Không tạo được liên kết chia sẻ",
+    "updateVisibilityError": "Không cập nhật được phạm vi truy cập",
+    "addPermissionError": "Không thêm được quyền truy cập",
+    "changePermissionError": "Lỗi đổi quyền",
+    "revokePermissionError": "Lỗi thu hồi quyền",
+    "tabs": {
+      "acl": "Người & Phòng ban",
+      "link": "Liên kết chia sẻ"
+    },
+    "visibilityLabel": "Phạm vi truy cập chung",
+    "visibility": {
+      "workspace": "Toàn công ty (Ai trong tổ chức cũng xem/tải được)",
+      "restricted": "Giới hạn (Chỉ người hoặc phòng ban được cấp quyền)",
+      "private": "Riêng tư (Chỉ chủ sở hữu & quản trị viên)"
+    },
+    "grantTitle": "Cấp quyền theo người dùng hoặc phòng ban",
+    "targetType": {
+      "user": "Nhân sự",
+      "department": "Phòng ban"
+    },
+    "role": {
+      "view": "Xem",
+      "edit": "Sửa"
+    },
+    "updating": "Đang cập nhật...",
+    "addPermission": "Thêm quyền truy cập",
+    "noPermissions": "Chưa có phân quyền riêng lẻ nào.",
+    "departmentPrefix": "Phòng ban: {{name}}",
+    "revokePermissionTitle": "Thu hồi quyền",
+    "passwordLabel": "Mật khẩu bảo vệ (tùy chọn)",
+    "passwordPlaceholder": "Để trống nếu ai có link đều tải được",
+    "expiryLabel": "Thời hạn liên kết",
+    "expiry": {
+      "hours24": "24 giờ",
+      "days7": "7 ngày",
+      "days30": "30 ngày",
+      "unlimited": "Không giới hạn"
+    },
+    "creatingLink": "Đang tạo liên kết...",
+    "createLink": "Tạo liên kết chia sẻ",
+    "linkCreated": "Đã tạo liên kết chia sẻ thành công",
+    "copied": "Đã chép",
+    "copy": "Chép"
+  },
+  "lightbox": {
+    "pdfLoadError": "Không tải được tệp PDF",
+    "pdfRenderError": "Lỗi hiển thị trang PDF",
+    "downloadPdf": "Tải PDF về máy",
+    "prevPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "pageOf": "Trang {{page}} / {{total}}",
+    "zoomOutPdf": "Thu nhỏ PDF",
+    "zoomInPdf": "Phóng to PDF",
+    "loadingPdf": "Đang tải PDF...",
+    "readContentError": "Không đọc được nội dung tệp",
+    "previewLoadError": "Không tải được bản xem trước",
+    "zoomOut": "Thu nhỏ",
+    "zoomIn": "Phóng to",
+    "download": "Tải xuống",
+    "closePreview": "Đóng xem trước",
+    "fileSize": "Dung lượng {{size}}",
+    "officeUnsupported": "Tệp Office không xem trực tiếp trên trình duyệt — bấm Tải xuống để mở.",
+    "previewUnsupported": "Tệp này chưa hỗ trợ xem trực tiếp.",
+    "downloadFile": "Tải tệp về máy"
+  },
+  "fileEditor": {
+    "defaultNote": "Cập nhật nội dung",
+    "versionNote": "Cập nhật v{{version}}",
+    "fallbackNote": "Chỉnh sửa tệp",
+    "loadError": "Không tải được nội dung tệp",
+    "invalidJson": "JSON không hợp lệ: {{message}}",
+    "saveError": "Lưu thất bại",
+    "editingVersion": "Đang sửa v{{version}}",
+    "autoVersionHint": "Tự động lưu lịch sử phiên bản (v{{version}})",
+    "modeEdit": "Sửa",
+    "modePreview": "Xem trước",
+    "close": "Đóng trình sửa",
+    "loading": "Đang tải nội dung tệp...",
+    "notePlaceholder": "Ghi chú thay đổi cho phiên bản mới...",
+    "saving": "Đang băm & lưu...",
+    "saveVersion": "Lưu bản v{{version}}",
+    "viewOnly": "Vai trò của bạn chỉ có quyền xem"
+  },
+  "imageEditor": {
+    "title": "Image Studio · {{name}}",
+    "changeNote": "Chỉnh sửa ảnh trong Image Studio (v{{version}})",
+    "tools": {
+      "pen": "Vẽ",
+      "rect": "Khung",
+      "arrow": "Mũi tên",
+      "text": "Chữ"
+    },
+    "rotate90": "Xoay 90°",
+    "undo": "Hoàn tác",
+    "close": "Đóng trình sửa ảnh",
+    "textNoteLabel": "Ghi chú chữ:",
+    "textNotePlaceholder": "Nhập nội dung gắn lên ảnh...",
+    "applyText": "Gắn lên ảnh",
+    "cancel": "Hủy",
+    "brightness": "Độ sáng",
+    "saving": "Đang băm & lưu...",
+    "saveNewVersion": "Lưu bản mới (v{{version}})"
+  },
+  "mesh": {
+    "header": {
+      "adminTitle": "Dung lượng lưu trữ & Thiết bị đồng bộ",
+      "userTitle": "Thiết bị đồng bộ & Kho tệp bảo mật",
+      "adminSubtitle": "Mỗi công ty được bảo vệ bằng khóa mã hóa độc lập. Tài liệu được tự động sao lưu dự phòng trên nhiều thiết bị.",
+      "userSubtitle": "Quản lý máy tính và điện thoại đang đồng bộ tệp bảo mật trong không gian làm việc."
+    },
+    "storageMode": {
+      "electron": "Ổ đĩa Laptop",
+      "web": "IndexedDB Mobile/Web"
+    },
+    "syncBtnTitleActive": "Lưu trữ thật trên thiết bị ({{mode}})",
+    "syncBtnTitleDefault": "Đồng bộ mảnh mã hóa về máy này",
+    "syncBtnLabel": "Đồng bộ về máy ({{count}} mảnh · {{size}})",
+    "deviceSynced": "Đã đồng bộ {{count}} mảnh mã hóa về bộ nhớ thiết bị này ({{total}} mảnh cục bộ).",
+    "uploadSuccess": "Đã tải lên & bảo vệ an toàn tệp \"{{name}}\"",
+    "uploadError": "Không thể tải tệp lên",
+    "uploading": "Đang tải lên...",
+    "uploadBtn": "Tải tệp bảo mật",
+    "nodeAdded": "Đã thêm thiết bị đồng bộ mới",
+    "nodeAddError": "Không thể thêm thiết bị đồng bộ",
+    "cards": {
+      "orgQuota": "Gói dung lượng công ty",
+      "percentUsed": "{{pct}}% đã dùng",
+      "orgQuotaHint": "Không gian lưu trữ độc lập cho tổ chức · Mã hóa AES-256",
+      "orgDevices": "Thiết bị đồng bộ tổ chức",
+      "desktopCount": "{{count}} máy tính",
+      "mobileCount": "{{count}} điện thoại",
+      "orgDevicesHint": "Tổng dung lượng đóng góp từ ứng dụng nhân sự",
+      "dataProtection": "Bảo vệ dữ liệu tổ chức",
+      "filesCount": "{{healthy}}/{{total}} tệp",
+      "protectionSafe": "{{pct}}% An toàn",
+      "dataProtectionHint": "Tự động sao lưu dự phòng & bảo vệ khi gỡ ứng dụng",
+      "syncingDesktops": "Máy tính đang đồng bộ",
+      "linkedPhones": "Điện thoại đang liên kết",
+      "deviceCount": "{{count}} thiết bị"
+    },
+    "e2ee": {
+      "title": "Kho mã hóa Zero-Knowledge trên thiết bị",
+      "subtitle": "Mật khẩu chỉ nằm trên thiết bị của bạn — tệp được mã hóa AES-256-GCM và băm nhỏ 4 mảnh RS(2,2) trước khi rời trình duyệt.",
+      "passphrasePlaceholder": "Mật khẩu Vault cục bộ (>= 6 ký tự)",
+      "passphraseMinLength": "Mật khẩu Vault cục bộ cần tối thiểu 6 ký tự",
+      "passphraseRequiredBeforePick": "Nhập mật khẩu Vault cục bộ (ít nhất 6 ký tự) trước khi chọn tệp",
+      "uploadBtn": "Tải tệp E2EE (Mã hóa trên máy)",
+      "encrypting": "Đang mã hóa...",
+      "uploadSuccess": "Đã mã hóa E2EE trên máy & phân mảnh RS(2,2) tệp \"{{name}}\"",
+      "uploadError": "Không thể mã hóa và tải tệp E2EE",
+      "decryptPrompt": "Nhập mật khẩu Vault cục bộ để giải mã tệp:",
+      "decryptPassphraseRequired": "Cần mật khẩu Vault cục bộ (tối thiểu 6 ký tự) để giải mã",
+      "decryptSuccess": "Đã giải mã cục bộ & kiểm tra toàn vẹn SHA-256 cho \"{{name}}\"",
+      "decryptError": "Sai mật khẩu Vault hoặc thiếu phân mảnh để giải mã"
+    },
+    "devices": {
+      "adminTitle": "Thiết bị nhân sự đang liên kết ({{total}})",
+      "userTitle": "Thiết bị đã liên kết ({{total}})",
+      "addBtn": "Thêm thiết bị",
+      "namePlaceholder": "Tên thiết bị (VD: MacBook Văn phòng)",
+      "platformDesktop": "Máy tính (Desktop)",
+      "platformMobile": "Điện thoại (Mobile)",
+      "allocatedGbTitle": "Dung lượng đóng góp (GB)",
+      "saveBtn": "Lưu",
+      "mobileApp": "Ứng dụng di động",
+      "desktopApp": "Ứng dụng máy tính",
+      "statusDecommissioned": "Đã thu hồi",
+      "statusOnline": "Đang hoạt động",
+      "statusOffline": "Ngoại tuyến",
+      "usedLabel": "Đã dùng:",
+      "decommissionSuccess": "Đã thu hồi thiết bị \"{{name}}\" và đảm bảo an toàn dữ liệu cho công ty.",
+      "decommissionTitle": "Thu hồi quyền thiết bị và tự động đồng bộ lại dữ liệu sang thiết bị khác",
+      "decommissioning": "Đang xử lý...",
+      "decommissionBtn": "Thu hồi thiết bị",
+      "deleteTitle": "Xóa thiết bị"
+    },
+    "files": {
+      "title": "Kho tệp bảo mật công ty ({{total}})",
+      "orgEncryptedHint": "Mã hóa riêng theo tổ chức",
+      "emptyPrefix": "Chưa có tệp nào. Bấm",
+      "emptySuffix": "để bắt đầu.",
+      "colName": "Tên tệp",
+      "colSize": "Dung lượng",
+      "colProtection": "Trạng thái bảo vệ",
+      "colUpdated": "Cập nhật",
+      "colActions": "Thao tác",
+      "statusProtected": "Đã bảo vệ an toàn",
+      "statusSyncing": "Đang đồng bộ",
+      "decryptLocal": "Giải mã cục bộ",
+      "download": "Tải về"
+    }
+  },
+  "cloud": {
+    "sidebar": {
+      "percentUsed": "{{pct}}% đã dùng",
+      "used": "Đã dùng",
+      "quota": "Hạn mức",
+      "foldersHeading": "Thư mục"
+    },
+    "nav": {
+      "all": "Tất cả tệp",
+      "starred": "Đã gắn sao",
+      "shared": "Đang chia sẻ",
+      "trash": "Thùng rác"
+    },
+    "folder": {
+      "root": "Thư mục gốc",
+      "rootOption": "Thư mục gốc (EkoDrive)",
+      "targetFallback": "thư mục đích",
+      "movedFileToast": "Đã chuyển tệp vào \"{{target}}\"",
+      "moveFileError": "Không thể chuyển tệp sang thư mục này",
+      "createError": "Không tạo được thư mục",
+      "newTitle": "Tạo thư mục mới",
+      "namePlaceholder": "Tên thư mục...",
+      "renamedToast": "Đã đổi tên thư mục",
+      "renameError": "Lỗi đổi tên thư mục",
+      "renameTitle": "Đổi tên thư mục",
+      "moveTitle": "Di chuyển thư mục",
+      "deleteTitle": "Xóa thư mục (chuyển tệp vào rác)",
+      "deletedToast": "Đã xóa thư mục \"{{name}}\"",
+      "deleteError": "Không xóa được thư mục",
+      "movedToast": "Đã di chuyển thư mục",
+      "moveError": "Không di chuyển được thư mục"
+    },
+    "mobileDrawer": {
+      "title": "Kho lưu trữ EkoDrive",
+      "close": "Đóng danh mục"
+    },
+    "dropzone": "Thả tệp vào đây để tải lên",
+    "webBanner": {
+      "message": "Mở trên ứng dụng EkoFlow để đồng bộ tệp ngoại tuyến và truy cập nhanh hơn.",
+      "openApp": "Mở ứng dụng",
+      "dismiss": "Đóng thông báo"
+    },
+    "header": {
+      "openMenu": "Mở danh mục EkoDrive",
+      "starredTitle": "Tệp gắn sao",
+      "sharedTitle": "Tệp đang chia sẻ",
+      "trashTitle": "Thùng rác",
+      "fileCount": "{{count}} tệp",
+      "searchPlaceholder": "Tìm kiếm tệp...",
+      "tableView": "Xem dạng bảng",
+      "gridView": "Xem dạng lưới",
+      "createFile": "Tạo tệp",
+      "uploadFile": "Tải tệp lên",
+      "toggleInspector": "Ẩn hiện chi tiết tệp"
+    },
+    "trash": {
+      "restoredAllToast": "Đã khôi phục {{count}} tệp từ Thùng rác",
+      "restoreAllError": "Không thể khôi phục tất cả tệp",
+      "restoreAll": "Khôi phục tất cả",
+      "emptiedToast": "Đã dọn sạch {{count}} tệp khỏi Thùng rác",
+      "emptyTrash": "Dọn sạch thùng rác",
+      "retentionBanner": "Tệp trong thùng rác tự động xóa vĩnh viễn sau 30 ngày kể từ lúc xóa."
+    },
+    "breadcrumb": {
+      "root": "EkoDrive (Gốc)"
+    },
+    "typeFilter": {
+      "all": "Tất cả",
+      "image": "Hình ảnh",
+      "doc": "Tài liệu",
+      "sheet": "Bảng tính & Dữ liệu"
+    },
+    "mobileStrip": {
+      "quotaBadge": "{{gb}} GB nội bộ",
+      "all": "Tất cả",
+      "starred": "Gắn sao",
+      "shared": "Chia sẻ",
+      "trash": "Thùng rác"
+    },
+    "upload": {
+      "changeNote": "Tải lên EkoDrive",
+      "savedToast": "Đã lưu {{name}} (v{{version}})",
+      "error": "Lỗi tải lên",
+      "hashing": "Đang chuẩn bị tệp: {{name}}",
+      "chunkProgress": "Đang tải lên ({{current}}/{{total}}): {{name}}"
+    },
+    "empty": {
+      "title": "Không có tệp nào phù hợp",
+      "subtitle": "Kéo thả tệp vào đây hoặc bấm \"Tải lên\" để lưu vào EkoDrive."
+    },
+    "table": {
+      "name": "Tên tệp",
+      "version": "Phiên bản",
+      "hash": "Mã tệp",
+      "size": "Dung lượng",
+      "updated": "Cập nhật",
+      "actions": "Thao tác"
+    },
+    "badge": {
+      "viewOnly": "Chỉ xem",
+      "private": "Riêng tư",
+      "restricted": "Giới hạn",
+      "trashDaysLeft": "Còn {{count}} ngày"
+    },
+    "actions": {
+      "view": "Xem",
+      "edit": "Sửa",
+      "editFile": "Sửa tệp",
+      "details": "Chi tiết",
+      "shareTitle": "Chia sẻ & Phân quyền",
+      "download": "Tải xuống"
+    },
+    "inspector": {
+      "title": "Chi tiết tệp",
+      "close": "Đóng chi tiết tệp",
+      "renamedToast": "Đã đổi tên tệp",
+      "saveRenameTitle": "Lưu tên mới",
+      "renameTitle": "Đổi tên tệp",
+      "versionLabel": "Phiên bản v{{version}}",
+      "starTitle": "Gắn sao",
+      "folderLabel": "Thư mục:",
+      "movedFolderToast": "Đã chuyển tệp sang thư mục mới",
+      "restoredToast": "Đã khôi phục \"{{name}}\" từ Thùng rác",
+      "restoreFile": "Khôi phục tệp",
+      "shareAcl": "Chia sẻ & ACL",
+      "deleteForever": "Xóa vĩnh viễn",
+      "moveToTrash": "Bỏ vào rác",
+      "storageInfo": "Thông tin lưu trữ tệp",
+      "owner": "Chủ sở hữu",
+      "teamFallback": "Nhóm",
+      "chunkCountLabel": "Số phần dữ liệu",
+      "chunkCountValue": "{{count}} phần (2MB)",
+      "fileHashLabel": "Mã định danh tệp",
+      "activeShares": "Liên kết đang chia sẻ ({{total}})",
+      "shareHasPassword": "Có mật khẩu",
+      "sharePublic": "Công khai",
+      "shareDownloads": "{{count}} lượt tải",
+      "shareExpiresAt": "Hết hạn: {{date}}",
+      "shareNoExpiry": "Không giới hạn",
+      "copiedShareToast": "Đã sao chép liên kết chia sẻ",
+      "copyLink": "Chép link",
+      "versionHistory": "Lịch sử phiên bản ({{total}})",
+      "currentVersionTag": "(Hiện tại)",
+      "defaultChangeNote": "Cập nhật",
+      "restoredVersionToast": "Đã khôi phục nội dung từ v{{version}}",
+      "restoreVersion": "Khôi phục"
+    },
+    "newText": {
+      "defaultFileName": "Ghi-chu-moi.md",
+      "defaultBody": "# Tài liệu mới\n\nNội dung khởi tạo trên EkoDrive.\n",
+      "createdToast": "Đã tạo {{name}}",
+      "modalTitle": "Tạo tài liệu mới",
+      "namePlaceholder": "Tên tệp (VD: Ghi-chu.md, Bang-gia.csv, config.json)",
+      "cancel": "Hủy",
+      "save": "Lưu tệp"
+    },
+    "newVersionSavedToast": "Đã lưu phiên bản mới vào EkoDrive",
+    "newImageVersionSavedToast": "Đã lưu bản chỉnh sửa ảnh mới vào EkoDrive"
+  }
+}

@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Bell, ChevronDown, ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
+import i18next from '../../i18n';
+import { formatDate, getMonthNames, getWeekdayNames } from '../../utils/fmt';
 import { vnTodayIso } from '../../utils/vnDate';
 import type { TaskRecurrenceConfig } from '../../types';
 
@@ -15,58 +18,125 @@ export interface TaskScheduleValue {
 }
 
 export const REMINDER_OPTIONS: { value: string; label: string; short: string; requiresTime?: boolean }[] = [
-  { value: 'none', label: 'Không nhắc', short: '' },
-  { value: 'on_due_1800', label: 'Vào ngày đến hạn lúc 18:00', short: '18:00 ngày hạn' },
-  { value: 'at_due', label: 'Đúng hạn chót đã đặt', short: 'Đúng hạn' },
-  { value: '15m_before', label: '15 phút trước giờ hạn', short: 'Trước 15p', requiresTime: true },
-  { value: '1h_before', label: '1 giờ trước giờ hạn', short: 'Trước 1h', requiresTime: true },
-  { value: '1d_before_0900', label: '1 ngày trước 9:00 SA', short: 'Trước 1 ngày' },
-  { value: '2d_before_0900', label: '2 ngày trước 9:00 SA', short: 'Trước 2 ngày' },
-  { value: '1w_before_0900', label: '1 tuần trước 9:00 SA', short: 'Trước 1 tuần' },
+  {
+    value: 'none',
+    get label() { return i18next.t('mailTasks:schedule.reminder.none'); },
+    short: '',
+  },
+  {
+    value: 'on_due_1800',
+    get label() { return i18next.t('mailTasks:schedule.reminder.onDue1800'); },
+    get short() { return i18next.t('mailTasks:schedule.reminder.onDue1800Short'); },
+  },
+  {
+    value: 'at_due',
+    get label() { return i18next.t('mailTasks:schedule.reminder.atDue'); },
+    get short() { return i18next.t('mailTasks:schedule.reminder.atDueShort'); },
+  },
+  {
+    value: '15m_before',
+    get label() { return i18next.t('mailTasks:schedule.reminder.15mBefore'); },
+    get short() { return i18next.t('mailTasks:schedule.reminder.15mBeforeShort'); },
+    requiresTime: true,
+  },
+  {
+    value: '1h_before',
+    get label() { return i18next.t('mailTasks:schedule.reminder.1hBefore'); },
+    get short() { return i18next.t('mailTasks:schedule.reminder.1hBeforeShort'); },
+    requiresTime: true,
+  },
+  {
+    value: '1d_before_0900',
+    get label() { return i18next.t('mailTasks:schedule.reminder.1dBefore0900'); },
+    get short() { return i18next.t('mailTasks:schedule.reminder.1dBefore0900Short'); },
+  },
+  {
+    value: '2d_before_0900',
+    get label() { return i18next.t('mailTasks:schedule.reminder.2dBefore0900'); },
+    get short() { return i18next.t('mailTasks:schedule.reminder.2dBefore0900Short'); },
+  },
+  {
+    value: '1w_before_0900',
+    get label() { return i18next.t('mailTasks:schedule.reminder.1wBefore0900'); },
+    get short() { return i18next.t('mailTasks:schedule.reminder.1wBefore0900Short'); },
+  },
 ];
 
 export const RECURRENCE_OPTIONS: { value: string; label: string; short: string }[] = [
-  { value: 'none', label: 'Không lặp lại', short: '' },
-  { value: 'daily', label: 'Hàng ngày', short: 'Hàng ngày' },
-  { value: 'weekdays', label: 'Mỗi ngày làm việc (T2–T6)', short: 'T2–T6' },
-  { value: 'weekly', label: 'Hàng tuần', short: 'Hàng tuần' },
-  { value: 'monthly', label: 'Hàng tháng', short: 'Hàng tháng' },
-  { value: 'yearly', label: 'Hàng năm', short: 'Hàng năm' },
-  { value: 'custom', label: 'Tùy chỉnh chu kỳ...', short: 'Tùy chỉnh' },
+  {
+    value: 'none',
+    get label() { return i18next.t('mailTasks:schedule.recurrence.none'); },
+    short: '',
+  },
+  {
+    value: 'daily',
+    get label() { return i18next.t('mailTasks:schedule.recurrence.daily'); },
+    get short() { return i18next.t('mailTasks:schedule.recurrence.daily'); },
+  },
+  {
+    value: 'weekdays',
+    get label() { return i18next.t('mailTasks:schedule.recurrence.weekdays'); },
+    get short() { return i18next.t('mailTasks:schedule.recurrence.weekdaysShort'); },
+  },
+  {
+    value: 'weekly',
+    get label() { return i18next.t('mailTasks:schedule.recurrence.weekly'); },
+    get short() { return i18next.t('mailTasks:schedule.recurrence.weekly'); },
+  },
+  {
+    value: 'monthly',
+    get label() { return i18next.t('mailTasks:schedule.recurrence.monthly'); },
+    get short() { return i18next.t('mailTasks:schedule.recurrence.monthly'); },
+  },
+  {
+    value: 'yearly',
+    get label() { return i18next.t('mailTasks:schedule.recurrence.yearly'); },
+    get short() { return i18next.t('mailTasks:schedule.recurrence.yearly'); },
+  },
+  {
+    value: 'custom',
+    get label() { return i18next.t('mailTasks:schedule.recurrence.custom'); },
+    get short() { return i18next.t('mailTasks:schedule.recurrence.customShort'); },
+  },
 ];
 
 const WEEKDAY_CHIPS: { day: number; label: string }[] = [
-  { day: 1, label: 'T2' },
-  { day: 2, label: 'T3' },
-  { day: 3, label: 'T4' },
-  { day: 4, label: 'T5' },
-  { day: 5, label: 'T6' },
-  { day: 6, label: 'T7' },
-  { day: 0, label: 'CN' },
+  { day: 1, get label() { return i18next.t('mailTasks:schedule.weekdaysShort.1'); } },
+  { day: 2, get label() { return i18next.t('mailTasks:schedule.weekdaysShort.2'); } },
+  { day: 3, get label() { return i18next.t('mailTasks:schedule.weekdaysShort.3'); } },
+  { day: 4, get label() { return i18next.t('mailTasks:schedule.weekdaysShort.4'); } },
+  { day: 5, get label() { return i18next.t('mailTasks:schedule.weekdaysShort.5'); } },
+  { day: 6, get label() { return i18next.t('mailTasks:schedule.weekdaysShort.6'); } },
+  { day: 0, get label() { return i18next.t('mailTasks:schedule.weekdaysShort.0'); } },
 ];
 
 export function formatReminderShort(rule?: string | null): string {
   if (!rule || rule === 'none') return '';
-  return REMINDER_OPTIONS.find((r) => r.value === rule)?.short || 'Có nhắc';
+  return REMINDER_OPTIONS.find((r) => r.value === rule)?.short || i18next.t('mailTasks:schedule.reminder.fallbackShort');
 }
 
 export function formatRecurrenceShort(rule?: string | null, cfg?: TaskRecurrenceConfig | null): string {
   if (!rule || rule === 'none') return '';
   if (rule === 'weekly' && Array.isArray(cfg?.weekdays) && cfg.weekdays.length > 0) {
     const labels = WEEKDAY_CHIPS.filter((c) => cfg.weekdays!.includes(c.day)).map((c) => c.label);
-    return `Hàng tuần (${labels.join(',')})`;
+    return i18next.t('mailTasks:schedule.recurrence.weeklyWithDays', { days: labels.join(',') });
   }
   if (rule === 'custom') {
-    const unitMap: Record<string, string> = { day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' };
-    return `Mỗi ${cfg?.interval || 1} ${unitMap[cfg?.unit || 'day'] || 'ngày'}`;
+    const unitKey = cfg?.unit || 'day';
+    const unitLabel = i18next.t(`mailTasks:schedule.units.${unitKey}`);
+    return i18next.t('mailTasks:schedule.recurrence.everyCustom', {
+      interval: cfg?.interval || 1,
+      unit: unitLabel,
+    });
   }
   return RECURRENCE_OPTIONS.find((r) => r.value === rule)?.short || rule;
 }
 
 export function formatScheduleBadge(v: { due_date?: string | null; due_time?: string | null }): string {
-  if (!v.due_date) return 'Chưa đặt hạn';
-  const [, m, d] = v.due_date.split('-');
-  const base = d && m ? `${d}/${m}` : v.due_date;
+  if (!v.due_date) return i18next.t('mailTasks:schedule.noDue');
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(v.due_date)
+    ? formatDate(`${v.due_date}T00:00:00+07:00`, { day: '2-digit', month: '2-digit' })
+    : v.due_date;
   return v.due_time ? `${base} ${v.due_time}` : base;
 }
 
@@ -102,6 +172,12 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
   align = 'left',
   compactSubtask = false,
 }) => {
+  const { t, i18n } = useTranslation('mailTasks');
+  const monthNames = useMemo(
+    () => getMonthNames(i18n.language.startsWith('zh') ? 'short' : 'long', i18n.language),
+    [i18n.language],
+  );
+  const weekdayHeaders = useMemo(() => getWeekdayNames('narrow', false, i18n.language), [i18n.language]);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const initialRefDate = value.due_date && /^\d{4}-\d{2}-\d{2}$/.test(value.due_date) ? value.due_date : vnTodayIso(0);
   const [viewYear, setViewYear] = useState(() => Number(initialRefDate.slice(0, 4)));
@@ -186,14 +262,17 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
       <div className="px-3.5 pt-3 pb-2">
         <div className="flex items-center justify-between mb-2">
           <span className="font-bold text-[13px]">
-            Tháng {viewMonthZero + 1} năm {viewYear}
+            {t('schedule.monthYearHeader', {
+              month: monthNames[viewMonthZero] || String(viewMonthZero + 1),
+              year: viewYear,
+            })}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
               className="p-1 rounded-md hover:bg-[var(--bg-hover)] cursor-pointer"
-              aria-label="Tháng trước"
+              aria-label={t('schedule.prevMonthAria')}
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -201,7 +280,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
               type="button"
               onClick={() => shiftMonth(1)}
               className="p-1 rounded-md hover:bg-[var(--bg-hover)] cursor-pointer"
-              aria-label="Tháng sau"
+              aria-label={t('schedule.nextMonthAria')}
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -209,8 +288,8 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
         </div>
 
         <div className="grid grid-cols-7 text-center text-[10.5px] font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
-          {['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map((d) => (
-            <div key={d} className="py-0.5">
+          {weekdayHeaders.map((d, idx) => (
+            <div key={idx} className="py-0.5">
               {d}
             </div>
           ))}
@@ -252,7 +331,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
         {!compactSubtask && (
           <div>
             <label className="block text-[10px] font-semibold mb-0.5" style={{ color: 'var(--text-muted)' }}>
-              Ngày bắt đầu (không bắt buộc)
+              {t('schedule.startDateOptional')}
             </label>
             <input
               type="date"
@@ -265,7 +344,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
 
         <div>
           <label className="block text-[10px] font-semibold mb-0.5" style={{ color: 'var(--text-muted)' }}>
-            Ngày đến hạn
+            {t('schedule.dueDateLabel')}
           </label>
           <input
             type="date"
@@ -291,7 +370,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
             }}
             className="accent-[#0052FF] cursor-pointer"
           />
-          <span className="font-medium text-xs">Thêm thời gian</span>
+          <span className="font-medium text-xs">{t('schedule.includeTime')}</span>
         </label>
 
         {value.include_time && (
@@ -299,7 +378,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
             {!compactSubtask && (
               <div>
                 <label className="block text-[10px] mb-0.5" style={{ color: 'var(--text-muted)' }}>
-                  Giờ bắt đầu
+                  {t('schedule.startTimeLabel')}
                 </label>
                 <input
                   type="time"
@@ -311,7 +390,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
             )}
             <div className={compactSubtask ? 'col-span-2' : ''}>
               <label className="block text-[10px] mb-0.5" style={{ color: 'var(--text-muted)' }}>
-                Giờ đến hạn
+                {t('schedule.dueTimeLabel')}
               </label>
               <input
                 type="time"
@@ -343,8 +422,8 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                 <Bell className="w-3.5 h-3.5 text-[#0052FF]" />
                 <span>
                   {value.reminder_rule && value.reminder_rule !== 'none'
-                    ? REMINDER_OPTIONS.find((r) => r.value === value.reminder_rule)?.label || 'Thông báo'
-                    : 'Thông báo'}
+                    ? REMINDER_OPTIONS.find((r) => r.value === value.reminder_rule)?.label || t('schedule.notificationTitle')
+                    : t('schedule.notificationTitle')}
                 </span>
               </span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${reminderOpen ? 'rotate-180' : ''}`} style={{ color: 'var(--text-muted)' }} />
@@ -394,7 +473,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                 <span className="truncate">
                   {value.recurrence_rule && value.recurrence_rule !== 'none'
                     ? formatRecurrenceShort(value.recurrence_rule, value.recurrence_config)
-                    : 'Thiết lập lặp lại'}
+                    : t('schedule.setupRecurrence')}
                 </span>
               </button>
               <button
@@ -417,7 +496,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                 className="text-[11px] font-semibold hover:text-[#DC2626] cursor-pointer shrink-0"
                 style={{ color: 'var(--text-muted)' }}
               >
-                Xóa tất cả
+                {t('schedule.clearAll')}
               </button>
             </div>
 
@@ -448,7 +527,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                 {value.recurrence_rule === 'weekly' && (
                   <div>
                     <div className="text-[10px] font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
-                      Lặp vào các thứ:
+                      {t('schedule.repeatOnDays')}
                     </div>
                     <div className="flex items-center gap-1 flex-wrap">
                       {WEEKDAY_CHIPS.map((w) => {
@@ -472,7 +551,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
 
                 {value.recurrence_rule === 'custom' && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px]">Mỗi</span>
+                    <span className="text-[11px]">{t('schedule.everyPrefix')}</span>
                     <input
                       type="number"
                       min={1}
@@ -494,10 +573,10 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                       }
                       className="studio-input flex-1 rounded px-2 py-1 text-xs"
                     >
-                      <option value="day">ngày</option>
-                      <option value="week">tuần</option>
-                      <option value="month">tháng</option>
-                      <option value="year">năm</option>
+                      <option value="day">{t('schedule.units.day')}</option>
+                      <option value="week">{t('schedule.units.week')}</option>
+                      <option value="month">{t('schedule.units.month')}</option>
+                      <option value="year">{t('schedule.units.year')}</option>
                     </select>
                   </div>
                 )}
@@ -505,7 +584,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                 {value.recurrence_rule !== 'none' && (
                   <div className="pt-1 space-y-1">
                     <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                      Kết thúc vòng lặp:
+                      {t('schedule.endLoopLabel')}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <select
@@ -517,9 +596,9 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                         }
                         className="studio-input flex-1 rounded px-2 py-1 text-[11px]"
                       >
-                        <option value="never">Không bao giờ</option>
-                        <option value="date">Đến ngày</option>
-                        <option value="count">Sau số lần</option>
+                        <option value="never">{t('schedule.endNever')}</option>
+                        <option value="date">{t('schedule.endOnDate')}</option>
+                        <option value="count">{t('schedule.endAfterCount')}</option>
                       </select>
                       {value.recurrence_config?.end_type === 'date' && (
                         <input
@@ -545,7 +624,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
                             })
                           }
                           className="studio-input w-16 rounded px-2 py-1 text-[11px] font-num"
-                          title="Số kỳ lặp tối đa"
+                          title={t('schedule.maxRepeatsTitle')}
                         />
                       )}
                     </div>
@@ -563,7 +642,7 @@ export const TaskSchedulePopover: React.FC<TaskSchedulePopoverProps> = ({
           onClick={onClose}
           className="px-3 py-1 rounded-lg bg-[#0052FF] text-white text-[11px] font-bold hover:opacity-90 cursor-pointer"
         >
-          Xong
+          {t('schedule.doneBtn')}
         </button>
       </div>
     </div>

@@ -1,0 +1,231 @@
+{
+  "timeline": {
+    "today": "今天",
+    "yesterday": "昨天"
+  },
+  "composer": {
+    "postTitlePlaceholder": "帖子标题（富文本）...",
+    "textareaPlaceholder": "发送给 {{channelName}} · (Ctrl+Enter 发送)",
+    "inputPlaceholder": "发送给 {{channelName}}",
+    "translate": {
+      "switchTargetTitle": "切换目标语言",
+      "approxTitle": "内置词典近似翻译（未经 AI）",
+      "approxBadge": "近似",
+      "placeholder": "在下方输入消息即可自动翻译...",
+      "sendBilingual": "双语发送"
+    },
+    "scheduled": {
+      "contentPlaceholder": "定时消息内容",
+      "save": "保存",
+      "close": "关闭",
+      "edit": "编辑",
+      "sendNow": "立即发送",
+      "cancel": "取消"
+    },
+    "toolbar": {
+      "format": "富文本格式 (Aa)",
+      "emoji": "表情与贴纸",
+      "mention": "提及同事 (@)",
+      "screenshot": "截图并立即发送",
+      "cloud": "从 EkoDrive 云盘添加",
+      "urgentBuzz": "加急提醒",
+      "silentSend": "静默发送（不触发通知）",
+      "more": "更多功能 (+)",
+      "collapse": "收起输入框",
+      "expand": "展开输入框",
+      "send": "发送消息",
+      "schedule": "定时发送"
+    },
+    "format": {
+      "defaultContent": "内容",
+      "boldTitle": "加粗 (**text**)",
+      "boldSample": "加粗文本",
+      "strikeTitle": "删除线 (~~text~~)",
+      "strikeSample": "删除线",
+      "italicTitle": "斜体 (*text*)",
+      "italicSample": "斜体文本",
+      "underlineTitle": "下划线 (__text__)",
+      "underlineSample": "下划线",
+      "orderedTitle": "有序列表",
+      "orderedSample": "列表项",
+      "bulletTitle": "无序列表",
+      "bulletSample": "项目符号",
+      "quoteTitle": "引用",
+      "quoteSample": "引用内容",
+      "linkTitle": "插入链接",
+      "linkSample": "链接文本",
+      "codeTitle": "行内代码 (`code`)",
+      "codeSample": "code"
+    },
+    "schedulePopover": {
+      "title": "定时发送消息",
+      "in15m": "15 分钟后",
+      "in1h": "1 小时后",
+      "tomorrow9am": "明天上午 09:00 (GMT+7)",
+      "customBtn": "自定义发送时间 (GMT+7)"
+    },
+    "notices": {
+      "screenshotAttached": "已截取屏幕并添加到输入框！",
+      "screenshotCancelled": "已取消截图（也可使用 Ctrl+V 粘贴图片）。",
+      "scheduledAt": "已定时于 {{time}} 发送",
+      "scheduledUpdated": "已更新定时消息",
+      "scheduledSentNow": "已发送定时消息",
+      "scheduledCancelled": "已取消定时消息",
+      "pastedImage": "已从剪贴板粘贴图片 — 点击发送！"
+    },
+    "errors": {
+      "loadScheduled": "无法加载定时消息列表",
+      "translateFailed": "翻译失败",
+      "screenCaptureUnsupported": "当前浏览器不支持直接截屏 — 请使用 Ctrl+V 粘贴图片！",
+      "scheduleEmpty": "请先输入消息内容再设置定时发送！",
+      "scheduleFuture": "定时发送时间必须晚于当前时间",
+      "scheduleMaxDays": "定时发送时间最多可设置在 30 天内",
+      "scheduleFailed": "无法创建定时消息",
+      "scheduledContentEmpty": "消息内容不能为空",
+      "scheduleRange": "定时发送时间必须在未来 30 天以内",
+      "scheduledUpdateFailed": "无法修改定时消息",
+      "scheduledSendNowFailed": "无法立即发送定时消息",
+      "scheduledCancelFailed": "无法取消定时消息"
+    }
+  },
+  "emoji": {
+    "recentlyUsed": "最近使用",
+    "defaultEmojis": "默认表情",
+    "smeStickersHint": "EkoTech SME 职场贴纸（点击立即发送）",
+    "favoritesTitle": "常用喜爱表情",
+    "tabStickerTitle": "SME 贴纸",
+    "tabEmojiTitle": "表情",
+    "tabFavTitle": "收藏",
+    "stickerBtnLabel": "SME 贴纸",
+    "stickers": {
+      "approved": "已审批",
+      "shipNow": "火速交付",
+      "okBoss": "收到老板",
+      "done": "已完成",
+      "checking": "核查中",
+      "thanksTeam": "感谢团队",
+      "quickMeet": "快速同步",
+      "dealClosed": "成功签约"
+    }
+  },
+  "plusMenu": {
+    "media": "图片和视频",
+    "localFiles": "本地文件",
+    "localFolder": "本地文件夹",
+    "event": "日程",
+    "contactCard": "联系人名片",
+    "task": "任务",
+    "translateActive": "边写边译（已开启）",
+    "translate": "边写边译",
+    "appShortcuts": "快捷应用"
+  },
+  "membersDrawer": {
+    "title": "群聊详情",
+    "closeAria": "关闭群聊详情",
+    "memberFallback": "成员",
+    "tabs": {
+      "members": "成员",
+      "media": "媒体库",
+      "pins": "置顶 ({{count}})",
+      "settings": "设置"
+    },
+    "addMemberBtn": "添加群成员",
+    "searchPlaceholder": "搜索同事...",
+    "allMembersInGroup": "所有同事均已在当前群聊中。",
+    "cancel": "取消",
+    "addConfirm": "添加 ({{count}})",
+    "roles": {
+      "owner": "群主",
+      "admin": "管理员",
+      "member": "成员"
+    },
+    "removeMemberTitle": "移出群聊",
+    "media": {
+      "imagesTab": "图片 ({{count}})",
+      "filesTab": "文件 ({{count}})",
+      "linksTab": "链接 ({{count}})",
+      "voiceTab": "语音 ({{count}})",
+      "emptyImages": "该会话暂无图片。",
+      "emptyFiles": "该会话暂无文件。",
+      "emptyLinks": "暂无分享链接。",
+      "sentBy": "由 {{name}} 发送",
+      "emptyVoice": "暂无语音消息。"
+    },
+    "pins": {
+      "pinnedMessages": "已置顶消息 ({{count}})",
+      "emptyPinned": "暂无置顶消息。",
+      "sharedFiles": "群内共享文件 ({{count}})"
+    },
+    "settings": {
+      "pinChat": "置顶会话",
+      "unpinChat": "取消置顶",
+      "notifModeTitle": "群消息通知模式",
+      "notifAll": "全部",
+      "notifMentions": "仅@我",
+      "notifMute": "免打扰",
+      "groupInfoTitle": "群聊信息",
+      "visPublic": "公开（全公司可见）",
+      "visPrivate": "私密群（仅限成员）",
+      "visGuest": "允许外部协作者 / 访客",
+      "saveBtn": "保存群设置",
+      "leaveGroup": "退出群聊"
+    },
+    "notices": {
+      "notifModeChanged": "已将群通知切换为「{{mode}}」",
+      "savedSettings": "已保存群设置"
+    },
+    "errors": {
+      "addMembers": "无法添加成员到群聊",
+      "pinChat": "无法置顶或取消置顶会话",
+      "notifMode": "无法更新通知模式",
+      "saveSettings": "无法保存群设置",
+      "leaveGroup": "无法退出群聊"
+    }
+  },
+  "newChat": {
+    "newGroupTab": "新建群聊",
+    "dmTab": "发起私聊",
+    "closeAria": "关闭",
+    "groupNamePlaceholder": "群名称（例如：Q1 发布项目组）",
+    "groupDescPlaceholder": "群目标或简介...",
+    "visPrivate": "私密群",
+    "visPublic": "公开群",
+    "visGuest": "含外部协作者",
+    "selectMembers": "选择初始成员（已选 {{count}} 人）",
+    "creating": "正在创建群聊...",
+    "createBtn": "创建群聊"
+  },
+  "thread": {
+    "title": "话题回复 (Thread)",
+    "closeAria": "关闭话题",
+    "loading": "正在加载话题讨论...",
+    "replyCount": "共 {{count}} 条话题回复",
+    "replyPlaceholder": "在话题中回复...",
+    "errors": {
+      "markRead": "无法更新话题已读状态",
+      "load": "无法加载话题回复",
+      "sendReply": "无法发送话题回复"
+    }
+  },
+  "cloudPicker": {
+    "title": "从 EkoDrive 选择文件",
+    "closeAria": "关闭",
+    "searchPlaceholder": "搜索云盘文件...",
+    "cancel": "取消",
+    "attachCount": "添加附件 ({{count}})"
+  },
+  "forward": {
+    "title": "转发消息",
+    "closeAria": "关闭",
+    "attachmentFallback": "附件",
+    "cancel": "取消",
+    "submitCount": "转发 ({{count}})"
+  },
+  "readReceipts": {
+    "title": "消息已读状态",
+    "closeAria": "关闭",
+    "loading": "正在加载...",
+    "readCount": "已读 ({{count}})",
+    "unreadCount": "未读 ({{count}})"
+  }
+}

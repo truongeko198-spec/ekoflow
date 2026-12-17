@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { X, Download, ZoomIn, ZoomOut, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -21,6 +22,7 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
   downloadUrl,
   fileName,
 }) => {
+  const { t } = useTranslation('drive');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
   const [pageNum, setPageNum] = useState(1);
@@ -51,7 +53,7 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
       })
       .catch((err: unknown) => {
         if (!active) return;
-        setPdfError(err instanceof Error ? err.message : 'Không tải được tệp PDF');
+        setPdfError(err instanceof Error ? err.message : t('lightbox.pdfLoadError'));
         setLoading(false);
       });
 
@@ -80,7 +82,7 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
         return renderTask.promise;
       })
       .catch((err: unknown) => {
-        if (!cancelled) setPdfError(err instanceof Error ? err.message : 'Lỗi hiển thị trang PDF');
+        if (!cancelled) setPdfError(err instanceof Error ? err.message : t('lightbox.pdfRenderError'));
       });
 
     return () => {
@@ -100,7 +102,7 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
           download={fileName}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0052FF] font-bold text-xs"
         >
-          <Download className="w-4 h-4" /> Tải PDF về máy
+          <Download className="w-4 h-4" /> {t('lightbox.downloadPdf')}
         </a>
       </div>
     );
@@ -114,19 +116,19 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
           disabled={pageNum <= 1}
           onClick={() => setPageNum((p) => Math.max(1, p - 1))}
           className="p-1 rounded hover:bg-white/10 disabled:opacity-40 cursor-pointer"
-          aria-label="Trang trước"
+          aria-label={t('lightbox.prevPage')}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
         <span className="tabular-nums font-semibold">
-          Trang {pageNum} / {numPages || '…'}
+          {t('lightbox.pageOf', { page: pageNum, total: numPages || '…' })}
         </span>
         <button
           type="button"
           disabled={numPages === 0 || pageNum >= numPages}
           onClick={() => setPageNum((p) => Math.min(numPages, p + 1))}
           className="p-1 rounded hover:bg-white/10 disabled:opacity-40 cursor-pointer"
-          aria-label="Trang sau"
+          aria-label={t('lightbox.nextPage')}
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -135,7 +137,7 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
           type="button"
           onClick={() => setScale((s) => Math.max(0.6, Math.round((s - 0.2) * 10) / 10))}
           className="p-1 rounded hover:bg-white/10 cursor-pointer"
-          aria-label="Thu nhỏ PDF"
+          aria-label={t('lightbox.zoomOutPdf')}
         >
           <ZoomOut className="w-4 h-4" />
         </button>
@@ -144,14 +146,14 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
           type="button"
           onClick={() => setScale((s) => Math.min(2.4, Math.round((s + 0.2) * 10) / 10))}
           className="p-1 rounded hover:bg-white/10 cursor-pointer"
-          aria-label="Phóng to PDF"
+          aria-label={t('lightbox.zoomInPdf')}
         >
           <ZoomIn className="w-4 h-4" />
         </button>
       </div>
       <div className="overflow-auto w-full flex justify-center rounded-lg bg-white/5 p-3">
         {loading ? (
-          <div className="py-12 text-xs text-white/75">Đang tải PDF...</div>
+          <div className="py-12 text-xs text-white/75">{t('lightbox.loadingPdf')}</div>
         ) : (
           <canvas ref={canvasRef} className="rounded shadow-xl bg-white max-w-full" />
         )}
@@ -161,6 +163,7 @@ const PdfCanvasViewer: React.FC<{ url: string; downloadUrl: string; fileName: st
 };
 
 export const MediaLightbox: React.FC<MediaLightboxProps> = ({ file, onClose }) => {
+  const { t } = useTranslation('drive');
   const [zoom, setZoom] = useState(1);
   const [textPreview, setTextPreview] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -182,12 +185,12 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ file, onClose }) =
     ) {
       fetch(file.url)
         .then((r) => {
-          if (!r.ok) throw new Error('Không đọc được nội dung tệp');
+          if (!r.ok) throw new Error(t('lightbox.readContentError'));
           return r.text();
         })
         .then((txt) => setTextPreview(txt.slice(0, 12000)))
         .catch((err: unknown) => {
-          setPreviewError(err instanceof Error ? err.message : 'Không tải được bản xem trước');
+          setPreviewError(err instanceof Error ? err.message : t('lightbox.previewLoadError'));
         });
     }
     return () => window.removeEventListener('keydown', onEsc);
@@ -230,14 +233,14 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ file, onClose }) =
             <>
               <button
                 onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-                aria-label="Thu nhỏ"
+                aria-label={t('lightbox.zoomOut')}
                 className="p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setZoom((z) => Math.min(2.5, z + 0.25))}
-                aria-label="Phóng to"
+                aria-label={t('lightbox.zoomIn')}
                 className="p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
               >
                 <ZoomIn className="w-4 h-4" />
@@ -249,11 +252,11 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ file, onClose }) =
             download={file.original_name}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0052FF] hover:bg-[#0044D6] text-xs font-bold"
           >
-            <Download className="w-3.5 h-3.5" /> Tải xuống
+            <Download className="w-3.5 h-3.5" /> {t('lightbox.download')}
           </a>
           <button
             onClick={onClose}
-            aria-label="Đóng xem trước"
+            aria-label={t('lightbox.closePreview')}
             className="p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -290,22 +293,22 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({ file, onClose }) =
           <div className="rounded-xl bg-[#172138] border border-white/15 p-8 text-center text-white max-w-md">
             <FileText className="w-10 h-10 mx-auto mb-3 text-[#80A8FF]" />
             <div className="font-bold text-sm mb-1">{file.original_name}</div>
-            <div className="text-xs text-white/70 mb-2">Dung lượng {formatBytes(file.size_bytes)}</div>
+            <div className="text-xs text-white/70 mb-2">{t('lightbox.fileSize', { size: formatBytes(file.size_bytes) })}</div>
             {previewError ? (
               <div className="text-xs text-rose-300 mb-4">{previewError}</div>
             ) : isOffice ? (
               <div className="text-xs text-white/75 mb-4">
-                Tệp Office không xem trực tiếp trên trình duyệt — bấm Tải xuống để mở.
+                {t('lightbox.officeUnsupported')}
               </div>
             ) : (
-              <div className="text-xs text-white/75 mb-4">Tệp này chưa hỗ trợ xem trực tiếp.</div>
+              <div className="text-xs text-white/75 mb-4">{t('lightbox.previewUnsupported')}</div>
             )}
             <a
               href={`${file.url}${dlSep}download=1`}
               download={file.original_name}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0052FF] font-bold text-xs"
             >
-              <Download className="w-4 h-4" /> Tải tệp về máy
+              <Download className="w-4 h-4" /> {t('lightbox.downloadFile')}
             </a>
           </div>
         )}

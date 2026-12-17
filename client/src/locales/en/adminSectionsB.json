@@ -1,0 +1,312 @@
+{
+  "adminView": {
+    "title": "Admin Console",
+    "navAriaLabel": "Admin navigation menu",
+    "loading": "Loading Admin Console...",
+    "mode": {
+      "orgShort": "Org",
+      "orgFull": "Organization",
+      "email": "Email",
+      "productsShort": "Products",
+      "productsFull": "Product settings"
+    },
+    "sidebar": {
+      "orgHeading": "Organization & Access",
+      "emailHeading": "EkoMail · Service Management"
+    },
+    "orgNav": {
+      "overview": "Organization Overview",
+      "members": "Members & Departments",
+      "groups": "User Groups",
+      "attendanceGroups": "Attendance Groups & Shifts",
+      "workflows": "Approval Workflows",
+      "rbac": "RBAC Permission Matrix",
+      "webhooks": "Webhooks & Integrations",
+      "resources": "Internal Storage (50 GB)",
+      "billing": "Billing & Plans",
+      "security": "Security & Compliance",
+      "orgSettings": "Organization Settings"
+    },
+    "emailNav": {
+      "domains": "Domain Management",
+      "gateway": "SMTP/IMAP Gateway",
+      "addresses": "Address Management",
+      "security": "Security & Anti-Spam",
+      "compliance": "Data Compliance"
+    },
+    "productMenu": {
+      "officeGroup": "Eko Office",
+      "enterpriseGroup": "Enterprise Tools",
+      "wikiDocs": "Wiki & EkoDocs",
+      "email": "Email",
+      "chat": "EkoChat",
+      "calendar": "EkoCalendar",
+      "base": "EkoBase",
+      "sheet": "EkoSheet",
+      "drive": "EkoDrive & Storage",
+      "rbac": "RBAC Permission Matrix",
+      "attendanceGroups": "Attendance Groups & Shifts",
+      "approvalsWorkflows": "Approval & Workflows",
+      "storage": "Internal Storage (50 GB)"
+    },
+    "search": {
+      "placeholder": "Search settings, features...",
+      "orgPrefix": "Organization · {{label}}",
+      "emailPrefix": "Email · {{label}}"
+    },
+    "backToWorkspace": "Back to Workspace",
+    "backShort": "Workspace",
+    "errors": {
+      "forbiddenTitle": "Access Restricted (403 Forbidden)",
+      "networkTitle": "Unable to connect to Admin Console server",
+      "forbiddenFallback": "The Admin Console is restricted to Admin or Manager roles.",
+      "networkFallback": "Unable to reach the admin server. Please check the server and try again.",
+      "retry": "Retry"
+    }
+  },
+  "overview": {
+    "defaultOrgName": "Your Organization",
+    "orgIdLabel": "Org ID:",
+    "manageMembers": "Manage members",
+    "kpis": {
+      "members": "Members",
+      "membersSub": "Active users",
+      "departments": "Departments",
+      "departmentsSub": "Org structure",
+      "superAdmins": "Super Admins",
+      "superAdminsSub": "Full Admin access",
+      "subAdmins": "Sub-Admins",
+      "subAdminsSub": "Workflow approval managers"
+    },
+    "plan": {
+      "sessionsOpen_one": "Isolated encrypted company storage · {{count}} active session",
+      "sessionsOpen_other": "Isolated encrypted company storage · {{count}} active sessions",
+      "configurePlan": "Configure plan"
+    },
+    "tasks": {
+      "title": "Admin Tasks",
+      "activeMembers_one": "{{count}} active member",
+      "activeMembers_other": "{{count}} active members",
+      "domainVerified": "Primary Email domain verified",
+      "securityEnabled": "Brute-force protection & WS Token enabled",
+      "auditHint": "Automated real-time system auditing."
+    },
+    "quotas": {
+      "title": "Quota Overview",
+      "driveLabel": "EkoDrive Storage",
+      "apiLabel": "API & @EkoBot Usage",
+      "apiRequests": "{{used}} / {{quota}} requests",
+      "manageStorage": "Manage storage"
+    },
+    "policy": {
+      "title": "Policy Center",
+      "strengthened": "Enhanced Security",
+      "summary": "Password ≥ {{minLength}} chars · Session {{days}}d",
+      "demoQuickSwitch": "Demo Quick-Switch:",
+      "watermark": "Security Watermark:",
+      "statusDisabled": "Disabled",
+      "statusEnabled": "Enabled",
+      "on": "On",
+      "off": "Off",
+      "configure": "Configure policies"
+    },
+    "groups": {
+      "title": "User Groups",
+      "count_one": "{{count}} group",
+      "count_other": "{{count}} groups",
+      "manage": "Manage groups"
+    },
+    "appsBot": {
+      "title": "Apps & AI Assistant",
+      "botName": "@EkoBot Enterprise",
+      "geminiMode": "Gemini AI + Workspace",
+      "workspaceMode": "Workspace Mode",
+      "description": "Fully integrated with Messenger, Mail, Calendar, Docs, Sheets, Base & EkoDrive.",
+      "configureBot": "Configure @EkoBot"
+    },
+    "analytics": {
+      "title": "Analytics",
+      "activeUsers": "Active members",
+      "barTooltip_one": "{{date}}: {{count}} active",
+      "barTooltip_other": "{{date}}: {{count}} active",
+      "activityRate": "Activity rate",
+      "viewAuditLog": "View Audit Log"
+    },
+    "shortcuts": {
+      "title": "Product Settings Shortcuts",
+      "wikiTitle": "Wiki & EkoDocs",
+      "wikiDesc": "Knowledge space & templates",
+      "mailTitle": "EkoMail & Domains",
+      "mailDesc": "DNS MX/SPF/DKIM & addresses",
+      "chatTitle": "EkoChat",
+      "chatDesc": "Channels, message security & Bot",
+      "calendarTitle": "EkoCalendar",
+      "calendarDesc": "Meeting & room permissions",
+      "baseTitle": "EkoBase",
+      "baseDesc": "Databases & Automation",
+      "sheetTitle": "EkoSheet",
+      "sheetDesc": "Spreadsheets & data export",
+      "driveTitle": "EkoDrive & Storage",
+      "driveDesc": "50GB quota & sync devices",
+      "rbacTitle": "Permission Matrix",
+      "rbacDesc": "Role-based access control"
+    }
+  },
+  "billing": {
+    "loading": "Loading plan & billing details...",
+    "title": "Startup Plan & Billing",
+    "subtitle": "Free up to 15 members per company · Additional seats at $2.50/user/month or $1.99/user/month billed annually.",
+    "upgradeButton": "Upgrade / Pay",
+    "currentPlan": "Current Plan",
+    "defaultPlan": "Startup Free",
+    "cycle": "Cycle: {{cycle}}",
+    "seatsLimit": "Member Quota (Seats)",
+    "seatsFull": "Limit reached — upgrade to Pro to add new members.",
+    "seatsRemaining_one": "{{count}} seat remaining in quota.",
+    "seatsRemaining_other": "{{count}} seats remaining in quota.",
+    "pricingTitle": "Expansion Pricing",
+    "monthlyLabel": "Monthly:",
+    "monthlyRate": "$2.50 / user / month",
+    "annualLabel": "Annual:",
+    "annualRate": "$1.99 / user / month",
+    "paymentMethodsHint": "Supports Visa/MC & VietQR 24/7",
+    "invoicesTitle": "Invoices & Renewal History ({{total}})",
+    "noInvoices": "Your organization is on the Startup Free plan (up to 15 members, no invoices yet).",
+    "table": {
+      "code": "Invoice Code",
+      "cycleAndSeats": "Cycle & Seats",
+      "total": "Total",
+      "method": "Method",
+      "status": "Status",
+      "createdAt": "Created",
+      "actions": "Actions"
+    },
+    "cycleAnnual": "Annual ($1.99)",
+    "cycleMonthly": "Monthly ($2.50)",
+    "usersUnit": "users",
+    "cardFallback": "Card",
+    "statusPaid": "Paid",
+    "statusPending": "Pending",
+    "confirmTransfer": "Confirm Transfer",
+    "invoiceActivated": "Activated invoice {{code}}",
+    "upgradedNotice": "Plan upgraded & seat quota updated"
+  },
+  "webhooks": {
+    "title": "Webhooks & Enterprise Integrations",
+    "subtitle": "Send real-time events (approvals, tasks, sprints, members) to internal ERP / CRM / BI systems.",
+    "secretBanner": "New Signing Secret for “{{name}}” (shown once only)",
+    "copySecret": "Copy Secret",
+    "createCard": {
+      "title": "Add New Webhook",
+      "subtitle": "Supports HMAC SHA-256 signature in the X-EkoFlow-Signature header"
+    },
+    "form": {
+      "nameLabel": "Connection Name",
+      "namePlaceholder": "e.g., ERP Accounting Sync",
+      "urlLabel": "Endpoint URL (https://...)",
+      "urlPlaceholder": "https://erp.company.com/webhooks/ekoflow",
+      "eventsLabel": "Trigger Events",
+      "allEvents": "* (All events)",
+      "submit": "Create Webhook"
+    },
+    "list": {
+      "title": "Webhooks ({{total}})",
+      "subtitle": "Manage status, test connectivity, and inspect delivery logs"
+    },
+    "loading": "Loading...",
+    "empty": "No webhooks configured yet.",
+    "status": {
+      "enabled": "Enabled",
+      "disabled": "Paused"
+    },
+    "actions": {
+      "disable": "Disable",
+      "enable": "Enable",
+      "test": "Test",
+      "history": "History"
+    },
+    "deliveries": {
+      "title": "Recent Deliveries ({{total}})",
+      "empty": "No deliveries yet.",
+      "error": "Error"
+    },
+    "notices": {
+      "created": "New webhook created",
+      "createFailed": "Failed to create webhook",
+      "secretCopied": "Secret copied",
+      "testSuccess": "Test succeeded (HTTP {{code}})",
+      "testFailed": "Test failed ({{reason}})",
+      "networkError": "Network error",
+      "deleted": "Webhook deleted"
+    }
+  },
+  "platformPortal": {
+    "checking": "Checking EkoTech Platform Ops access...",
+    "brandName": "EkoTech Platform Ops",
+    "consoleBadge": "EkoTech Ops Console",
+    "logout": "Sign Out",
+    "login": {
+      "subtitle": "Infrastructure admin portal exclusively for the EkoTech team",
+      "emailPlaceholder": "Internal EkoTech Email",
+      "passwordPlaceholder": "Password",
+      "totpLabel": "2FA Verification Code (6 digits)",
+      "verifying": "Verifying...",
+      "confirm2fa": "Verify 2FA & Sign In",
+      "submit": "Sign In to Ops Portal",
+      "failed": "Sign in failed"
+    },
+    "forbidden": {
+      "title": "403 — EkoTech Internal Area",
+      "description": "The Platform Infrastructure Portal is restricted to EkoTech Super Administrators. Partner or regular staff accounts are not permitted.",
+      "backToWorkspace": "Back to Workspace"
+    },
+    "header": {
+      "twoFaEnabled": "2FA Enabled",
+      "twoFaSetup": "2FA Security",
+      "toggleTheme": "Toggle light/dark"
+    },
+    "twoFa": {
+      "initFailed": "Unable to initialize 2FA",
+      "disabledNotice": "2FA TOTP protection disabled",
+      "enabledNotice": "2FA TOTP authentication enabled",
+      "invalidCode": "Invalid 2FA code"
+    },
+    "twoFaModal": {
+      "disableTitle": "Disable 2FA TOTP",
+      "setupTitle": "Set Up 2FA TOTP",
+      "scanHint": "Scan or enter the Base32 secret key below into your Authenticator app (Google Authenticator / Authy / 1Password):",
+      "disablePrompt": "Enter the current 6-digit code to disable 2FA",
+      "enablePrompt": "Enter the 6-digit code from your Authenticator to activate",
+      "close": "Close",
+      "processing": "Processing...",
+      "confirmDisable": "Confirm Disable 2FA",
+      "confirmEnable": "Confirm Enable 2FA"
+    }
+  },
+  "workflows": {
+    "title": "Approval Workflow & Form Designer (Lark Mind-Map)",
+    "subtitle": "Design 4-step forms, build conditional branching graphs & trigger automated Webhooks.",
+    "createButton": "Create Workflow",
+    "status": {
+      "active": "Active",
+      "inactive": "Paused"
+    },
+    "defaultGroup": "Finance",
+    "branchCount_one": "{{count}} conditional branch",
+    "branchCount_other": "{{count}} conditional branches",
+    "webhookCount_one": "{{count}} Webhook",
+    "webhookCount_other": "{{count}} Webhooks",
+    "defaultDescription": "Internal approval workflow",
+    "editButton": "Design Flow",
+    "deleteAriaLabel": "Delete workflow",
+    "deleteConfirm": {
+      "title": "Delete Approval Workflow",
+      "description": "Delete workflow \"{{name}}\"? Existing requests will retain their approval history."
+    },
+    "notices": {
+      "updated": "Published Mind-Map workflow update",
+      "created": "Published new Mind-Map workflow",
+      "deleted": "Workflow deleted"
+    }
+  }
+}

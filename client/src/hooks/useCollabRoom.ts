@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Y from 'yjs';
+import i18next from '../i18n';
 
 export interface CollabPeer {
   peerId: string;
@@ -203,7 +204,7 @@ export function useCollabRoom(opts: {
           setPeers(p.peers);
         }
       } else if (detail.type === 'collab:denied') {
-        setDeniedError(p.error || 'Không có quyền cộng tác tài liệu này');
+        setDeniedError(p.error || i18next.t('runtime:collab.denied'));
         setSyncState('error');
       }
     };

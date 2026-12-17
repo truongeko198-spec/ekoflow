@@ -1,5 +1,6 @@
 import React, { useId, useRef } from 'react';
 import { motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { EKO_SPRING } from './motionTokens';
 
 export interface SegmentedTabItem<T extends string = string> {
@@ -30,8 +31,10 @@ export function SegmentedTabs<T extends string = string>({
   fullWidth = false,
   layoutId,
   className = '',
-  ariaLabel = 'Tùy chọn',
+  ariaLabel,
 }: SegmentedTabsProps<T>) {
+  const { t } = useTranslation('modalsB');
+  const resolvedAriaLabel = ariaLabel ?? t('ui.segmentedTabs.defaultAria');
   const autoId = useId();
   const resolvedLayoutId = layoutId || `eko-seg-${autoId}`;
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -51,7 +54,7 @@ export function SegmentedTabs<T extends string = string>({
   return (
     <div
       role="tablist"
-      aria-label={ariaLabel}
+      aria-label={resolvedAriaLabel}
       className={`inline-flex items-center p-1 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-hairline)] gap-0.5 max-w-full ${
         fullWidth ? 'w-full' : 'overflow-x-auto no-scrollbar'
       } ${className}`}

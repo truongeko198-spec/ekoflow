@@ -28,23 +28,27 @@ interface UseWebRtcRoomOptions {
 function classifyHardwareError(err: any, kind: 'camera' | 'mic' | 'screen'): string {
   const name = err?.name || '';
   if (kind === 'screen') {
-    if (name === 'NotAllowedError') return 'Đã hủy hoặc bị chặn quyền chia sẻ màn hình.';
-    return 'Không thể khởi động chia sẻ màn hình trên thiết bị này.';
+    if (name === 'NotAllowedError') return i18n.t('calls:rtc.errors.screenDenied');
+    return i18n.t('calls:rtc.errors.screenStartFailed');
   }
-  const label = kind === 'camera' ? 'Camera' : 'Micro';
+  const label = kind === 'camera' ? i18n.t('calls:rtc.devices.camera') : i18n.t('calls:rtc.devices.mic');
+  const labelLower = kind === 'camera' ? i18n.t('calls:rtc.devices.cameraLower') : i18n.t('calls:rtc.devices.micLower');
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-    return `Ứng dụng chưa được cấp quyền ${label}. Hãy bấm "Cấp quyền" hoặc mở Cài đặt Quyền & Thiết bị.`;
+    return i18n.t('calls:rtc.errors.permissionDenied', { device: label });
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
-    return `${label} đang bị chiếm dụng bởi ứng dụng khác (Zoom, Teams, Zalo...).`;
+    return i18n.t('calls:rtc.errors.deviceBusy', { device: label });
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-    return `Không tìm thấy phần cứng ${label.toLowerCase()} trên máy tính.`;
+    return i18n.t('calls:rtc.errors.notFound', { device: labelLower });
   }
   if (name === 'AbortError' || name === 'SecurityError') {
-    return `Trình duyệt từ chối truy cập ${label.toLowerCase()} (SecurityError).`;
+    return i18n.t('calls:rtc.errors.securityError', { device: labelLower });
   }
-  return `Không thể kết nối ${label.toLowerCase()}: ${err?.message || 'Lỗi phần cứng'}.`;
+  return i18n.t('calls:rtc.errors.hardwareConnectFailed', {
+    device: labelLower,
+    message: err?.message || i18n.t('calls:rtc.errors.hardwareDefault'),
+  });
 }
 
 function isPolicyBlocked(feature: 'camera' | 'microphone' | 'display-capture'): boolean {
@@ -151,13 +155,13 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       const list = await navigator.mediaDevices.enumerateDevices();
       const cams = list
         .filter((d) => d.kind === 'videoinput')
-        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || `Camera ${idx + 1}`, kind: d.kind }));
+        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || i18n.t('calls:rtc.devices.cameraN', { index: idx + 1 }), kind: d.kind }));
       const mics = list
         .filter((d) => d.kind === 'audioinput')
-        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || `Micro ${idx + 1}`, kind: d.kind }));
+        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || i18n.t('calls:rtc.devices.micN', { index: idx + 1 }), kind: d.kind }));
       const spks = list
         .filter((d) => d.kind === 'audiooutput')
-        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || `Loa ngoài ${idx + 1}`, kind: d.kind }));
+        .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || i18n.t('calls:rtc.devices.speakerN', { index: idx + 1 }), kind: d.kind }));
       setCameras(cams);
       setMicrophones(mics);
       setSpeakers(spks);
@@ -191,15 +195,17 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       if (ref.current !== stream) return;
       onNoticeRef.current?.(
         kind === 'audio'
-          ? 'Micro vừa bị ngắt, đang chuyển sang micro khác.'
-          : 'Camera vừa bị ngắt, đang chuyển sang camera khác.',
+          ? i18n.t('calls:rtc.notices.micLost')
+          : i18n.t('calls:rtc.notices.camLost'),
       );
       if (kind === 'audio') setSelectedMicId('');
       else setSelectedCamId('');
       const reacquire = kind === 'audio' ? acquireAudioRef.current : acquireVideoRef.current;
       window.setTimeout(() => {
         if (ref.current !== stream) return;
-        reacquire?.('').catch(() => { /* Không còn thiết bị nào, thông báo lỗi đã hiện ở acquire */ });
+        reacquire?.('').catch(() => {
+          /* Không còn thiết bị nào, thông báo lỗi đã hiện ở acquire */
+        });
       }, 400);
     });
   };
@@ -221,7 +227,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       analyserRafRef.current = null;
     }
     if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => { /* AudioContext đã đóng */ });
+      audioCtxRef.current.close().catch(() => {
+        /* AudioContext đã đóng */
+      });
       audioCtxRef.current = null;
     }
     setAudioLevel(0);
@@ -235,7 +243,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         if (!Ctx) return;
         const ctx = new Ctx();
         if (ctx.state === 'suspended') {
-          ctx.resume().catch(() => { /* Bỏ qua tự động resume WebRTC VAD AudioContext */ });
+          ctx.resume().catch(() => {
+            /* Bỏ qua tự động resume WebRTC VAD AudioContext */
+          });
         }
         const src = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
@@ -262,7 +272,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     for (const entry of peersRef.current.values()) {
       const sender = entry.pc.getSenders().find((s) => s.track?.kind === kind);
       if (sender) {
-        sender.replaceTrack(track).catch(() => { /* Bỏ qua nếu peer đã đóng trước khi replaceTrack */ });
+        sender.replaceTrack(track).catch(() => {
+          /* Bỏ qua nếu peer đã đóng trước khi replaceTrack */
+        });
       } else if (track) {
         const stream = kind === 'audio' ? audioStreamRef.current : screenStreamRef.current || videoStreamRef.current;
         if (stream) entry.pc.addTrack(track, stream);
@@ -448,7 +460,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           onNoticeRef.current?.(cfg.relay_notice || i18n.t('calls:relayQuotaExceeded'));
         }
       })
-      .catch((err: unknown) => { console.warn('Không lấy được ICE servers TURN:', err); })
+      .catch((err: unknown) => { console.warn('Failed to fetch TURN ICE servers:', err); })
       .finally(() => {
         if (active) emitWs('rtc:join', { huddleId });
       });
@@ -497,12 +509,16 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       } else if (type === 'rtc:answer') {
         const entry = peersRef.current.get(payload.fromPeerId);
         if (entry && payload.sdp) {
-          entry.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp)).catch(() => { /* Bỏ qua gói SDP lỗi thời trong WebRTC */ });
+          entry.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp)).catch(() => {
+            /* Bỏ qua gói SDP lỗi thời trong WebRTC */
+          });
         }
       } else if (type === 'rtc:ice-candidate') {
         const entry = peersRef.current.get(payload.fromPeerId);
         if (entry && payload.candidate) {
-          entry.pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => { /* Bỏ qua ICE candidate lỗi thời */ });
+          entry.pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {
+            /* Bỏ qua ICE candidate lỗi thời */
+          });
         }
       } else if (type === 'rtc:media-state') {
         setRemoteStreams((prev) =>
@@ -553,7 +569,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           ? { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }
           : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
       )
-      .catch(() => { /* Một số trình duyệt không hỗ trợ AudioContext detect speaking */ });
+      .catch(() => {
+        /* Một số trình duyệt không hỗ trợ AudioContext detect speaking */
+      });
   }, [remoteStreams.length, camOn]);
 
   const acquireAudio = useCallback(
@@ -564,7 +582,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         } catch {}
       }
       if (!navigator.mediaDevices?.getUserMedia || isPolicyBlocked('microphone')) {
-        const msg = 'Trình duyệt hoặc chính sách bảo mật đang chặn Micro.';
+        const msg = i18n.t('calls:rtc.errors.micBlockedByPolicy');
         setLastError(msg);
         onNotice(msg);
         setHasRealMic(false);
@@ -623,7 +641,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   useEffect(() => {
     if (!open || !huddleId || muted) return;
     if (!audioStreamRef.current) {
-      acquireAudio().catch(() => { /* Mic không khả dụng khi join tự động */ });
+      acquireAudio().catch(() => {
+        /* Mic không khả dụng khi join tự động */
+      });
     }
   }, [open, huddleId, muted, acquireAudio]);
 
@@ -635,7 +655,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         } catch {}
       }
       if (!navigator.mediaDevices?.getUserMedia || isPolicyBlocked('camera')) {
-        const msg = 'Trình duyệt hoặc chính sách bảo mật đang chặn Camera.';
+        const msg = i18n.t('calls:rtc.errors.camBlockedByPolicy');
         setLastError(msg);
         onNotice(msg);
         setHasRealCam(false);
@@ -707,7 +727,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         try {
           await api.patchHuddleState(huddleId, { muted: true });
         } catch (err) {
-          onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ trạng thái micro');
+          onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.syncMicFailed'));
         }
         return;
       }
@@ -736,7 +756,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       }
       if (prevMuted) setAudioLevel(0);
       emitWs('rtc:media-state', { huddleId, muted: prevMuted, camOn, screenOn });
-      onNotice(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái micro');
+      onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.updateMicFailed'));
     }
   }, [huddleId, muted, camOn, screenOn, acquireAudio, startAudioMeter, onNotice]);
 
@@ -759,7 +779,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         }
         setCamOn(prevCam);
         emitWs('rtc:media-state', { huddleId, muted, camOn: prevCam, screenOn });
-        onNotice(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái camera');
+        onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.updateCamFailed'));
       }
     } else {
       stopStreamRef(videoStreamRef);
@@ -771,7 +791,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       try {
         await api.patchHuddleState(huddleId, { camOn: false });
       } catch (err) {
-        onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ tắt camera với máy chủ');
+        onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.syncCamOffFailed'));
       }
     }
   }, [huddleId, camOn, muted, screenOn, acquireVideo, syncTrackToPeers, onNotice]);
@@ -783,7 +803,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         try {
           await window.ekoflowDesktop.setPermission('screen', 'granted');
         } catch (err) {
-          onNotice(err instanceof Error ? err.message : 'Không thể cấp quyền chia sẻ màn hình');
+          onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.grantScreenFailed'));
         }
       }
       if ((sourceId || opts?.withAudio) && window.ekoflowDesktop?.selectScreenSource) {
@@ -793,7 +813,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         });
       }
       if (!(navigator.mediaDevices as any)?.getDisplayMedia || isPolicyBlocked('display-capture')) {
-        const msg = 'Trình duyệt chưa hỗ trợ hoặc đang chặn chia sẻ màn hình.';
+        const msg = i18n.t('calls:rtc.errors.screenUnsupported');
         setLastError(msg);
         onNotice(msg);
         return false;
@@ -826,7 +846,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
             const fallbackCam = videoStreamRef.current?.getVideoTracks()[0] || null;
             syncTrackToPeers('video', fallbackCam);
             api.patchHuddleState(huddleId, { screenOn: false }).catch((err: unknown) => {
-              onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ dừng chia sẻ màn hình');
+              onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.syncScreenStopFailed'));
             });
           });
         }
@@ -840,7 +860,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           setScreenOn(false);
           syncTrackToPeers('video', videoStreamRef.current?.getVideoTracks()[0] || null);
           emitWs('rtc:media-state', { huddleId, muted, camOn, screenOn: false });
-          onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ chia sẻ màn hình');
+          onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.syncScreenStartFailed'));
           return false;
         }
         return true;
@@ -866,7 +886,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     if (huddleId) {
       emitWs('rtc:media-state', { huddleId, muted, camOn, screenOn: false });
       api.patchHuddleState(huddleId, { screenOn: false }).catch((err: unknown) => {
-        onNotice(err instanceof Error ? err.message : 'Không thể đồng bộ tắt chia sẻ màn hình');
+        onNotice(err instanceof Error ? err.message : i18n.t('calls:rtc.errors.syncScreenOffFailed'));
       });
     }
   }, [huddleId, muted, camOn, syncTrackToPeers, onNotice]);
@@ -918,7 +938,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
 
   const startRecording = useCallback(() => {
     if (!huddleId || typeof MediaRecorder === 'undefined') {
-      onNotice('Trình duyệt không hỗ trợ ghi hình trực tiếp');
+      onNotice(i18n.t('calls:rtc.errors.recordingUnsupported'));
       return;
     }
     const tracks: MediaStreamTrack[] = [];
@@ -927,7 +947,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     if (audioStreamRef.current) tracks.push(...audioStreamRef.current.getAudioTracks());
 
     if (tracks.length === 0) {
-      onNotice('Cần bật Micro, Camera hoặc Chia sẻ màn hình trước khi ghi hình');
+      onNotice(i18n.t('calls:rtc.errors.recordingNoTracks'));
       return;
     }
 
@@ -955,9 +975,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         if (blob.size > 0) {
           try {
             await api.uploadHuddleRecording(huddleId, blob, durationSec);
-            onNotice('Đã lưu bản ghi cuộc họp');
+            onNotice(i18n.t('calls:rtc.notices.recordingSaved'));
           } catch {
-            onNotice('Không thể lưu bản ghi lên máy chủ');
+            onNotice(i18n.t('calls:rtc.errors.recordingSaveFailed'));
           }
         }
       };
@@ -968,7 +988,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         setRecordingSec(Math.round((Date.now() - recordStartRef.current) / 1000));
       }, 1000);
     } catch {
-      onNotice('Không thể khởi động trình ghi hình');
+      onNotice(i18n.t('calls:rtc.errors.recordingStartFailed'));
     }
   }, [huddleId, onNotice]);
 

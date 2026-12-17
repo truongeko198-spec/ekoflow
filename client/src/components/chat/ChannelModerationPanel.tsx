@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, Copy, Link2, Megaphone, Pin, Timer, Trash2, UserCheck, X } from 'lucide-react';
 import { api } from '../../api';
 import { commsExtApi } from '../../api/commsExt';
@@ -8,47 +9,39 @@ import type { Channel, ChannelInvite, ChannelJoinRequest } from '../../types';
 // Group moderation settings for owners/admins: invite links, join requests,
 // who may post (announcement), slow mode and who may pin.
 
-const EXPIRY_CHOICES: { label: string; hours: number | null }[] = [
-  { label: '1 giờ', hours: 1 },
-  { label: '1 ngày', hours: 24 },
-  { label: '7 ngày', hours: 24 * 7 },
-  { label: '30 ngày', hours: 24 * 30 },
-  { label: 'Không hết hạn', hours: null },
+const EXPIRY_CHOICES: { labelKey: string; hours: number | null }[] = [
+  { labelKey: 'moderation.expiry.1h', hours: 1 },
+  { labelKey: 'moderation.expiry.1d', hours: 24 },
+  { labelKey: 'moderation.expiry.7d', hours: 24 * 7 },
+  { labelKey: 'moderation.expiry.30d', hours: 24 * 30 },
+  { labelKey: 'moderation.expiry.never', hours: null },
 ];
-const USE_CHOICES: { label: string; uses: number | null }[] = [
-  { label: '1 lượt', uses: 1 },
-  { label: '10 lượt', uses: 10 },
-  { label: '100 lượt', uses: 100 },
-  { label: 'Không giới hạn', uses: null },
+const USE_CHOICES: { labelKey: string; uses: number | null }[] = [
+  { labelKey: 'moderation.uses.1', uses: 1 },
+  { labelKey: 'moderation.uses.10', uses: 10 },
+  { labelKey: 'moderation.uses.100', uses: 100 },
+  { labelKey: 'moderation.uses.unlimited', uses: null },
 ];
-const SLOW_CHOICES: { label: string; seconds: number }[] = [
-  { label: 'Tắt', seconds: 0 },
-  { label: '5 giây', seconds: 5 },
-  { label: '10 giây', seconds: 10 },
-  { label: '30 giây', seconds: 30 },
-  { label: '1 phút', seconds: 60 },
-  { label: '5 phút', seconds: 300 },
-  { label: '15 phút', seconds: 900 },
-  { label: '1 giờ', seconds: 3600 },
+const SLOW_CHOICES: { labelKey: string; seconds: number }[] = [
+  { labelKey: 'moderation.slow.off', seconds: 0 },
+  { labelKey: 'moderation.slow.5s', seconds: 5 },
+  { labelKey: 'moderation.slow.10s', seconds: 10 },
+  { labelKey: 'moderation.slow.30s', seconds: 30 },
+  { labelKey: 'moderation.slow.1m', seconds: 60 },
+  { labelKey: 'moderation.slow.5m', seconds: 300 },
+  { labelKey: 'moderation.slow.15m', seconds: 900 },
+  { labelKey: 'moderation.slow.1h', seconds: 3600 },
 ];
 
 export function inviteUrl(code: string): string {
   return `${window.location.origin}/join/${encodeURIComponent(code)}`;
 }
 
-function inviteSummary(inv: ChannelInvite): string {
-  const parts: string[] = [];
-  parts.push(inv.max_uses == null ? `${inv.use_count} lượt đã dùng` : `${inv.use_count}/${inv.max_uses} lượt`);
-  if (inv.expires_at) parts.push(`hết hạn ${formatDateTime(inv.expires_at)}`);
-  if (inv.requires_approval) parts.push('cần duyệt');
-  return parts.join(' · ');
-}
-
-const STATE_LABEL: Record<ChannelInvite['state'], string> = {
-  valid: 'Đang dùng',
-  revoked: 'Đã thu hồi',
-  expired: 'Hết hạn',
-  used_up: 'Hết lượt',
+const STATE_LABEL_KEYS: Record<ChannelInvite['state'], string> = {
+  valid: 'moderation.states.valid',
+  revoked: 'moderation.states.revoked',
+  expired: 'moderation.states.expired',
+  used_up: 'moderation.states.used_up',
 };
 
 interface Props {
@@ -58,6 +51,7 @@ interface Props {
 }
 
 export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpdated, notify }) => {
+  const { t } = useTranslation('chat');
   const [invites, setInvites] = useState<ChannelInvite[]>([]);
   const [requests, setRequests] = useState<ChannelJoinRequest[]>([]);
   const [expiryIdx, setExpiryIdx] = useState(2);
@@ -87,6 +81,18 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
     return () => window.removeEventListener('ekoflow:ws', onWs as EventListener);
   }, [reload, channel.id]);
 
+  function inviteSummary(inv: ChannelInvite): string {
+    const parts: string[] = [];
+    parts.push(
+      inv.max_uses == null
+        ? t('moderation.summaryUsedUnlimited', { count: inv.use_count })
+        : t('moderation.summaryUsedLimited', { used: inv.use_count, max: inv.max_uses }),
+    );
+    if (inv.expires_at) parts.push(t('moderation.summaryExpiresAt', { date: formatDateTime(inv.expires_at) }));
+    if (inv.requires_approval) parts.push(t('moderation.summaryNeedsApproval'));
+    return parts.join(' · ');
+  }
+
   async function createInvite() {
     setBusy(true);
     try {
@@ -98,7 +104,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
       await copyLink(inv.code);
       reload();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Không tạo được link mời');
+      notify(err instanceof Error ? err.message : t('moderation.createInviteError'));
     } finally {
       setBusy(false);
     }
@@ -109,7 +115,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
       await navigator.clipboard.writeText(inviteUrl(code));
       setCopied(code);
       setTimeout(() => setCopied((c) => (c === code ? null : c)), 2000);
-      notify('Đã chép link mời');
+      notify(t('moderation.copiedNotice'));
     } catch {
       notify(inviteUrl(code));
     }
@@ -121,7 +127,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
       onChannelUpdated();
       notify(okMsg);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Không lưu được cài đặt');
+      notify(err instanceof Error ? err.message : t('moderation.saveSettingsError'));
     }
   }
 
@@ -129,9 +135,9 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
     try {
       await commsExtApi.patchChannelMode(channel.id, mode);
       onChannelUpdated();
-      notify(mode === 'announcement' ? 'Chỉ quản trị được đăng bài, mọi người vẫn trả lời trong luồng' : 'Mọi thành viên đều được đăng bài');
+      notify(mode === 'announcement' ? t('moderation.modeAnnouncementNotice') : t('moderation.modeStandardNotice'));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Không đổi được chế độ đăng bài');
+      notify(err instanceof Error ? err.message : t('moderation.modeChangeError'));
     }
   }
 
@@ -151,7 +157,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
     <div className="space-y-3" data-testid="channel-moderation">
       {requests.length > 0 && (
         <div className="studio-card rounded-lg p-2.5 space-y-2">
-          {sectionTitle(`Yêu cầu tham gia (${requests.length})`)}
+          {sectionTitle(t('moderation.requestsTitle', { count: requests.length }))}
           {requests.map((r) => (
             <div key={r.id} className="flex items-center gap-2 text-xs">
               <div
@@ -170,7 +176,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
               </div>
               <button
                 type="button"
-                title="Duyệt"
+                title={t('moderation.approveTitle')}
                 data-testid={`join-approve-${r.user_id}`}
                 onClick={async () => {
                   try {
@@ -178,7 +184,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
                     onChannelUpdated();
                     reload();
                   } catch (err) {
-                    notify(err instanceof Error ? err.message : 'Không duyệt được');
+                    notify(err instanceof Error ? err.message : t('moderation.approveError'));
                   }
                 }}
                 className="p-1.5 rounded bg-emerald-500/10 text-emerald-600 cursor-pointer"
@@ -187,13 +193,13 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
               </button>
               <button
                 type="button"
-                title="Từ chối"
+                title={t('moderation.rejectTitle')}
                 onClick={async () => {
                   try {
                     await api.decideJoinRequest(channel.id, r.id, 'reject');
                     reload();
                   } catch (err) {
-                    notify(err instanceof Error ? err.message : 'Không từ chối được');
+                    notify(err instanceof Error ? err.message : t('moderation.rejectError'));
                   }
                 }}
                 className="p-1.5 rounded bg-red-500/10 text-[#DC2626] cursor-pointer"
@@ -206,19 +212,19 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
       )}
 
       <div className="studio-card rounded-lg p-2.5 space-y-2">
-        {sectionTitle('Link mời vào nhóm')}
+        {sectionTitle(t('moderation.inviteSectionTitle'))}
         <div className="grid grid-cols-2 gap-1.5">
           <select value={expiryIdx} onChange={(e) => setExpiryIdx(Number(e.target.value))} className="studio-input rounded px-2 py-1 text-xs">
             {EXPIRY_CHOICES.map((c, i) => (
-              <option key={c.label} value={i}>
-                {c.label}
+              <option key={c.labelKey} value={i}>
+                {t(c.labelKey)}
               </option>
             ))}
           </select>
           <select value={usesIdx} onChange={(e) => setUsesIdx(Number(e.target.value))} className="studio-input rounded px-2 py-1 text-xs">
             {USE_CHOICES.map((c, i) => (
-              <option key={c.label} value={i}>
-                {c.label}
+              <option key={c.labelKey} value={i}>
+                {t(c.labelKey)}
               </option>
             ))}
           </select>
@@ -226,7 +232,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
         <label className="flex items-center gap-2 text-xs cursor-pointer">
           <input type="checkbox" checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
           <UserCheck className="w-3.5 h-3.5 text-[#0052FF]" />
-          Người vào phải chờ quản trị duyệt
+          {t('moderation.requireApprovalLabel')}
         </label>
         <button
           type="button"
@@ -235,10 +241,10 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
           data-testid="invite-create"
           className="studio-btn-primary w-full rounded py-1.5 text-xs cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60"
         >
-          <Link2 className="w-3.5 h-3.5" /> Tạo và chép link mời
+          <Link2 className="w-3.5 h-3.5" /> {t('moderation.createAndCopyBtn')}
         </button>
         <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-          Link chỉ dùng được cho người trong công ty.
+          {t('moderation.orgOnlyHint')}
         </div>
         {activeInvites.map((inv) => (
           <div key={inv.code} className="flex items-center gap-2 text-xs border-t pt-2" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -248,19 +254,19 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
                 {inviteSummary(inv)}
               </div>
             </div>
-            <button type="button" title="Chép link" onClick={() => copyLink(inv.code)} className="p-1.5 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+            <button type="button" title={t('moderation.copyLinkTitle')} onClick={() => copyLink(inv.code)} className="p-1.5 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
               {copied === inv.code ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
             <button
               type="button"
-              title="Thu hồi link"
+              title={t('moderation.revokeLinkTitle')}
               onClick={async () => {
                 try {
                   await api.revokeChannelInvite(channel.id, inv.code);
                   reload();
-                  notify('Đã thu hồi link mời');
+                  notify(t('moderation.revokedNotice'));
                 } catch (err) {
-                  notify(err instanceof Error ? err.message : 'Không thu hồi được');
+                  notify(err instanceof Error ? err.message : t('moderation.revokeError'));
                 }
               }}
               className="p-1.5 rounded hover:bg-red-500/10 text-[#DC2626] cursor-pointer"
@@ -271,7 +277,7 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
         ))}
         {oldInvites.length > 0 && (
           <button type="button" onClick={() => setShowOld((v) => !v)} className="text-[11px] underline cursor-pointer" style={{ color: 'var(--text-muted)' }}>
-            {showOld ? 'Ẩn link cũ' : `Xem ${oldInvites.length} link đã ngừng`}
+            {showOld ? t('moderation.hideOldLinks') : t('moderation.showOldLinks', { count: oldInvites.length })}
           </button>
         )}
         {showOld &&
@@ -279,18 +285,18 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
             <div key={inv.code} className="text-[11px] flex justify-between gap-2" style={{ color: 'var(--text-muted)' }}>
               <span className="font-mono truncate">{inv.code}</span>
               <span className="shrink-0">
-                {STATE_LABEL[inv.state]} · {inv.use_count} lượt
+                {t(STATE_LABEL_KEYS[inv.state])} · {t('moderation.oldUsesCount', { count: inv.use_count })}
               </span>
             </div>
           ))}
       </div>
 
       <div className="studio-card rounded-lg p-2.5 space-y-2">
-        {sectionTitle('Ai được đăng bài')}
+        {sectionTitle(t('moderation.whoCanPostTitle'))}
         <div className="grid grid-cols-2 gap-1">
           {([
-            { id: 'standard', label: 'Mọi thành viên' },
-            { id: 'announcement', label: 'Chỉ quản trị' },
+            { id: 'standard', label: t('moderation.allMembers') },
+            { id: 'announcement', label: t('moderation.adminsOnly') },
           ] as const).map(({ id, label }) => (
             <button
               key={id}
@@ -308,13 +314,13 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
         </div>
         {mode === 'forum' && (
           <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-            Nhóm đang ở chế độ chủ đề, đổi ở phần chủ đề.
+            {t('moderation.forumModeHint')}
           </div>
         )}
       </div>
 
       <div className="studio-card rounded-lg p-2.5 space-y-2">
-        {sectionTitle('Chế độ chậm')}
+        {sectionTitle(t('moderation.slowModeTitle'))}
         <div className="flex items-center gap-2">
           <Timer className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
           <select
@@ -322,33 +328,33 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
             data-testid="slow-mode-select"
             onChange={(e) => {
               const v = Number(e.target.value);
-              saveSetting({ slow_mode_seconds: v }, v ? 'Đã bật chế độ chậm' : 'Đã tắt chế độ chậm');
+              saveSetting({ slow_mode_seconds: v }, v ? t('moderation.slowEnabledNotice') : t('moderation.slowDisabledNotice'));
             }}
             className="studio-input flex-1 rounded px-2 py-1 text-xs"
           >
             {SLOW_CHOICES.map((c) => (
               <option key={c.seconds} value={c.seconds}>
-                {c.label}
+                {t(c.labelKey)}
               </option>
             ))}
           </select>
         </div>
         <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-          Mỗi thành viên phải chờ giữa hai tin nhắn. Quản trị không bị giới hạn.
+          {t('moderation.slowModeHint')}
         </div>
       </div>
 
       <div className="studio-card rounded-lg p-2.5 space-y-2">
-        {sectionTitle('Ai được ghim tin nhắn')}
+        {sectionTitle(t('moderation.whoCanPinTitle'))}
         <div className="grid grid-cols-2 gap-1">
           {([
-            { id: 'all', label: 'Mọi thành viên' },
-            { id: 'admins', label: 'Chỉ quản trị' },
+            { id: 'all', label: t('moderation.allMembers') },
+            { id: 'admins', label: t('moderation.adminsOnly') },
           ] as const).map(({ id, label }) => (
             <button
               key={id}
               type="button"
-              onClick={() => pinPolicy !== id && saveSetting({ pin_policy: id }, 'Đã lưu quyền ghim')}
+              onClick={() => pinPolicy !== id && saveSetting({ pin_policy: id }, t('moderation.pinSavedNotice'))}
               className={`py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer flex items-center justify-center gap-1 ${
                 pinPolicy === id ? 'bg-[#0052FF] text-white border-[#0052FF]' : 'border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]'
               }`}

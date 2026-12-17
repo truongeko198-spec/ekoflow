@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronDown,
@@ -56,6 +57,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
   onNavigateTab,
   onQuickCreate,
 }) => {
+  const { t } = useTranslation('docsWorkflow');
   const [space, setSpace] = useState<'home' | 'wiki'>('home');
   const [tab, setTab] = useState<'recent' | 'shared' | 'starred'>('recent');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -98,7 +100,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
   const sidebarContent = (
     <div className="h-full flex flex-col p-3 gap-3 overflow-y-auto">
       <div className="flex items-center justify-between px-1">
-        <span className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Docs</span>
+        <span className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>{t('docsHub.sidebar.title')}</span>
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
@@ -115,7 +117,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           data-testid="docs-hub-search"
-          placeholder="Tìm kiếm"
+          placeholder={t('docsHub.sidebar.searchPlaceholder')}
           className="flex-1 bg-transparent outline-none text-xs min-w-0"
         />
       </div>
@@ -130,7 +132,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           }`}
         >
           <Home className="w-4 h-4 shrink-0" />
-          <span>Trang chủ</span>
+          <span>{t('docsHub.sidebar.home')}</span>
         </button>
 
         <button
@@ -142,7 +144,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           <HardDrive className="w-4 h-4 shrink-0" />
           <div className="min-w-0">
             <div>EkoDrive</div>
-            <div className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>Kho lưu trữ tệp doanh nghiệp</div>
+            <div className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>{t('docsHub.sidebar.ekoDriveDesc')}</div>
           </div>
         </button>
 
@@ -154,17 +156,17 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           }`}
         >
           <BookOpen className="w-4 h-4 shrink-0" />
-          <span>Wiki</span>
+          <span>{t('docsHub.sidebar.wiki')}</span>
         </button>
       </div>
 
       {/* Pinned Docs */}
       <div className="pt-2 border-t space-y-1" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="px-2 text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-          Tài liệu đã ghim
+          {t('docsHub.sidebar.pinnedDocs')}
         </div>
         {pinnedDocs.length === 0 ? (
-          <div className="px-2 py-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>Chưa ghim tài liệu</div>
+          <div className="px-2 py-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('docsHub.sidebar.noPinnedDocs')}</div>
         ) : (
           pinnedDocs.map((d) => (
             <button
@@ -184,7 +186,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
       <div className="pt-2 border-t space-y-1 flex-1 min-h-0" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="px-2 flex items-center justify-between">
           <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-            Thư viện tài liệu của tôi
+            {t('docsHub.sidebar.myLibrary')}
           </span>
           {canWrite && (
             <button
@@ -192,7 +194,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
               data-testid="hub-sidebar-new"
               onClick={() => onCreateBlankDoc({ doc_type: 'note', location_space: 'drive' })}
               className="p-0.5 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
-              title="Tạo trang mới"
+              title={t('docsHub.sidebar.newPageTitle')}
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -280,7 +282,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 <Menu className="w-4 h-4" />
               </button>
               <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                {space === 'wiki' ? 'Không gian Wiki' : 'Trang chủ'}
+                {space === 'wiki' ? t('docsHub.header.wikiSpace') : t('docsHub.header.home')}
               </h1>
             </div>
           </div>
@@ -302,8 +304,8 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                     <FilePlus2 className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[13.5px] font-semibold">Mới</div>
-                    <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>Tạo tài liệu mới</div>
+                    <div className="text-[13.5px] font-semibold">{t('docsHub.cards.newTitle')}</div>
+                    <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{t('docsHub.cards.newSubtitle')}</div>
                   </div>
                 </div>
                 <ChevronDown className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
@@ -318,6 +320,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                   >
                     {[
                       {
+                        id: 'docs',
                         label: 'Docs',
                         icon: FileText,
                         color: '#0052FF',
@@ -325,25 +328,29 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                         act: () => onCreateBlankDoc({ doc_type: 'note', location_space: 'drive', title: '' }),
                       },
                       {
+                        id: 'sheets',
                         label: 'Sheets',
                         icon: FileSpreadsheet,
                         color: '#10B981',
                         act: () => onQuickCreate('sheet'),
                       },
                       {
+                        id: 'base',
                         label: 'Base',
                         icon: Table2,
                         color: '#7C3AED',
                         act: () => onQuickCreate('base'),
                       },
                       {
-                        label: 'Biểu mẫu (Mẫu sẵn)',
+                        id: 'templates',
+                        label: t('docsHub.newMenu.templates'),
                         icon: ClipboardList,
                         color: '#D97706',
                         act: () => setTemplateModalOpen(true),
                       },
                       {
-                        label: 'Wiki SOP',
+                        id: 'wiki-sop',
+                        label: t('docsHub.newMenu.wikiSop'),
                         icon: BookOpen,
                         color: '#0284C7',
                         act: () => onCreateBlankDoc({ doc_type: 'wiki', location_space: 'wiki', title: '' }),
@@ -352,7 +359,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                       const Icon = it.icon;
                       return (
                         <button
-                          key={it.label}
+                          key={it.id}
                           type="button"
                           data-testid={it.testId}
                           onClick={() => {
@@ -378,7 +385,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                         className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[var(--bg-hover)] text-left font-medium cursor-pointer"
                       >
                         <UploadCloud className="w-4 h-4 text-[#0052FF]" />
-                        <span>Nhập Word (.docx)</span>
+                        <span>{t('docsHub.newMenu.importDocx')}</span>
                       </button>
                     )}
                     <button
@@ -390,7 +397,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-[var(--bg-hover)] text-left font-medium cursor-pointer"
                     >
                       <FolderOpen className="w-4 h-4 text-[#F59E0B]" />
-                      <span>Thư mục EkoDrive</span>
+                      <span>{t('docsHub.newMenu.ekoDriveFolder')}</span>
                     </button>
                   </div>
                 </>
@@ -421,12 +428,12 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 if (!list.length) return;
                 for (let i = 0; i < list.length; i++) {
                   const f = list[i];
-                  setHubUploadState(`Đang tải ${f.name} (${i + 1}/${list.length})...`);
-                  await uploadToCloudChunked(f, { folder_id: 'fld-root', change_note: 'Tải lên từ Docs Hub' }, (p) =>
-                    setHubUploadState(`Đang tải ${f.name}: ${p.percent}%`),
+                  setHubUploadState(t('docsHub.upload.uploadingCount', { name: f.name, current: i + 1, total: list.length }));
+                  await uploadToCloudChunked(f, { folder_id: 'fld-root', change_note: t('docsHub.upload.changeNote') }, (p) =>
+                    setHubUploadState(t('docsHub.upload.uploadingProgress', { name: f.name, percent: p.percent })),
                   );
                 }
-                setHubUploadState(`Đã lưu ${list.length} tệp lên EkoDrive!`);
+                setHubUploadState(t('docsHub.upload.uploadedCount', { count: list.length }));
                 window.setTimeout(() => setHubUploadState(null), 3200);
               }}
             />
@@ -441,9 +448,9 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 <UploadCloud className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-[13.5px] font-semibold">Tải lên</div>
+                <div className="text-[13.5px] font-semibold">{t('docsHub.cards.uploadTitle')}</div>
                 <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-                  {hubUploadState || 'Tải tập tin cục bộ lên'}
+                  {hubUploadState || t('docsHub.cards.uploadSubtitle')}
                 </div>
               </div>
             </button>
@@ -460,8 +467,8 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 <BookOpen className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-[13.5px] font-semibold">Mẫu</div>
-                <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>Đi tới thư viện mẫu</div>
+                <div className="text-[13.5px] font-semibold">{t('docsHub.cards.templatesTitle')}</div>
+                <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>{t('docsHub.cards.templatesSubtitle')}</div>
               </div>
             </button>
           </div>
@@ -470,21 +477,21 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex items-center gap-4 text-[13px] font-medium">
               {[
-                { id: 'recent', label: 'Gần đây', testId: 'hub-filter-recent' },
-                { id: 'shared', label: 'Chia sẻ với tôi', testId: 'hub-filter-shared' },
-                { id: 'starred', label: 'Ưa thích', testId: 'hub-filter-starred' },
-              ].map((t) => (
+                { id: 'recent', label: t('docsHub.tabs.recent'), testId: 'hub-filter-recent' },
+                { id: 'shared', label: t('docsHub.tabs.shared'), testId: 'hub-filter-shared' },
+                { id: 'starred', label: t('docsHub.tabs.starred'), testId: 'hub-filter-starred' },
+              ].map((tabItem) => (
                 <button
-                  key={t.id}
+                  key={tabItem.id}
                   type="button"
-                  data-testid={t.testId}
-                  onClick={() => setTab(t.id as any)}
+                  data-testid={tabItem.testId}
+                  onClick={() => setTab(tabItem.id as any)}
                   className={`pb-1.5 -mb-2.5 border-b-2 cursor-pointer transition ${
-                    tab === t.id ? 'border-[#0052FF] text-[#0052FF] font-semibold' : 'border-transparent hover:text-[var(--text-primary)]'
+                    tab === tabItem.id ? 'border-[#0052FF] text-[#0052FF] font-semibold' : 'border-transparent hover:text-[var(--text-primary)]'
                   }`}
-                  style={tab !== t.id ? { color: 'var(--text-secondary)' } : undefined}
+                  style={tab !== tabItem.id ? { color: 'var(--text-secondary)' } : undefined}
                 >
-                  {t.label}
+                  {tabItem.label}
                 </button>
               ))}
             </div>
@@ -494,7 +501,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 type="button"
                 onClick={() => setViewMode('list')}
                 className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'list' ? 'bg-[var(--bg-subtle)] text-[#0052FF]' : ''}`}
-                title="Dạng danh sách"
+                title={t('docsHub.viewMode.list')}
               >
                 <List className="w-4 h-4" />
               </button>
@@ -502,7 +509,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 type="button"
                 onClick={() => setViewMode('grid')}
                 className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'grid' ? 'bg-[var(--bg-subtle)] text-[#0052FF]' : ''}`}
-                title="Dạng lưới"
+                title={t('docsHub.viewMode.grid')}
               >
                 <LayoutGrid className="w-4 h-4" />
               </button>
@@ -512,18 +519,18 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           {/* Documents Table / Grid */}
           {visibleDocs.length === 0 ? (
             <div className="rounded-xl border p-10 text-center text-xs" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-              Không có tài liệu nào trong mục này. Bấm <b>Mới</b> hoặc <b>Mẫu</b> để bắt đầu.
+              <Trans t={t} i18nKey="docsHub.empty.prompt" components={{ b: <b /> }} />
             </div>
           ) : viewMode === 'list' ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-[13px] min-w-[600px]">
                 <thead>
                   <tr className="border-b text-[11.5px] font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-                    <th className="py-2.5 px-3">Tên</th>
-                    <th className="py-2.5 px-3">Vị trí</th>
-                    <th className="py-2.5 px-3">Chủ sở hữu</th>
-                    <th className="py-2.5 px-3">Đã tạo</th>
-                    <th className="py-2.5 px-3">Gần đây ↓</th>
+                    <th className="py-2.5 px-3">{t('docsHub.table.name')}</th>
+                    <th className="py-2.5 px-3">{t('docsHub.table.location')}</th>
+                    <th className="py-2.5 px-3">{t('docsHub.table.owner')}</th>
+                    <th className="py-2.5 px-3">{t('docsHub.table.created')}</th>
+                    <th className="py-2.5 px-3">{t('docsHub.table.recent')}</th>
                     <th className="py-2.5 px-2 text-right" />
                   </tr>
                 </thead>
@@ -540,12 +547,12 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <FileText className="w-4 h-4 text-[#0052FF] shrink-0" />
-                            <span className="font-medium truncate max-w-[280px]">{d.title || 'Tài liệu không có tiêu đề'}</span>
+                            <span className="font-medium truncate max-w-[280px]">{d.title || t('docsHub.doc.untitled')}</span>
                             {d.pinned && <Pin className="w-3 h-3 text-[#0052FF] shrink-0" />}
                           </div>
                         </td>
                         <td className="py-3 px-3 text-xs" style={{ color: 'var(--text-muted)' }}>
-                          {d.doc_type === 'wiki' ? `Wiki · ${d.folder || 'SOP'}` : `EkoDrive · ${d.folder || 'Chung'}`}
+                          {d.doc_type === 'wiki' ? `Wiki · ${d.folder || 'SOP'}` : `EkoDrive · ${d.folder || t('docsHub.doc.generalFolder')}`}
                         </td>
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-1.5 text-xs">
@@ -555,7 +562,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                             >
                               {author?.avatar_initials || 'EK'}
                             </span>
-                            <span className="truncate max-w-[110px]">{author?.name || 'Thành viên'}</span>
+                            <span className="truncate max-w-[110px]">{author?.name || t('docsHub.doc.memberFallback')}</span>
                           </div>
                         </td>
                         <td className="py-3 px-3 text-xs font-num" style={{ color: 'var(--text-muted)' }}>
@@ -570,7 +577,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                               type="button"
                               data-testid={`star-doc-${d.id}`}
                               onClick={() => onToggleStar(d)}
-                              title={d.starred ? 'Bỏ ưa thích' : 'Đánh dấu ưa thích'}
+                              title={d.starred ? t('docsHub.actions.unstar') : t('docsHub.actions.star')}
                               className="p-1 rounded hover:bg-[var(--bg-subtle)] cursor-pointer"
                             >
                               <Star className={`w-3.5 h-3.5 ${d.starred ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[var(--text-muted)]'}`} />
@@ -592,14 +599,14 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                                 onClick={() => { onTogglePin(d); setRowMenuId(null); }}
                                 className="w-full px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer"
                               >
-                                <Pin className="w-3.5 h-3.5" /> {d.pinned ? 'Bỏ ghim' : 'Ghim tài liệu'}
+                                <Pin className="w-3.5 h-3.5" /> {d.pinned ? t('docsHub.actions.unpin') : t('docsHub.actions.pin')}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => { onCreateBlankDoc({ doc_type: d.doc_type, parent_id: d.id, title: '' }); setRowMenuId(null); }}
                                 className="w-full px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer"
                               >
-                                <Plus className="w-3.5 h-3.5" /> Tạo trang con
+                                <Plus className="w-3.5 h-3.5" /> {t('docsHub.actions.createSubpage')}
                               </button>
                               <button
                                 type="button"
@@ -607,7 +614,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                                 onClick={() => { onDeleteDoc(d); setRowMenuId(null); }}
                                 className="w-full px-2.5 py-1.5 rounded-lg hover:bg-red-500/10 text-[#DC2626] flex items-center gap-2 cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" /> Xóa tài liệu
+                                <Trash2 className="w-3.5 h-3.5" /> {t('docsHub.actions.delete')}
                               </button>
                             </div>
                           )}
@@ -637,7 +644,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                       <Star className={`w-3.5 h-3.5 ${d.starred ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[var(--text-muted)]'}`} />
                     </button>
                   </div>
-                  <div className="text-sm font-semibold truncate">{d.title || 'Tài liệu không có tiêu đề'}</div>
+                  <div className="text-sm font-semibold truncate">{d.title || t('docsHub.doc.untitled')}</div>
                   <div className="text-[11px] flex justify-between" style={{ color: 'var(--text-muted)' }}>
                     <span>{d.doc_type === 'wiki' ? 'Wiki' : 'EkoDrive'}</span>
                     <span className="font-num">{formatDateShort(d.updated_at)}</span>
@@ -654,7 +661,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B101D]/45" onClick={() => setTemplateModalOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="studio-popover w-full max-w-2xl rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold">Thư viện Mẫu tài liệu EkoDocs</h3>
+              <h3 className="text-sm font-bold">{t('docsHub.templateModal.title')}</h3>
               <button type="button" onClick={() => setTemplateModalOpen(false)} className="p-1 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>

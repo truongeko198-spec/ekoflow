@@ -201,7 +201,8 @@ function walkSrc(dir) {
           continue;
         }
         if (patternAllows.some((rx) => rx.test(line))) continue;
-        if (VI_CHAR_RE.test(line)) {
+        const withoutInlineComments = line.replace(/\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\//g, '');
+        if (VI_CHAR_RE.test(withoutInlineComments)) {
           viCount += 1;
         }
       }

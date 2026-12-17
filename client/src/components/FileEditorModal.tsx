@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, Save, Eye, Edit3, Check } from 'lucide-react';
 import { api, withAuthUrl } from '../api';
 import type { CloudFile } from '../types';
@@ -11,8 +12,9 @@ interface FileEditorModalProps {
 }
 
 export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit, onClose, onSaved }) => {
+  const { t } = useTranslation('drive');
   const [content, setContent] = useState('');
-  const [note, setNote] = useState('Cập nhật nội dung');
+  const [note, setNote] = useState(() => t('fileEditor.defaultNote'));
   const [mode, setMode] = useState<'edit' | 'preview'>('edit');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -22,11 +24,11 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
     if (!file) return;
     setLoading(true);
     setError(null);
-    setNote(`Cập nhật v${file.current_version_num + 1}`);
+    setNote(t('fileEditor.versionNote', { version: file.current_version_num + 1 }));
     fetch(withAuthUrl(`/api/cloud/files/${file.id}/content`))
       .then((r) => r.text())
       .then((txt) => setContent(txt))
-      .catch((e) => setError(e.message || 'Không tải được nội dung tệp'))
+      .catch((e) => setError(e.message || t('fileEditor.loadError')))
       .finally(() => setLoading(false));
   }, [file]);
 
@@ -41,18 +43,18 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
       try {
         JSON.parse(content);
       } catch (e: any) {
-        setError(`JSON không hợp lệ: ${e.message}`);
+        setError(t('fileEditor.invalidJson', { message: e.message }));
         return;
       }
     }
     setSaving(true);
     setError(null);
     try {
-      await api.saveCloudTextFile(file.id, { content, change_note: note.trim() || 'Chỉnh sửa tệp' });
+      await api.saveCloudTextFile(file.id, { content, change_note: note.trim() || t('fileEditor.fallbackNote') });
       onSaved();
       onClose();
     } catch (e: any) {
-      setError(e.message || 'Lưu thất bại');
+      setError(e.message || t('fileEditor.saveError'));
     } finally {
       setSaving(false);
     }
@@ -80,11 +82,11 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
                 {file.name}
               </span>
               <span className="text-[11px] font-num font-bold px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[#0052FF]">
-                Đang sửa v{file.current_version_num}
+                {t('fileEditor.editingVersion', { version: file.current_version_num })}
               </span>
             </div>
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Tự động lưu lịch sử phiên bản (v{file.current_version_num + 1})
+              {t('fileEditor.autoVersionHint', { version: file.current_version_num + 1 })}
             </div>
           </div>
 
@@ -96,7 +98,7 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
                   mode === 'edit' ? 'bg-[#0052FF] text-white' : ''
                 }`}
               >
-                <Edit3 className="w-3.5 h-3.5" /> Sửa
+                <Edit3 className="w-3.5 h-3.5" /> {t('fileEditor.modeEdit')}
               </button>
               <button
                 onClick={() => setMode('preview')}
@@ -104,10 +106,10 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
                   mode === 'preview' ? 'bg-[#0052FF] text-white' : ''
                 }`}
               >
-                <Eye className="w-3.5 h-3.5" /> Xem trước
+                <Eye className="w-3.5 h-3.5" /> {t('fileEditor.modePreview')}
               </button>
             </div>
-            <button onClick={onClose} aria-label="Đóng trình sửa" className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer">
+            <button onClick={onClose} aria-label={t('fileEditor.close')} className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -117,7 +119,7 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
           {loading ? (
             <div className="p-6 text-xs" style={{ color: 'var(--text-muted)' }}>
-              Đang tải nội dung tệp...
+              {t('fileEditor.loading')}
             </div>
           ) : mode === 'edit' ? (
             <textarea
@@ -166,7 +168,7 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Ghi chú thay đổi cho phiên bản mới..."
+              placeholder={t('fileEditor.notePlaceholder')}
               data-testid="file-editor-note"
               className="studio-input rounded-lg px-3 py-1.5 text-xs flex-1 max-w-md"
             />
@@ -180,10 +182,10 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
               className="studio-btn-primary rounded-lg px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
             >
               {saving ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
-              {saving ? 'Đang băm & lưu...' : `Lưu bản v${file.current_version_num + 1}`}
+              {saving ? t('fileEditor.saving') : t('fileEditor.saveVersion', { version: file.current_version_num + 1 })}
             </button>
           ) : (
-            <span className="text-xs font-semibold text-[#D97706]">Vai trò của bạn chỉ có quyền xem</span>
+            <span className="text-xs font-semibold text-[#D97706]">{t('fileEditor.viewOnly')}</span>
           )}
         </div>
       </div>

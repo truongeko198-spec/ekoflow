@@ -1,4 +1,5 @@
 import { api } from '../api';
+import i18next from '../i18n';
 import type { NotificationPreferences } from '../types';
 
 let ringTimer: number | null = null;
@@ -167,7 +168,7 @@ export function showBrowserNotificationIfHidden(opts: {
           mention: Boolean(opts.mention),
         })
         .catch((err) => {
-          console.warn('Gửi thông báo OS Electron thất bại:', err);
+          console.warn('Failed to send Electron OS notification:', err);
         });
       return;
     }
@@ -200,7 +201,7 @@ export function showBrowserNotificationIfHidden(opts: {
       n.close();
     };
   } catch (err) {
-    console.warn('Lỗi hiển thị thông báo hệ thống:', err);
+    console.warn('Failed to display system notification:', err);
   }
 }
 
@@ -245,14 +246,14 @@ export async function getBrowserPushStatus(): Promise<{
 
 export async function subscribeBrowserPush(): Promise<{ ok: boolean; message: string }> {
   if (typeof window === 'undefined' || !('Notification' in window)) {
-    return { ok: false, message: 'Trình duyệt không hỗ trợ thông báo hệ thống.' };
+    return { ok: false, message: i18next.t('runtime:push.unsupported') };
   }
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
-    return { ok: false, message: 'Bạn chưa cấp quyền hiển thị thông báo trên trình duyệt.' };
+    return { ok: false, message: i18next.t('runtime:push.permissionDenied') };
   }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    return { ok: true, message: 'Đã bật thông báo trên trình duyệt hiện tại.' };
+    return { ok: true, message: i18next.t('runtime:push.enabledBrowser') };
   }
   try {
     const { publicKey } = await api.getVapidPublicKey();
@@ -265,12 +266,14 @@ export async function subscribeBrowserPush(): Promise<{ ok: boolean; message: st
       });
     }
     if (sub) {
-      const deviceLabel = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Thiết bị di động' : 'Trình duyệt máy tính';
+      const deviceLabel = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent)
+        ? i18next.t('runtime:push.deviceMobile')
+        : i18next.t('runtime:push.deviceDesktop');
       await api.subscribePush({ subscription: sub.toJSON(), device_label: deviceLabel });
     }
-    return { ok: true, message: 'Đã kích hoạt thông báo đẩy nền cho thiết bị này.' };
+    return { ok: true, message: i18next.t('runtime:push.activatedBackground') };
   } catch (err: any) {
-    return { ok: false, message: err?.message || 'Không thể đăng ký kênh đẩy nền trên trình duyệt này.' };
+    return { ok: false, message: err?.message || i18next.t('runtime:push.subscribeFailed') };
   }
 }
 

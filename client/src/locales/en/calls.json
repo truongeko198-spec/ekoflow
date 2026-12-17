@@ -36,5 +36,297 @@
   "screenPickerLoading": "Scanning open screens and windows...",
   "screenPickerEmpty": "Couldn't read window list.",
   "screenPickerPrimary": "Share primary screen",
-  "shareSystemAudio": "Share computer audio"
+  "shareSystemAudio": "Share computer audio",
+  "huddle": {
+    "expandRoomTitle": "Expand meeting room to full screen",
+    "participantsJoined_one": "{{count}} joined",
+    "participantsJoined_other": "{{count}} joined",
+    "openRoom": "Open meeting room",
+    "join": "Join",
+    "unmuteMic": "Unmute mic",
+    "muteMic": "Mute mic",
+    "camera": "Camera",
+    "shareScreen": "Share screen",
+    "endAndSendMinutes": "End call and post minutes to chat",
+    "end": "End"
+  },
+  "incomingCall": {
+    "header": "Incoming call · EkoTech Meeting",
+    "dismissLabel": "Dismiss call",
+    "roomCode": "Room code: {{code}}",
+    "decline": "Decline",
+    "accept": "Answer"
+  },
+  "rtc": {
+    "devices": {
+      "camera": "Camera",
+      "cameraLower": "camera",
+      "mic": "Microphone",
+      "micLower": "microphone",
+      "cameraN": "Camera {{index}}",
+      "micN": "Microphone {{index}}",
+      "speakerN": "Speaker {{index}}"
+    },
+    "notices": {
+      "micLost": "Microphone disconnected; switching to another microphone.",
+      "camLost": "Camera disconnected; switching to another camera.",
+      "recordingSaved": "Meeting recording saved"
+    },
+    "errors": {
+      "screenDenied": "Screen sharing was cancelled or permission was denied.",
+      "screenStartFailed": "Couldn't start screen sharing on this device.",
+      "permissionDenied": "{{device}} permission hasn't been granted. Click \"Grant permission\" or open Permissions & Devices settings.",
+      "deviceBusy": "{{device}} is currently in use by another app (Zoom, Teams, Zalo...).",
+      "notFound": "No {{device}} hardware found on this computer.",
+      "securityError": "Browser denied access to {{device}} (SecurityError).",
+      "hardwareDefault": "Hardware error",
+      "hardwareConnectFailed": "Couldn't connect {{device}}: {{message}}.",
+      "roomClosedOrFull": "Meeting room has closed or reached capacity",
+      "micBlockedByPolicy": "Browser or security policy is blocking the microphone.",
+      "camBlockedByPolicy": "Browser or security policy is blocking the camera.",
+      "syncMicFailed": "Couldn't sync microphone state",
+      "updateMicFailed": "Couldn't update microphone state",
+      "updateCamFailed": "Couldn't update camera state",
+      "syncCamOffFailed": "Couldn't sync camera-off state with the server",
+      "grantScreenFailed": "Couldn't grant screen sharing permission",
+      "screenUnsupported": "Screen sharing is unsupported or blocked by the browser.",
+      "syncScreenStopFailed": "Couldn't sync screen sharing stop",
+      "syncScreenStartFailed": "Couldn't sync screen sharing state",
+      "syncScreenOffFailed": "Couldn't sync screen sharing off state",
+      "recordingUnsupported": "Direct recording is not supported by this browser",
+      "recordingNoTracks": "Turn on Microphone, Camera, or Screen Share before recording",
+      "recordingSaveFailed": "Couldn't save recording to server",
+      "recordingStartFailed": "Couldn't start recorder"
+    }
+  },
+  "modal": {
+    "warn10m": "10 minutes left before the meeting ends automatically (max {{max}} minutes).",
+    "warn5m": "5 minutes left — please finalize your meeting minutes.",
+    "loadMessagesFailed": "Couldn't load meeting messages",
+    "memberFallback": "Member",
+    "youFallback": "You",
+    "youTag": "(You)",
+    "autoSaveNotesFailed": "Couldn't auto-save meeting minutes",
+    "handRaiseFailed": "Couldn't update hand raise status",
+    "reactionFailed": "Couldn't send reaction in the meeting",
+    "sendChatFailed": "Couldn't send message",
+    "appendedToNotes": "Added to meeting minutes",
+    "savedToDocs": "Saved minutes to EkoDocs",
+    "saveNotesFailed": "Couldn't save minutes",
+    "taskFromMeetingDesc": "Created from meeting: {{title}}",
+    "taskTagMeeting": "meeting",
+    "taskCreated": "Created task \"{{title}}\"",
+    "taskCreateFailed": "Couldn't create task",
+    "tabs": {
+      "chat": "Chat",
+      "notes": "Notes",
+      "members": "Members"
+    },
+    "chat": {
+      "emptyTitle": "No messages in this meeting yet.",
+      "emptyDesc": "Anything discussed here can be added to Notes or turned into a Task in one click.",
+      "addToNotes": "Notes",
+      "createTask": "Task",
+      "placeholder": "Message in meeting...",
+      "sendTitle": "Send message"
+    },
+    "notes": {
+      "autoSync": "Auto-synced to EkoDocs",
+      "saving": "Saving...",
+      "savedAt": "Saved {{time}}",
+      "ready": "Ready",
+      "chipTopic": "+ Topic",
+      "chipDecision": "+ Decision",
+      "decisionHeading": "## Decisions",
+      "chipTodo": "+ [ ] Action item",
+      "placeholder": "Capture key points, decisions, and action items during the meeting...",
+      "saveToDocs": "Save to EkoDocs",
+      "openDocs": "Open EkoDocs",
+      "quickTaskHeading": "Quick task from meeting",
+      "quickTaskPlaceholder": "Type an action item and press Enter...",
+      "quickTaskCreate": "Create"
+    },
+    "members": {
+      "inRoom_one": "In room ({{count}})",
+      "inRoom_other": "In room ({{count}})",
+      "handRaisedTitle": "Hand raised",
+      "inviteHeading": "Invite teammates",
+      "invitePlaceholder": "Search by name or department...",
+      "invitedNotice": "Invitation sent to {{name}}",
+      "invited": "Invited",
+      "invite": "Invite",
+      "noInvitable": "All matching teammates are already here or no results found."
+    },
+    "header": {
+      "maxDurationTitle": "Max {{minutes}} minutes per meeting session",
+      "remaining": "{{time}} left",
+      "clipboardUnsupported": "Browser doesn't support automatic copy",
+      "copyFailed": "Couldn't copy room code",
+      "copyTitle": "Copy meeting code",
+      "roomCode": "Room code: {{code}}",
+      "copied": "· Copied",
+      "participantCap": "· {{current}}/{{max}} members",
+      "chatAndNotes": "Chat & Notes",
+      "minimizeTitle": "Minimize to corner",
+      "minimize": "Minimize"
+    },
+    "stage": {
+      "retryHardware": "Retry",
+      "permissionSettings": "Permissions",
+      "sharingScreen": "Sharing screen",
+      "stopSharing": "Stop sharing",
+      "screenActiveFallback": "Screen presentation is active",
+      "handRaisedBadge": "✋ Hand raised"
+    },
+    "drawer": {
+      "title": "Chat & Notes",
+      "closeLabel": "Close side panel"
+    },
+    "controls": {
+      "unmuteMic": "Unmute",
+      "muteMic": "Mute",
+      "camOff": "Turn off Cam",
+      "camOn": "Turn on Cam",
+      "switchCamTitle": "Switch front/rear camera",
+      "switchCamLabel": "Switch camera",
+      "stopShare": "Stop share",
+      "share": "Share",
+      "devicesTitle": "Audio & video devices",
+      "devices": "Devices",
+      "stopRecordingTitle": "Stop recording and save file",
+      "startRecordingTitle": "Record meeting",
+      "stopRecording": "Stop rec",
+      "startRecording": "Record",
+      "lowerHand": "Lower hand",
+      "raiseHand": "Raise hand",
+      "reactionsTitle": "Send reaction",
+      "leave": "Leave",
+      "end": "End"
+    },
+    "devices": {
+      "heading": "Audio & video devices",
+      "rescanTitle": "Rescan devices",
+      "cameraLabel": "Camera",
+      "noCamera": "No webcam detected",
+      "micLabel": "Microphone",
+      "noMic": "No microphone detected",
+      "speakerLabel": "Speaker"
+    },
+    "screenPicker": {
+      "title": "Choose a screen or window to share",
+      "scanning": "Scanning screens and open windows...",
+      "empty": "Couldn't read window list.",
+      "sharePrimary": "Share primary screen"
+    }
+  },
+  "meetings": {
+    "header": {
+      "title": "Meetings & Video Rooms",
+      "subtitle": "Online video meetings, in-room chat, recording & auto-sync minutes to EkoDocs.",
+      "hideDeviceCheck": "Hide device check",
+      "testDevices": "Test Camera & Mic",
+      "devicePermissions": "Device permissions",
+      "openCalendar": "Open Calendar"
+    },
+    "hardware": {
+      "title": "Pre-meeting hardware check",
+      "cameraOff": "Camera is off",
+      "cameraLabel": "Camera",
+      "noCamera": "No camera found",
+      "cameraN": "Camera {{index}}",
+      "micLabel": "Microphone",
+      "noMic": "No microphone found",
+      "micN": "Microphone {{index}}",
+      "liveMicSignal": "Live microphone signal",
+      "stopCamera": "Stop Camera",
+      "testCamera": "Test Camera",
+      "stopMic": "Stop Mic test",
+      "testMic": "Test Mic",
+      "testSpeaker": "Test Speaker",
+      "cameraNotFound": "No camera found on this device",
+      "cameraStartFailed": "Couldn't start camera: {{message}}",
+      "micNotFound": "No microphone found on this device",
+      "micStartFailed": "Couldn't start microphone: {{message}}",
+      "speakerTestPlayed": "Played test tone to speaker."
+    },
+    "instant": {
+      "title": "Meet now",
+      "subtitle": "Start a video room with automatic minutes",
+      "defaultTitle": "Quick meeting",
+      "titlePlaceholder": "Meeting title (e.g. Morning standup)...",
+      "channelOption": "Link to channel: #{{name}}",
+      "startBtn": "Start meeting"
+    },
+    "joinByCode": {
+      "title": "Join with a code",
+      "subtitle": "Enter a teammate's 9-digit room code",
+      "placeholder": "Example: 842-193-506",
+      "joining": "Connecting...",
+      "joinBtn": "Join room",
+      "notFound": "No meeting found with this code"
+    },
+    "scheduleCard": {
+      "title": "Schedule a meeting",
+      "subtitle": "Book a time slot and auto-invite members",
+      "description": "Create a synced calendar event so the team can see the meeting time and open the video room in one click.",
+      "button": "+ Schedule new meeting"
+    },
+    "live": {
+      "heading_one": "Live meeting ({{count}})",
+      "heading_other": "Live meetings ({{count}})",
+      "code": "Code: {{code}}",
+      "participants_one": "· {{count}} in call",
+      "participants_other": "· {{count}} in call",
+      "startedAt": "· Started {{time}}",
+      "openRoom": "Open room"
+    },
+    "upcoming": {
+      "heading": "Month {{month}} meetings",
+      "count_one": "{{count}} event",
+      "count_other": "{{count}} events",
+      "empty": "No meetings scheduled for this month yet.",
+      "joinBtn": "Join",
+      "minutesBtn": "Minutes"
+    },
+    "history": {
+      "heading": "Meeting history & Minutes",
+      "count_one": "{{count}} meeting",
+      "count_other": "{{count}} meetings",
+      "empty": "No ended meetings yet. Click \"Start meeting\" to try it now.",
+      "messagesCount_one": "{{count}} message",
+      "messagesCount_other": "{{count}} messages",
+      "detailBtn": "Notes & Recordings"
+    },
+    "scheduleModal": {
+      "title": "Schedule new meeting",
+      "defaultRoom": "EkoFlow Video Room",
+      "createdNotice": "New meeting scheduled",
+      "titlePlaceholder": "Meeting title...",
+      "descPlaceholder": "Agenda or prep notes...",
+      "submitBtn": "Save meeting"
+    },
+    "detail": {
+      "title": "Meeting details",
+      "loadFailed": "Couldn't load meeting details",
+      "subtitle": "Room code: {{code}}",
+      "subtitleWithDuration": "Room code: {{code}} · Duration {{duration}}",
+      "loading": "Loading meeting content...",
+      "recordingsHeading_one": "Recording ({{count}})",
+      "recordingsHeading_other": "Recordings ({{count}})",
+      "download": "Download",
+      "extractHeading": "Turn meeting outcomes into Tasks",
+      "extractDesc": "Automatically extract action items from `- [ ]` notes or in-meeting chat and link to the Minutes.",
+      "extractedNotice_one": "Created {{count}} task linked to meeting minutes",
+      "extractedNotice_other": "Created {{count}} tasks linked to meeting minutes",
+      "extracting": "Extracting...",
+      "extractBtn": "Extract & Assign",
+      "openTask": "Open EkoTask →",
+      "minutesHeading": "Meeting minutes",
+      "openInDocs": "Open in EkoDocs",
+      "emptyNotes": "No notes recorded in this meeting.",
+      "chatHistoryHeading_one": "In-meeting chat history ({{count}})",
+      "chatHistoryHeading_other": "In-meeting chat history ({{count}})",
+      "emptyChat": "No messages were sent during this meeting."
+    }
+  }
 }

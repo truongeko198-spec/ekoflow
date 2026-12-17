@@ -1,0 +1,372 @@
+{
+  "crypto": {
+    "sha256RequiresHttps": "WebCrypto SHA-256 需要安全的 HTTPS 或 localhost 环境",
+    "insufficientShards": "分片数量不足（至少需要 2/4）以解密文件",
+    "nonInvertibleShardPair": "RS(2,2) 分片对不可逆",
+    "zkRequiresHttps": "浏览器零知识加密需要 HTTPS 或 localhost 环境",
+    "passphraseMinLength": "请输入至少 6 位保管库密码（仅保存在本地设备）",
+    "wrongPassphrase": "保管库密码错误 — 无法解锁 E2EE 文件",
+    "sha256VerificationFailed": "解密后 SHA-256 文件完整性校验失败"
+  },
+  "deviceAgent": {
+    "defaultMember": "成员",
+    "laptopLabel": "笔记本 ({{name}})",
+    "phoneLabel": "手机 ({{name}})",
+    "browserLabel": "浏览器 ({{name}})"
+  },
+  "share": {
+    "title": "共享与权限：{{name}}",
+    "close": "关闭",
+    "loadPermissionsError": "无法加载权限列表",
+    "createLinkError": "无法创建共享链接",
+    "updateVisibilityError": "无法更新访问范围",
+    "addPermissionError": "无法添加访问权限",
+    "changePermissionError": "修改权限失败",
+    "revokePermissionError": "撤销权限失败",
+    "tabs": {
+      "acl": "人员与部门",
+      "link": "共享链接"
+    },
+    "visibilityLabel": "通用访问范围",
+    "visibility": {
+      "workspace": "全公司（组织内任何成员均可查看/下载）",
+      "restricted": "受限（仅已授权的人员或部门）",
+      "private": "私密（仅所有者与管理员）"
+    },
+    "grantTitle": "按成员或部门授予权限",
+    "targetType": {
+      "user": "成员",
+      "department": "部门"
+    },
+    "role": {
+      "view": "可查看",
+      "edit": "可编辑"
+    },
+    "updating": "正在更新...",
+    "addPermission": "添加访问权限",
+    "noPermissions": "暂无单独授权记录。",
+    "departmentPrefix": "部门：{{name}}",
+    "revokePermissionTitle": "撤销权限",
+    "passwordLabel": "访问密码（可选）",
+    "passwordPlaceholder": "留空则任何拥有链接的人均可下载",
+    "expiryLabel": "链接有效期",
+    "expiry": {
+      "hours24": "24 小时",
+      "days7": "7 天",
+      "days30": "30 天",
+      "unlimited": "永久有效"
+    },
+    "creatingLink": "正在生成链接...",
+    "createLink": "生成共享链接",
+    "linkCreated": "共享链接创建成功",
+    "copied": "已复制",
+    "copy": "复制"
+  },
+  "lightbox": {
+    "pdfLoadError": "无法加载 PDF 文件",
+    "pdfRenderError": "PDF 页面渲染失败",
+    "downloadPdf": "下载 PDF",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "pageOf": "第 {{page}} / {{total}} 页",
+    "zoomOutPdf": "缩小 PDF",
+    "zoomInPdf": "放大 PDF",
+    "loadingPdf": "正在加载 PDF...",
+    "readContentError": "无法读取文件内容",
+    "previewLoadError": "无法加载预览",
+    "zoomOut": "缩小",
+    "zoomIn": "放大",
+    "download": "下载",
+    "closePreview": "关闭预览",
+    "fileSize": "大小 {{size}}",
+    "officeUnsupported": "暂不支持在浏览器中直接预览 Office 文件 — 请点击下载查看。",
+    "previewUnsupported": "该文件暂不支持直接预览。",
+    "downloadFile": "下载文件"
+  },
+  "fileEditor": {
+    "defaultNote": "更新内容",
+    "versionNote": "更新 v{{version}}",
+    "fallbackNote": "编辑文件",
+    "loadError": "无法加载文件内容",
+    "invalidJson": "JSON 格式无效：{{message}}",
+    "saveError": "保存失败",
+    "editingVersion": "正在编辑 v{{version}}",
+    "autoVersionHint": "自动保存版本历史 (v{{version}})",
+    "modeEdit": "编辑",
+    "modePreview": "预览",
+    "close": "关闭编辑器",
+    "loading": "正在加载文件内容...",
+    "notePlaceholder": "输入新版本的变更说明...",
+    "saving": "正在计算哈希并保存...",
+    "saveVersion": "保存 v{{version}}",
+    "viewOnly": "您的角色仅拥有查看权限"
+  },
+  "imageEditor": {
+    "title": "Image Studio · {{name}}",
+    "changeNote": "在 Image Studio 中编辑图片 (v{{version}})",
+    "tools": {
+      "pen": "画笔",
+      "rect": "矩形",
+      "arrow": "箭头",
+      "text": "文字"
+    },
+    "rotate90": "旋转 90°",
+    "undo": "撤销",
+    "close": "关闭图片编辑器",
+    "textNoteLabel": "文字批注：",
+    "textNotePlaceholder": "输入要添加到图片上的文字...",
+    "applyText": "添加到图片",
+    "cancel": "取消",
+    "brightness": "亮度",
+    "saving": "正在计算哈希并保存...",
+    "saveNewVersion": "保存新版本 (v{{version}})"
+  },
+  "mesh": {
+    "header": {
+      "adminTitle": "存储空间与同步设备",
+      "userTitle": "同步设备与加密保险库",
+      "adminSubtitle": "每家公司均受独立加密密钥保护。文档会自动在多台设备间备份冗余。",
+      "userSubtitle": "管理正在工作区中同步加密文件的电脑与手机。"
+    },
+    "storageMode": {
+      "electron": "笔记本磁盘",
+      "web": "Mobile/Web IndexedDB"
+    },
+    "syncBtnTitleActive": "设备本地真实存储（{{mode}}）",
+    "syncBtnTitleDefault": "将加密分片同步到此设备",
+    "syncBtnLabel": "同步到本机（{{count}} 个分片 · {{size}}）",
+    "deviceSynced": "已将 {{count}} 个加密分片同步到此设备（本地共 {{total}} 个分片）。",
+    "uploadSuccess": "已上传并安全保护文件“{{name}}”",
+    "uploadError": "无法上传文件",
+    "uploading": "正在上传...",
+    "uploadBtn": "上传加密文件",
+    "nodeAdded": "已添加新的同步设备",
+    "nodeAddError": "无法添加同步设备",
+    "cards": {
+      "orgQuota": "公司存储配额",
+      "percentUsed": "已用 {{pct}}%",
+      "orgQuotaHint": "组织独立存储空间 · AES-256 加密",
+      "orgDevices": "组织同步设备",
+      "desktopCount": "{{count}} 台电脑",
+      "mobileCount": "{{count}} 部手机",
+      "orgDevicesHint": "员工客户端贡献的总存储容量",
+      "dataProtection": "组织数据保护",
+      "filesCount": "{{healthy}}/{{total}} 个文件",
+      "protectionSafe": "{{pct}}% 安全",
+      "dataProtectionHint": "自动冗余备份与卸载保护",
+      "syncingDesktops": "同步中的电脑",
+      "linkedPhones": "已关联手机",
+      "deviceCount": "{{count}} 台设备"
+    },
+    "e2ee": {
+      "title": "设备端零知识加密保险库",
+      "subtitle": "密码仅保存在您的设备上 — 文件在离开浏览器前即完成 AES-256-GCM 加密并拆分为 4 个 RS(2,2) 分片。",
+      "passphrasePlaceholder": "本地保管库密码（至少 6 位）",
+      "passphraseMinLength": "本地保管库密码至少需要 6 个字符",
+      "passphraseRequiredBeforePick": "选择文件前请先输入本地保管库密码（至少 6 位）",
+      "uploadBtn": "上传 E2EE 文件（本地加密）",
+      "encrypting": "正在加密...",
+      "uploadSuccess": "已在本地完成 E2EE 加密并分片 RS(2,2)：“{{name}}”",
+      "uploadError": "无法加密并上传 E2EE 文件",
+      "decryptPrompt": "请输入本地保管库密码以解密文件：",
+      "decryptPassphraseRequired": "解密需要本地保管库密码（至少 6 位）",
+      "decryptSuccess": "已在本地解密并完成 SHA-256 完整性校验：“{{name}}”",
+      "decryptError": "保管库密码错误或缺少分片，无法解密"
+    },
+    "devices": {
+      "adminTitle": "已关联员工设备 ({{total}})",
+      "userTitle": "已关联设备 ({{total}})",
+      "addBtn": "添加设备",
+      "namePlaceholder": "设备名称（如：办公室 MacBook）",
+      "platformDesktop": "桌面端 (Desktop)",
+      "platformMobile": "移动端 (Mobile)",
+      "allocatedGbTitle": "分配容量 (GB)",
+      "saveBtn": "保存",
+      "mobileApp": "移动应用",
+      "desktopApp": "桌面应用",
+      "statusDecommissioned": "已吊销",
+      "statusOnline": "在线",
+      "statusOffline": "离线",
+      "usedLabel": "已用：",
+      "decommissionSuccess": "已吊销设备“{{name}}”并确保公司数据安全。",
+      "decommissionTitle": "吊销设备权限并自动将数据重新同步到其他设备",
+      "decommissioning": "处理中...",
+      "decommissionBtn": "吊销设备",
+      "deleteTitle": "删除设备"
+    },
+    "files": {
+      "title": "公司加密保险库 ({{total}})",
+      "orgEncryptedHint": "按组织隔离加密",
+      "emptyPrefix": "暂无文件。点击",
+      "emptySuffix": "开始使用。",
+      "colName": "文件名",
+      "colSize": "大小",
+      "colProtection": "保护状态",
+      "colUpdated": "更新时间",
+      "colActions": "操作",
+      "statusProtected": "已安全保护",
+      "statusSyncing": "同步中",
+      "decryptLocal": "本地解密",
+      "download": "下载"
+    }
+  },
+  "cloud": {
+    "sidebar": {
+      "percentUsed": "已用 {{pct}}%",
+      "used": "已用",
+      "quota": "配额",
+      "foldersHeading": "文件夹"
+    },
+    "nav": {
+      "all": "全部文件",
+      "starred": "已加星标",
+      "shared": "共享中",
+      "trash": "回收站"
+    },
+    "folder": {
+      "root": "根目录",
+      "rootOption": "根目录 (EkoDrive)",
+      "targetFallback": "目标文件夹",
+      "movedFileToast": "已将文件移动到“{{target}}”",
+      "moveFileError": "无法将文件移动到此文件夹",
+      "createError": "无法创建文件夹",
+      "newTitle": "新建文件夹",
+      "namePlaceholder": "文件夹名称...",
+      "renamedToast": "已重命名文件夹",
+      "renameError": "重命名文件夹失败",
+      "renameTitle": "重命名文件夹",
+      "moveTitle": "移动文件夹",
+      "deleteTitle": "删除文件夹（将文件移至回收站）",
+      "deletedToast": "已删除文件夹“{{name}}”",
+      "deleteError": "无法删除文件夹",
+      "movedToast": "已移动文件夹",
+      "moveError": "无法移动文件夹"
+    },
+    "mobileDrawer": {
+      "title": "EkoDrive 云盘",
+      "close": "关闭目录"
+    },
+    "dropzone": "将文件拖放到此处上传",
+    "webBanner": {
+      "message": "在 EkoFlow 桌面应用中打开，享受离线文件同步与更快访问。",
+      "openApp": "打开应用",
+      "dismiss": "关闭提示"
+    },
+    "header": {
+      "openMenu": "打开 EkoDrive 目录",
+      "starredTitle": "星标文件",
+      "sharedTitle": "共享文件",
+      "trashTitle": "回收站",
+      "fileCount": "{{count}} 个文件",
+      "searchPlaceholder": "搜索文件...",
+      "tableView": "列表视图",
+      "gridView": "网格视图",
+      "createFile": "新建文件",
+      "uploadFile": "上传文件",
+      "toggleInspector": "显示/隐藏文件详情"
+    },
+    "trash": {
+      "restoredAllToast": "已从回收站恢复 {{count}} 个文件",
+      "restoreAllError": "无法全部恢复文件",
+      "restoreAll": "全部恢复",
+      "emptiedToast": "已从回收站彻底删除 {{count}} 个文件",
+      "emptyTrash": "清空回收站",
+      "retentionBanner": "回收站中的文件将在删除 30 天后自动永久清除。"
+    },
+    "breadcrumb": {
+      "root": "EkoDrive（根目录）"
+    },
+    "typeFilter": {
+      "all": "全部",
+      "image": "图片",
+      "doc": "文档",
+      "sheet": "表格与数据"
+    },
+    "mobileStrip": {
+      "quotaBadge": "内部 {{gb}} GB",
+      "all": "全部",
+      "starred": "星标",
+      "shared": "共享",
+      "trash": "回收站"
+    },
+    "upload": {
+      "changeNote": "上传到 EkoDrive",
+      "savedToast": "已保存 {{name}} (v{{version}})",
+      "error": "上传失败",
+      "hashing": "正在准备文件：{{name}}",
+      "chunkProgress": "正在上传 ({{current}}/{{total}})：{{name}}"
+    },
+    "empty": {
+      "title": "没有匹配的文件",
+      "subtitle": "将文件拖放到此处，或点击“上传文件”保存到 EkoDrive。"
+    },
+    "table": {
+      "name": "文件名",
+      "version": "版本",
+      "hash": "文件标识",
+      "size": "大小",
+      "updated": "更新时间",
+      "actions": "操作"
+    },
+    "badge": {
+      "viewOnly": "仅可查看",
+      "private": "私密",
+      "restricted": "受限",
+      "trashDaysLeft": "剩余 {{count}} 天"
+    },
+    "actions": {
+      "view": "预览",
+      "edit": "编辑",
+      "editFile": "编辑文件",
+      "details": "详情",
+      "shareTitle": "共享与权限",
+      "download": "下载"
+    },
+    "inspector": {
+      "title": "文件详情",
+      "close": "关闭文件详情",
+      "renamedToast": "文件已重命名",
+      "saveRenameTitle": "保存新名称",
+      "renameTitle": "重命名文件",
+      "versionLabel": "版本 v{{version}}",
+      "starTitle": "星标",
+      "folderLabel": "文件夹：",
+      "movedFolderToast": "已将文件移动到新文件夹",
+      "restoredToast": "已从回收站恢复“{{name}}”",
+      "restoreFile": "恢复文件",
+      "shareAcl": "共享与权限",
+      "deleteForever": "永久删除",
+      "moveToTrash": "移入回收站",
+      "storageInfo": "文件存储信息",
+      "owner": "所有者",
+      "teamFallback": "团队",
+      "chunkCountLabel": "数据分块",
+      "chunkCountValue": "{{count}} 个分块 (2MB)",
+      "fileHashLabel": "文件哈希",
+      "activeShares": "当前共享链接 ({{total}})",
+      "shareHasPassword": "密码保护",
+      "sharePublic": "公开",
+      "shareDownloads": "{{count}} 次下载",
+      "shareExpiresAt": "过期时间：{{date}}",
+      "shareNoExpiry": "永久有效",
+      "copiedShareToast": "已复制共享链接",
+      "copyLink": "复制链接",
+      "versionHistory": "版本历史 ({{total}})",
+      "currentVersionTag": "（当前）",
+      "defaultChangeNote": "更新",
+      "restoredVersionToast": "已恢复 v{{version}} 的内容",
+      "restoreVersion": "恢复"
+    },
+    "newText": {
+      "defaultFileName": "新建笔记.md",
+      "defaultBody": "# 新建文档\n\nEkoDrive 初始内容。\n",
+      "createdToast": "已创建 {{name}}",
+      "modalTitle": "新建文档",
+      "namePlaceholder": "文件名（如：笔记.md、报价.csv、config.json）",
+      "cancel": "取消",
+      "save": "保存文件"
+    },
+    "newVersionSavedToast": "已保存新版本到 EkoDrive",
+    "newImageVersionSavedToast": "已保存图片编辑新版本到 EkoDrive"
+  }
+}

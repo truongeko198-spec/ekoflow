@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { MotionModal } from './ui';
 import { vnTodayIso } from '../utils/vnDate';
@@ -25,6 +26,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
   channels,
   onSubmitSkill,
 }) => {
+  const { t } = useTranslation('modalsA');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -47,12 +49,12 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
 
   // Poll state
   const [pollQuestion, setPollQuestion] = useState('');
-  const [pollOpts, setPollOpts] = useState('Phương án A\nPhương án B\nPhương án C');
+  const [pollOpts, setPollOpts] = useState(() => t('slash.poll.defaultOptions'));
 
   // Standup state
   const [stYesterday, setStYesterday] = useState('');
   const [stToday, setStToday] = useState('');
-  const [stBlockers, setStBlockers] = useState('Không có');
+  const [stBlockers, setStBlockers] = useState(() => t('slash.standup.defaultBlockers'));
   const [stMood, setStMood] = useState('Cực sung');
 
   // Kudos state
@@ -72,22 +74,30 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
   const [docCategory, setDocCategory] = useState('SOP');
 
   // Huddle state
-  const [huddleTitle, setHuddleTitle] = useState('Huddle chốt việc nhanh 10 phút');
+  const [huddleTitle, setHuddleTitle] = useState(() => t('slash.huddle.defaultTitle'));
 
   // Remind state
   const [remText, setRemText] = useState('');
   const [remHours, setRemHours] = useState('2');
 
+  useEffect(() => {
+    if (!skillKey) {
+      setPollOpts(t('slash.poll.defaultOptions'));
+      setStBlockers(t('slash.standup.defaultBlockers'));
+      setHuddleTitle(t('slash.huddle.defaultTitle'));
+    }
+  }, [skillKey, t]);
+
   const titles: Record<string, string> = {
-    approve: 'Tạo phiếu Phê duyệt (/approve)',
-    task: 'Giao việc tức thì (/task)',
-    poll: 'Tạo Bình chọn nhóm (/poll)',
-    standup: 'Daily Standup 60s (/standup)',
-    kudos: 'Bắn Kudos & XP (/kudos)',
-    deal: 'Cập nhật Deal KOC (/deal)',
-    doc: 'Tạo nhanh Tài liệu (/doc)',
-    huddle: 'Mở phòng họp Huddle (/huddle)',
-    remind: 'Đặt nhắc việc (/remind)',
+    approve: t('slash.titles.approve'),
+    task: t('slash.titles.task'),
+    poll: t('slash.titles.poll'),
+    standup: t('slash.titles.standup'),
+    kudos: t('slash.titles.kudos'),
+    deal: t('slash.titles.deal'),
+    doc: t('slash.titles.doc'),
+    huddle: t('slash.titles.huddle'),
+    remind: t('slash.titles.remind'),
   };
 
   async function handleSubmit(e: React.FormEvent) {
@@ -164,7 +174,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
           channel_id: activeChannelId,
           blocks: [
             { id: 'b1', type: 'h1', text: docTitle },
-            { id: 'b2', type: 'p', text: 'Nội dung khởi tạo nhanh từ chat EkoFlow.' },
+            { id: 'b2', type: 'p', text: t('slash.doc.defaultBody') },
           ],
         });
       } else if (skillKey === 'huddle') {
@@ -183,7 +193,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      setSubmitError(err?.message || 'Không thể thực thi thao tác. Vui lòng thử lại.');
+      setSubmitError(err?.message || t('slash.errors.submitFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -200,7 +210,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
       open={Boolean(skillKey)}
       onClose={onClose}
       size="lg"
-      title={skillKey ? titles[skillKey] || 'Thực thi Skill' : ''}
+      title={skillKey ? titles[skillKey] || t('slash.titles.fallback') : ''}
       bodyClassName="p-5"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -208,9 +218,9 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2">
               {([
-                ['expense', 'Duyệt chi / Tạm ứng'],
-                ['leave', 'Xin nghỉ phép'],
-                ['purchase', 'Mua sắm thiết bị'],
+                ['expense', t('slash.approve.types.expense')],
+                ['leave', t('slash.approve.types.leave')],
+                ['purchase', t('slash.approve.types.purchase')],
               ] as const).map(([k, lbl]) => (
                 <button
                   type="button"
@@ -229,7 +239,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={appTitle}
               onChange={(e) => setAppTitle(e.target.value)}
-              placeholder="VD: Tạm ứng booking 10 KOC chiến dịch cuối tháng"
+              placeholder={t('slash.approve.titlePlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             />
@@ -239,7 +249,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                   type="number"
                   value={appAmount}
                   onChange={(e) => setAppAmount(e.target.value)}
-                  placeholder="Số tiền (VNĐ)"
+                  placeholder={t('slash.approve.amountPlaceholder')}
                   className="rounded-2xl px-3.5 py-2.5 text-sm border outline-none font-num"
                   style={inputStyle}
                 />
@@ -247,7 +257,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               <input
                 value={appDate}
                 onChange={(e) => setAppDate(e.target.value)}
-                placeholder="Thời gian áp dụng"
+                placeholder={t('slash.approve.datePlaceholder')}
                 className={`rounded-2xl px-3.5 py-2.5 text-sm border outline-none ${appType === 'leave' ? 'col-span-2' : ''}`}
                 style={inputStyle}
               />
@@ -255,7 +265,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
             <textarea
               value={appReason}
               onChange={(e) => setAppReason(e.target.value)}
-              placeholder="Lý do / Ghi chú chi tiết..."
+              placeholder={t('slash.approve.reasonPlaceholder')}
               rows={2}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
@@ -269,7 +279,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={taskTitle}
               onChange={(e) => setTaskTitle(e.target.value)}
-              placeholder="Tên công việc cần làm..."
+              placeholder={t('slash.task.titlePlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             />
@@ -280,10 +290,10 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                 className="rounded-xl px-3 py-2 text-xs font-semibold border outline-none"
                 style={inputStyle}
               >
-                <option value="urgent">Khẩn cấp</option>
-                <option value="high">Cao</option>
-                <option value="medium">Trung bình</option>
-                <option value="low">Thấp</option>
+                <option value="urgent">{t('slash.task.priorities.urgent')}</option>
+                <option value="high">{t('slash.task.priorities.high')}</option>
+                <option value="medium">{t('slash.task.priorities.medium')}</option>
+                <option value="low">{t('slash.task.priorities.low')}</option>
               </select>
               <select
                 value={taskAssignee}
@@ -314,13 +324,13 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={pollQuestion}
               onChange={(e) => setPollQuestion(e.target.value)}
-              placeholder="Câu hỏi bình chọn..."
+              placeholder={t('slash.poll.questionPlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             />
             <div>
               <div className="text-[11px] font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
-                Mỗi dòng một lựa chọn:
+                {t('slash.poll.optionsLabel')}
               </div>
               <textarea
                 required
@@ -339,7 +349,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
             <input
               value={stYesterday}
               onChange={(e) => setStYesterday(e.target.value)}
-              placeholder="Hôm qua đã làm được gì?"
+              placeholder={t('slash.standup.yesterdayPlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2 text-sm border outline-none"
               style={inputStyle}
             />
@@ -347,7 +357,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={stToday}
               onChange={(e) => setStToday(e.target.value)}
-              placeholder="Mục tiêu trọng tâm hôm nay?"
+              placeholder={t('slash.standup.todayPlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2 text-sm border outline-none"
               style={inputStyle}
             />
@@ -355,7 +365,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               <input
                 value={stBlockers}
                 onChange={(e) => setStBlockers(e.target.value)}
-                placeholder="Vướng mắc (nếu có)"
+                placeholder={t('slash.standup.blockersPlaceholder')}
                 className="col-span-2 rounded-2xl px-3.5 py-2 text-sm border outline-none"
                 style={inputStyle}
               />
@@ -365,10 +375,10 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                 className="rounded-xl px-3 py-2 text-sm border outline-none"
                 style={inputStyle}
               >
-                <option value="Cực sung">Cực sung</option>
-                <option value="Chạy deadline">Chạy deadline</option>
-                <option value="Tích cực">Tích cực</option>
-                <option value="Thư giãn">Thư giãn</option>
+                <option value="Cực sung">{t('slash.standup.moods.energetic')}</option>
+                <option value="Chạy deadline">{t('slash.standup.moods.deadline')}</option>
+                <option value="Tích cực">{t('slash.standup.moods.positive')}</option>
+                <option value="Thư giãn">{t('slash.standup.moods.relaxed')}</option>
               </select>
             </div>
           </div>
@@ -385,7 +395,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               >
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
-                    Tặng {u.name}
+                    {t('slash.kudos.giveTo', { name: u.name })}
                   </option>
                 ))}
               </select>
@@ -395,17 +405,17 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                 className="rounded-2xl px-3 py-2.5 text-xs font-semibold border outline-none"
                 style={inputStyle}
               >
-                <option value="Ship thần tốc">Ship thần tốc</option>
-                <option value="Chiến thần GMV">Chiến thần GMV</option>
-                <option value="Mắt thẩm mỹ đỉnh">Mắt thẩm mỹ đỉnh</option>
-                <option value="Đồng đội vàng">Đồng đội vàng</option>
+                <option value="Ship thần tốc">{t('slash.kudos.badges.fastShip')}</option>
+                <option value="Chiến thần GMV">{t('slash.kudos.badges.gmvChampion')}</option>
+                <option value="Mắt thẩm mỹ đỉnh">{t('slash.kudos.badges.aestheticEye')}</option>
+                <option value="Đồng đội vàng">{t('slash.kudos.badges.goldenTeammate')}</option>
               </select>
             </div>
             <textarea
               required
               value={kudosMsg}
               onChange={(e) => setKudosMsg(e.target.value)}
-              placeholder="Gửi lời ghi nhận chân thành (+30 XP)..."
+              placeholder={t('slash.kudos.messagePlaceholder')}
               rows={3}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
@@ -419,7 +429,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={dealBrand}
               onChange={(e) => setDealBrand(e.target.value)}
-              placeholder="Tên nhãn hàng (VD: GlowLab Vietnam)"
+              placeholder={t('slash.deal.brandPlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             />
@@ -427,7 +437,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={dealCampaign}
               onChange={(e) => setDealCampaign(e.target.value)}
-              placeholder="Tên chiến dịch KOC"
+              placeholder={t('slash.deal.campaignPlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             />
@@ -436,7 +446,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                 type="number"
                 value={dealValue}
                 onChange={(e) => setDealValue(e.target.value)}
-                placeholder="Giá trị (VNĐ)"
+                placeholder={t('slash.deal.valuePlaceholder')}
                 className="rounded-2xl px-3.5 py-2.5 text-sm border outline-none font-num"
                 style={inputStyle}
               />
@@ -444,7 +454,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                 type="number"
                 value={dealKocs}
                 onChange={(e) => setDealKocs(e.target.value)}
-                placeholder="Số lượng KOC"
+                placeholder={t('slash.deal.kocsPlaceholder')}
                 className="rounded-2xl px-3.5 py-2.5 text-sm border outline-none font-num"
                 style={inputStyle}
               />
@@ -460,7 +470,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                 onChange={(e) => setDocEmoji(e.target.value)}
                 placeholder="DOC"
                 maxLength={8}
-                aria-label="Ký hiệu tài liệu"
+                aria-label={t('slash.doc.symbolAria')}
                 className="w-16 text-center rounded-2xl px-2 py-2.5 text-xs font-semibold border outline-none"
                 style={inputStyle}
               />
@@ -468,7 +478,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
                 required
                 value={docTitle}
                 onChange={(e) => setDocTitle(e.target.value)}
-                placeholder="Tiêu đề tài liệu / SOP..."
+                placeholder={t('slash.doc.titlePlaceholder')}
                 className="flex-1 rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
                 style={inputStyle}
               />
@@ -479,10 +489,10 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             >
-              <option value="SOP">SOP Quy trình</option>
-              <option value="Họp nhóm">Biên bản họp</option>
-              <option value="Chiến dịch">Brief Chiến dịch</option>
-              <option value="Onboarding">Onboarding</option>
+              <option value="SOP">{t('slash.doc.categories.sop')}</option>
+              <option value="Họp nhóm">{t('slash.doc.categories.meeting')}</option>
+              <option value="Chiến dịch">{t('slash.doc.categories.campaign')}</option>
+              <option value="Onboarding">{t('slash.doc.categories.onboarding')}</option>
             </select>
           </div>
         )}
@@ -493,12 +503,14 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={huddleTitle}
               onChange={(e) => setHuddleTitle(e.target.value)}
-              placeholder="Chủ đề họp nhanh..."
+              placeholder={t('slash.huddle.titlePlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             />
             <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Kênh: #{channels.find((c) => c.id === activeChannelId)?.name || 'Tổng hợp'}
+              {t('slash.huddle.channelLabel', {
+                name: channels.find((c) => c.id === activeChannelId)?.name || t('slash.huddle.defaultChannel'),
+              })}
             </div>
           </div>
         )}
@@ -509,7 +521,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               required
               value={remText}
               onChange={(e) => setRemText(e.target.value)}
-              placeholder="Nhắc việc gì?"
+              placeholder={t('slash.remind.textPlaceholder')}
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             />
@@ -519,10 +531,10 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
               className="w-full rounded-2xl px-3.5 py-2.5 text-sm border outline-none"
               style={inputStyle}
             >
-              <option value="1">Sau 1 giờ</option>
-              <option value="2">Sau 2 giờ</option>
-              <option value="4">Sau 4 giờ</option>
-              <option value="24">Ngày mai</option>
+              <option value="1">{t('slash.remind.in1Hour')}</option>
+              <option value="2">{t('slash.remind.in2Hours')}</option>
+              <option value="4">{t('slash.remind.in4Hours')}</option>
+              <option value="24">{t('slash.remind.tomorrow')}</option>
             </select>
           </div>
         )}
@@ -536,7 +548,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
 
         <div className="flex justify-end pt-2">
           <button type="submit" disabled={submitting} className="studio-btn-primary rounded-lg px-4 py-2 text-xs flex items-center gap-1 cursor-pointer">
-            <span>{submitting ? 'Đang gửi...' : 'Thực thi ngay'}</span>
+            <span>{submitting ? t('slash.actions.submitting') : t('slash.actions.submit')}</span>
             <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
         </div>
