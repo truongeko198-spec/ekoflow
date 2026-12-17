@@ -350,6 +350,7 @@
     "signatureSaved": "Đã lưu chữ ký \"{{name}}\"",
     "templateCreated": "Đã tạo mẫu thư nhanh",
     "oooEnabled": "Đã bật tự động phản hồi khi vắng mặt",
-    "oooDisabled": "Đã tắt tự động phản hồi khi vắng mặt"
+    "oooDisabled": "Đã tắt tự động phản hồi khi vắng mặt",
+    "icsRsvpReplied": "Đã phản hồi \"{{status}}\" và gửi trả lời cho {{to}}"
   }
 }

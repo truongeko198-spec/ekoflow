@@ -1240,8 +1240,18 @@ export interface CalendarEvent {
   event_type: 'meeting' | 'client' | 'review' | 'hr' | 'milestone';
   room_or_link: string;
   attendees: string[];
+  external_attendees?: CalendarExternalAttendee[];
+  ics_sequence?: number;
+  external_invite?: { sent: boolean; queued?: number; reason?: string; error?: string } | null;
   creator_id: string;
   created_at: string;
+}
+
+export interface CalendarExternalAttendee {
+  email: string;
+  name?: string;
+  status: 'needs-action' | 'accepted' | 'tentative' | 'declined';
+  responded_at?: string | null;
 }
 
 export interface ScheduledMessage {

@@ -234,5 +234,18 @@
     "addRoom": "无法添加会议室",
     "copySubscribeLink": "复制失败，请手动选择复制",
     "rotateSubscribeLink": "无法更换链接"
+  },
+  "externalGuests": {
+    "label": "外部嘉宾（邮箱）",
+    "placeholder": "例如：partner@company.com, guest@gmail.com",
+    "hint": "每位嘉宾都会收到附带日历文件的邀请。与同事匹配的邮箱会加入参会人列表。",
+    "noMailAccount": "活动已保存，但尚未连接邮件发送账户，外部邀请未发送。",
+    "invitesSent": "已向 {{count}} 位外部嘉宾发送邀请",
+    "status": {
+      "needs-action": "未回复",
+      "accepted": "接受",
+      "tentative": "待定",
+      "declined": "拒绝"
+    }
   }
 }

@@ -1796,6 +1796,11 @@ ensureColumn('calendar_events', 'all_day', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('calendar_events', 'rrule', 'TEXT');
 ensureColumn('calendar_events', 'exdates_json', "TEXT NOT NULL DEFAULT '[]'");
 ensureColumn('calendar_events', 'recurrence_parent_id', 'TEXT');
+ensureColumn('calendar_events', 'external_attendees_json', "TEXT NOT NULL DEFAULT '[]'");
+ensureColumn('calendar_events', 'ics_uid', 'TEXT');
+ensureColumn('calendar_events', 'ics_sequence', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('mail_outbox', 'ics_method', 'TEXT');
+ensureColumn('mail_outbox', 'ics_body', 'TEXT');
 ensureColumn('calendar_events', 'recurrence_instance_start', 'TEXT');
 ensureColumn('calendar_events', 'reminders_json', "TEXT NOT NULL DEFAULT '[15]'");
 ensureColumn('calendar_events', 'room_id', 'TEXT');
@@ -3477,6 +3482,8 @@ export function serializeCalendarEvent(row) {
     minutes_doc_id: row.minutes_doc_id || null,
     chat_channel_id: row.chat_channel_id || null,
     attendees: parseJson(row.attendees_json, []),
+    external_attendees: parseJson(row.external_attendees_json, []),
+    ics_sequence: Number(row.ics_sequence || 0),
   };
 }
 
