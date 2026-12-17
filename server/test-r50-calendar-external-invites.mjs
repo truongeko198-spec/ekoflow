@@ -219,7 +219,11 @@ async function run() {
       const roDb = new DatabaseSync(TMP_DB, { readOnly: true });
       try {
         const row = roDb.prepare('SELECT inbound_webhook_secret_enc FROM mail_accounts WHERE id = ?').get(accountId);
-        webhookSecret = decryptSecret(row.inbound_webhook_secret_enc, { db: roDb, orgId: 'org-ekotech' });
+        webhookSecret = decryptSecret(row.inbound_webhook_secret_enc, {
+          db: roDb,
+          orgId: 'org-ekotech',
+          aad: `mail_accounts:inbound_webhook_secret_enc:${accountId}`,
+        });
       } finally {
         roDb.close();
       }

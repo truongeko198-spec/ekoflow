@@ -3,7 +3,7 @@ import nodemailer from 'nodemailer';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { v4 as uuid } from 'uuid';
-import { decryptSecret } from './cryptoVault.mjs';
+import { decryptSecret, secretAad } from './cryptoVault.mjs';
 import { ensureFreshOAuthAccessToken } from './mailOAuth.mjs';
 import { readVersionRangeBuffer } from './cloud.mjs';
 import { parseJson, serializeEmail } from './db.mjs';
@@ -146,7 +146,12 @@ function createImapClient(db, account, oauthAccessToken = null) {
       : {
           user: account.imap_user || account.email_address,
           pass: account.imap_pass_enc
-            ? decryptSecret(account.imap_pass_enc, { db, orgId, context: 'vault:secrets' })
+            ? decryptSecret(account.imap_pass_enc, {
+                db,
+                orgId,
+                context: 'vault:secrets',
+                aad: secretAad('mail_accounts', 'imap_pass_enc', account.id),
+              })
             : '',
         };
   return new ImapFlow({
@@ -228,10 +233,20 @@ export async function syncEmailFlagsToImap(db, account, imapUid, { is_read, is_s
 export function createSmtpTransport(db, account, oauthAccessToken = null) {
   const orgId = account.org_id || 'org-ekotech';
   const smtpPass = account.smtp_pass_enc
-    ? decryptSecret(account.smtp_pass_enc, { db, orgId, context: 'vault:secrets' })
+    ? decryptSecret(account.smtp_pass_enc, {
+        db,
+        orgId,
+        context: 'vault:secrets',
+        aad: secretAad('mail_accounts', 'smtp_pass_enc', account.id),
+      })
     : '';
   const dkimKey = account.dkim_private_key_enc
-    ? decryptSecret(account.dkim_private_key_enc, { db, orgId, context: 'vault:secrets' })
+    ? decryptSecret(account.dkim_private_key_enc, {
+        db,
+        orgId,
+        context: 'vault:secrets',
+        aad: secretAad('mail_accounts', 'dkim_private_key_enc', account.id),
+      })
     : '';
 
   const auth =
@@ -786,6 +801,7 @@ export function verifyInboundSignature(db, rawBody, signatureHeader) {
         db,
         orgId: acc.org_id || 'org-ekotech',
         context: 'vault:secrets',
+        aad: secretAad('mail_accounts', 'inbound_webhook_secret_enc', acc.id),
       });
       if (!secret) continue;
       const calcHex = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');

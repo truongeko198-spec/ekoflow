@@ -25,6 +25,7 @@ const {
   encryptSecret,
   getEncryptedFileMeta,
   readEncryptedFileRange,
+  secretAad,
 } = await import('./cryptoVault.mjs');
 const { assertProductionPublicOrigin, resolveTrustedOrigin } = await import('./utils/requestOrigin.mjs');
 const { sha256Hex } = await import('./meshStorage.mjs');
@@ -388,13 +389,45 @@ async function run() {
         assert.ok(gRow.value.startsWith(prefixV));
         assert.ok(tRow.value.startsWith(prefixV));
         assert.ok(vRow.value.startsWith(prefixV));
-        assert.equal(decryptSecret(gRow.value, { db: verifyDb, orgId: 'org-ekotech', context: 'vault:secrets' }), expected.gemini);
-        assert.equal(decryptSecret(tRow.value, { db: verifyDb, orgId: 'org-ekotech', context: 'vault:rtc-turn' }), expected.turnPass);
-        assert.equal(decryptSecret(vRow.value, { db: verifyDb, orgId: 'org-ekotech', context: 'vault:secrets' }), expected.vapidPriv);
+        assert.equal(
+          decryptSecret(gRow.value, {
+            db: verifyDb,
+            orgId: 'org-ekotech',
+            context: 'vault:secrets',
+            aad: secretAad('bot_settings', 'value', 'org-ekotech:gemini_api_key'),
+          }),
+          expected.gemini,
+        );
+        assert.equal(
+          decryptSecret(tRow.value, {
+            db: verifyDb,
+            orgId: 'org-ekotech',
+            context: 'vault:rtc-turn',
+            aad: secretAad('bot_settings', 'value', 'org-ekotech:rtc_turn_pass'),
+          }),
+          expected.turnPass,
+        );
+        assert.equal(
+          decryptSecret(vRow.value, {
+            db: verifyDb,
+            orgId: 'org-ekotech',
+            context: 'vault:secrets',
+            aad: secretAad('bot_settings', 'value', 'push_vapid_private'),
+          }),
+          expected.vapidPriv,
+        );
 
         const whRow = verifyDb.prepare('SELECT secret FROM enterprise_webhooks WHERE id = ?').get(ids.wh);
         assert.ok(whRow.secret.startsWith(prefixV));
-        assert.equal(decryptSecret(whRow.secret, { db: verifyDb, orgId: 'org-ekotech', context: 'vault:secrets' }), expected.whSecret);
+        assert.equal(
+          decryptSecret(whRow.secret, {
+            db: verifyDb,
+            orgId: 'org-ekotech',
+            context: 'vault:secrets',
+            aad: secretAad('enterprise_webhooks', 'secret', ids.wh),
+          }),
+          expected.whSecret,
+        );
 
         const mailRow = verifyDb.prepare('SELECT * FROM mail_accounts WHERE id = ?').get(ids.mailAcc);
         for (const [col, expVal] of [
@@ -406,23 +439,52 @@ async function run() {
           ['oauth_refresh_token_enc', expected.oauthRefresh],
         ]) {
           assert.ok(mailRow[col].startsWith(prefixV), `${col} did not rotate to ${prefixV}`);
-          assert.equal(decryptSecret(mailRow[col], { db: verifyDb, orgId: 'org-ekotech', context: 'vault:secrets' }), expVal);
+          assert.equal(
+            decryptSecret(mailRow[col], {
+              db: verifyDb,
+              orgId: 'org-ekotech',
+              context: 'vault:secrets',
+              aad: secretAad('mail_accounts', col, ids.mailAcc),
+            }),
+            expVal,
+          );
         }
 
         const oauthRow = verifyDb.prepare('SELECT client_secret_enc FROM mail_oauth_apps WHERE id = ?').get(ids.oauthApp);
         assert.ok(oauthRow.client_secret_enc.startsWith(prefixV));
         assert.equal(
-          decryptSecret(oauthRow.client_secret_enc, { db: verifyDb, orgId: 'org-ekotech', context: 'vault:secrets' }),
+          decryptSecret(oauthRow.client_secret_enc, {
+            db: verifyDb,
+            orgId: 'org-ekotech',
+            context: 'vault:secrets',
+            aad: secretAad('mail_oauth_apps', 'client_secret_enc', ids.oauthApp),
+          }),
           expected.oauthClientSecret,
         );
 
         const r2Row = verifyDb.prepare("SELECT secret_key_enc FROM r2_buffer_configs WHERE org_id = 'org-ekotech'").get();
         assert.ok(r2Row.secret_key_enc.startsWith(prefixV));
-        assert.equal(decryptSecret(r2Row.secret_key_enc, { db: verifyDb, orgId: 'org-ekotech', context: 'vault:secrets' }), expected.r2Secret);
+        assert.equal(
+          decryptSecret(r2Row.secret_key_enc, {
+            db: verifyDb,
+            orgId: 'org-ekotech',
+            context: 'vault:secrets',
+            aad: secretAad('r2_buffer_configs', 'secret_key_enc', 'org-ekotech'),
+          }),
+          expected.r2Secret,
+        );
 
         const totpRow = verifyDb.prepare('SELECT totp_secret_enc FROM users WHERE id = ?').get(admin.user.id);
         assert.ok(totpRow.totp_secret_enc.startsWith(prefixV));
-        assert.equal(decryptSecret(totpRow.totp_secret_enc, { db: verifyDb, orgId: 'org-ekotech', context: 'vault:secrets' }), expected.totpSecret);
+        assert.equal(
+          decryptSecret(totpRow.totp_secret_enc, {
+            db: verifyDb,
+            orgId: 'org-ekotech',
+            context: 'vault:secrets',
+            aad: secretAad('users', 'totp_secret_enc', admin.user.id),
+          }),
+          expected.totpSecret,
+        );
 
         const msgRow = verifyDb.prepare('SELECT content FROM messages WHERE id = ?').get(ids.msg);
         assert.ok(msgRow.content.startsWith(prefixF));

@@ -17,7 +17,7 @@ import {
   writeAudit,
 } from '../auth.mjs';
 import { createLoginRateLimiter } from '../middleware/rateLimit.mjs';
-import { decryptSecret, encryptSecret, ensureOrgDek } from '../cryptoVault.mjs';
+import { decryptSecret, encryptSecret, ensureOrgDek, secretAad } from '../cryptoVault.mjs';
 import { parseJson, provisionStartupStarterKit } from '../db.mjs';
 import { buildOtpAuthUri, generateTotpSecret, verifyTotpCode } from '../utils/totp.mjs';
 import { getPlanStorageQuotaBytes } from '../utils/planConfig.mjs';
@@ -48,7 +48,10 @@ export function createAuthRouter({ db }) {
       return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác' });
     }
     if (Number(user.totp_enabled) === 1 && user.totp_secret_enc) {
-      const secret = decryptSecret(user.totp_secret_enc, { db });
+      const secret = decryptSecret(user.totp_secret_enc, {
+        db,
+        aad: secretAad('users', 'totp_secret_enc', user.id),
+      });
       const code = String(totp_code || '').trim();
       if (!code) {
         return res.status(401).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true });
@@ -204,7 +207,10 @@ export function createAuthRouter({ db }) {
 
   router.post('/2fa/setup', requireAuth, (req, res) => {
     const secret = generateTotpSecret(20);
-    const enc = encryptSecret(secret, { db });
+    const enc = encryptSecret(secret, {
+      db,
+      aad: secretAad('users', 'totp_secret_enc', req.user.id),
+    });
     db.prepare('UPDATE users SET totp_secret_enc = ?, totp_enabled = 0 WHERE id = ?').run(enc, req.user.id);
     const otpauth_uri = buildOtpAuthUri({
       secret,
@@ -220,7 +226,10 @@ export function createAuthRouter({ db }) {
     if (!row?.totp_secret_enc) {
       return res.status(400).json({ error: 'Chưa khởi tạo khóa 2FA. Hãy bấm Tạo mã bí mật trước.' });
     }
-    const secret = decryptSecret(row.totp_secret_enc, { db });
+    const secret = decryptSecret(row.totp_secret_enc, {
+      db,
+      aad: secretAad('users', 'totp_secret_enc', req.user.id),
+    });
     if (!secret || !verifyTotpCode(secret, code)) {
       return res.status(400).json({ error: 'Mã 6 chữ số không đúng hoặc đã hết hạn' });
     }
@@ -241,7 +250,10 @@ export function createAuthRouter({ db }) {
     if (!row || Number(row.totp_enabled) !== 1 || !row.totp_secret_enc) {
       return res.status(400).json({ error: 'Tài khoản chưa kích hoạt 2FA' });
     }
-    const secret = decryptSecret(row.totp_secret_enc, { db });
+    const secret = decryptSecret(row.totp_secret_enc, {
+      db,
+      aad: secretAad('users', 'totp_secret_enc', req.user.id),
+    });
     if (!secret || !verifyTotpCode(secret, code)) {
       return res.status(400).json({ error: 'Mã 2FA không chính xác, không thể tắt bảo vệ' });
     }
@@ -830,7 +842,10 @@ export function createAuthRouter({ db }) {
         if (!totpCode) {
           return res.status(400).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true, code: 'TOTP_REQUIRED' });
         }
-        const totpSecret = decryptSecret(twoFactorUser.totp_secret_enc, { db });
+        const totpSecret = decryptSecret(twoFactorUser.totp_secret_enc, {
+          db,
+          aad: secretAad('users', 'totp_secret_enc', twoFactorUser.id),
+        });
         if (!totpSecret || !verifyTotpCode(totpSecret, totpCode)) {
           const nextAttempts = Number(otpRow.attempts || 0) + 1;
           const burned = nextAttempts >= Number(otpRow.max_attempts || 5);
@@ -1087,7 +1102,10 @@ export function createAuthRouter({ db }) {
       if (!totpCode) {
         return res.status(400).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true, code: 'TOTP_REQUIRED' });
       }
-      const totpSecret = decryptSecret(twoFactorUser.totp_secret_enc, { db });
+      const totpSecret = decryptSecret(twoFactorUser.totp_secret_enc, {
+        db,
+        aad: secretAad('users', 'totp_secret_enc', twoFactorUser.id),
+      });
       if (!totpSecret || !verifyTotpCode(totpSecret, totpCode)) {
         const nextAttempts = Number(row.totp_attempts || 0) + 1;
         const burned = nextAttempts >= 5;

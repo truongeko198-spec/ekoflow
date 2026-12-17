@@ -1,6 +1,6 @@
 import { generateVAPIDKeys, sendNotification, setVapidDetails } from 'web-push';
 import { v4 as uuid } from 'uuid';
-import { encryptSecret, decryptSecret } from './cryptoVault.mjs';
+import { encryptSecret, decryptSecret, secretAad } from './cryptoVault.mjs';
 import { parseJson, toVnDateParts } from './db.mjs';
 import { expandEventsInRange, normalizeReminders } from './utils/calendarEngine.mjs';
 
@@ -37,7 +37,10 @@ export function ensureVapidKeys(db) {
   const pubRow = db.prepare("SELECT value FROM bot_settings WHERE key = 'vapid_public_key'").get();
   const privRow = db.prepare("SELECT value FROM bot_settings WHERE key = 'vapid_private_key'").get();
   if (pubRow?.value && privRow?.value) {
-    const privDecrypted = decryptSecret(privRow.value, { db });
+    const privDecrypted = decryptSecret(privRow.value, {
+      db,
+      aad: secretAad('bot_settings', 'value', 'vapid_private_key'),
+    });
     if (privDecrypted) {
       setVapidDetails('mailto:notify@ekotech.io.vn', pubRow.value, privDecrypted);
       configuredVapid = { publicKey: pubRow.value };
@@ -47,7 +50,10 @@ export function ensureVapidKeys(db) {
 
   const generated = generateVAPIDKeys();
   const now = new Date().toISOString();
-  const encPriv = encryptSecret(generated.privateKey, { db });
+  const encPriv = encryptSecret(generated.privateKey, {
+    db,
+    aad: secretAad('bot_settings', 'value', 'vapid_private_key'),
+  });
   const upsert = db.prepare(
     'INSERT INTO bot_settings (key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at',
   );

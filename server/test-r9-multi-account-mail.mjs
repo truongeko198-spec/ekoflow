@@ -300,7 +300,11 @@ async function run() {
       let whSecret = '';
       try {
         const row = roDb.prepare('SELECT inbound_webhook_secret_enc FROM mail_accounts WHERE id = ?').get(acc1Id);
-        whSecret = decryptSecret(row.inbound_webhook_secret_enc, { db: roDb, orgId: 'org-ekotech' });
+        whSecret = decryptSecret(row.inbound_webhook_secret_enc, {
+          db: roDb,
+          orgId: 'org-ekotech',
+          aad: `mail_accounts:inbound_webhook_secret_enc:${acc1Id}`,
+        });
       } finally {
         roDb.close();
       }

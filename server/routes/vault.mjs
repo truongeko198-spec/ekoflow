@@ -29,6 +29,7 @@ import {
   isEncryptedBlockFile,
   isEncryptedChunkBuffer,
   rotateOrgDek,
+  secretAad,
 } from '../cryptoVault.mjs';
 import { rewrapOrgMeshManifests } from '../meshStorage.mjs';
 
@@ -214,7 +215,12 @@ export function createVaultRouter({ db }) {
     const now = new Date().toISOString();
     const botKeyRow = db.prepare("SELECT value FROM bot_settings WHERE key = 'gemini_api_key'").get();
     if (botKeyRow?.value && !String(botKeyRow.value).startsWith('ekov1:')) {
-      const enc = encryptSecret(botKeyRow.value, { db, orgId, context: 'vault:secrets' });
+      const enc = encryptSecret(botKeyRow.value, {
+        db,
+        orgId,
+        context: 'vault:secrets',
+        aad: secretAad('bot_settings', 'value', 'gemini_api_key'),
+      });
       db.prepare("UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = 'gemini_api_key'").run(enc, now);
       secretsEncryptedNow++;
     }
@@ -225,7 +231,12 @@ export function createVaultRouter({ db }) {
     const updWh = db.prepare('UPDATE enterprise_webhooks SET secret = ?, updated_at = ? WHERE id = ?');
     for (const w of whRows) {
       if (w.secret && !String(w.secret).startsWith('ekov1:')) {
-        const enc = encryptSecret(w.secret, { db, orgId: w.org_id || orgId, context: 'vault:secrets' });
+        const enc = encryptSecret(w.secret, {
+          db,
+          orgId: w.org_id || orgId,
+          context: 'vault:secrets',
+          aad: secretAad('enterprise_webhooks', 'secret', w.id),
+        });
         updWh.run(enc, now, w.id);
         secretsEncryptedNow++;
       }
@@ -314,7 +325,7 @@ export function createVaultRouter({ db }) {
 
     // 1. bot_settings (scoped orgId:* + legacy global keys when orgId === 'org-ekotech')
     const selectBotBatch = db.prepare(
-      "SELECT key, value FROM bot_settings WHERE (key LIKE ? OR (? = 'org-ekotech' AND key IN ('gemini_api_key', 'rtc_turn_pass', 'push_vapid_private'))) AND value != '' AND key > ? ORDER BY key ASC LIMIT ?",
+      "SELECT key, value FROM bot_settings WHERE (key LIKE ? OR (? = 'org-ekotech' AND key IN ('gemini_api_key', 'rtc_turn_pass', 'push_vapid_private', 'vapid_private_key'))) AND value != '' AND key > ? ORDER BY key ASC LIMIT ?",
     );
     const updBot = db.prepare('UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = ?');
     runBatchedCursor(
@@ -326,9 +337,10 @@ export function createVaultRouter({ db }) {
         const context =
           row.key === 'rtc_turn_pass' || row.key.endsWith(':rtc_turn_pass') ? 'vault:rtc-turn' : 'vault:secrets';
         try {
-          const plain = decryptSecret(row.value, { db, orgId, context });
+          const aad = secretAad('bot_settings', 'value', row.key);
+          const plain = decryptSecret(row.value, { db, orgId, context, aad });
           if (!plain) return;
-          const reEnc = encryptSecret(plain, { db, orgId, context });
+          const reEnc = encryptSecret(plain, { db, orgId, context, aad });
           updBot.run(reEnc, now, row.key);
           breakdown.bot_settings++;
         } catch (err) {
@@ -348,9 +360,10 @@ export function createVaultRouter({ db }) {
       (w) => {
         const rowOrg = w.org_id || orgId;
         try {
-          const plain = decryptSecret(w.secret, { db, orgId: rowOrg, context: 'vault:secrets' });
+          const aad = secretAad('enterprise_webhooks', 'secret', w.id);
+          const plain = decryptSecret(w.secret, { db, orgId: rowOrg, context: 'vault:secrets', aad });
           if (!plain) return;
-          const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets' });
+          const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets', aad });
           updWh.run(reEnc, now, w.id);
           breakdown.enterprise_webhooks++;
         } catch (err) {
@@ -381,9 +394,10 @@ export function createVaultRouter({ db }) {
         for (const col of MAIL_SECRET_COLS) {
           if (!row[col]) continue;
           try {
-            const plain = decryptSecret(row[col], { db, orgId: rowOrg, context: 'vault:secrets' });
+            const aad = secretAad('mail_accounts', col, row.id);
+            const plain = decryptSecret(row[col], { db, orgId: rowOrg, context: 'vault:secrets', aad });
             if (!plain) continue;
-            const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets' });
+            const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets', aad });
             sets.push(`${col} = ?`);
             vals.push(reEnc);
             breakdown.mail_accounts++;
@@ -410,9 +424,10 @@ export function createVaultRouter({ db }) {
       (a) => {
         const rowOrg = a.org_id || orgId;
         try {
-          const plain = decryptSecret(a.client_secret_enc, { db, orgId: rowOrg, context: 'vault:secrets' });
+          const aad = secretAad('mail_oauth_apps', 'client_secret_enc', a.id);
+          const plain = decryptSecret(a.client_secret_enc, { db, orgId: rowOrg, context: 'vault:secrets', aad });
           if (!plain) return;
-          const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets' });
+          const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets', aad });
           updOAuth.run(reEnc, now, a.id);
           breakdown.mail_oauth_apps++;
         } catch (err) {
@@ -432,9 +447,10 @@ export function createVaultRouter({ db }) {
         'org_id',
         (r) => {
           try {
-            const plain = decryptSecret(r.secret_key_enc, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            const aad = secretAad('r2_buffer_configs', 'secret_key_enc', r.org_id);
+            const plain = decryptSecret(r.secret_key_enc, { db, orgId: 'org-ekotech', context: 'vault:secrets', aad });
             if (!plain) return;
-            const reEnc = encryptSecret(plain, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            const reEnc = encryptSecret(plain, { db, orgId: 'org-ekotech', context: 'vault:secrets', aad });
             updR2.run(reEnc, now, r.org_id);
             breakdown.r2_buffer_configs++;
           } catch (err) {
@@ -452,9 +468,10 @@ export function createVaultRouter({ db }) {
         'id',
         (u) => {
           try {
-            const plain = decryptSecret(u.totp_secret_enc, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            const aad = secretAad('users', 'totp_secret_enc', u.id);
+            const plain = decryptSecret(u.totp_secret_enc, { db, orgId: 'org-ekotech', context: 'vault:secrets', aad });
             if (!plain) return;
-            const reEnc = encryptSecret(plain, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            const reEnc = encryptSecret(plain, { db, orgId: 'org-ekotech', context: 'vault:secrets', aad });
             updTotp.run(reEnc, u.id);
             breakdown.users_totp++;
           } catch (err) {

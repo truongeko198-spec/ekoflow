@@ -1,7 +1,7 @@
 import { v4 as uuid } from 'uuid';
 import { getCloudStats } from './cloud.mjs';
 import { formatJsonSafe } from './bot_helpers.mjs';
-import { decryptSecret } from './cryptoVault.mjs';
+import { decryptSecret, secretAad } from './cryptoVault.mjs';
 import { generateGeminiText } from './utils/gemini.mjs';
 
 export function shouldTriggerBot(channel, content = '') {
@@ -164,7 +164,10 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
     if (geminiSetting?.value && prompt && !lower.includes('help') && !lower.includes('hướng dẫn')) {
       const stats = getCloudStats(db);
       const taskCount = db.prepare("SELECT COUNT(*) as c FROM tasks WHERE status != 'done'").get()?.c || 0;
-      const plainKey = decryptSecret(geminiSetting.value, { db });
+      const plainKey = decryptSecret(geminiSetting.value, {
+        db,
+        aad: secretAad('bot_settings', 'value', 'gemini_api_key'),
+      });
       aiText = await tryGeminiReply(
         plainKey,
         prompt,
