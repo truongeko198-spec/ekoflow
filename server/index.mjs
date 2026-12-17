@@ -6405,7 +6405,7 @@ app.delete('/api/sheets/:id', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'Chỉ chủ bảng tính hoặc Quản trị viên mới có quyền xóa' });
   }
   db.prepare('DELETE FROM spreadsheets WHERE id = ?').run(req.params.id);
-  broadcast('sheet:deleted', { id: req.params.id }, null, { orgId });
+  broadcast('sheet:deleted', { id: req.params.id }, null, { orgId, sheetRow: existing });
   res.json({ ok: true });
 });
 
