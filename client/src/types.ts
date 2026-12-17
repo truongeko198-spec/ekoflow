@@ -310,6 +310,40 @@ export interface Channel {
   announcement_text?: string;
   announcement_by?: string | null;
   announcement_at?: string | null;
+  is_personal?: boolean;
+  dm_peer?: { id: string; name: string; avatar_initials: string; avatar_color: string; vibe_emoji?: string; status?: string } | null;
+}
+
+export type ContactRelationship = 'contact' | 'blocked' | 'pending_out' | 'pending_in' | 'none';
+
+export interface ContactCard {
+  id: string;
+  name: string;
+  avatar_initials: string;
+  avatar_color: string;
+  vibe_emoji?: string;
+  same_org: boolean;
+  relationship: ContactRelationship;
+  connected_at?: string;
+}
+
+export interface ContactRequest {
+  id: string;
+  direction: 'incoming' | 'outgoing';
+  status: string;
+  message: string;
+  created_at: string;
+  responded_at: string | null;
+  user: ContactCard | null;
+}
+
+export interface ContactsOverview {
+  contacts: ContactCard[];
+  incoming: ContactRequest[];
+  outgoing: ContactRequest[];
+  blocked: ContactCard[];
+  settings: { discover_by_email: boolean; discover_by_phone: boolean; has_phone: boolean };
+  limits: { lookupPerHour: number; requestsPerDay: number };
 }
 
 export interface FileRecord {

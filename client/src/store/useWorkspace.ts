@@ -782,6 +782,9 @@ export function useWorkspace() {
             case 'task_template:changed':
               window.dispatchEvent(new CustomEvent('ekoflow:task-templates-changed'));
               break;
+            case 'contacts:changed':
+              window.dispatchEvent(new CustomEvent('ekoflow:contacts-changed', { detail: payload }));
+              break;
             case 'moments:updated':
               window.dispatchEvent(new CustomEvent('ekoflow:moments-updated'));
               break;

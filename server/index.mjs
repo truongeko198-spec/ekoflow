@@ -26,6 +26,8 @@ import {
   getBootstrapData,
   parseJson,
   canAccessChannel,
+  PERSONAL_CHANNEL_ORG,
+  listChannelRowsForUser,
   enrichChannelForUser,
   enrichMessageForUser,
   buildFtsMatchQuery,
@@ -99,6 +101,7 @@ import {
   canViewTaskWith,
   filterVisibleTasks,
 } from './utils/taskAccess.mjs';
+import { areContacts, createContactsRouter, isBlockedEither } from './routes/contacts.mjs';
 import { createCommsProRouter } from './routes/commsPro.mjs';
 import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccessLevel, autoLinkEntities } from './routes/knowledgePro.mjs';
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
@@ -432,6 +435,7 @@ app.use('/api', createBaseProRouter({ db, broadcast, createNotification }));
 app.use('/api', createTaskListsRouter({ db, broadcast }));
 app.use('/api', createTaskTemplatesRouter({ db, broadcast }));
 app.use('/api', createTaskStatusesRouter({ db, broadcast }));
+app.use('/api', createContactsRouter({ db, broadcast, createNotification }));
 app.use('/api', createWorkProRouter({ db, broadcast }));
 app.use('/api', createCommsProRouter({ db, broadcast }));
 app.use('/api', createKnowledgeProRouter({ db, broadcast }));
@@ -1616,6 +1620,8 @@ function resolveMessageMentions(channel, senderId, content, explicitMentions = [
 function notifyMessageRecipients({ channel, sender, content, mentions = [], isUrgent = false, isSilent = false, orgId = null, messageId = null }) {
   if (isSilent || !channel || !sender) return;
   const msgOrgId = orgId || channel.org_id || 'org-ekotech';
+  // Personal DMs aren't tied to a company: file the notification under the recipient's open org.
+  const notifyOrgId = msgOrgId === PERSONAL_CHANNEL_ORG ? null : msgOrgId;
   const previewText = String(content || '').trim().slice(0, 120) || 'Đã gửi một tệp đính kèm';
   const memberRows = getChannelActiveMembers(channel, msgOrgId);
   const mentionSet = new Set(Array.isArray(mentions) ? mentions : []);
@@ -1645,7 +1651,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
     if (channel.type === 'dm') {
       createNotification(db, broadcast, {
         user_id: m.id,
-        org_id: msgOrgId,
+        org_id: notifyOrgId,
         type: 'chat',
         title: `Tin nhắn mới từ ${sender.name}`,
         body: previewText,
@@ -1658,7 +1664,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
     } else if (isMentioned) {
       createNotification(db, broadcast, {
         user_id: m.id,
-        org_id: msgOrgId,
+        org_id: notifyOrgId,
         type: 'mention',
         title: isUrgent
           ? `Tin khẩn trong #${channel.name} từ ${sender.name}`
@@ -1673,7 +1679,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
     } else if (mode === 'all') {
       createNotification(db, broadcast, {
         user_id: m.id,
-        org_id: msgOrgId,
+        org_id: notifyOrgId,
         type: 'chat',
         title: `Tin nhắn mới trong #${channel.name}`,
         body: `${sender.name}: ${previewText}`,
@@ -1689,9 +1695,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
 
 app.get('/api/channels', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const all = db
-    .prepare("SELECT * FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY type ASC, created_at ASC")
-    .all(orgId);
+  const all = listChannelRowsForUser(orgId, req.user.id);
   const list = all
     .filter((c) => canAccessChannel(c, req.user))
     .map((c) => enrichChannelForUser(c, req.user.id))
@@ -1728,6 +1732,38 @@ app.post('/api/channels/dm', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const target = db.prepare('SELECT * FROM users WHERE id = ?').get(target_user_id);
   if (!target) return res.status(404).json({ error: 'Không tìm thấy đồng đội' });
+  const targetInOrg =
+    target.id === 'u-ekobot' ||
+    Boolean(db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, target.id)) ||
+    (target.active_org_id || 'org-ekotech') === orgId;
+  if (!targetInOrg) {
+    // Outside the open company: only contacts can chat, in a personal DM that
+    // belongs to neither company.
+    if (!areContacts(db, req.user.id, target.id) || isBlockedEither(db, req.user.id, target.id)) {
+      return res.status(403).json({ error: 'Hãy kết bạn trước khi nhắn tin với người ngoài công ty', code: 'DM_NOT_CONNECTED' });
+    }
+    const personal = db
+      .prepare(
+        `SELECT c.* FROM channels c
+         WHERE c.type = 'dm' AND c.org_id = ?
+           AND EXISTS (SELECT 1 FROM channel_members WHERE channel_id = c.id AND user_id = ?)
+           AND EXISTS (SELECT 1 FROM channel_members WHERE channel_id = c.id AND user_id = ?)
+           AND (SELECT COUNT(*) FROM channel_members WHERE channel_id = c.id) = 2
+         LIMIT 1`,
+      )
+      .get(PERSONAL_CHANNEL_ORG, req.user.id, target.id);
+    if (personal) return res.json(enrichChannelForUser(personal, req.user.id));
+    const pid = `dm-${uuid().slice(0, 8)}`;
+    const pnow = new Date().toISOString();
+    db.prepare('INSERT INTO channels (id,org_id,name,slug,type,folder,visibility,description,icon,unread_count,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .run(pid, PERSONAL_CHANNEL_ORG, 'Tin nhắn cá nhân', pid, 'dm', 'dm', 'private', 'Tin nhắn riêng giữa hai người bạn', 'user', 0, pnow);
+    const insP = db.prepare('INSERT OR IGNORE INTO channel_members (channel_id,user_id,member_role,muted,pinned_chat,joined_at) VALUES (?,?,?,?,?,?)');
+    insP.run(pid, req.user.id, 'owner', 0, 0, pnow);
+    insP.run(pid, target.id, 'owner', 0, 0, pnow);
+    const pch = db.prepare('SELECT * FROM channels WHERE id = ?').get(pid);
+    broadcast('channel:created', { ...pch, channel_id: pid }, null, { orgId: PERSONAL_CHANNEL_ORG });
+    return res.status(201).json(enrichChannelForUser(pch, req.user.id));
+  }
 
   // Find existing 2-person DM between current user and target within this organization
   const existingDms = db
@@ -2223,6 +2259,12 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
   if (!channel) return res.status(404).json({ error: 'Không tìm thấy kênh' });
   if (!canAccessChannel(channel, req.user)) {
     return res.status(403).json({ error: 'Bạn không có quyền nhắn trong nhóm này' });
+  }
+  if (channel.org_id === PERSONAL_CHANNEL_ORG) {
+    const peer = db.prepare('SELECT user_id FROM channel_members WHERE channel_id = ? AND user_id != ?').get(channel.id, req.user.id)?.user_id;
+    if (!peer || isBlockedEither(db, req.user.id, peer) || !areContacts(db, req.user.id, peer)) {
+      return res.status(403).json({ error: 'Không thể gửi tin nhắn cho người này', code: 'DM_NOT_CONNECTED' });
+    }
   }
   const {
     content = '',

@@ -1,6 +1,9 @@
 import type {
   TaskTemplate,
   TaskTrashItem,
+  ContactCard,
+  ContactRequest,
+  ContactsOverview,
   CalendarCheckinItem,
   ChannelTabItem,
   ChatFolderItem,
@@ -642,6 +645,19 @@ export const api = {
   getChannels: () => request<any[]>('/api/channels'),
   createChannel: (body: any) => request('/api/channels', { method: 'POST', body: JSON.stringify(body) }),
   createDm: (target_user_id: string) => request<any>('/api/channels/dm', { method: 'POST', body: JSON.stringify({ target_user_id }) }),
+  getContacts: () => request<ContactsOverview>('/api/contacts'),
+  updateContactSettings: (body: { discover_by_email?: boolean; discover_by_phone?: boolean }) =>
+    request<{ discover_by_email: boolean; discover_by_phone: boolean }>('/api/contacts/settings', { method: 'PATCH', body: JSON.stringify(body) }),
+  lookupContact: (query: string) =>
+    request<{ match: ContactCard | null; self?: boolean }>('/api/contacts/lookup', { method: 'POST', body: JSON.stringify({ query }) }),
+  sendContactRequest: (body: { query?: string; user_id?: string; message?: string }) =>
+    request<{ status: 'pending' | 'accepted'; request: ContactRequest }>('/api/contacts/requests', { method: 'POST', body: JSON.stringify(body) }),
+  acceptContactRequest: (id: string) => request<{ status: 'accepted'; request: ContactRequest }>(`/api/contacts/requests/${id}/accept`, { method: 'POST' }),
+  declineContactRequest: (id: string) => request<{ status: 'declined' }>(`/api/contacts/requests/${id}/decline`, { method: 'POST' }),
+  cancelContactRequest: (id: string) => request<{ status: 'cancelled' }>(`/api/contacts/requests/${id}`, { method: 'DELETE' }),
+  removeContact: (userId: string) => request<{ ok: boolean }>(`/api/contacts/${userId}`, { method: 'DELETE' }),
+  blockContact: (userId: string) => request<{ ok: boolean; blocked: boolean }>(`/api/contacts/${userId}/block`, { method: 'POST' }),
+  unblockContact: (userId: string) => request<{ ok: boolean; blocked: boolean }>(`/api/contacts/${userId}/block`, { method: 'DELETE' }),
   updateChannel: (id: string, body: any) => request<any>(`/api/channels/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   addChannelMembers: (id: string, user_ids: string[]) =>
     request<any>(`/api/channels/${id}/members`, { method: 'POST', body: JSON.stringify({ user_ids }) }),

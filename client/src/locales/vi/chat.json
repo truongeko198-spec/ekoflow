@@ -283,5 +283,56 @@
     "approvalAction": "Không thể xử lý phê duyệt",
     "clipboardUnsupported": "Trình duyệt không hỗ trợ sao chép tự động",
     "copyFailed": "Không thể sao chép nội dung"
+  },
+  "contacts": {
+    "tab": "Bạn bè",
+    "search": {
+      "placeholder": "Email hoặc số điện thoại",
+      "button": "Tìm",
+      "hint": "Nhập đúng email hoặc số điện thoại. Không có danh sách để duyệt.",
+      "noMatch": "Không tìm thấy ai khớp, hoặc người đó đã tắt tìm kiếm.",
+      "self": "Đây là tài khoản của bạn.",
+      "sent": "Đã gửi lời mời kết bạn."
+    },
+    "labels": {
+      "colleague": "Cùng công ty",
+      "outside": "Ngoài công ty",
+      "pending": "Đã gửi lời mời",
+      "blocked": "Đã chặn"
+    },
+    "actions": {
+      "add": "Kết bạn",
+      "accept": "Đồng ý",
+      "decline": "Từ chối",
+      "cancel": "Hủy lời mời",
+      "message": "Nhắn tin",
+      "remove": "Hủy kết bạn",
+      "block": "Chặn",
+      "unblock": "Bỏ chặn"
+    },
+    "sections": {
+      "incoming": "Lời mời đến ({{count}})",
+      "outgoing": "Lời mời đã gửi ({{count}})",
+      "contacts": "Bạn bè ({{count}})",
+      "blocked": "Đã chặn ({{count}})"
+    },
+    "empty": "Chưa có bạn bè. Tìm bằng email hoặc số điện thoại để kết bạn.",
+    "notices": {
+      "accepted": "Hai bạn đã là bạn bè, có thể nhắn tin riêng."
+    },
+    "confirm": {
+      "remove": "Hủy kết bạn với {{name}}?",
+      "block": "Chặn {{name}}? Người này sẽ không nhắn tin hay gửi lời mời cho bạn được nữa."
+    },
+    "settings": {
+      "title": "Cho người ngoài công ty tìm thấy tôi",
+      "byEmail": "Qua email",
+      "byPhone": "Qua số điện thoại",
+      "phoneUnverified": "Số điện thoại chưa được xác minh bằng mã SMS.",
+      "noPhone": "Bạn chưa thêm số điện thoại trong hồ sơ."
+    },
+    "errors": {
+      "generic": "Không thực hiện được, hãy thử lại."
+    }
   }
 }

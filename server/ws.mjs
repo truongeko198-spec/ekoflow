@@ -837,6 +837,7 @@ const USER_SCOPED_EVENTS = new Set([
   'mail:created',
   'mail:updated',
   'mail:deleted',
+  'contacts:changed',
 ]);
 
 export function sendToUser(userId, type, payload) {
@@ -973,8 +974,23 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
     scopedSheet?.org_id ||
     null;
 
+  // Personal DMs (contacts outside a shared company) are not tied to an org:
+  // deliver only to the channel's members, whatever org they have open.
+  let personalChannel = null;
+  if (targetOrgId === 'personal') {
+    personalChannel =
+      scopedChannel ||
+      (wsDeps.db ? wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(payload?.channel_id || payload?.id || '') : null);
+    if (!personalChannel || personalChannel.org_id !== 'personal' || !wsDeps.canAccessChannel) return;
+  }
+
   for (const client of wss.clients) {
     if (client === excludeSocket || client.readyState !== 1 || !client.authenticated) continue;
+    if (personalChannel) {
+      if (!wsDeps.canAccessChannel(personalChannel, client.user)) continue;
+      client.send(packet);
+      continue;
+    }
     if (targetOrgId) {
       const clientOrgId = client.user?.active_org_id || 'org-ekotech';
       if (clientOrgId !== targetOrgId) continue;

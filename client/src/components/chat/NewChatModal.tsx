@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { X, Users, MessageSquare, Check, Lock, Globe } from 'lucide-react';
+import { X, Users, MessageSquare, Check, Lock, Globe, UserPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import type { User } from '../../types';
+import { ContactsPanel } from './ContactsPanel';
 
 interface NewChatModalProps {
   open: boolean;
@@ -20,7 +22,9 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
   canCreateChannel,
   onCreatedChannel,
 }) => {
-  const [mode, setMode] = useState<'group' | 'dm'>(canCreateChannel ? 'group' : 'dm');
+  const { t } = useTranslation('chat');
+  const [mode, setMode] = useState<'group' | 'dm' | 'friends'>(canCreateChannel ? 'group' : 'dm');
+  const [dmError, setDmError] = useState('');
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'private' | 'guest'>('private');
@@ -55,9 +59,12 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
   async function handleStartDm(targetId: string) {
     setBusy(true);
     try {
+      setDmError('');
       const ch = await api.createDm(targetId);
       onCreatedChannel(ch.id);
       onClose();
+    } catch (err) {
+      setDmError(err instanceof Error ? err.message : t('contacts.errors.generic'));
     } finally {
       setBusy(false);
     }
@@ -86,13 +93,29 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
             >
               <MessageSquare className="w-3.5 h-3.5" /> Nhắn tin 1-1
             </button>
+            <button
+              onClick={() => setMode('friends')}
+              data-testid="new-chat-friends-tab"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer ${
+                mode === 'friends' ? 'bg-[#0052FF] text-white' : ''
+              }`}
+            >
+              <UserPlus className="w-3.5 h-3.5" /> {t('contacts.tab')}
+            </button>
           </div>
           <button onClick={onClose} aria-label="Đóng" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {mode === 'group' ? (
+        {dmError && (
+          <div className="text-[11px] font-semibold" style={{ color: 'var(--text-danger, #DC2626)' }}>
+            {dmError}
+          </div>
+        )}
+        {mode === 'friends' ? (
+          <ContactsPanel onOpenDm={handleStartDm} busy={busy} />
+        ) : mode === 'group' ? (
           <form onSubmit={handleCreateGroup} className="space-y-3">
             <input
               required
