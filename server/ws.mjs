@@ -864,9 +864,22 @@ export function closeRtcRoom(huddleId, reason = 'Cuộc họp đã đạt giới
   rtcRooms.delete(huddleId);
 }
 
+function sheetBroadcastMeta(sheet) {
+  return {
+    id: sheet?.id || null,
+    org_id: sheet?.org_id || 'org-ekotech',
+    title: sheet?.title ?? null,
+    owner_id: sheet?.owner_id ?? null,
+    visibility: sheet?.visibility || 'org',
+    org_access: sheet?.org_access || 'view',
+    version: Number(sheet?.version || 1),
+    updated_at: sheet?.updated_at ?? null,
+  };
+}
+
 export function broadcast(type, payload, excludeSocket = null, options = {}) {
   if (!wss) return;
-  const packet = JSON.stringify({ type, payload, ts: Date.now() });
+  let packet = JSON.stringify({ type, payload, ts: Date.now() });
 
   if (USER_SCOPED_EVENTS.has(type)) {
     const targetUserId = options?.userId || payload?.user_id || payload?.owner_user_id || null;
@@ -897,12 +910,26 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
     if (docId) scopedDoc = wsDeps.db.prepare('SELECT * FROM docs WHERE id = ?').get(docId) || null;
   }
 
+  // Sheet events: only people who can open the sheet hear about it, and the
+  // payload carries list metadata only (clients refetch the sheet themselves).
+  let scopedSheet = options?.sheetRow || null;
+  if (!scopedSheet && type.startsWith('sheet:') && wsDeps.db && wsDeps.sheetAccessLevel) {
+    const sheetId = payload?.id || payload?.sheet_id || null;
+    if (sheetId) scopedSheet = wsDeps.db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(sheetId) || null;
+  }
+  if (type.startsWith('sheet:')) {
+    const src = scopedSheet || payload || {};
+    payload = sheetBroadcastMeta(src);
+    packet = JSON.stringify({ type, payload, ts: Date.now() });
+  }
+
   const targetOrgId =
     options?.orgId ||
     payload?.org_id ||
     payload?.active_org_id ||
     scopedChannel?.org_id ||
     scopedDoc?.org_id ||
+    scopedSheet?.org_id ||
     null;
 
   for (const client of wss.clients) {
@@ -916,6 +943,11 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
     }
     if (scopedDoc && wsDeps.docAccessLevel && !wsDeps.docAccessLevel(scopedDoc, client.user, wsDeps.db)) {
       continue;
+    }
+    if (type.startsWith('sheet:')) {
+      // Fail closed: without the row or the access check we can't tell who may see it.
+      if (!scopedSheet || !wsDeps.sheetAccessLevel) continue;
+      if (!wsDeps.sheetAccessLevel(scopedSheet, client.user, wsDeps.db)) continue;
     }
     client.send(packet);
   }
