@@ -568,8 +568,9 @@ export function attachWebSocket(server, deps = {}) {
           if (!uniqueUserIds.has(socket.userId) && uniqueUserIds.size >= MAX_RTC_PEERS) {
             sendJson(socket, 'rtc:room-full', {
               huddleId,
+              code: 'CALL_ROOM_FULL',
               maxParticipants: MAX_RTC_PEERS,
-              error: 'Phòng họp đã đạt giới hạn tối đa 5 thành viên',
+              error: `Phòng họp đã đạt giới hạn tối đa ${MAX_RTC_PEERS} người tham gia.`,
             });
             return;
           }

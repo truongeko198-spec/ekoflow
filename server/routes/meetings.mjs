@@ -9,7 +9,7 @@ import { decryptSecret, encryptFileInPlace, encryptSecret, getEncryptedFileMeta,
 import { assertOrgStorageQuota } from '../cloud.mjs';
 import { autoLinkEntities, docBroadcastMeta } from './knowledgePro.mjs';
 import { canAccessHuddle, requireHuddleMember, requireOrgRow } from '../utils/guards.mjs';
-import { getPlanCallLimits, vnMonthStartIso } from '../utils/planConfig.mjs';
+import { getPlanCallLimits, vnMonthKey, vnMonthStartIso } from '../utils/planConfig.mjs';
 import {
   countUnseenMissedCalls,
   ensureCallInvitesTable,
@@ -150,9 +150,27 @@ export function createMeetingsRouter({
       .get(nowIso, MAX_MEETING_DURATION_MINUTES, orgId, since);
     return Math.ceil(Number(row?.m || 0));
   };
+  const getOrgRelayUsage = (orgId, nowMs = Date.now()) => {
+    const limits = getOrgCallLimits(orgId);
+    const monthKey = vnMonthKey(nowMs);
+    const row = db
+      .prepare('SELECT COALESCE(SUM(total_bytes), 0) AS total FROM rtc_relay_usage WHERE org_id = ? AND month_key = ?')
+      .get(orgId, monthKey);
+    const usedBytes = Math.max(0, Number(row?.total || 0));
+    const quotaBytes = limits.relayQuotaBytes;
+    const exceeded = quotaBytes != null && usedBytes >= quotaBytes;
+    return {
+      month_key: monthKey,
+      used_bytes: usedBytes,
+      quota_bytes: quotaBytes,
+      remaining_bytes: quotaBytes == null ? null : Math.max(0, quotaBytes - usedBytes),
+      exceeded,
+    };
+  };
   const callUsageFor = (orgId) => {
     const limits = getOrgCallLimits(orgId);
     const used = monthlyCallMinutesUsed(orgId);
+    const relay = getOrgRelayUsage(orgId);
     return {
       plan: limits.plan,
       tier: limits.tier,
@@ -162,6 +180,9 @@ export function createMeetingsRouter({
       used_minutes: used,
       remaining_minutes: limits.monthlyMinutes == null ? null : Math.max(0, limits.monthlyMinutes - used),
       period_start: vnMonthStartIso(),
+      relay_used_bytes: relay.used_bytes,
+      relay_quota_bytes: relay.quota_bytes,
+      relay_exceeded: relay.exceeded,
     };
   };
   const expiredMessage = (row) =>
@@ -492,7 +513,11 @@ export function createMeetingsRouter({
     const maxCap = Number(match.max_participants || MAX_MEETING_PARTICIPANTS);
     if (!participants.includes(req.user.id)) {
       if (participants.length >= maxCap) {
-        return res.status(403).json({ error: `Phòng họp đã đạt giới hạn tối đa ${maxCap}/${maxCap} thành viên` });
+        return res.status(403).json({
+          code: 'CALL_ROOM_FULL',
+          max_participants: maxCap,
+          error: `Phòng họp đã đạt giới hạn tối đa ${maxCap}/${maxCap} người tham gia.`,
+        });
       }
       participants.push(req.user.id);
     }
@@ -526,7 +551,11 @@ export function createMeetingsRouter({
     const maxCap = Number(existing.max_participants || MAX_MEETING_PARTICIPANTS);
     if (!participants.includes(req.user.id)) {
       if (participants.length >= maxCap) {
-        return res.status(403).json({ error: `Phòng họp đã đạt giới hạn tối đa ${maxCap}/${maxCap} thành viên` });
+        return res.status(403).json({
+          code: 'CALL_ROOM_FULL',
+          max_participants: maxCap,
+          error: `Phòng họp đã đạt giới hạn tối đa ${maxCap}/${maxCap} người tham gia.`,
+        });
       }
       participants.push(req.user.id);
     }
@@ -1183,7 +1212,19 @@ export function createMeetingsRouter({
       });
     }
     let turnSource = iceServers.some((s) => s && s.username) ? 'custom' : 'none';
-    if (!process.env.EKOFLOW_ICE_SERVERS_JSON) {
+    const relayUsage = getOrgRelayUsage(orgId);
+    const hasCustomOrgTurn = Boolean(orgSaved.turn_url);
+    const relayQuotaBlocked = Boolean(relayUsage.exceeded && !hasCustomOrgTurn && !process.env.EKOFLOW_ICE_SERVERS_JSON);
+
+    if (relayQuotaBlocked) {
+      // Exceeded monthly relay quota: fall back to direct STUN connections only.
+      iceServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' },
+      ];
+      turnSource = 'quota_exceeded';
+    } else if (!process.env.EKOFLOW_ICE_SERVERS_JSON) {
       const cfServers = await fetchCloudflareTurn(req.user.id, orgId);
       if (cfServers) {
         iceServers = [...iceServers, ...cfServers];
@@ -1193,12 +1234,50 @@ export function createMeetingsRouter({
     res.json({
       iceServers,
       turn_source: turnSource,
+      relay_quota_exceeded: relayQuotaBlocked,
+      relay_notice: relayQuotaBlocked
+        ? 'Công ty đã dùng hết hạn mức lưu lượng gọi qua máy chủ trung gian (TURN) tháng này; cuộc gọi chuyển sang kết nối trực tiếp (STUN).'
+        : null,
+      relay_usage: relayUsage,
       sfu_url: saved.livekit_url || process.env.EKOFLOW_LIVEKIT_URL || '',
       constraints: {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
       },
     });
+  });
+
+  // Record WebRTC TURN relay traffic delta reported by client getStats()
+  router.post('/api/rtc/relay-usage', requireAuth, (req, res) => {
+    const orgId = resolveOrgId(req);
+    const rawSent = Number(req.body?.bytes_sent ?? 0);
+    const rawRecv = Number(req.body?.bytes_received ?? 0);
+    const maxReportBytes = 50 * 1024 * 1024 * 1024;
+    if (!Number.isFinite(rawSent) || !Number.isFinite(rawRecv) || rawSent < 0 || rawRecv < 0) {
+      return res.status(400).json({ error: 'Số byte relay không hợp lệ', code: 'INVALID_RELAY_BYTES' });
+    }
+    const bytesSent = Math.min(maxReportBytes, Math.round(rawSent));
+    const bytesReceived = Math.min(maxReportBytes, Math.round(rawRecv));
+    const totalBytes = bytesSent + bytesReceived;
+    const huddleId = req.body?.huddle_id ? String(req.body.huddle_id).trim() : null;
+
+    if (huddleId) {
+      const hud = db.prepare("SELECT id FROM huddles WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(huddleId, orgId);
+      if (!hud) {
+        return res.status(404).json({ error: 'Không tìm thấy phòng họp', code: 'HUDDLE_NOT_FOUND' });
+      }
+    }
+
+    const nowMs = Date.now();
+    const monthKey = vnMonthKey(nowMs);
+    if (totalBytes > 0) {
+      db.prepare(
+        `INSERT INTO rtc_relay_usage (id, org_id, user_id, huddle_id, month_key, bytes_sent, bytes_received, total_bytes, created_at)
+         VALUES (?,?,?,?,?,?,?,?,?)`,
+      ).run(`rlu-${uuid().slice(0, 10)}`, orgId, req.user.id, huddleId, monthKey, bytesSent, bytesReceived, totalBytes, new Date(nowMs).toISOString());
+    }
+
+    res.json({ ok: true, ...getOrgRelayUsage(orgId, nowMs) });
   });
 
   // Admin TURN / LiveKit SFU configuration (turn_pass encrypted at rest via vault:rtc-turn)

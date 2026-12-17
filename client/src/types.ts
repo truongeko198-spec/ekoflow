@@ -1805,7 +1805,9 @@ export interface EkoflowDesktopApi {
   requestMediaPermission: (kind: 'camera' | 'microphone') => Promise<{ granted: boolean; osMedia: any; appPermissions: any }>;
   openSystemPrivacy: (kind: 'camera' | 'microphone' | 'location' | 'notifications') => Promise<{ ok: boolean; uri?: string }>;
   getScreenSources: () => Promise<DesktopScreenSource[]>;
-  selectScreenSource: (sourceId: string) => Promise<{ ok: boolean; sourceId: string | null }>;
+  selectScreenSource: (
+    sourceOrOpts: string | { sourceId?: string | null; withSystemAudio?: boolean },
+  ) => Promise<{ ok: boolean; sourceId: string | null; withSystemAudio?: boolean }>;
   getWifiInfo: () => Promise<{ connected: boolean; ssid: string; bssid: string }>;
   showNotification: (payload: {
     title: string;

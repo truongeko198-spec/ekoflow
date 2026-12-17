@@ -24,5 +24,17 @@
   "missedToast": "Cuộc gọi nhỡ từ {{name}}",
   "usage": "Tháng này công ty đã gọi {{used}}/{{total}} phút · tối đa {{people}} người, {{minutes}} phút mỗi cuộc",
   "usageUnlimited": "Tháng này công ty đã gọi {{used}} phút · tối đa {{people}} người, {{minutes}} phút mỗi cuộc",
-  "usageLow": "Sắp hết phút gọi của tháng, còn {{left}} phút."
+  "usageLow": "Sắp hết phút gọi của tháng, còn {{left}} phút.",
+  "warn10m": "Còn 10 phút trước khi cuộc họp tự động kết thúc (tối đa {{minutes}} phút).",
+  "warn5m": "Còn 5 phút trước khi cuộc họp tự động kết thúc (tối đa {{minutes}} phút) — vui lòng chốt biên bản.",
+  "timeLimitTitle": "Giới hạn tối đa {{minutes}} phút mỗi phiên họp",
+  "timeLeft": "Còn {{time}}",
+  "canCallAgain": "Phiên đã hết giờ theo giới hạn gói; bạn có thể bấm Gọi lại ngay để bắt đầu phiên mới.",
+  "roomFullMesh": "Phòng họp đã đạt giới hạn tối đa {{max}} người tham gia.",
+  "relayQuotaExceeded": "Công ty đã dùng hết 5 GB lưu lượng gọi qua máy chủ trung gian tháng này; cuộc gọi chuyển sang kết nối trực tiếp.",
+  "screenPickerTitle": "Chọn màn hình hoặc cửa sổ cần chia sẻ",
+  "screenPickerLoading": "Đang quét màn hình và cửa sổ đang mở...",
+  "screenPickerEmpty": "Không đọc được danh sách cửa sổ.",
+  "screenPickerPrimary": "Chia sẻ màn hình chính",
+  "shareSystemAudio": "Chia sẻ âm thanh máy tính"
 }

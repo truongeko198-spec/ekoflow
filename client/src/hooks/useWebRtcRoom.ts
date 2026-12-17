@@ -90,9 +90,20 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   const audioStreamRef = useRef<MediaStream | null>(null);
   const videoStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
-  const peersRef = useRef<Map<string, { pc: RTCPeerConnection; userId: string; name: string; stream: MediaStream; isOfferer?: boolean }>>(
-    new Map(),
-  );
+  const peersRef = useRef<
+    Map<
+      string,
+      {
+        pc: RTCPeerConnection;
+        userId: string;
+        name: string;
+        stream: MediaStream;
+        isOfferer?: boolean;
+        reportedRelaySent?: number;
+        reportedRelayRecv?: number;
+      }
+    >
+  >(new Map());
   const iceServersRef = useRef<RTCIceServer[]>([{ urls: 'stun:stun.l.google.com:19302' }]);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRafRef = useRef<number | null>(null);
@@ -259,6 +270,50 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     }
   }, []);
 
+  const flushPeerRelayStats = useCallback(
+    async (
+      entry: { pc: RTCPeerConnection; reportedRelaySent?: number; reportedRelayRecv?: number } | undefined,
+      activeHuddleId: string | null,
+    ) => {
+      if (!entry || !entry.pc || typeof entry.pc.getStats !== 'function') return;
+      try {
+        const stats = await entry.pc.getStats();
+        let totalRelaySent = 0;
+        let totalRelayRecv = 0;
+        const candidates = new Map<string, any>();
+        stats.forEach((rep: any) => {
+          if (rep.type === 'local-candidate' || rep.type === 'remote-candidate') {
+            candidates.set(rep.id, rep);
+          }
+        });
+        stats.forEach((rep: any) => {
+          if (rep.type !== 'candidate-pair') return;
+          const localC = candidates.get(rep.localCandidateId);
+          const remoteC = candidates.get(rep.remoteCandidateId);
+          const isRelay = localC?.candidateType === 'relay' || remoteC?.candidateType === 'relay';
+          if (isRelay) {
+            totalRelaySent += Number(rep.bytesSent || 0);
+            totalRelayRecv += Number(rep.bytesReceived || 0);
+          }
+        });
+        const deltaSent = Math.max(0, totalRelaySent - Number(entry.reportedRelaySent || 0));
+        const deltaRecv = Math.max(0, totalRelayRecv - Number(entry.reportedRelayRecv || 0));
+        if (deltaSent + deltaRecv > 0) {
+          entry.reportedRelaySent = totalRelaySent;
+          entry.reportedRelayRecv = totalRelayRecv;
+          await api.reportRtcRelayUsage({
+            huddle_id: activeHuddleId,
+            bytes_sent: deltaSent,
+            bytes_received: deltaRecv,
+          });
+        }
+      } catch {
+        // Bỏ qua nếu WebRTC stats đã đóng giữa chừng
+      }
+    },
+    [],
+  );
+
   const syncRemoteList = useCallback(() => {
     setRemoteStreams((prev) => {
       const stateByPeer = new Map(prev.map((p) => [p.peerId, p]));
@@ -362,7 +417,9 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === 'closed') {
           clearRecoveryTimers();
-          if (peersRef.current.get(peerId)?.pc === pc) {
+          const closedEntry = peersRef.current.get(peerId);
+          if (closedEntry?.pc === pc) {
+            void flushPeerRelayStats(closedEntry, roomHuddleId);
             peersRef.current.delete(peerId);
             syncRemoteList();
           }
@@ -372,7 +429,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       syncRemoteList();
       return pc;
     },
-    [syncRemoteList],
+    [syncRemoteList, flushPeerRelayStats],
   );
 
   // Join & maintain WebRTC signaling mesh when room is open
@@ -383,8 +440,12 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     api
       .getRtcConfig()
       .then((cfg) => {
-        if (active && Array.isArray(cfg?.iceServers) && cfg.iceServers.length > 0) {
+        if (!active) return;
+        if (Array.isArray(cfg?.iceServers) && cfg.iceServers.length > 0) {
           iceServersRef.current = cfg.iceServers;
+        }
+        if (cfg?.relay_quota_exceeded) {
+          onNoticeRef.current?.(cfg.relay_notice || i18n.t('calls:relayQuotaExceeded'));
         }
       })
       .catch((err: unknown) => { console.warn('Không lấy được ICE servers TURN:', err); })
@@ -392,9 +453,16 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         if (active) emitWs('rtc:join', { huddleId });
       });
 
+    const statsInterval = window.setInterval(() => {
+      for (const entry of peersRef.current.values()) {
+        void flushPeerRelayStats(entry, huddleId);
+      }
+    }, 60_000);
+
     const onRtcEvent = async (ev: Event) => {
       const { type, payload } = (ev as CustomEvent).detail || {};
-      if (!payload || payload.huddleId !== huddleId) return;
+      const evHuddleId = payload?.huddleId || payload?.huddle_id;
+      if (!payload || evHuddleId !== huddleId) return;
 
       if (type === 'rtc:peers') {
         const peers = Array.isArray(payload.peers) ? payload.peers : [];
@@ -413,6 +481,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       } else if (type === 'rtc:peer-left') {
         const entry = peersRef.current.get(payload.peerId);
         if (entry) {
+          void flushPeerRelayStats(entry, huddleId);
           entry.pc.close();
           peersRef.current.delete(payload.peerId);
           syncRemoteList();
@@ -444,7 +513,12 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           ),
         );
       } else if (type === 'rtc:room-full' || type === 'huddle:expired') {
-        const reason = payload.error || payload.reason || 'Phòng họp đã đóng hoặc đạt giới hạn';
+        const reason =
+          payload.error ||
+          payload.reason ||
+          (type === 'rtc:room-full'
+            ? i18n.t('calls:roomFullMesh', { max: Number(payload.maxParticipants || 5) })
+            : i18n.t('calls:canCallAgain'));
         setLastError(reason);
         onNoticeRef.current?.(reason);
         onRoomClosedRef.current?.(reason);
@@ -454,9 +528,11 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     window.addEventListener('ekoflow:rtc-event', onRtcEvent);
     return () => {
       active = false;
+      window.clearInterval(statsInterval);
       window.removeEventListener('ekoflow:rtc-event', onRtcEvent);
       emitWs('rtc:leave', { huddleId });
       for (const entry of peersRef.current.values()) {
+        void flushPeerRelayStats(entry, huddleId);
         try {
           entry.pc.close();
         } catch {}
@@ -464,7 +540,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       peersRef.current.clear();
       setRemoteStreams([]);
     };
-  }, [open, huddleId, createPeerConnection, syncRemoteList]);
+  }, [open, huddleId, createPeerConnection, syncRemoteList, flushPeerRelayStats]);
 
   // Adaptive video quality for 0-cost 5-user P2P Mesh (720p for 1-1, 480p@24fps for 3-5 peers)
   useEffect(() => {
@@ -701,7 +777,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   }, [huddleId, camOn, muted, screenOn, acquireVideo, syncTrackToPeers, onNotice]);
 
   const startScreenShare = useCallback(
-    async (sourceId?: string) => {
+    async (sourceId?: string, opts?: { withAudio?: boolean }) => {
       if (!huddleId) return false;
       if (window.ekoflowDesktop?.setPermission) {
         try {
@@ -710,8 +786,11 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
           onNotice(err instanceof Error ? err.message : 'Không thể cấp quyền chia sẻ màn hình');
         }
       }
-      if (sourceId && window.ekoflowDesktop?.selectScreenSource) {
-        await window.ekoflowDesktop.selectScreenSource(sourceId);
+      if ((sourceId || opts?.withAudio) && window.ekoflowDesktop?.selectScreenSource) {
+        await window.ekoflowDesktop.selectScreenSource({
+          sourceId: sourceId || null,
+          withSystemAudio: Boolean(opts?.withAudio),
+        });
       }
       if (!(navigator.mediaDevices as any)?.getDisplayMedia || isPolicyBlocked('display-capture')) {
         const msg = 'Trình duyệt chưa hỗ trợ hoặc đang chặn chia sẻ màn hình.';
@@ -721,7 +800,16 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
       }
       try {
         stopStreamRef(screenStreamRef);
-        const stream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: false });
+        let stream: MediaStream;
+        if (opts?.withAudio) {
+          try {
+            stream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: true });
+          } catch {
+            stream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: false });
+          }
+        } else {
+          stream = await (navigator.mediaDevices as any).getDisplayMedia({ video: true, audio: false });
+        }
         screenStreamRef.current = stream;
         setLocalScreenStream(stream);
         setHasRealScreen(true);

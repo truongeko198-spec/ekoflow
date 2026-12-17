@@ -1174,6 +1174,21 @@ db.exec(`
     backup_type TEXT NOT NULL DEFAULT 'daily',
     message TEXT NOT NULL DEFAULT ''
   );
+
+  CREATE TABLE IF NOT EXISTS rtc_relay_usage (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    user_id TEXT,
+    huddle_id TEXT,
+    month_key TEXT NOT NULL,
+    bytes_sent INTEGER NOT NULL DEFAULT 0,
+    bytes_received INTEGER NOT NULL DEFAULT 0,
+    total_bytes INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_rtc_relay_usage_org_month
+    ON rtc_relay_usage(org_id, month_key);
 `);
 
 function ensureColumn(table, col, defSql) {

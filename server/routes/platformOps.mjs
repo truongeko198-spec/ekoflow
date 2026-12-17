@@ -10,7 +10,7 @@ import { DATA_DIR, ensureBillingAndAdsDefaults, parseJson, rebuildFts5Index } fr
 import { getPublicOAuthStatus, upsertOrgOAuthApp } from '../mailOAuth.mjs';
 import { getInfraReadinessReport, performRollingBackup } from '../utils/infraBootstrap.mjs';
 import { applyPaidSubscription, PRICE_ANNUAL_USD } from './billing.mjs';
-import { FREE_STORAGE_QUOTA_BYTES } from '../utils/planConfig.mjs';
+import { FREE_STORAGE_QUOTA_BYTES, getPlanCallLimits, vnMonthKey } from '../utils/planConfig.mjs';
 import { getDiskStatus, getLatestBackupRun } from '../utils/pilotBackup.mjs';
 import { getPilotMailDriverStatus, sendPilotOtpMail } from '../utils/pilotMailer.mjs';
 import { hashOtpCode } from '../utils/otpSecret.mjs';
@@ -277,6 +277,10 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
       const topo = buildOrgTopology(db, o.id);
       const sum = topo.summary;
       const orgCloud = getCloudStats(db, o.id);
+      const relayRow = db
+        .prepare('SELECT COALESCE(SUM(total_bytes), 0) AS total FROM rtc_relay_usage WHERE org_id = ? AND month_key = ?')
+        .get(o.id, vnMonthKey());
+      const relayQuota = getPlanCallLimits(o.plan).relayQuotaBytes;
       const supportAccessUntil = o.support_access_until || null;
       const supportAccessActive = Boolean(supportAccessUntil && new Date(supportAccessUntil).getTime() > Date.now());
       totalR2BufferedBytes += Number(sum.r2BufferedBytes || 0);
@@ -294,6 +298,8 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
         members_count: membersCount,
         storage_used_bytes: Number(orgCloud?.logical_bytes || 0),
         storage_quota_bytes: Number(o.storage_quota_bytes || FREE_STORAGE_QUOTA_BYTES),
+        rtc_relay_bytes: Number(relayRow?.total || 0),
+        rtc_relay_quota_bytes: relayQuota,
         support_access_until: supportAccessUntil,
         support_access_active: supportAccessActive,
         r2Config: topo.r2Config,
