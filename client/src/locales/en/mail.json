@@ -355,6 +355,7 @@
     "signatureSaved": "Saved signature \"{{name}}\"",
     "templateCreated": "Quick template created",
     "oooEnabled": "Out of Office auto-reply enabled",
-    "oooDisabled": "Out of Office auto-reply disabled"
+    "oooDisabled": "Out of Office auto-reply disabled",
+    "icsRsvpReplied": "Responded \"{{status}}\" and sent your reply to {{to}}"
   }
 }

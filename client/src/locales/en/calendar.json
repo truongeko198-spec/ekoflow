@@ -234,5 +234,18 @@
     "addRoom": "Failed to add meeting room",
     "copySubscribeLink": "Copy failed, please copy manually",
     "rotateSubscribeLink": "Failed to rotate link"
+  },
+  "externalGuests": {
+    "label": "Outside guests (email)",
+    "placeholder": "e.g. partner@company.com, guest@gmail.com",
+    "hint": "Each guest gets an invitation with a calendar file. Addresses that match a teammate are added as attendees.",
+    "noMailAccount": "Event saved, but outside invitations weren't sent because you haven't connected an outgoing email account in Mail.",
+    "invitesSent": "Invitations sent to {{count}} outside guests",
+    "status": {
+      "needs-action": "no reply",
+      "accepted": "accepted",
+      "tentative": "maybe",
+      "declined": "declined"
+    }
   }
 }

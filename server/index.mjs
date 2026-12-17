@@ -203,6 +203,7 @@ import {
   vnDayEndUtcMs,
   vnDayStartUtcMs,
 } from './utils/calendarEngine.mjs';
+import { normalizeExternalAttendees, sendEventInvites, sendInviteReply } from './utils/calendarInvites.mjs';
 import {
   CLOUD_TRASH_RETENTION_DAYS,
   cloudFileAccessLevel,
@@ -5951,12 +5952,17 @@ app.post('/api/mail/:id/ics/rsvp', requireAuth, (req, res) => {
     }
   }
 
+  let reply = null;
+  if (req.body?.send_reply !== false && String(invite.method || 'REQUEST').toUpperCase() === 'REQUEST') {
+    reply = summarizeInvite(sendInviteReply(db, broadcast, { orgId, user: req.user, emailRow: existing, invite, status }));
+  }
+
   const updatedMail = serializeEmail(db.prepare('SELECT * FROM emails WHERE id = ?').get(existing.id));
   broadcast('mail:updated', { ...updatedMail, owner_user_id: existing.owner_user_id }, null, {
     orgId,
     userId: existing.owner_user_id,
   });
-  res.json({ ok: true, status, event_id: linkedEventId, email: updatedMail });
+  res.json({ ok: true, status, event_id: linkedEventId, email: updatedMail, reply });
 });
 
 app.patch('/api/mail/:id', requireAuth, (req, res) => {
@@ -7243,7 +7249,11 @@ app.post('/api/calendar', requireAuth, (req, res) => {
 
   const id = `cal-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
-  const attendees = Array.isArray(b.attendees) ? Array.from(new Set(b.attendees.map(String).filter(Boolean))) : [];
+  const extInput = normalizeExternalAttendees(db, orgId, b.external_attendees, []);
+  if (extInput.error) return res.status(400).json({ error: extInput.error, code: extInput.code });
+  const attendees = Array.from(
+    new Set([...(Array.isArray(b.attendees) ? b.attendees.map(String).filter(Boolean) : []), ...extInput.internalUserIds]),
+  );
   const reminders = normalizeReminders(b.reminders);
   const visibility = normalizeVisibility(b.visibility);
 
@@ -7275,6 +7285,13 @@ app.post('/api/calendar', requireAuth, (req, res) => {
     visibility,
   );
 
+  if (extInput.attendees.length > 0) {
+    db.prepare('UPDATE calendar_events SET external_attendees_json = ?, ics_uid = ? WHERE id = ?').run(
+      JSON.stringify(extInput.attendees),
+      `${id}@ekoflow`,
+      id,
+    );
+  }
   const created = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(id));
   sendBotEventInviteCards(db, {
     orgId,
@@ -7283,9 +7300,16 @@ app.post('/api/calendar', requireAuth, (req, res) => {
     inviterName: req.user.name || 'Đồng nghiệp',
     isUpdate: false,
   });
+  const externalInvite = extInput.attendees.length > 0 ? summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: created })) : null;
   broadcast('calendar:updated', created, null, { orgId });
-  res.status(201).json(created);
+  res.status(201).json(externalInvite ? { ...created, external_invite: externalInvite } : created);
 });
+
+function summarizeInvite(result) {
+  if (!result) return null;
+  const { done, ...rest } = result;
+  return rest;
+}
 
 app.patch('/api/calendar/:id', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
@@ -7301,6 +7325,11 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
 
   const rruleCheck = b.rrule !== undefined ? validateRrule(b.rrule) : { ok: true, normalized: existing.rrule };
   if (!rruleCheck.ok) return res.status(400).json({ error: rruleCheck.error });
+  const extPatch =
+    b.external_attendees !== undefined
+      ? normalizeExternalAttendees(db, orgId, b.external_attendees, existing.external_attendees)
+      : null;
+  if (extPatch?.error) return res.status(400).json({ error: extPatch.error, code: extPatch.code });
 
   const hasTimingPatch =
     b.start_at !== undefined ||
@@ -7345,7 +7374,12 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
   const nextType = b.event_type ?? existing.event_type;
   const nextRoomId = b.room_id !== undefined ? (b.room_id ? String(b.room_id).trim() : null) : existing.room_id;
   let nextRoomOrLink = b.room_or_link !== undefined ? String(b.room_or_link || '').trim() : existing.room_or_link;
-  const nextAttendees = b.attendees !== undefined ? Array.from(new Set(b.attendees.map(String).filter(Boolean))) : existing.attendees;
+  const nextAttendees = Array.from(
+    new Set([
+      ...(b.attendees !== undefined ? b.attendees.map(String).filter(Boolean) : existing.attendees),
+      ...(extPatch?.internalUserIds || []),
+    ]),
+  );
   const nextReminders = b.reminders !== undefined ? normalizeReminders(b.reminders) : existing.reminders;
   const nextVisibility = b.visibility !== undefined ? normalizeVisibility(b.visibility) : existing.visibility;
 
@@ -7514,7 +7548,9 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
     nextVisibility,
     req.params.id,
   );
-  const updated = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(req.params.id));
+  let updated = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(req.params.id));
+  const externalInvite = notifyExternalGuestsOnEdit(orgId, existing, updated, extPatch);
+  if (externalInvite) updated = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(req.params.id));
 
   const addedAttendees = nextAttendees.filter((u) => !existing.attendees.includes(u));
   if (addedAttendees.length > 0 || timing.start_at !== existing.start_at) {
@@ -7528,8 +7564,49 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
   }
 
   broadcast('calendar:updated', updated, null, { orgId });
-  res.json(updated);
+  res.json(externalInvite ? { ...updated, external_invite: externalInvite } : updated);
 });
+
+// Sends updates to outside guests after an edit of the whole event:
+// removed guests get CANCEL; a change of time, title, place or repeat bumps SEQUENCE and
+// re-sends REQUEST to everyone (their answers reset when the time moves); new guests get REQUEST.
+function notifyExternalGuestsOnEdit(orgId, before, after, extPatch) {
+  const prev = Array.isArray(before.external_attendees) ? before.external_attendees : [];
+  let next = extPatch ? extPatch.attendees : prev;
+  if (prev.length === 0 && next.length === 0) return null;
+  const key = (a) => String(a.email).toLowerCase();
+  const prevKeys = new Set(prev.map(key));
+  const nextKeys = new Set(next.map(key));
+  const removed = prev.filter((a) => !nextKeys.has(key(a)));
+  const added = next.filter((a) => !prevKeys.has(key(a)));
+  const timeChanged = before.start_at !== after.start_at || before.end_at !== after.end_at || Boolean(before.all_day) !== Boolean(after.all_day);
+  const detailsChanged =
+    timeChanged ||
+    before.title !== after.title ||
+    (before.room_or_link || '') !== (after.room_or_link || '') ||
+    (before.rrule || '') !== (after.rrule || '') ||
+    (before.description || '') !== (after.description || '');
+  if (timeChanged) next = next.map((a) => ({ ...a, status: 'needs-action', responded_at: null }));
+  const sequence = Number(before.ics_sequence || 0) + (detailsChanged || removed.length ? 1 : 0);
+  const icsUid = after.ics_uid || `${after.id}@ekoflow`;
+  db.prepare('UPDATE calendar_events SET external_attendees_json = ?, ics_uid = ?, ics_sequence = ? WHERE id = ?').run(
+    JSON.stringify(next),
+    icsUid,
+    sequence,
+    after.id,
+  );
+  const fresh = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(after.id));
+  const results = {};
+  if (removed.length) {
+    results.cancelled = summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: fresh, method: 'CANCEL', recipients: removed }));
+  }
+  if (detailsChanged && next.length) {
+    results.updated = summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: fresh, isUpdate: true }));
+  } else if (added.length) {
+    results.invited = summarizeInvite(sendEventInvites(db, broadcast, { orgId, event: fresh, recipients: added }));
+  }
+  return Object.keys(results).length ? results : null;
+}
 
 app.delete('/api/calendar/:id', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
@@ -7568,11 +7645,21 @@ app.delete('/api/calendar/:id', requireAuth, (req, res) => {
     }
   }
 
+  let externalCancel = null;
+  if (Array.isArray(existing.external_attendees) && existing.external_attendees.length > 0) {
+    externalCancel = summarizeInvite(
+      sendEventInvites(db, broadcast, {
+        orgId,
+        event: { ...existing, ics_sequence: Number(existing.ics_sequence || 0) + 1 },
+        method: 'CANCEL',
+      }),
+    );
+  }
   db.prepare('DELETE FROM calendar_rsvps WHERE event_id = ?').run(req.params.id);
   db.prepare('DELETE FROM calendar_events WHERE recurrence_parent_id = ?').run(req.params.id);
   db.prepare('DELETE FROM calendar_events WHERE id = ?').run(req.params.id);
   broadcast('calendar:updated', { id: req.params.id, org_id: orgId, deleted: true }, null, { orgId });
-  res.json({ ok: true, scope: 'all' });
+  res.json({ ok: true, scope: 'all', ...(externalCancel ? { external_invite: externalCancel } : {}) });
 });
 
 // ===================== CHAT POWER: SCHEDULED SEND & TRANSLATE-AS-YOU-TYPE =====================

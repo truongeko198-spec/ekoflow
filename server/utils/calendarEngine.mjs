@@ -482,6 +482,8 @@ export function serializeEventRecord(row) {
     minutes_doc_id: row.minutes_doc_id || null,
     chat_channel_id: row.chat_channel_id || null,
     attendees: parseJson(row.attendees_json, []),
+    external_attendees: parseJson(row.external_attendees_json, []),
+    ics_sequence: Number(row.ics_sequence || 0),
   };
 }
 

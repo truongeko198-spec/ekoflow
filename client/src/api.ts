@@ -1026,7 +1026,7 @@ export const api = {
   addMailIcsToCalendar: (id: string) =>
     request<{ created: boolean; event: any; email: any }>(`/api/mail/${id}/ics/add-to-calendar`, { method: 'POST' }),
   rsvpMailIcs: (id: string, status: 'accepted' | 'tentative' | 'declined', note = '') =>
-    request<{ ok: boolean; status: string; event_id: string | null; email: any }>(`/api/mail/${id}/ics/rsvp`, {
+    request<{ ok: boolean; status: string; event_id: string | null; email: any; reply?: { sent: boolean; to?: string; reason?: string } | null }>(`/api/mail/${id}/ics/rsvp`, {
       method: 'POST',
       body: JSON.stringify({ status, note }),
     }),

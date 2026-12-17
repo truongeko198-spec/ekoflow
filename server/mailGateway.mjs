@@ -9,6 +9,7 @@ import { readVersionRangeBuffer } from './cloud.mjs';
 import { parseJson, serializeEmail } from './db.mjs';
 import { applyMailRulesToEmail, extractIcsInvite } from './utils/mailEngine.mjs';
 import { maybeTriggerOooAutoReply } from './routes/larkDesktop.mjs';
+import { applyInboundInviteReply } from './utils/calendarInvites.mjs';
 
 const MAX_ATTACHMENT_TOTAL_BYTES = 15 * 1024 * 1024;
 const BACKOFF_MS = [30_000, 120_000, 600_000, 1_800_000];
@@ -387,6 +388,9 @@ export async function processOutboxItem(db, broadcast, outboxId) {
       inReplyTo: outbox.in_reply_to || undefined,
       references: outbox.references_header || undefined,
       attachments,
+      ...(outbox.ics_body
+        ? { icalEvent: { method: outbox.ics_method || 'REQUEST', filename: 'invite.ics', content: outbox.ics_body } }
+        : {}),
     });
 
     const sentAt = new Date().toISOString();
@@ -432,7 +436,17 @@ export async function processOutboxItem(db, broadcast, outboxId) {
 export async function enqueueAndDispatchExternal(
   db,
   broadcast,
-  { orgId = 'org-ekotech', senderUser, emailRow, externalTo = [], externalCc = [], externalBcc = [], cloudFiles = [] },
+  {
+    orgId = 'org-ekotech',
+    senderUser,
+    emailRow,
+    externalTo = [],
+    externalCc = [],
+    externalBcc = [],
+    cloudFiles = [],
+    icsMethod = null,
+    icsBody = null,
+  },
 ) {
   const oid = orgId || 'org-ekotech';
   const explicitId = emailRow?.sender_account_id || emailRow?.account_id;
@@ -453,8 +467,8 @@ export async function enqueueAndDispatchExternal(
 
   db.prepare(
     `INSERT INTO mail_outbox
-     (id, org_id, email_id, account_id, to_emails_json, cc_emails_json, bcc_emails_json, subject, body_text, body_html, message_id, in_reply_to, references_header, attachments_json, status, attempts, max_attempts, created_at, updated_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+     (id, org_id, email_id, account_id, to_emails_json, cc_emails_json, bcc_emails_json, subject, body_text, body_html, message_id, in_reply_to, references_header, attachments_json, status, attempts, max_attempts, created_at, updated_at, ics_method, ics_body)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     outboxId,
     oid,
@@ -475,6 +489,8 @@ export async function enqueueAndDispatchExternal(
     4,
     now,
     now,
+    icsBody ? String(icsMethod || 'REQUEST').toUpperCase() : null,
+    icsBody || null,
   );
 
   db.prepare("UPDATE emails SET delivery_status = 'queued' WHERE id = ?").run(emailRow.id);
@@ -597,6 +613,19 @@ export function ingestExternalEmail(
   });
   const createdIds = [];
 
+  let inviteReply = null;
+  if (icsInvite?.ics_event?.method === 'REPLY') {
+    try {
+      inviteReply = applyInboundInviteReply(db, broadcast, createNotification, {
+        orgId: oid,
+        fromEmail: from_email,
+        invite: icsInvite.ics_event,
+      });
+    } catch (err) {
+      console.warn('[mail] could not apply calendar reply:', err?.message || err);
+    }
+  }
+
   for (const ru of recipients) {
     const id = `mail-${uuid().slice(0, 8)}`;
     db.prepare(
@@ -652,7 +681,7 @@ export function ingestExternalEmail(
     createdIds.push(id);
   }
 
-  return { deduplicated: false, thread_id: threadId, email_ids: createdIds };
+  return { deduplicated: false, thread_id: threadId, email_ids: createdIds, invite_reply: inviteReply };
 }
 
 export async function syncImapAccount(db, broadcast, createNotification, account) {

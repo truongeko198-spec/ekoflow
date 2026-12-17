@@ -234,5 +234,18 @@
     "addRoom": "Không thể thêm phòng họp",
     "copySubscribeLink": "Không sao chép được, vui lòng chọn tay",
     "rotateSubscribeLink": "Không thể đổi liên kết"
+  },
+  "externalGuests": {
+    "label": "Khách mời bên ngoài (email)",
+    "placeholder": "vd: doitac@congty.com, khach@gmail.com",
+    "hint": "Mỗi người sẽ nhận thư mời kèm tệp lịch. Email trùng với người trong công ty sẽ được thêm vào danh sách tham dự.",
+    "noMailAccount": "Đã lưu sự kiện, nhưng chưa gửi được thư mời ra ngoài vì bạn chưa kết nối email gửi đi trong Thư.",
+    "invitesSent": "Đã gửi thư mời tới {{count}} khách bên ngoài",
+    "status": {
+      "needs-action": "chưa trả lời",
+      "accepted": "đồng ý",
+      "tentative": "có thể",
+      "declined": "từ chối"
+    }
   }
 }
