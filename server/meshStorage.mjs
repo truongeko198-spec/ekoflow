@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { v4 as uuid } from 'uuid';
-import { decryptSecret, ensureOrgDek, getOrgDek } from './cryptoVault.mjs';
+import { decryptSecret, ensureOrgDek, getOrgDek, secretAad } from './cryptoVault.mjs';
 import { FREE_STORAGE_QUOTA_BYTES } from './utils/planConfig.mjs';
 import { assertPublicHostAsync, checkOutboundUrl } from './utils/safeOutbound.mjs';
 
@@ -203,7 +203,11 @@ function resolveR2Credentials(db, r2Config) {
   const accessKeyId = (process.env.CF_R2_ACCESS_KEY_ID || r2Config?.access_key_id || '').trim();
   let secretAccessKey = (process.env.CF_R2_SECRET_ACCESS_KEY || '').trim();
   if (!secretAccessKey && r2Config?.secret_key_enc) {
-    secretAccessKey = decryptSecret(r2Config.secret_key_enc, { db }) || '';
+    secretAccessKey =
+      decryptSecret(r2Config.secret_key_enc, {
+        db,
+        aad: secretAad('r2_buffer_configs', 'secret_key_enc', r2Config.org_id || 'org-ekotech'),
+      }) || '';
   }
   const customEndpoint = (process.env.CF_R2_ENDPOINT || r2Config?.endpoint_url || '').trim();
   return { accountId, bucket, accessKeyId, secretAccessKey, customEndpoint };

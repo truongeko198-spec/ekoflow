@@ -17,7 +17,51 @@ const DEFAULT_BLOCK_SIZE = 64 * 1024; // 64KB
 const BLOCK_OVERHEAD = 12 + 16; // 12B IV + 16B GCM AuthTag
 
 let cachedMaster = null;
+const DEFAULT_DEK_CACHE_MAX_ENTRIES = 256;
+const DEFAULT_DEK_CACHE_TTL_MS = 15 * 60 * 1000;
+let dekCacheMaxEntries = Math.max(1, Number(process.env.EKOFLOW_DEK_CACHE_MAX_ENTRIES || DEFAULT_DEK_CACHE_MAX_ENTRIES));
+let dekCacheTtlMs = Math.max(1000, Number(process.env.EKOFLOW_DEK_CACHE_TTL_MS || DEFAULT_DEK_CACHE_TTL_MS));
 const dekUnwrapCache = new Map();
+
+function pruneExpiredDekEntries(now = Date.now()) {
+  for (const [k, entry] of dekUnwrapCache.entries()) {
+    if (!entry || entry.expiresAt <= now) {
+      dekUnwrapCache.delete(k);
+    }
+  }
+}
+
+function pruneAndEnforceDekCacheLimit(now = Date.now()) {
+  pruneExpiredDekEntries(now);
+  while (dekUnwrapCache.size > dekCacheMaxEntries) {
+    const oldestKey = dekUnwrapCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    dekUnwrapCache.delete(oldestKey);
+  }
+}
+
+export function configureDekCache({ maxEntries, ttlMs } = {}) {
+  if (maxEntries !== undefined) {
+    dekCacheMaxEntries = Math.max(1, Math.trunc(Number(maxEntries) || DEFAULT_DEK_CACHE_MAX_ENTRIES));
+  }
+  if (ttlMs !== undefined) {
+    dekCacheTtlMs = Math.max(1, Math.trunc(Number(ttlMs) || DEFAULT_DEK_CACHE_TTL_MS));
+  }
+  pruneAndEnforceDekCacheLimit();
+}
+
+export function clearDekCache() {
+  dekUnwrapCache.clear();
+}
+
+export function getDekCacheStats() {
+  pruneExpiredDekEntries();
+  return {
+    size: dekUnwrapCache.size,
+    maxEntries: dekCacheMaxEntries,
+    ttlMs: dekCacheTtlMs,
+  };
+}
 
 export function getMasterKeyInfo() {
   if (cachedMaster) return cachedMaster;
@@ -64,7 +108,7 @@ export function deriveSubkey(context, keyMaterial = getMasterKeyInfo().key) {
 function aesGcmEncrypt(plainBuf, keyBuf, aad = null) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', keyBuf, iv);
-  if (aad) cipher.setAAD(aad);
+  if (aad) cipher.setAAD(Buffer.isBuffer(aad) ? aad : Buffer.from(String(aad), 'utf8'));
   const enc = Buffer.concat([cipher.update(plainBuf), cipher.final()]);
   const tag = cipher.getAuthTag();
   return { iv, tag, enc };
@@ -72,7 +116,7 @@ function aesGcmEncrypt(plainBuf, keyBuf, aad = null) {
 
 function aesGcmDecrypt(encBuf, keyBuf, iv, tag, aad = null) {
   const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuf, iv);
-  if (aad) decipher.setAAD(aad);
+  if (aad) decipher.setAAD(Buffer.isBuffer(aad) ? aad : Buffer.from(String(aad), 'utf8'));
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(encBuf), decipher.final()]);
 }
@@ -87,6 +131,10 @@ function buildBlockAad({ version, blockIndex, plainBlockLen, blockSize, origSize
   return Buffer.concat([fixed, Buffer.from(String(context || 'vault:media'), 'utf8')]);
 }
 
+export function secretAad(table, column, id) {
+  return `${String(table || '')}:${String(column || '')}:${String(id ?? '')}`;
+}
+
 function wrapDek(dekBuf) {
   const wrapKey = deriveSubkey('vault:org-wrap');
   const { iv, tag, enc } = aesGcmEncrypt(dekBuf, wrapKey);
@@ -94,15 +142,35 @@ function wrapDek(dekBuf) {
 }
 
 function unwrapDek(wrappedB64) {
+  const now = Date.now();
   const cached = dekUnwrapCache.get(wrappedB64);
-  if (cached) return cached;
+  if (cached) {
+    if (cached.expiresAt > now) {
+      // Touch for LRU ordering
+      dekUnwrapCache.delete(wrappedB64);
+      dekUnwrapCache.set(wrappedB64, cached);
+      return Buffer.from(cached.dek);
+    }
+    dekUnwrapCache.delete(wrappedB64);
+  }
   const wrapKey = deriveSubkey('vault:org-wrap');
   const raw = Buffer.from(wrappedB64, 'base64');
   const iv = raw.subarray(0, 12);
   const tag = raw.subarray(12, 28);
   const enc = raw.subarray(28);
   const plain = aesGcmDecrypt(enc, wrapKey, iv, tag);
-  dekUnwrapCache.set(wrappedB64, plain);
+  if (dekUnwrapCache.size >= dekCacheMaxEntries) {
+    pruneExpiredDekEntries(now);
+  }
+  while (dekUnwrapCache.size >= dekCacheMaxEntries) {
+    const oldestKey = dekUnwrapCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    dekUnwrapCache.delete(oldestKey);
+  }
+  dekUnwrapCache.set(wrappedB64, {
+    dek: Buffer.from(plain),
+    expiresAt: now + dekCacheTtlMs,
+  });
   return plain;
 }
 
@@ -160,7 +228,7 @@ export function rotateOrgDek(db, orgId = 'org-ekotech') {
   return { keyVersion: nextVer, rotatedAt: now };
 }
 
-export function encryptSecret(plaintext, { db = null, orgId = 'org-ekotech', context = 'vault:secrets' } = {}) {
+export function encryptSecret(plaintext, { db = null, orgId = 'org-ekotech', context = 'vault:secrets', aad = '' } = {}) {
   const str = String(plaintext ?? '');
   if (!str) return '';
   if (str.startsWith('ekov1:')) return str;
@@ -175,12 +243,17 @@ export function encryptSecret(plaintext, { db = null, orgId = 'org-ekotech', con
     keyBuf = deriveSubkey(context);
   }
 
-  const { iv, tag, enc } = aesGcmEncrypt(Buffer.from(str, 'utf8'), keyBuf);
+  const aadStr = String(aad ?? '');
+  const aadBuf = aadStr ? Buffer.from(aadStr, 'utf8') : null;
+  const { iv, tag, enc } = aesGcmEncrypt(Buffer.from(str, 'utf8'), keyBuf, aadBuf);
   const payload = Buffer.concat([iv, tag, enc]).toString('base64');
-  return `ekov1:${keyVersion}:${payload}`;
+  return aadBuf ? `ekov1:${keyVersion}:aad:${payload}` : `ekov1:${keyVersion}:${payload}`;
 }
 
-export function decryptSecret(value, { db = null, orgId = 'org-ekotech', context = 'vault:secrets' } = {}) {
+export function decryptSecret(
+  value,
+  { db = null, orgId = 'org-ekotech', context = 'vault:secrets', aad = '', requireAad = false } = {},
+) {
   const str = String(value ?? '');
   if (!str) return '';
   if (!str.startsWith('ekov1:')) return str;
@@ -188,7 +261,15 @@ export function decryptSecret(value, { db = null, orgId = 'org-ekotech', context
   const parts = str.split(':');
   if (parts.length < 3) return str;
   const keyVersion = Number(parts[1]) || 0;
-  const raw = Buffer.from(parts.slice(2).join(':'), 'base64');
+  const hasAadMarker = parts[2] === 'aad';
+  if (!hasAadMarker && requireAad) {
+    throw new Error('Secret ciphertext missing required AAD binding');
+  }
+  if (hasAadMarker && parts.length < 4) {
+    throw new Error('Invalid AAD-bound secret ciphertext');
+  }
+  const b64Part = hasAadMarker ? parts.slice(3).join(':') : parts.slice(2).join(':');
+  const raw = Buffer.from(b64Part, 'base64');
   if (raw.length < 28) return '';
 
   const iv = raw.subarray(0, 12);
@@ -203,7 +284,16 @@ export function decryptSecret(value, { db = null, orgId = 'org-ekotech', context
     keyBuf = deriveSubkey(context);
   }
 
-  return aesGcmDecrypt(enc, keyBuf, iv, tag).toString('utf8');
+  let aadBuf = null;
+  if (hasAadMarker) {
+    const aadStr = String(aad ?? '');
+    if (!aadStr) {
+      throw new Error('AAD is required to decrypt AAD-bound secret');
+    }
+    aadBuf = Buffer.from(aadStr, 'utf8');
+  }
+
+  return aesGcmDecrypt(enc, keyBuf, iv, tag, aadBuf).toString('utf8');
 }
 
 // Authenticated Field-Level Encryption with AAD (prevents cross-record / cross-org ciphertext swapping)

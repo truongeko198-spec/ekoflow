@@ -5,7 +5,7 @@ import multer from 'multer';
 import { v4 as uuid } from 'uuid';
 import { canAccessChannel, parseJson, serializeTask, UPLOADS_DIR, withTransaction } from '../db.mjs';
 import { getUserOrgId, hasPermission, parseCookies, requirePermission, validateSessionToken, writeAudit } from '../auth.mjs';
-import { decryptSecret, encryptFileInPlace, encryptSecret, getEncryptedFileMeta, readEncryptedFileRange } from '../cryptoVault.mjs';
+import { decryptSecret, encryptFileInPlace, encryptSecret, getEncryptedFileMeta, readEncryptedFileRange, secretAad } from '../cryptoVault.mjs';
 import { assertOrgStorageQuota } from '../cloud.mjs';
 import { autoLinkEntities, docBroadcastMeta } from './knowledgePro.mjs';
 import { canAccessHuddle, requireHuddleMember, requireOrgRow } from '../utils/guards.mjs';
@@ -1126,15 +1126,17 @@ export function createMeetingsRouter({
   });
 
   const rtcSettingKey = (orgId, field) => `${orgId || 'org-ekotech'}:${field}`;
-  const readRtcSetting = (orgId, field) => {
-    const scoped = db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(rtcSettingKey(orgId, field));
-    if (scoped?.value) return String(scoped.value);
+  const readRtcSettingEntry = (orgId, field) => {
+    const scopedKey = rtcSettingKey(orgId, field);
+    const scoped = db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(scopedKey);
+    if (scoped?.value) return { key: scopedKey, value: String(scoped.value) };
     if (!orgId || orgId === 'org-ekotech') {
       const legacy = db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(field);
-      if (legacy?.value) return String(legacy.value);
+      if (legacy?.value) return { key: field, value: String(legacy.value) };
     }
-    return '';
+    return { key: scopedKey, value: '' };
   };
+  const readRtcSetting = (orgId, field) => readRtcSettingEntry(orgId, field).value;
   const upsertRtcSetting = (orgId, field, value, nowIso) => {
     const key = rtcSettingKey(orgId, field);
     if (!value) {
@@ -1151,8 +1153,16 @@ export function createMeetingsRouter({
   const loadSavedRtcConfig = (orgId) => {
     const turnUrl = readRtcSetting(orgId, 'rtc_turn_url').trim();
     const turnUser = readRtcSetting(orgId, 'rtc_turn_user').trim();
-    const encPass = readRtcSetting(orgId, 'rtc_turn_pass');
-    const turnPass = encPass ? decryptSecret(encPass, { db, orgId: orgId || 'org-ekotech', context: 'vault:rtc-turn' }) : '';
+    const encPassEntry = readRtcSettingEntry(orgId, 'rtc_turn_pass');
+    const encPass = encPassEntry.value;
+    const turnPass = encPass
+      ? decryptSecret(encPass, {
+          db,
+          orgId: orgId || 'org-ekotech',
+          context: 'vault:rtc-turn',
+          aad: secretAad('bot_settings', 'value', encPassEntry.key),
+        })
+      : '';
     const livekitUrl = readRtcSetting(orgId, 'rtc_livekit_url').trim();
     return {
       turn_url: turnUrl,
@@ -1339,7 +1349,12 @@ export function createMeetingsRouter({
     if (!turnUrl) {
       upsertRtcSetting(orgId, 'rtc_turn_pass', '', nowIso);
     } else if (typeof turnPassRaw === 'string' && turnPassRaw.trim()) {
-      const encryptedPass = encryptSecret(turnPassRaw.trim(), { db, orgId, context: 'vault:rtc-turn' });
+      const encryptedPass = encryptSecret(turnPassRaw.trim(), {
+        db,
+        orgId,
+        context: 'vault:rtc-turn',
+        aad: secretAad('bot_settings', 'value', rtcSettingKey(orgId, 'rtc_turn_pass')),
+      });
       upsertRtcSetting(orgId, 'rtc_turn_pass', encryptedPass, nowIso);
     }
 

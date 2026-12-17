@@ -1,7 +1,7 @@
 import express from 'express';
 import { isPlatformOperator, requirePermission, writeAudit } from '../auth.mjs';
 import { getCloudStats } from '../cloud.mjs';
-import { decryptSecret, encryptSecret } from '../cryptoVault.mjs';
+import { decryptSecret, encryptSecret, secretAad } from '../cryptoVault.mjs';
 import { GeminiError, generateGeminiText, getGeminiModel, maskSecret } from '../utils/gemini.mjs';
 import {
   getOrgGeminiKeyRow,
@@ -28,7 +28,11 @@ export function createOrgConfigRouter({ db }) {
     const row = getOrgGeminiKeyRow(db, orgId);
     if (!row?.value) return { configured: false, masked: '', updated_at: null, readable: true };
     try {
-      const plain = decryptSecret(row.value, { db, orgId });
+      const plain = decryptSecret(row.value, {
+        db,
+        orgId,
+        aad: secretAad('bot_settings', 'value', row.key || `${orgId}:gemini_api_key`),
+      });
       return { configured: true, masked: maskSecret(plain), updated_at: row.updated_at || null, readable: true };
     } catch {
       return { configured: true, masked: '', updated_at: row.updated_at || null, readable: false };
@@ -100,7 +104,7 @@ export function createOrgConfigRouter({ db }) {
       if (!isPlausibleGeminiKey(key)) {
         return res.status(400).json({ error: 'Khóa Gemini không đúng định dạng', code: 'GEMINI_KEY_INVALID' });
       }
-      setOrgGeminiCipher(db, orgId, encryptSecret(key, { db, orgId }));
+      setOrgGeminiCipher(db, orgId, encryptSecret(key, { db, orgId, aad: secretAad('bot_settings', 'value', `${orgId}:gemini_api_key`) }));
       changes.gemini_key = 'set';
     }
     if (body.dictionary_mode !== undefined) {
@@ -142,7 +146,11 @@ export function createOrgConfigRouter({ db }) {
       const row = getOrgGeminiKeyRow(db, orgId);
       if (!row?.value) return res.status(503).json({ error: 'Chưa có khóa Gemini để thử', code: 'AI_NOT_CONFIGURED' });
       try {
-        key = decryptSecret(row.value, { db, orgId });
+        key = decryptSecret(row.value, {
+          db,
+          orgId,
+          aad: secretAad('bot_settings', 'value', row.key || `${orgId}:gemini_api_key`),
+        });
       } catch {
         return res.status(500).json({ error: 'Không đọc được khóa đã lưu, hãy nhập lại khóa', code: 'GEMINI_KEY_UNREADABLE' });
       }

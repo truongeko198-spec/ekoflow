@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { getUserOrgId, hasPermission, parseCookies, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
-import { encryptSecret } from '../cryptoVault.mjs';
+import { encryptSecret, secretAad } from '../cryptoVault.mjs';
 import { checkOutboundHost } from '../utils/safeOutbound.mjs';
 import { parseJson } from '../db.mjs';
 import {
@@ -163,14 +163,25 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
       if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
     }
 
+    const id = `macc-${uuid().slice(0, 8)}`;
+    const now = new Date().toISOString();
+
     const rawAppPass = b.app_password !== undefined ? String(b.app_password) : '';
     const rawSmtpPass = b.smtp_pass !== undefined ? String(b.smtp_pass) : rawAppPass;
     const rawImapPass = b.imap_pass !== undefined ? String(b.imap_pass) : rawAppPass;
 
-    const smtpPassEnc = rawSmtpPass ? encryptSecret(rawSmtpPass, { db, orgId }) : '';
-    const imapPassEnc = rawImapPass ? encryptSecret(rawImapPass, { db, orgId }) : '';
+    const smtpPassEnc = rawSmtpPass
+      ? encryptSecret(rawSmtpPass, { db, orgId, aad: secretAad('mail_accounts', 'smtp_pass_enc', id) })
+      : '';
+    const imapPassEnc = rawImapPass
+      ? encryptSecret(rawImapPass, { db, orgId, aad: secretAad('mail_accounts', 'imap_pass_enc', id) })
+      : '';
     const webhookSecret = `whmail_${crypto.randomBytes(18).toString('hex')}`;
-    const webhookSecretEnc = encryptSecret(webhookSecret, { db, orgId });
+    const webhookSecretEnc = encryptSecret(webhookSecret, {
+      db,
+      orgId,
+      aad: secretAad('mail_accounts', 'inbound_webhook_secret_enc', id),
+    });
 
     const isDefault = b.is_default ? 1 : 0;
     if (isDefault) {
@@ -180,8 +191,6 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
       );
     }
 
-    const id = `macc-${uuid().slice(0, 8)}`;
-    const now = new Date().toISOString();
     const displayName = String(b.display_name || req.user.name || cfg.email_address.split('@')[0]).trim();
     const color = String(b.color || '#0052FF').trim() || '#0052FF';
 
@@ -259,18 +268,18 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
     const smtpPassEnc =
       b.smtp_pass !== undefined
         ? b.smtp_pass
-          ? encryptSecret(String(b.smtp_pass), { db, orgId })
+          ? encryptSecret(String(b.smtp_pass), { db, orgId, aad: secretAad('mail_accounts', 'smtp_pass_enc', existing.id) })
           : existing.smtp_pass_enc
         : rawAppPass
-          ? encryptSecret(rawAppPass, { db, orgId })
+          ? encryptSecret(rawAppPass, { db, orgId, aad: secretAad('mail_accounts', 'smtp_pass_enc', existing.id) })
           : existing.smtp_pass_enc;
     const imapPassEnc =
       b.imap_pass !== undefined
         ? b.imap_pass
-          ? encryptSecret(String(b.imap_pass), { db, orgId })
+          ? encryptSecret(String(b.imap_pass), { db, orgId, aad: secretAad('mail_accounts', 'imap_pass_enc', existing.id) })
           : existing.imap_pass_enc
         : rawAppPass
-          ? encryptSecret(rawAppPass, { db, orgId })
+          ? encryptSecret(rawAppPass, { db, orgId, aad: secretAad('mail_accounts', 'imap_pass_enc', existing.id) })
           : existing.imap_pass_enc;
 
     const isDefault = b.is_default !== undefined ? (b.is_default ? 1 : 0) : existing.is_default;
@@ -527,10 +536,20 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
     const now = new Date().toISOString();
     const webhookSecret = `whmail_${crypto.randomBytes(18).toString('hex')}`;
 
-    const smtpPassEnc = b.smtp_pass ? encryptSecret(String(b.smtp_pass), { db, orgId }) : '';
-    const imapPassEnc = b.imap_pass ? encryptSecret(String(b.imap_pass), { db, orgId }) : '';
-    const dkimKeyEnc = b.dkim_private_key ? encryptSecret(String(b.dkim_private_key), { db, orgId }) : '';
-    const webhookSecretEnc = encryptSecret(webhookSecret, { db, orgId });
+    const smtpPassEnc = b.smtp_pass
+      ? encryptSecret(String(b.smtp_pass), { db, orgId, aad: secretAad('mail_accounts', 'smtp_pass_enc', id) })
+      : '';
+    const imapPassEnc = b.imap_pass
+      ? encryptSecret(String(b.imap_pass), { db, orgId, aad: secretAad('mail_accounts', 'imap_pass_enc', id) })
+      : '';
+    const dkimKeyEnc = b.dkim_private_key
+      ? encryptSecret(String(b.dkim_private_key), { db, orgId, aad: secretAad('mail_accounts', 'dkim_private_key_enc', id) })
+      : '';
+    const webhookSecretEnc = encryptSecret(webhookSecret, {
+      db,
+      orgId,
+      aad: secretAad('mail_accounts', 'inbound_webhook_secret_enc', id),
+    });
 
     db.prepare(
       `INSERT INTO mail_accounts
@@ -600,19 +619,19 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
     const smtpPassEnc =
       b.smtp_pass !== undefined
         ? b.smtp_pass
-          ? encryptSecret(String(b.smtp_pass), { db, orgId })
+          ? encryptSecret(String(b.smtp_pass), { db, orgId, aad: secretAad('mail_accounts', 'smtp_pass_enc', existing.id) })
           : ''
         : existing.smtp_pass_enc;
     const imapPassEnc =
       b.imap_pass !== undefined
         ? b.imap_pass
-          ? encryptSecret(String(b.imap_pass), { db, orgId })
+          ? encryptSecret(String(b.imap_pass), { db, orgId, aad: secretAad('mail_accounts', 'imap_pass_enc', existing.id) })
           : ''
         : existing.imap_pass_enc;
     const dkimKeyEnc =
       b.dkim_private_key !== undefined
         ? b.dkim_private_key
-          ? encryptSecret(String(b.dkim_private_key), { db, orgId })
+          ? encryptSecret(String(b.dkim_private_key), { db, orgId, aad: secretAad('mail_accounts', 'dkim_private_key_enc', existing.id) })
           : ''
         : existing.dkim_private_key_enc;
 

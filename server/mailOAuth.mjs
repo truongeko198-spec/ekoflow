@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { v4 as uuid } from 'uuid';
-import { decryptSecret, encryptSecret } from './cryptoVault.mjs';
+import { decryptSecret, encryptSecret, secretAad } from './cryptoVault.mjs';
 
 const SUPPORTED_PROVIDERS = new Set(['google', 'microsoft']);
 
@@ -79,7 +79,12 @@ export function resolveOAuthAppConfig(db, orgId = 'org-ekotech', provider, reque
 
   if (row && row.enabled && row.client_id && row.client_secret_enc) {
     const scopeOrg = row.org_id || oid;
-    const clientSecret = decryptSecret(row.client_secret_enc, { db, orgId: scopeOrg, context: 'vault:secrets' });
+    const clientSecret = decryptSecret(row.client_secret_enc, {
+      db,
+      orgId: scopeOrg,
+      context: 'vault:secrets',
+      aad: secretAad('mail_oauth_apps', 'client_secret_enc', row.id),
+    });
     return {
       configured: Boolean(row.client_id && clientSecret),
       provider,
@@ -162,16 +167,20 @@ export function upsertOrgOAuthApp(
   if (!cleanClientId) {
     throw Object.assign(new Error('Client ID không được để trống'), { statusCode: 400 });
   }
+  const now = new Date().toISOString();
+  const id = existing?.id || `moauth-${uuid().slice(0, 8)}`;
   const cleanSecret = String(client_secret || '').trim();
   const secretEnc = cleanSecret
-    ? encryptSecret(cleanSecret, { db, orgId: oid, context: 'vault:secrets' })
+    ? encryptSecret(cleanSecret, {
+        db,
+        orgId: oid,
+        context: 'vault:secrets',
+        aad: secretAad('mail_oauth_apps', 'client_secret_enc', id),
+      })
     : existing?.client_secret_enc || '';
   if (!secretEnc) {
     throw Object.assign(new Error('Vui lòng nhập Client Secret cho ứng dụng OAuth2'), { statusCode: 400 });
   }
-
-  const now = new Date().toISOString();
-  const id = existing?.id || `moauth-${uuid().slice(0, 8)}`;
   const cleanTenant = String(tenant_id || existing?.tenant_id || 'common').trim() || 'common';
   const cleanRedirect = String(redirect_uri || '').trim();
   const enabledInt = enabled ? 1 : 0;
@@ -347,12 +356,29 @@ export async function exchangeOAuthCallback(db, { state, code, requestOrigin = '
   if (!resolvedEmail || !resolvedEmail.includes('@')) {
     throw Object.assign(new Error('Không lấy được địa chỉ Email từ nhà cung cấp OAuth2'), { statusCode: 400 });
   }
+  const existing = db
+    .prepare(
+      "SELECT * FROM mail_accounts WHERE COALESCE(org_id, 'org-ekotech') = ? AND user_id = ? AND lower(email_address) = lower(?) LIMIT 1",
+    )
+    .get(stRow.org_id, stRow.user_id, resolvedEmail);
+
+  const accountId = existing?.id || `macc-${uuid().slice(0, 8)}`;
   const resolvedName = String(profile.name || idPayload?.name || resolvedEmail.split('@')[0]).trim();
   const expiresSec = Math.max(60, Number(tokData.expires_in || 3600));
   const expiresAt = new Date(Date.now() + expiresSec * 1000).toISOString();
-  const accessEnc = encryptSecret(String(tokData.access_token), { db, orgId: stRow.org_id, context: 'vault:secrets' });
+  const accessEnc = encryptSecret(String(tokData.access_token), {
+    db,
+    orgId: stRow.org_id,
+    context: 'vault:secrets',
+    aad: secretAad('mail_accounts', 'oauth_access_token_enc', accountId),
+  });
   const refreshEnc = tokData.refresh_token
-    ? encryptSecret(String(tokData.refresh_token), { db, orgId: stRow.org_id, context: 'vault:secrets' })
+    ? encryptSecret(String(tokData.refresh_token), {
+        db,
+        orgId: stRow.org_id,
+        context: 'vault:secrets',
+        aad: secretAad('mail_accounts', 'oauth_refresh_token_enc', accountId),
+      })
     : '';
   const grantedScope = String(tokData.scope || meta.scopes.join(' '));
   const now = new Date().toISOString();
@@ -364,13 +390,6 @@ export async function exchangeOAuthCallback(db, { state, code, requestOrigin = '
     );
   }
 
-  const existing = db
-    .prepare(
-      "SELECT * FROM mail_accounts WHERE COALESCE(org_id, 'org-ekotech') = ? AND user_id = ? AND lower(email_address) = lower(?) LIMIT 1",
-    )
-    .get(stRow.org_id, stRow.user_id, resolvedEmail);
-
-  let accountId = existing?.id || `macc-${uuid().slice(0, 8)}`;
   if (existing) {
     const finalRefreshEnc = refreshEnc || existing.oauth_refresh_token_enc || '';
     db.prepare(
@@ -405,6 +424,7 @@ export async function exchangeOAuthCallback(db, { state, code, requestOrigin = '
       db,
       orgId: stRow.org_id,
       context: 'vault:secrets',
+      aad: secretAad('mail_accounts', 'inbound_webhook_secret_enc', accountId),
     });
     db.prepare(
       `INSERT INTO mail_accounts
@@ -458,7 +478,12 @@ export async function ensureFreshOAuthAccessToken(db, account) {
   if (!account || account.auth_type !== 'oauth2') return { accessToken: null, refreshed: false };
   const orgId = account.org_id || 'org-ekotech';
   const currentAccess = account.oauth_access_token_enc
-    ? decryptSecret(account.oauth_access_token_enc, { db, orgId, context: 'vault:secrets' })
+    ? decryptSecret(account.oauth_access_token_enc, {
+        db,
+        orgId,
+        context: 'vault:secrets',
+        aad: secretAad('mail_accounts', 'oauth_access_token_enc', account.id),
+      })
     : '';
   const expMs = account.oauth_expires_at ? Date.parse(account.oauth_expires_at) : 0;
 
@@ -467,7 +492,12 @@ export async function ensureFreshOAuthAccessToken(db, account) {
   }
 
   const refreshTok = account.oauth_refresh_token_enc
-    ? decryptSecret(account.oauth_refresh_token_enc, { db, orgId, context: 'vault:secrets' })
+    ? decryptSecret(account.oauth_refresh_token_enc, {
+        db,
+        orgId,
+        context: 'vault:secrets',
+        aad: secretAad('mail_accounts', 'oauth_refresh_token_enc', account.id),
+      })
     : '';
   const provider = account.oauth_provider || (account.provider === 'gmail' ? 'google' : 'microsoft');
   const cfg = resolveOAuthAppConfig(db, orgId, provider);
@@ -503,9 +533,19 @@ export async function ensureFreshOAuthAccessToken(db, account) {
     }
 
     const nextAccess = String(data.access_token);
-    const nextAccessEnc = encryptSecret(nextAccess, { db, orgId, context: 'vault:secrets' });
+    const nextAccessEnc = encryptSecret(nextAccess, {
+      db,
+      orgId,
+      context: 'vault:secrets',
+      aad: secretAad('mail_accounts', 'oauth_access_token_enc', account.id),
+    });
     const nextRefreshEnc = data.refresh_token
-      ? encryptSecret(String(data.refresh_token), { db, orgId, context: 'vault:secrets' })
+      ? encryptSecret(String(data.refresh_token), {
+          db,
+          orgId,
+          context: 'vault:secrets',
+          aad: secretAad('mail_accounts', 'oauth_refresh_token_enc', account.id),
+        })
       : account.oauth_refresh_token_enc || '';
     const nextExpiresAt = new Date(Date.now() + Math.max(60, Number(data.expires_in || 3600)) * 1000).toISOString();
 
