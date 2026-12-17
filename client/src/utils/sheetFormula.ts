@@ -2553,15 +2553,105 @@ export function evaluateCell(
   return val;
 }
 
-export function formatCellDisplay(val: string | number, fmt?: SheetCell['fmt'] | 'percent', locale: SheetLocale = 'vi'): string {
+export interface SheetFormatDisplayOptions {
+  decimals?: number;
+  dateFormat?: SheetCell['dateFormat'];
+}
+
+function formatSheetDateValue(val: string | number, dateFormat: SheetCell['dateFormat'] = 'dd/MM/yyyy'): string | null {
+  let y = 0;
+  let m = 0;
+  let d = 0;
+  let hh = 0;
+  let mm = 0;
+
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    const utcMs = Date.UTC(1899, 11, 30) + Math.round(val * 86400_000);
+    const dt = new Date(utcMs);
+    y = dt.getUTCFullYear();
+    m = dt.getUTCMonth() + 1;
+    d = dt.getUTCDate();
+    hh = dt.getUTCHours();
+    mm = dt.getUTCMinutes();
+  } else {
+    const s = String(val ?? '').trim();
+    if (!s) return null;
+    const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
+    const ymd = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{2}))?/);
+    if (dmy) {
+      d = Number(dmy[1]);
+      m = Number(dmy[2]);
+      y = Number(dmy[3]);
+      hh = Number(dmy[4] || 0);
+      mm = Number(dmy[5] || 0);
+    } else if (ymd && !s.endsWith('Z') && !/[+-]\d{2}:?\d{2}$/.test(s)) {
+      y = Number(ymd[1]);
+      m = Number(ymd[2]);
+      d = Number(ymd[3]);
+      hh = Number(ymd[4] || 0);
+      mm = Number(ymd[5] || 0);
+    } else {
+      const parsed = new Date(s);
+      if (Number.isNaN(parsed.getTime())) return null;
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(parsed);
+      const map: Record<string, string> = {};
+      for (const pt of parts) map[pt.type] = pt.value;
+      y = Number(map.year);
+      m = Number(map.month);
+      d = Number(map.day);
+      hh = Number(map.hour === '24' ? '0' : map.hour || 0);
+      mm = Number(map.minute || 0);
+    }
+  }
+
+  if (!y || !m || !d) return null;
+  const dd = String(d).padStart(2, '0');
+  const mo = String(m).padStart(2, '0');
+  const yyyy = String(y).padStart(4, '0');
+  const hStr = String(hh).padStart(2, '0');
+  const mStr = String(mm).padStart(2, '0');
+
+  if (dateFormat === 'yyyy-MM-dd') return `${yyyy}-${mo}-${dd}`;
+  if (dateFormat === 'dd/MM/yyyy HH:mm') return `${dd}/${mo}/${yyyy} ${hStr}:${mStr}`;
+  return `${dd}/${mo}/${yyyy}`;
+}
+
+export function formatCellDisplay(
+  val: string | number,
+  fmt?: SheetCell['fmt'] | 'percent',
+  locale: SheetLocale = 'vi',
+  opts?: SheetFormatDisplayOptions,
+): string {
   if (val === '' || val === undefined || val === null) return '';
   if (isFormulaError(val)) return String(val);
+
+  if (fmt === 'date') {
+    const formatted = formatSheetDateValue(val, opts?.dateFormat || 'dd/MM/yyyy');
+    if (formatted !== null) return formatted;
+    return String(val);
+  }
+
+  const hasExplicitDecimals = typeof opts?.decimals === 'number' && Number.isFinite(opts.decimals);
+  const dec = hasExplicitDecimals ? Math.min(6, Math.max(0, Math.round(opts!.decimals!))) : null;
 
   const intlLocale = getIntlLocale(locale);
   if (typeof val === 'number') {
     if (fmt === 'vnd') return `${Math.round(val).toLocaleString(intlLocale)}₫`;
-    if (fmt === 'pct' || fmt === 'percent') return `${(val * 100).toFixed(1)}%`;
-    if (fmt === 'number') return val.toLocaleString(intlLocale, { maximumFractionDigits: 4 });
+    if (fmt === 'pct' || fmt === 'percent') return `${(val * 100).toFixed(dec ?? 1)}%`;
+    if (fmt === 'number') {
+      return val.toLocaleString(
+        intlLocale,
+        dec !== null ? { minimumFractionDigits: dec, maximumFractionDigits: dec } : { maximumFractionDigits: 4 },
+      );
+    }
     return Number.isInteger(val) ? String(val) : String(Number(val.toFixed(6)));
   }
 
@@ -2570,8 +2660,11 @@ export function formatCellDisplay(val: string | number, fmt?: SheetCell['fmt'] |
     const n = parseLocalizedNumber(s, locale);
     if (n !== null) {
       if (fmt === 'vnd') return `${Math.round(n).toLocaleString(intlLocale)}₫`;
-      if (fmt === 'pct' || fmt === 'percent') return `${(n * 100).toFixed(1)}%`;
-      return n.toLocaleString(intlLocale, { maximumFractionDigits: 4 });
+      if (fmt === 'pct' || fmt === 'percent') return `${(n * 100).toFixed(dec ?? 1)}%`;
+      return n.toLocaleString(
+        intlLocale,
+        dec !== null ? { minimumFractionDigits: dec, maximumFractionDigits: dec } : { maximumFractionDigits: 4 },
+      );
     }
   }
   return s;

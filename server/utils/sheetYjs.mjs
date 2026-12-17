@@ -23,6 +23,9 @@ export function extractTabMetadata(tab) {
   if (typeof tab.frozenCols === 'number') meta.frozenCols = tab.frozenCols;
   if (Array.isArray(tab.conditionalRules)) meta.conditionalRules = tab.conditionalRules;
   if (tab.comments && typeof tab.comments === 'object') meta.comments = tab.comments;
+  if (Array.isArray(tab.merges)) meta.merges = tab.merges;
+  if (Array.isArray(tab.validations)) meta.validations = tab.validations;
+  if (Array.isArray(tab.protectedRanges)) meta.protectedRanges = tab.protectedRanges;
   return meta;
 }
 
