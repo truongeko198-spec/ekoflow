@@ -32,7 +32,7 @@ export function resolveEntityForOrg(db, type, id, orgId) {
       return e ? { title: e.title, tab: 'calendar' } : null;
     }
     case 'sheet': {
-      const s = db.prepare("SELECT id, title FROM spreadsheets WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(id, oid);
+      const s = db.prepare("SELECT id, title FROM spreadsheets WHERE id = ? AND deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ?").get(id, oid);
       return s ? { title: s.title, tab: 'sheets' } : null;
     }
     case 'file': {
@@ -445,7 +445,7 @@ export function createKnowledgeProRouter({ db, broadcast }) {
     for (const e of db.prepare("SELECT id, title, event_date FROM calendar_events WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY event_date DESC LIMIT 10").all(orgId)) {
       pushIf('event', e.id, e.title, 'calendar', e.event_date);
     }
-    for (const s of db.prepare("SELECT id, title FROM spreadsheets WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC LIMIT 10").all(orgId)) {
+    for (const s of db.prepare("SELECT id, title FROM spreadsheets WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC LIMIT 10").all(orgId)) {
       pushIf('sheet', s.id, s.title, 'sheets', 'EkoSheet');
     }
 

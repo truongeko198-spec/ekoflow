@@ -74,6 +74,7 @@ import type {
   SheetTab,
   SpreadsheetDoc,
 } from '../types';
+import { SheetTrashPanel } from '../components/SheetTrashPanel';
 
 interface SheetViewProps {
   spreadsheets: SpreadsheetDoc[];
@@ -269,6 +270,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
     cells: Record<string, SheetCell>;
   } | null>(null);
 
+  const [trashVersion, setTrashVersion] = useState(0);
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2600);
@@ -1432,6 +1434,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
       if (selectedSheetId === id && next[0]) {
         setSelectedSheetId(next[0].id);
       }
+      setTrashVersion((v) => v + 1);
       showToast(t('toasts.deletedSheet'));
     } catch (err: any) {
       showToast(err?.message || t('toasts.deleteSheetError'));
@@ -1539,6 +1542,11 @@ export const SheetView: React.FC<SheetViewProps> = ({
           );
         })}
       </div>
+      <SheetTrashPanel
+        refreshKey={trashVersion}
+        onRestored={(sheet) => setList((prev) => [sheet, ...prev.filter((s) => s.id !== sheet.id)])}
+        onMessage={showToast}
+      />
     </div>
   );
 

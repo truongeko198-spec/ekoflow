@@ -289,6 +289,15 @@ export function consumeOAuthAppVerifier(): string {
   return verifier;
 }
 
+export interface SheetTrashItem {
+  id: string;
+  title: string;
+  owner_id: string;
+  deleted_at: string;
+  purge_at: string;
+  updated_at: string;
+}
+
 export const api = {
   // Auth
   getNetworkInfo: () =>
@@ -1044,6 +1053,9 @@ export const api = {
     request<any>('/api/sheets', { method: 'POST', body: JSON.stringify(body) }),
   patchSheet: (id: string, body: any) => request<any>(`/api/sheets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteSheet: (id: string) => request<any>(`/api/sheets/${id}`, { method: 'DELETE' }),
+  getSheetTrash: () => request<SheetTrashItem[]>('/api/sheets?trashed=1'),
+  restoreSheet: (id: string) => request<any>(`/api/sheets/${id}/restore`, { method: 'POST' }),
+  purgeSheet: (id: string) => request<any>(`/api/sheets/${id}?permanent=1`, { method: 'DELETE' }),
   getSheetSnapshots: (id: string) => request<any[]>(`/api/sheets/${id}/snapshots`),
   createSheetSnapshot: (id: string, summary?: string) =>
     request<any>(`/api/sheets/${id}/snapshots`, { method: 'POST', body: JSON.stringify({ summary }) }),
