@@ -61,18 +61,30 @@ export function deriveSubkey(context, keyMaterial = getMasterKeyInfo().key) {
   );
 }
 
-function aesGcmEncrypt(plainBuf, keyBuf) {
+function aesGcmEncrypt(plainBuf, keyBuf, aad = null) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', keyBuf, iv);
+  if (aad) cipher.setAAD(aad);
   const enc = Buffer.concat([cipher.update(plainBuf), cipher.final()]);
   const tag = cipher.getAuthTag();
   return { iv, tag, enc };
 }
 
-function aesGcmDecrypt(encBuf, keyBuf, iv, tag) {
+function aesGcmDecrypt(encBuf, keyBuf, iv, tag, aad = null) {
   const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuf, iv);
+  if (aad) decipher.setAAD(aad);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(encBuf), decipher.final()]);
+}
+
+function buildBlockAad({ version, blockIndex, plainBlockLen, blockSize, origSize, context }) {
+  const fixed = Buffer.allocUnsafe(21);
+  fixed.writeUInt8(Number(version) & 0xff, 0);
+  fixed.writeUInt32BE(Number(blockIndex) >>> 0, 1);
+  fixed.writeUInt32BE(Number(plainBlockLen) >>> 0, 5);
+  fixed.writeUInt32BE(Number(blockSize) >>> 0, 9);
+  fixed.writeBigUInt64BE(BigInt(origSize), 13);
+  return Buffer.concat([fixed, Buffer.from(String(context || 'vault:media'), 'utf8')]);
 }
 
 function wrapDek(dekBuf) {
@@ -284,18 +296,22 @@ export function isEncryptedBlockFile(filePath) {
 export function getEncryptedFileMeta(filePath) {
   const stat = fs.statSync(filePath);
   if (stat.size < BLOCK_HEADER_SIZE) {
-    return { isEncrypted: false, origSize: stat.size, blockSize: DEFAULT_BLOCK_SIZE };
+    return { isEncrypted: false, formatVersion: 0, origSize: stat.size, blockSize: DEFAULT_BLOCK_SIZE };
   }
   const fd = fs.openSync(filePath, 'r');
   try {
     const head = Buffer.allocUnsafe(BLOCK_HEADER_SIZE);
     fs.readSync(fd, head, 0, BLOCK_HEADER_SIZE, 0);
     if (!head.subarray(0, 5).equals(BLOCK_MAGIC)) {
-      return { isEncrypted: false, origSize: stat.size, blockSize: DEFAULT_BLOCK_SIZE };
+      return { isEncrypted: false, formatVersion: 0, origSize: stat.size, blockSize: DEFAULT_BLOCK_SIZE };
     }
+    const formatVersion = head.readUInt8(5);
     const blockSize = head.readUInt32BE(6);
     const origSize = Number(head.readBigUInt64BE(10));
-    return { isEncrypted: true, origSize, blockSize };
+    if (formatVersion < 1 || formatVersion > 2 || blockSize === 0) {
+      throw new Error(`Unsupported or invalid EKOB1 header (version=${formatVersion}, blockSize=${blockSize})`);
+    }
+    return { isEncrypted: true, formatVersion, origSize, blockSize };
   } finally {
     fs.closeSync(fd);
   }
@@ -313,7 +329,7 @@ export function encryptFileInPlace(filePath, context = 'vault:media') {
 
   const header = Buffer.allocUnsafe(BLOCK_HEADER_SIZE);
   BLOCK_MAGIC.copy(header, 0);
-  header.writeUInt8(1, 5);
+  header.writeUInt8(2, 5);
   header.writeUInt32BE(blockSize, 6);
   header.writeBigUInt64BE(BigInt(origSize), 10);
 
@@ -321,11 +337,21 @@ export function encryptFileInPlace(filePath, context = 'vault:media') {
   const fd = fs.openSync(tmpPath, 'w');
   try {
     fs.writeSync(fd, header);
+    let blockIndex = 0;
     for (let offset = 0; offset < origSize || (origSize === 0 && offset === 0); offset += blockSize) {
       const slice = plainBuf.subarray(offset, offset + blockSize);
-      const { iv, tag, enc } = aesGcmEncrypt(slice, keyBuf);
+      const aad = buildBlockAad({
+        version: 2,
+        blockIndex,
+        plainBlockLen: slice.length,
+        blockSize,
+        origSize,
+        context,
+      });
+      const { iv, tag, enc } = aesGcmEncrypt(slice, keyBuf, aad);
       const blockOut = Buffer.concat([iv, tag, enc]);
       fs.writeSync(fd, blockOut);
+      blockIndex++;
       if (origSize === 0) break;
     }
   } finally {
@@ -365,7 +391,7 @@ export function readEncryptedFileRange(filePath, start, end, context = 'vault:me
     }
   }
 
-  const { origSize, blockSize } = meta;
+  const { origSize, blockSize, formatVersion } = meta;
   if (origSize === 0 || start >= origSize || start > end) return Buffer.alloc(0);
   const clampedEnd = Math.min(origSize - 1, end);
   const firstBlock = Math.floor(start / blockSize);
@@ -382,10 +408,24 @@ export function readEncryptedFileRange(filePath, start, end, context = 'vault:me
       const diskLen = BLOCK_OVERHEAD + plainBlockLen;
       const buf = Buffer.allocUnsafe(diskLen);
       const got = fs.readSync(fd, buf, 0, diskLen, diskOffset);
+      if (got !== diskLen) {
+        throw new Error('Encrypted block truncated or size mismatch');
+      }
       const iv = buf.subarray(0, 12);
       const tag = buf.subarray(12, 28);
       const enc = buf.subarray(28, got);
-      const plainBlock = aesGcmDecrypt(enc, keyBuf, iv, tag);
+      const aad =
+        formatVersion >= 2
+          ? buildBlockAad({
+              version: formatVersion,
+              blockIndex: b,
+              plainBlockLen,
+              blockSize,
+              origSize,
+              context,
+            })
+          : null;
+      const plainBlock = aesGcmDecrypt(enc, keyBuf, iv, tag, aad);
 
       const blockGlobalStart = b * blockSize;
       const localStart = Math.max(0, start - blockGlobalStart);
@@ -403,6 +443,35 @@ export function decryptFileToPath(srcPath, destPath, context = 'vault:backup') {
   if (!meta.isEncrypted) {
     fs.copyFileSync(srcPath, destPath);
     return;
+  }
+  if (meta.origSize === 0 && meta.formatVersion >= 2) {
+    const stat = fs.statSync(srcPath);
+    if (stat.size !== BLOCK_HEADER_SIZE + BLOCK_OVERHEAD) {
+      throw new Error('Encrypted empty file size mismatch');
+    }
+    const keyBuf = deriveSubkey(context);
+    const fdRead = fs.openSync(srcPath, 'r');
+    try {
+      const buf = Buffer.allocUnsafe(BLOCK_OVERHEAD);
+      const got = fs.readSync(fdRead, buf, 0, BLOCK_OVERHEAD, BLOCK_HEADER_SIZE);
+      if (got !== BLOCK_OVERHEAD) {
+        throw new Error('Encrypted block truncated or size mismatch');
+      }
+      const iv = buf.subarray(0, 12);
+      const tag = buf.subarray(12, 28);
+      const enc = buf.subarray(28, got);
+      const aad = buildBlockAad({
+        version: meta.formatVersion,
+        blockIndex: 0,
+        plainBlockLen: 0,
+        blockSize: meta.blockSize,
+        origSize: 0,
+        context,
+      });
+      aesGcmDecrypt(enc, keyBuf, iv, tag, aad);
+    } finally {
+      fs.closeSync(fdRead);
+    }
   }
   const fd = fs.openSync(destPath, 'w');
   try {
