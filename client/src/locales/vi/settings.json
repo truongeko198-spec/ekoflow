@@ -160,7 +160,12 @@
     "languageUpdateError": "Không thể lưu tuỳ chọn ngôn ngữ lên máy chủ",
     "realtimeSyncTitle": "Đồng bộ trực tuyến thời gian thực",
     "realtimeConnected": "Đang kết nối an toàn với máy chủ",
-    "realtimeReconnecting": "Đang thử kết nối lại..."
+    "realtimeReconnecting": "Đang thử kết nối lại...",
+    "timezoneTitle": "Múi giờ",
+    "timezoneDesc": "Lịch và giờ giấc hiển thị theo múi giờ này",
+    "timezoneDefault": "Mặc định ({{tz}})",
+    "timezoneDevice": "Theo máy này ({{tz}})",
+    "timezoneUpdateError": "Không thể lưu múi giờ lên máy chủ"
   },
   "diagnostics": {
     "title": "Kiểm tra kết nối & Hệ thống",

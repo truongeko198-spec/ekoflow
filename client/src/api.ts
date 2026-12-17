@@ -623,6 +623,11 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ locale }),
     }),
+  updateMyTimezone: (timezone: string | null) =>
+    request<{ ok: boolean; timezone: string | null; effective_timezone: string; user: User }>('/api/users/me/timezone', {
+      method: 'PATCH',
+      body: JSON.stringify({ timezone }),
+    }),
   getChannels: () => request<any[]>('/api/channels'),
   createChannel: (body: any) => request('/api/channels', { method: 'POST', body: JSON.stringify(body) }),
   createDm: (target_user_id: string) => request<any>('/api/channels/dm', { method: 'POST', body: JSON.stringify({ target_user_id }) }),

@@ -1238,6 +1238,7 @@ ensureColumn('users', 'locale', "TEXT DEFAULT 'vi'");
 ensureColumn('users', 'locale_explicit', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'has_password', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('users', 'timezone', 'TEXT');
 ensureColumn('oauth_states', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'totp_attempts', 'INTEGER DEFAULT 0');

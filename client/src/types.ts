@@ -33,6 +33,7 @@ export interface User {
   status_expires_at?: string | null;
   dnd_until?: string | null;
   locale?: 'vi' | 'en' | 'zh';
+  timezone?: string | null;
   locale_explicit?: boolean;
   is_platform_admin?: boolean;
   must_change_password?: boolean;

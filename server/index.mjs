@@ -194,6 +194,7 @@ import {
   buildIcsCalendar,
   expandEventsInRange,
   findRoomConflict,
+  localizeEventForViewer,
   maskEventForViewer,
   normalizeEventTiming,
   normalizeReminders,
@@ -205,6 +206,7 @@ import {
   vnDayEndUtcMs,
   vnDayStartUtcMs,
 } from './utils/calendarEngine.mjs';
+import { normalizeTimeZone, resolveUserTimeZone } from './utils/timezones.mjs';
 import {
   CLOUD_TRASH_RETENTION_DAYS,
   cloudFileAccessLevel,
@@ -1499,6 +1501,19 @@ app.patch('/api/users/me/locale', requireAuth, (req, res) => {
   const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id), loc);
   broadcast('user:updated', updated, null, { orgId: updated?.active_org_id || getUserOrgId(req) });
   res.json({ ok: true, locale: loc, user: updated });
+});
+
+app.patch('/api/users/me/timezone', requireAuth, (req, res) => {
+  const raw = req.body?.timezone;
+  let tz = null;
+  if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+    tz = normalizeTimeZone(raw);
+    if (!tz) return res.status(400).json({ error: 'Múi giờ không hợp lệ', code: 'TIMEZONE_INVALID' });
+  }
+  db.prepare('UPDATE users SET timezone = ? WHERE id = ?').run(tz, req.user.id);
+  const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
+  broadcast('user:updated', updated, null, { orgId: updated?.active_org_id || getUserOrgId(req) });
+  res.json({ ok: true, timezone: tz, effective_timezone: resolveUserTimeZone(updated), user: updated });
 });
 
 app.patch('/api/users/:id/vibe', requireAuth, (req, res) => {
@@ -6999,15 +7014,24 @@ function serializeMeetingRoom(row) {
   };
 }
 
-function resolveCalendarRange(query) {
+function resolveViewerTimeZone(req) {
+  const override = normalizeTimeZone(req?.query?.tz);
+  return override || resolveUserTimeZone(req?.user);
+}
+
+function localizeForRequester(ev, req) {
+  return localizeEventForViewer(ev, resolveViewerTimeZone(req));
+}
+
+function resolveCalendarRange(query, tz = null) {
   const fromQ = String(query?.from || '').trim();
   const toQ = String(query?.to || '').trim();
   if (fromQ && toQ) {
-    const startMs = /^\d{4}-\d{2}-\d{2}$/.test(fromQ) ? vnDayStartUtcMs(fromQ) : Date.parse(fromQ);
-    const endMs = /^\d{4}-\d{2}-\d{2}$/.test(toQ) ? vnDayEndUtcMs(toQ) : Date.parse(toQ);
+    const startMs = /^\d{4}-\d{2}-\d{2}$/.test(fromQ) ? vnDayStartUtcMs(fromQ, tz) : Date.parse(fromQ);
+    const endMs = /^\d{4}-\d{2}-\d{2}$/.test(toQ) ? vnDayEndUtcMs(toQ, tz) : Date.parse(toQ);
     if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
-      const fromVn = utcIsoToVnParts(startMs)?.date || fromQ.slice(0, 10);
-      const toVn = utcIsoToVnParts(endMs)?.date || toQ.slice(0, 10);
+      const fromVn = utcIsoToVnParts(startMs, tz)?.date || fromQ.slice(0, 10);
+      const toVn = utcIsoToVnParts(endMs, tz)?.date || toQ.slice(0, 10);
       return { from: fromVn, to: toVn, startMs, endMs, month: fromVn.slice(0, 7) };
     }
   }
@@ -7020,8 +7044,8 @@ function resolveCalendarRange(query) {
   return {
     from,
     to,
-    startMs: vnDayStartUtcMs(from),
-    endMs: vnDayEndUtcMs(to),
+    startMs: vnDayStartUtcMs(from, tz),
+    endMs: vnDayEndUtcMs(to, tz),
     month,
   };
 }
@@ -7055,7 +7079,8 @@ function attachEventRsvpSummaries(events, viewerUserId) {
 
 app.get('/api/calendar', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const range = resolveCalendarRange(req.query || {});
+  const viewerTz = resolveViewerTimeZone(req);
+  const range = resolveCalendarRange(req.query || {}, viewerTz);
   const filterUsers = String(req.query.user_ids || '')
     .split(',')
     .map((s) => s.trim())
@@ -7067,6 +7092,7 @@ app.get('/api/calendar', requireAuth, (req, res) => {
     rangeStartMs: range.startMs,
     rangeEndMs: range.endMs,
     roomId: filterRoomId,
+    viewerTz,
   });
 
   if (filterUsers.length > 0) {
@@ -7110,6 +7136,7 @@ app.get('/api/calendar', requireAuth, (req, res) => {
     month: range.month,
     from: range.from,
     to: range.to,
+    timezone: viewerTz,
     events,
     taskDeadlines,
     leaveDays,
@@ -7193,12 +7220,14 @@ app.get('/api/calendar/rooms/:roomId/schedule', requireAuth, (req, res) => {
     .prepare("SELECT * FROM meeting_rooms WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ? AND active = 1")
     .get(req.params.roomId, orgId);
   if (!room) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
-  const range = resolveCalendarRange(req.query || {});
+  const viewerTz = resolveViewerTimeZone(req);
+  const range = resolveCalendarRange(req.query || {}, viewerTz);
   const bookings = expandEventsInRange(db, {
     orgId,
     rangeStartMs: range.startMs,
     rangeEndMs: range.endMs,
     roomId: room.id,
+    viewerTz,
   }).map((ev) => maskEventForViewer(ev, req.user.id));
   res.json({ room: serializeMeetingRoom(room), from: range.from, to: range.to, bookings });
 });
@@ -7299,7 +7328,7 @@ app.post('/api/calendar/import.ics', requireAuth, (req, res) => {
   const icsText = typeof req.body === 'string' ? req.body : req.body?.ics_text || req.body?.content || '';
   if (!String(icsText).trim()) return res.status(400).json({ error: 'Thiếu nội dung tệp .ics để nhập' });
 
-  const parsed = parseIcsToEvents(icsText);
+  const parsed = parseIcsToEvents(icsText, { defaultTimeZone: resolveUserTimeZone(req.user) });
   if (parsed.length === 0) {
     return res.status(400).json({ error: 'Không tìm thấy sự kiện VEVENT hợp lệ trong tệp .ics' });
   }
@@ -7333,7 +7362,7 @@ app.post('/api/calendar/import.ics', requireAuth, (req, res) => {
       now,
       timing.start_at,
       timing.end_at,
-      'Asia/Ho_Chi_Minh',
+      timing.timezone || 'Asia/Ho_Chi_Minh',
       timing.all_day ? 1 : 0,
       item.rrule || null,
       '[]',
@@ -7349,7 +7378,7 @@ app.post('/api/calendar/import.ics', requireAuth, (req, res) => {
   if (createdEvents.length === 0) {
     return res.status(400).json({ error: 'Không thể nhập sự kiện nào từ tệp .ics' });
   }
-  res.status(201).json({ imported: createdEvents.length, events: createdEvents });
+  res.status(201).json({ imported: createdEvents.length, events: createdEvents.map((ev) => localizeForRequester(ev, req)) });
 });
 
 app.post('/api/calendar', requireAuth, (req, res) => {
@@ -7359,7 +7388,8 @@ app.post('/api/calendar', requireAuth, (req, res) => {
   if (!String(b.title || '').trim()) {
     return res.status(400).json({ error: 'Thiếu tiêu đề sự kiện' });
   }
-  const timing = normalizeEventTiming(b);
+  const hasTz = b.timezone !== undefined && b.timezone !== null && String(b.timezone).trim() !== '';
+  const timing = normalizeEventTiming(hasTz ? b : { ...b, timezone: resolveUserTimeZone(req.user) });
   if (timing.error) {
     return res.status(400).json({ error: timing.error });
   }
@@ -7435,7 +7465,7 @@ app.post('/api/calendar', requireAuth, (req, res) => {
     isUpdate: false,
   });
   broadcast('calendar:updated', created, null, { orgId });
-  res.status(201).json(created);
+  res.status(201).json(localizeForRequester(created, req));
 });
 
 app.patch('/api/calendar/:id', requireAuth, (req, res) => {
@@ -7589,7 +7619,7 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
     }
     const createdOv = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(ovId));
     broadcast('calendar:updated', createdOv, null, { orgId });
-    return res.json(createdOv);
+    return res.json(localizeForRequester(createdOv, req));
   }
 
   if (existing.rrule && scope === 'following' && occStartParam) {
@@ -7637,7 +7667,7 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
       );
       const splitEv = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(splitId));
       broadcast('calendar:updated', splitEv, null, { orgId });
-      return res.json(splitEv);
+      return res.json(localizeForRequester(splitEv, req));
     }
   }
 
@@ -7679,7 +7709,7 @@ app.patch('/api/calendar/:id', requireAuth, (req, res) => {
   }
 
   broadcast('calendar:updated', updated, null, { orgId });
-  res.json(updated);
+  res.json(localizeForRequester(updated, req));
 });
 
 app.delete('/api/calendar/:id', requireAuth, (req, res) => {
