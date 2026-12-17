@@ -246,5 +246,17 @@
     "deleteComment": "Failed to delete comment",
     "saveComment": "Failed to save comment",
     "updateListMembers": "Failed to update list permissions"
+  },
+  "statuses": {
+    "button": "Statuses",
+    "title": "Task statuses",
+    "hint": "Each status belongs to a group: To do, In progress, Review or Done. Reports still count by group.",
+    "orgGroup": "Company-wide",
+    "listGroup": "Only in list {{name}}",
+    "empty": "No statuses yet",
+    "namePlaceholder": "New status name",
+    "add": "Add",
+    "delete": "Delete status",
+    "confirmDelete": "Delete status \"{{name}}\"? Tasks keep their group."
   }
 }

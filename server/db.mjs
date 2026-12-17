@@ -1654,7 +1654,21 @@ db.exec(`
     updated_at TEXT NOT NULL,
     PRIMARY KEY (user_id, org_id)
   );
+
+  CREATE TABLE IF NOT EXISTS task_statuses (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    list_id TEXT,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL DEFAULT '#667085',
+    category TEXT NOT NULL,
+    position REAL NOT NULL DEFAULT 1000,
+    created_by TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_task_statuses_org ON task_statuses(org_id, list_id);
 `);
+ensureColumn('tasks', 'custom_status_id', 'TEXT');
 
 export function recordTaskActivity(
   dbInstance,
@@ -2891,8 +2905,18 @@ export function serializeTask(row) {
        ORDER BY l.created_at ASC`,
     )
     .all(row.id);
+  // A custom status counts only while it still matches the task's category: other code
+  // paths (bulk edits, member check-offs, recurrence) change `status` directly.
+  let customStatus = null;
+  if (row.custom_status_id) {
+    const st = db.prepare('SELECT id, name, color, category, list_id FROM task_statuses WHERE id = ?').get(row.custom_status_id);
+    const cat = row.status === 'doing' ? 'in_progress' : row.status;
+    if (st && st.category === cat) customStatus = { id: st.id, name: st.name, color: st.color, category: st.category, list_id: st.list_id || null };
+  }
   return {
     ...row,
+    custom_status_id: customStatus ? customStatus.id : null,
+    custom_status: customStatus,
     project_id: row.project_id || 'proj-ekotech',
     sprint_id: row.sprint_id || null,
     story_points: Number(row.story_points || 0),

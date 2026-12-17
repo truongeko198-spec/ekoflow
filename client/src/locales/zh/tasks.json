@@ -246,5 +246,17 @@
     "deleteComment": "无法删除评论",
     "saveComment": "无法保存评论",
     "updateListMembers": "无法更新清单权限"
+  },
+  "statuses": {
+    "button": "状态",
+    "title": "任务状态",
+    "hint": "每个状态属于一个分组：待办、进行中、待审核或已完成。报表仍按分组统计。",
+    "orgGroup": "全公司通用",
+    "listGroup": "仅限清单 {{name}}",
+    "empty": "暂无状态",
+    "namePlaceholder": "新状态名称",
+    "add": "添加",
+    "delete": "删除状态",
+    "confirmDelete": "删除状态“{{name}}”？任务保留其分组。"
   }
 }

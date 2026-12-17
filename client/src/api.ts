@@ -764,6 +764,12 @@ export const api = {
   deleteTaskComment: (taskId: string, commentId: string) =>
     request<{ ok: boolean; id: string; task: any }>(`/api/tasks/${taskId}/comments/${commentId}`, { method: 'DELETE' }),
   getTaskLists: () => request<any[]>('/api/task-lists'),
+  getTaskStatuses: () => request<any[]>('/api/task-statuses'),
+  createTaskStatus: (body: { name: string; category: string; color?: string; list_id?: string | null }) =>
+    request<any>('/api/task-statuses', { method: 'POST', body: JSON.stringify(body) }),
+  updateTaskStatus: (id: string, body: { name?: string; category?: string; color?: string; position?: number }) =>
+    request<any>(`/api/task-statuses/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteTaskStatus: (id: string) => request<any>(`/api/task-statuses/${id}`, { method: 'DELETE' }),
   createTaskList: (body: { name: string; description?: string; color?: string; sections?: string[]; members?: { user_id: string; role: string }[] }) =>
     request<any>('/api/task-lists', { method: 'POST', body: JSON.stringify(body) }),
   updateTaskList: (listId: string, body: { name?: string; description?: string; color?: string }) =>

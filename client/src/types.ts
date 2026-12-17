@@ -444,6 +444,17 @@ export interface TaskListItemRef {
   added_at: string;
 }
 
+export interface TaskStatusDef {
+  id: string;
+  org_id: string;
+  list_id: string | null;
+  name: string;
+  color: string;
+  category: 'todo' | 'in_progress' | 'review' | 'done';
+  position: number;
+  created_at: string;
+}
+
 export interface TaskList {
   id: string;
   org_id: string;
@@ -512,6 +523,8 @@ export interface TaskItem {
   assignee_ids?: string[];
   follower_ids?: string[];
   completion_mode?: 'any' | 'all';
+  custom_status_id?: string | null;
+  custom_status?: { id: string; name: string; color: string; category: TaskItem['status']; list_id: string | null } | null;
   completed_by?: { user_id: string; completed_at: string }[];
   start_date?: string | null;
   start_time?: string | null;

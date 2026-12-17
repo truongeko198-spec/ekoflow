@@ -85,6 +85,7 @@ import {
 import { createBaseProRouter } from './routes/basePro.mjs';
 import { createWorkProRouter } from './routes/workPro.mjs';
 import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './routes/taskLists.mjs';
+import { createTaskStatusesRouter, resolveStatusForTask, normalizeStatusCategory } from './routes/taskStatuses.mjs';
 import { createCommsProRouter } from './routes/commsPro.mjs';
 import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccessLevel, autoLinkEntities } from './routes/knowledgePro.mjs';
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
@@ -411,6 +412,7 @@ const workflowsRouter = createWorkflowsRouter({ db, broadcast });
 app.use('/api', workflowsRouter);
 app.use('/api', createBaseProRouter({ db, broadcast, createNotification }));
 app.use('/api', createTaskListsRouter({ db, broadcast }));
+app.use('/api', createTaskStatusesRouter({ db, broadcast }));
 app.use('/api', createWorkProRouter({ db, broadcast }));
 app.use('/api', createCommsProRouter({ db, broadcast }));
 app.use('/api', createKnowledgeProRouter({ db, broadcast }));
@@ -2870,6 +2872,15 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     }
   }
 
+  if (req.body?.custom_status_id) {
+    // An org-wide status, or a status of the list the new task was just added to.
+    const st = resolveStatusForTask(db, orgId, req.body.custom_status_id, id);
+    if (st) {
+      db.prepare(
+        "UPDATE tasks SET custom_status_id = ?, status = ?, completed_at = CASE WHEN ? = 'done' THEN COALESCE(completed_at, ?) ELSE NULL END WHERE id = ?",
+      ).run(st.id, st.category, st.category, new Date().toISOString(), id);
+    }
+  }
   const task = serializeTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
   recordTaskActivity(db, broadcast, {
     orgId,
@@ -3043,7 +3054,9 @@ app.post('/api/tasks/bulk', requirePermission(db, 'task:write'), (req, res) => {
     if (!existing) continue;
     if (action === 'status' && ['todo', 'doing', 'in_progress', 'review', 'done'].includes(String(value))) {
       const completedAt = value === 'done' ? existing.completed_at || now : null;
-      db.prepare('UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?').run(String(value), completedAt, id);
+      db.prepare(
+        'UPDATE tasks SET status = ?, completed_at = ?, custom_status_id = CASE WHEN custom_status_id IN (SELECT id FROM task_statuses WHERE category = ?) THEN custom_status_id ELSE NULL END WHERE id = ?',
+      ).run(String(value), completedAt, normalizeStatusCategory(value), id);
       if (existing.status !== String(value)) {
         recordTaskActivity(db, broadcast, {
           orgId,
@@ -3160,6 +3173,27 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
     return res.status(400).json({ error: 'Quy tắc lặp lại không hợp lệ' });
   }
 
+  // Custom status: picking one sets the category; changing the category drops a label that no longer fits.
+  let nextCustomStatusId = existing.custom_status_id || null;
+  let pickedCustomStatus = null;
+  if (b.custom_status_id !== undefined) {
+    if (b.custom_status_id === null || b.custom_status_id === '') {
+      nextCustomStatusId = null;
+    } else {
+      pickedCustomStatus = resolveStatusForTask(db, orgId, b.custom_status_id, existing.id);
+      if (!pickedCustomStatus) {
+        return res.status(400).json({ error: 'Trạng thái này không dùng được cho công việc', code: 'TASK_STATUS_INVALID' });
+      }
+      nextCustomStatusId = pickedCustomStatus.id;
+      if (b.status === undefined || normalizeStatusCategory(b.status) !== pickedCustomStatus.category) {
+        b.status = pickedCustomStatus.category;
+      }
+    }
+  } else if (b.status !== undefined && nextCustomStatusId) {
+    const cur = db.prepare('SELECT category FROM task_statuses WHERE id = ?').get(nextCustomStatusId);
+    if (!cur || cur.category !== normalizeStatusCategory(b.status)) nextCustomStatusId = null;
+  }
+
   const prevAssignees = parseJson(existing.assignee_ids_json, []);
   const existingAssignees = Array.isArray(prevAssignees) && prevAssignees.length > 0 ? prevAssignees : (existing.assignee_id ? [existing.assignee_id] : []);
   let nextAssignees = existingAssignees;
@@ -3252,9 +3286,22 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
     nextVersion,
     req.params.id,
   );
+  if ((existing.custom_status_id || null) !== nextCustomStatusId) {
+    db.prepare('UPDATE tasks SET custom_status_id = ? WHERE id = ?').run(nextCustomStatusId, req.params.id);
+  }
   const updatedRow = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
   const updated = serializeTask(updatedRow);
   broadcast('task:updated', updated, null, { orgId });
+  if (pickedCustomStatus && (existing.custom_status_id || null) !== pickedCustomStatus.id) {
+    recordTaskActivity(db, broadcast, {
+      orgId,
+      taskId: updated.id,
+      actorId: req.user.id,
+      action: 'custom_status_changed',
+      summary: `đã chuyển sang trạng thái "${pickedCustomStatus.name}"`,
+      meta: { custom_status_id: pickedCustomStatus.id },
+    });
+  }
 
   // R26: Record chronological activity log entries for every meaningful field change
   if (b.title !== undefined && String(b.title).trim() !== String(existing.title || '').trim()) {
