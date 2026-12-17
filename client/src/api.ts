@@ -1017,6 +1017,8 @@ export const api = {
     request<{ auth_url: string; state: string; redirect_uri: string; provider: string }>('/api/mail/oauth/start', {
       method: 'POST',
       body: JSON.stringify(body),
+      // Keeps the one-time browser-binding cookie when the API is on another origin.
+      credentials: 'include',
     }),
   getMailIdentities: () => request<{ identities: any[] }>('/api/mail/identities'),
   getMailLabels: () => request<{ labels: any[] }>('/api/mail/labels'),

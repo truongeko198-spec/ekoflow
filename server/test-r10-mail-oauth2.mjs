@@ -225,6 +225,7 @@ async function run() {
     const peer = await login('thaovy@ekotech.io.vn');
 
     let oauthState = '';
+    let browserCookie = '';
     let oauthAccountId = '';
 
     await step('1. Admin configures Google & Microsoft OAuth2 apps (ekov1: encrypted secret, no leak)', async () => {
@@ -261,19 +262,37 @@ async function run() {
       }
     });
 
-    await step('2. Non-admin Peer blocked (403) from Admin OAuth config; user starts PKCE flow', async () => {
+    await step('2. Non-admin Peer blocked (403) from Admin OAuth config; callback refused without the start browser cookie; user starts PKCE flow', async () => {
       const blocked = await peer.http.put('/api/admin/mail/oauth-apps/google', {
         client_id: 'evil',
         client_secret: 'evil',
       });
       assert.equal(blocked.status, 403);
 
-      const startRes = await peer.http.post('/api/mail/oauth/start', {
-        provider: 'google',
-        color: '#0E9F6E',
-        is_default: true,
+      // A start from someone else's browser: its consent link must not link a mailbox
+      // when finished in a browser that lacks the start's one-time cookie.
+      const foreign = await peer.http.post('/api/mail/oauth/start', { provider: 'google' });
+      assert.equal(foreign.status, 200);
+      assert.equal(foreign.data.binder, undefined, 'binder must not be in the JSON body');
+      const noCookie = await fetch(
+        `${BASE}/api/mail/oauth/callback?state=${encodeURIComponent(foreign.data.state)}&code=auth-code-777`,
+      );
+      assert.equal(noCookie.status, 400);
+      assert.ok((await noCookie.text()).includes('trình duyệt'));
+      const afterForeign = await peer.http.get('/api/mail/accounts');
+      assert.ok(!afterForeign.data.accounts.some((a) => a.email_address === 'thaovy.oauth@gmail.com'));
+
+      const rawStart = await fetch(`${BASE}/api/mail/oauth/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${peer.token}` },
+        body: JSON.stringify({ provider: 'google', color: '#0E9F6E', is_default: true }),
       });
+      const startRes = { status: rawStart.status, data: await rawStart.json() };
       assert.equal(startRes.status, 200);
+      const setCookie = rawStart.headers.getSetCookie ? rawStart.headers.getSetCookie() : [rawStart.headers.get('set-cookie') || ''];
+      const binderCookie = setCookie.find((c) => c.startsWith('ekf_mo_')) || '';
+      assert.ok(binderCookie.includes('HttpOnly'), 'binder cookie is HttpOnly');
+      browserCookie = binderCookie.split(';')[0];
       assert.ok(startRes.data.state);
       assert.ok(startRes.data.auth_url.includes('code_challenge_method=S256'));
       assert.ok(startRes.data.auth_url.includes('client_id=goog-client-123'));
@@ -283,6 +302,7 @@ async function run() {
     await step('3. Callback exchanges code, stores ekov1: tokens, verifies mailbox & blocks state replay', async () => {
       const cbRes = await fetch(
         `${BASE}/api/mail/oauth/callback?state=${encodeURIComponent(oauthState)}&code=auth-code-777`,
+        { headers: { Cookie: browserCookie } },
       );
       assert.equal(cbRes.status, 200);
       const html = await cbRes.text();
@@ -292,6 +312,7 @@ async function run() {
       // Replay must be rejected (400)
       const replay = await fetch(
         `${BASE}/api/mail/oauth/callback?state=${encodeURIComponent(oauthState)}&code=auth-code-777`,
+        { headers: { Cookie: browserCookie } },
       );
       assert.equal(replay.status, 400);
 

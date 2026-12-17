@@ -1425,6 +1425,7 @@ ensureColumn('emails', 'ics_raw', 'TEXT');
 ensureColumn('emails', 'ics_event_json', 'TEXT');
 ensureColumn('emails', 'linked_calendar_event_id', 'TEXT');
 ensureColumn('approvals', 'cc_user_ids_json', "TEXT NOT NULL DEFAULT '[]'");
+ensureColumn('mail_oauth_states', 'binder_hash', 'TEXT');
 ensureColumn('mail_accounts', 'color', "TEXT DEFAULT '#0052FF'");
 ensureColumn('mail_accounts', 'scope', "TEXT DEFAULT 'shared'");
 ensureColumn('mail_accounts', 'is_default', 'INTEGER DEFAULT 0');

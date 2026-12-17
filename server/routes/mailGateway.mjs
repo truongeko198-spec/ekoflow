@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
-import { getUserOrgId, hasPermission, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
+import { getUserOrgId, hasPermission, parseCookies, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
 import { encryptSecret } from '../cryptoVault.mjs';
 import { parseJson } from '../db.mjs';
 import {
@@ -15,6 +15,8 @@ import {
   verifySmtpAccount,
 } from '../mailGateway.mjs';
 import {
+  mailOAuthBinderCookieName,
+  mailOAuthBindingEnabled,
   createOAuthAuthorizationUrl,
   exchangeOAuthCallback,
   getPublicOAuthStatus,
@@ -28,6 +30,20 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
     const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
     const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3840').split(',')[0].trim();
     return `${proto}://${host}`;
+  }
+
+  function binderCookie(req, name, value, maxAgeSec) {
+    const secure = getRequestOrigin(req).startsWith('https:');
+    // SameSite=None lets desktop / mobile builds (API on another origin) keep it;
+    // browsers only allow that on https. Plain http (local dev) uses Lax.
+    const sameSite = secure ? 'SameSite=None; Secure' : 'SameSite=Lax';
+    return `${name}=${encodeURIComponent(value)}; Path=/api/mail/oauth; Max-Age=${maxAgeSec}; HttpOnly; ${sameSite}`;
+  }
+
+  function appendSetCookie(res, cookieStr) {
+    const prev = res.getHeader('Set-Cookie');
+    if (!prev) res.setHeader('Set-Cookie', [cookieStr]);
+    else res.setHeader('Set-Cookie', [...(Array.isArray(prev) ? prev : [String(prev)]), cookieStr]);
   }
 
   function getPreset(providerId) {
@@ -354,7 +370,11 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
         color,
         isDefault: Boolean(is_default),
       });
-      res.json(started);
+      const { binder, ...publicStart } = started;
+      if (mailOAuthBindingEnabled()) {
+        appendSetCookie(res, binderCookie(req, mailOAuthBinderCookieName(started.state), binder, 600));
+      }
+      res.json(publicStart);
     } catch (err) {
       res.status(err?.statusCode || 400).json({ error: err?.message || 'Không thể khởi tạo phiên OAuth2' });
     }
@@ -370,11 +390,15 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
       statusCode = 400;
       resultPayload.error = String(q.error_description || q.error || 'Người dùng đã hủy xác thực OAuth2');
     } else {
+      const cookieName = mailOAuthBinderCookieName(String(q.state || ''));
+      const binder = parseCookies(req.headers.cookie || '')[cookieName] || '';
+      appendSetCookie(res, binderCookie(req, cookieName, '', 0));
       try {
         const { account } = await exchangeOAuthCallback(db, {
           state: String(q.state || ''),
           code: String(q.code || ''),
           requestOrigin: origin,
+          binder,
         });
         resultPayload = {
           type: 'ekoflow:mail-oauth-complete',
