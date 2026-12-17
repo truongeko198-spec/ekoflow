@@ -4,6 +4,24 @@ import { decryptSecret, encryptSecret } from './cryptoVault.mjs';
 
 const SUPPORTED_PROVIDERS = new Set(['google', 'microsoft']);
 
+// Browser binding: the browser that pressed "Connect" gets a one-time cookie,
+// and only that browser can finish the callback. Without it, someone could
+// start a flow in their own EkoFlow account, send the Google/Microsoft consent
+// link to a victim, and get the victim's mailbox linked into their account.
+export const MAIL_OAUTH_BINDER_COOKIE_PREFIX = 'ekf_mo_';
+
+export function mailOAuthBindingEnabled() {
+  return String(process.env.EKOFLOW_MAIL_OAUTH_BROWSER_BINDING || '').toLowerCase() !== 'off';
+}
+
+export function mailOAuthBinderCookieName(state) {
+  return `${MAIL_OAUTH_BINDER_COOKIE_PREFIX}${String(state || '').slice(0, 16)}`;
+}
+
+function hashBinder(binder) {
+  return crypto.createHash('sha256').update(String(binder || '')).digest('hex');
+}
+
 function getProviderMeta(provider, tenantId = 'common') {
   const tid = String(tenantId || 'common').trim() || 'common';
   if (provider === 'google') {
@@ -190,14 +208,15 @@ export function createOAuthAuthorizationUrl(
   const state = crypto.randomBytes(32).toString('hex');
   const codeVerifier = crypto.randomBytes(32).toString('base64url');
   const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  const binder = crypto.randomBytes(32).toString('base64url');
   const now = Date.now();
   const createdAt = new Date(now).toISOString();
   const expiresAt = new Date(now + 10 * 60_000).toISOString();
 
   db.prepare('DELETE FROM mail_oauth_states WHERE expires_at < ?').run(createdAt);
   db.prepare(
-    `INSERT INTO mail_oauth_states (state, org_id, user_id, provider, redirect_uri, code_verifier, color, is_default, expires_at, created_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO mail_oauth_states (state, org_id, user_id, provider, redirect_uri, code_verifier, color, is_default, expires_at, created_at, binder_hash)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     state,
     oid,
@@ -209,6 +228,7 @@ export function createOAuthAuthorizationUrl(
     isDefault ? 1 : 0,
     expiresAt,
     createdAt,
+    hashBinder(binder),
   );
 
   const params = new URLSearchParams({
@@ -233,6 +253,7 @@ export function createOAuthAuthorizationUrl(
     state,
     redirect_uri: cfg.redirect_uri,
     provider,
+    binder,
   };
 }
 
@@ -247,7 +268,7 @@ function decodeJwtPayload(idToken) {
   }
 }
 
-export async function exchangeOAuthCallback(db, { state, code, requestOrigin = 'http://localhost:3840' }) {
+export async function exchangeOAuthCallback(db, { state, code, requestOrigin = 'http://localhost:3840', binder = '' }) {
   const cleanState = String(state || '').trim();
   const cleanCode = String(code || '').trim();
   if (!cleanState || !cleanCode) {
@@ -263,6 +284,17 @@ export async function exchangeOAuthCallback(db, { state, code, requestOrigin = '
 
   if (Date.parse(stRow.expires_at) <= Date.now()) {
     throw Object.assign(new Error('Phiên xác thực OAuth2 đã hết hạn, vui lòng thử lại'), { statusCode: 400 });
+  }
+
+  if (mailOAuthBindingEnabled()) {
+    const expected = Buffer.from(String(stRow.binder_hash || ''), 'utf8');
+    const got = Buffer.from(binder ? hashBinder(binder) : '', 'utf8');
+    if (!expected.length || expected.length !== got.length || !crypto.timingSafeEqual(expected, got)) {
+      throw Object.assign(
+        new Error('Phiên kết nối Email phải được hoàn tất trên chính trình duyệt đã bấm "Kết nối". Vui lòng thử lại từ EkoFlow.'),
+        { statusCode: 400, code: 'MAIL_OAUTH_BROWSER_MISMATCH' },
+      );
+    }
   }
 
   const cfg = resolveOAuthAppConfig(db, stRow.org_id, stRow.provider, requestOrigin);
