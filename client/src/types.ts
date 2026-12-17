@@ -515,6 +515,42 @@ export interface TaskRecurrenceConfig {
   occurrence_index?: number;
 }
 
+export interface SubtaskProgress {
+  children_total: number;
+  children_done: number;
+  checklist_total: number;
+  checklist_done: number;
+  total: number;
+  done: number;
+  percent: number | null;
+}
+
+export interface TaskTrashItem {
+  id: string;
+  task_id: string;
+  title: string;
+  child_count: number;
+  deleted_by: string | null;
+  deleted_by_name: string | null;
+  deleted_at: string;
+  purge_at: string;
+}
+
+export interface TaskTemplate {
+  id: string;
+  kind: 'task' | 'list';
+  name: string;
+  description: string;
+  visibility: 'org' | 'private';
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  task_count: number;
+  section_names: string[];
+  preview: { title: string; checklist_count: number } | null;
+}
+
 export interface TaskItem {
   id: string;
   title: string;
@@ -540,6 +576,7 @@ export interface TaskItem {
   recurrence_config?: TaskRecurrenceConfig;
   recurrence_series_id?: string | null;
   parent_task_id?: string | null;
+  subtask_progress?: SubtaskProgress;
   tags: string[];
   subtasks: Subtask[];
   cloud_files?: CloudFile[];

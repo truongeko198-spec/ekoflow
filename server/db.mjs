@@ -1283,6 +1283,7 @@ ensureColumn('tasks', 'recurrence_rule', "TEXT DEFAULT 'none'");
 ensureColumn('tasks', 'recurrence_config_json', "TEXT NOT NULL DEFAULT '{}'");
 ensureColumn('tasks', 'recurrence_series_id', 'TEXT');
 ensureColumn('tasks', 'parent_task_id', 'TEXT');
+db.exec('CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent_task_id)');
 
 ensureColumn('checkins', 'work_date', 'TEXT');
 ensureColumn('checkins', 'late_minutes', 'INTEGER NOT NULL DEFAULT 0');
@@ -1697,6 +1698,34 @@ db.exec(`
     created_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_task_statuses_org ON task_statuses(org_id, list_id);
+
+  CREATE TABLE IF NOT EXISTS task_trash (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    task_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    parent_task_id TEXT,
+    child_count INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT,
+    deleted_by TEXT,
+    deleted_at TEXT NOT NULL,
+    snapshot_json TEXT NOT NULL DEFAULT '{}'
+  );
+  CREATE INDEX IF NOT EXISTS idx_task_trash_org ON task_trash(org_id, deleted_at);
+
+  CREATE TABLE IF NOT EXISTS task_templates (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'task',
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    visibility TEXT NOT NULL DEFAULT 'org',
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_task_templates_org ON task_templates(org_id, kind);
 `);
 ensureColumn('tasks', 'custom_status_id', 'TEXT');
 
@@ -2921,6 +2950,30 @@ export function enrichChannelForUser(channel, userId) {
   };
 }
 
+// Progress of a task from its child tasks (parent_task_id) and checklist items.
+// A checklist item that was promoted to a child task counts once, as the child.
+export function computeSubtaskProgress(taskId, checklist = []) {
+  const agg = db
+    .prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) AS done FROM tasks WHERE parent_task_id = ?")
+    .get(taskId) || {};
+  const items = (checklist || []).filter((s) => s && !s.promoted_task_id);
+  const childrenTotal = Number(agg.total || 0);
+  const childrenDone = Number(agg.done || 0);
+  const checklistTotal = items.length;
+  const checklistDone = items.filter((s) => Boolean(s.done)).length;
+  const total = childrenTotal + checklistTotal;
+  const done = childrenDone + checklistDone;
+  return {
+    children_total: childrenTotal,
+    children_done: childrenDone,
+    checklist_total: checklistTotal,
+    checklist_done: checklistDone,
+    total,
+    done,
+    percent: total > 0 ? Math.round((done / total) * 100) : null,
+  };
+}
+
 export function serializeTask(row) {
   if (!row) return null;
   const commentCount = db.prepare('SELECT COUNT(*) as c FROM task_comments WHERE task_id = ?').get(row.id)?.c || 0;
@@ -2932,6 +2985,7 @@ export function serializeTask(row) {
   const followerIds = parseJson(row.follower_ids_json, []);
   const completedBy = parseJson(row.completed_by_json, []);
   const subtasksRaw = parseJson(row.subtasks_json, []);
+  const subtaskProgress = computeSubtaskProgress(row.id, Array.isArray(subtasksRaw) ? subtasksRaw : []);
   const sourceChannel = row.source_channel_id
     ? db.prepare('SELECT name FROM channels WHERE id = ?').get(row.source_channel_id)
     : null;
@@ -2991,6 +3045,7 @@ export function serializeTask(row) {
     parent_task_id: row.parent_task_id || null,
     tags: parseJson(row.tags_json, []),
     subtasks: Array.isArray(subtasksRaw) ? subtasksRaw : [],
+    subtask_progress: subtaskProgress,
     cloud_files: parseJson(row.cloud_files_json, []),
     linked_doc_ids: parseJson(row.linked_doc_ids_json, []),
     custom_fields: parseJson(row.custom_fields_json, {}),

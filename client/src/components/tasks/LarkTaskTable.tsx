@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { TaskMemberPickerPopover } from './TaskMemberPickerPopover';
 import type { TaskItem, TaskList, TaskViewPrefs, User } from '../../types';
+import { taskProgress } from '../../utils/taskProgress';
 
 export interface LarkTaskTableProps {
   tasks: TaskItem[];
@@ -529,7 +530,6 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                   const isChecked = selectedTaskIds.includes(t.id);
                   const ownerIds = t.assignee_ids?.length ? t.assignee_ids : t.assignee_id ? [t.assignee_id] : [];
                   const ownerUsers = ownerIds.map((id) => getUser(id)).filter(Boolean) as User[];
-                  const doneSub = t.subtasks.filter((s) => s.done).length;
                   const parentTask = t.parent_task_id ? allTasksMap.get(t.parent_task_id) : null;
                   const isOverdue = Boolean(t.due_date && t.due_date < todayIso && t.status !== 'done');
                   const isExpanded = Boolean(expandedTaskIds[t.id]);
@@ -638,11 +638,15 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                                   >
                                     {t.title}
                                   </span>
-                                  {t.subtasks.length > 0 && (
-                                    <span className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[10px] font-num font-bold" style={{ color: 'var(--text-muted)' }}>
-                                      {doneSub}/{t.subtasks.length}
-                                    </span>
-                                  )}
+                                  {(() => {
+                                    const prog = taskProgress(t);
+                                    if (prog.total === 0) return null;
+                                    return (
+                                      <span data-testid={`lark-progress-${t.id}`} className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[10px] font-num font-bold" style={{ color: 'var(--text-muted)' }}>
+                                        {prog.done}/{prog.total}
+                                      </span>
+                                    );
+                                  })()}
                                   {(t.comment_count || 0) > 0 && (
                                     <span className="inline-flex items-center gap-0.5 text-[10px] font-num" style={{ color: 'var(--text-muted)' }}>
                                       <MessageSquare className="w-3 h-3" /> {t.comment_count}

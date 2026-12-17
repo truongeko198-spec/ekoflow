@@ -20,7 +20,7 @@ export function canEditTaskList(role) {
   return role === 'owner' || role === 'editor';
 }
 
-function serializeTaskList(db, row, currentUser = null) {
+export function serializeTaskList(db, row, currentUser = null) {
   if (!row) return null;
   const sections = db
     .prepare('SELECT * FROM task_list_sections WHERE list_id = ? ORDER BY position ASC, created_at ASC')
