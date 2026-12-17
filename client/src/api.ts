@@ -1322,6 +1322,9 @@ export const api = {
 
   // Doc ACL, Comments & Cross-Module Links
   getDocPermissions: (docId: string) => request<any>(`/api/docs/${docId}/permissions`),
+  getSheetPermissions: (sheetId: string) => request<any>(`/api/sheets/${sheetId}/permissions`),
+  updateSheetPermissions: (sheetId: string, body: { visibility?: string; org_access?: string; entries?: { subject_type: string; subject_id: string; access_level: string }[] }) =>
+    request<any>(`/api/sheets/${sheetId}/permissions`, { method: 'PUT', body: JSON.stringify(body) }),
   updateDocPermissions: (docId: string, body: any) =>
     request<any>(`/api/docs/${docId}/permissions`, { method: 'PUT', body: JSON.stringify(body) }),
   getDocComments: (docId: string) => request<any[]>(`/api/docs/${docId}/comments`),
