@@ -226,6 +226,20 @@
     "sharedSheet": "Đã chia sẻ bảng tính vào Chat",
     "shareSheetError": "Không thể chia sẻ bảng tính"
   },
+  "offline": {
+    "savedPending": "Đã lưu ngoại tuyến — sẽ đồng bộ khi có mạng",
+    "viewingCached": "Đang xem bản lưu trên máy",
+    "synced": "Đã đồng bộ bảng tính trực tuyến",
+    "conflict409": "Bảng tính trên máy chủ đã thay đổi khi bạn ngoại tuyến. Hãy lưu thành bản sao hoặc ghi đè bản mới nhất.",
+    "conflict403": "Bạn không còn quyền ghi đè lên bảng tính gốc sau khi có mạng lại. Bạn có thể lưu bản sửa ngoại tuyến thành một bản sao mới.",
+    "saveAsCopy": "Lưu thành bản sao",
+    "overwrite": "Ghi đè",
+    "copySuffix": "Bản sao ngoại tuyến",
+    "resolving": "Đang xử lý...",
+    "conflictResolvedCopy": "Đã lưu bản sửa ngoại tuyến thành bản sao mới",
+    "conflictResolvedOverwrite": "Đã ghi đè bản sửa ngoại tuyến lên máy chủ",
+    "conflictResolveError": "Không thể xử lý xung đột đồng bộ"
+  },
   "errors": {
     "loadError": "Không thể tải bảng tính. Vui lòng thử lại."
   }

@@ -105,6 +105,20 @@
     "toasts": {
       "docSaved": "文档已保存"
     },
+    "offline": {
+      "savedPending": "已离线保存 — 联网后同步",
+      "viewingCached": "正在查看本地离线缓存",
+      "synced": "文档已联网同步",
+      "conflict409": "您离线期间服务器上的文档已更新。您可以将离线更改另存为副本，或直接覆盖服务器版本。",
+      "conflict403": "您已没有权限覆盖原文档，可将离线更改另存为新副本。",
+      "saveAsCopy": "另存为副本",
+      "overwrite": "覆盖",
+      "copySuffix": "离线副本",
+      "resolving": "正在处理...",
+      "conflictResolvedCopy": "已将离线更改保存为新副本",
+      "conflictResolvedOverwrite": "已用离线更改覆盖服务器版本",
+      "conflictResolveError": "无法处理同步冲突"
+    },
     "blocks": {
       "insertTitle": "插入内容块（点击 + 或输入 /）",
       "deleteBlock": "删除块",

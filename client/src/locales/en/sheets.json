@@ -226,6 +226,20 @@
     "sharedSheet": "Shared spreadsheet to Messenger",
     "shareSheetError": "Could not share spreadsheet"
   },
+  "offline": {
+    "savedPending": "Saved offline — will sync when online",
+    "viewingCached": "Viewing cached offline copy",
+    "synced": "Spreadsheet synced online",
+    "conflict409": "This spreadsheet changed on the server while you were offline. Save your edits as a copy or overwrite the latest version.",
+    "conflict403": "You no longer have permission to overwrite the original spreadsheet. Save your offline edits as a new copy instead.",
+    "saveAsCopy": "Save as copy",
+    "overwrite": "Overwrite",
+    "copySuffix": "Offline copy",
+    "resolving": "Resolving...",
+    "conflictResolvedCopy": "Saved offline edits as a new copy",
+    "conflictResolvedOverwrite": "Overwrote server version with offline edits",
+    "conflictResolveError": "Could not resolve sync conflict"
+  },
   "errors": {
     "loadError": "Could not load spreadsheet. Please try again."
   }

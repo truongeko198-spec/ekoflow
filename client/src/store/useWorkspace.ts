@@ -9,9 +9,14 @@ import {
   listOutbox,
   loadBootstrapCache,
   loadChannelMessagesCache,
+  processOutboxQueue,
   removeOutbox,
   saveBootstrapCache,
   saveChannelMessagesCache,
+  saveDocCache,
+  saveDocsListCache,
+  saveSheetCache,
+  saveSheetsListCache,
 } from '../utils/offlineStore';
 import {
   isPrefsMutedNow,
@@ -440,6 +445,8 @@ export function useWorkspace() {
         setSavedAccounts(upsertSavedAccount(getAuthToken()!, data.auth.user));
       }
       void saveBootstrapCache(serverKey, data);
+      if (Array.isArray(data.docs)) void saveDocsListCache(serverKey, data.docs);
+      if (Array.isArray(data.spreadsheets)) void saveSheetsListCache(serverKey, data.spreadsheets);
 
       const firstCh = data.channels?.[0]?.id;
       if (firstCh) {
@@ -1067,13 +1074,12 @@ export function useWorkspace() {
 
   const flushOutbox = useCallback(async () => {
     if (!getAuthToken() || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
-    const queued = await listOutbox();
-    for (const item of queued) {
-      if (!item.id) continue;
-      try {
+    await processOutboxQueue({
+      listItems: listOutbox,
+      removeItem: removeOutbox,
+      execItem: async (item) => {
         if (item.kind === 'chat:send' && item.channel_id) {
           const sent: any = await api.sendMessage(item.channel_id, item.payload);
-          await removeOutbox(item.id);
           if (item.temp_id) {
             setMessagesByChannel((prev) => ({
               ...prev,
@@ -1082,15 +1088,37 @@ export function useWorkspace() {
           }
         } else if (item.kind === 'attendance:toggle') {
           await api.toggleCheckin(item.payload);
-          await removeOutbox(item.id);
+        } else if (item.kind === 'doc:patch' && item.entity_id) {
+          const updated: any = await api.patchDoc(item.entity_id, item.payload);
+          const srvKey = getServerBaseUrl() || 'local';
+          if (updated?.id) {
+            setDocs((prev) => prev.map((d) => (d.id === updated.id ? { ...d, ...updated } : d)));
+            void saveDocCache(srvKey, updated);
+          }
+          window.dispatchEvent(new CustomEvent('ekoflow:offline-synced', { detail: { kind: 'doc:patch', entityId: item.entity_id, data: updated } }));
+        } else if (item.kind === 'sheet:patch' && item.entity_id) {
+          const updated: any = await api.patchSheet(item.entity_id, item.payload);
+          const srvKey = getServerBaseUrl() || 'local';
+          if (updated?.id) {
+            setSpreadsheets((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
+            void saveSheetCache(srvKey, updated);
+          }
+          window.dispatchEvent(new CustomEvent('ekoflow:offline-synced', { detail: { kind: 'sheet:patch', entityId: item.entity_id, data: updated } }));
         }
-      } catch (err: any) {
-        if (!err?.status) break; // still offline
-        if (err.status >= 400 && err.status < 500) {
-          await removeOutbox(item.id); // drop permanent client validation failure
-        }
-      }
-    }
+      },
+      onConflict: (item, conflict) => {
+        window.dispatchEvent(
+          new CustomEvent('ekoflow:offline-conflict', {
+            detail: {
+              kind: item.kind,
+              entityId: item.entity_id,
+              conflict,
+              item: { ...item, conflict },
+            },
+          }),
+        );
+      },
+    });
     setOutboxCount(await countOutbox());
   }, []);
 
@@ -1158,11 +1186,16 @@ export function useWorkspace() {
       void flushOutbox();
     };
     const onOffline = () => setIsOnline(false);
+    const onOfflineResolved = () => {
+      countOutbox().then(setOutboxCount).catch(() => {});
+    };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('ekoflow:offline-conflict-resolved', onOfflineResolved);
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('ekoflow:offline-conflict-resolved', onOfflineResolved);
     };
   }, [flushOutbox]);
 
