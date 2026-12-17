@@ -40,6 +40,10 @@ import {
   LayoutTemplate,
   BookmarkPlus,
   CornerDownRight,
+  GripVertical,
+  PanelLeftClose,
+  PanelLeftOpen,
+  SlidersHorizontal,
 } from 'lucide-react';
 import TaskStatusManager from '../components/tasks/TaskStatusManager';
 import TaskTrashPanel from '../components/tasks/TaskTrashPanel';
@@ -48,6 +52,12 @@ import { taskProgress } from '../utils/taskProgress';
 import { api, formatBytes, formatDateShort, withAuthUrl } from '../api';
 import { workExtApi } from '../api/workExt';
 import { formatDate, getWeekdayNames } from '../utils/fmt';
+import {
+  computeKanbanDropPositions,
+  groupTasksBySwimlane,
+  isColumnOverWip,
+  type KanbanSwimlaneMode,
+} from '../utils/kanbanUtils';
 import { MotionModal, StatusBadge } from '../components/ui';
 import { EntityLinksPanel } from '../components/EntityLinksPanel';
 import { CloudPickerModal } from '../components/chat/CloudPickerModal';
@@ -79,6 +89,9 @@ import type {
 
 interface TasksViewProps {
   tasks: TaskItem[];
+  tasksMeta?: { total: number; loaded: number; limit: number; has_more: boolean; next_offset: number };
+  loadingMoreTasks?: boolean;
+  onLoadMoreTasks?: () => void | Promise<void>;
   projects: TaskProject[];
   channels?: Channel[];
   cloudFiles: CloudFile[];
@@ -135,6 +148,9 @@ function cloudToPreviewRecord(f: CloudFile): FileRecord {
 
 export const TasksView: React.FC<TasksViewProps> = ({
   tasks: rawTasks,
+  tasksMeta,
+  loadingMoreTasks = false,
+  onLoadMoreTasks,
   projects,
   channels = [],
   cloudFiles,
@@ -282,6 +298,24 @@ export const TasksView: React.FC<TasksViewProps> = ({
   const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [touchDrag, setTouchDrag] = useState<{ taskId: string; title: string; x: number; y: number } | null>(null);
+  const [swimlaneMode, setSwimlaneMode] = useState<KanbanSwimlaneMode>('none');
+  const [collapsedCols, setCollapsedCols] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ekoflow_kanban_collapsed_cols') || '{}') || {};
+    } catch {
+      return {};
+    }
+  });
+  const [wipLimits, setWipLimits] = useState<Record<string, number>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ekoflow_kanban_wip_limits') || '{}') || {};
+    } catch {
+      return {};
+    }
+  });
+  const [wipEditorCol, setWipEditorCol] = useState<string | null>(null);
+  const [wipInputDraft, setWipInputDraft] = useState<string>('0');
   const [createOpen, setCreateOpen] = useState(false);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [cloudPickerOpen, setCloudPickerOpen] = useState(false);
@@ -557,31 +591,54 @@ export const TasksView: React.FC<TasksViewProps> = ({
     showToast(t('undo.revertedToast', { title: target.title }));
   }
 
-  async function handleKanbanDrop(colId: TaskItem['status'], beforeTaskId?: string, customId: string | null = null) {
-    if (!draggedId || !canWrite) return;
-    const movingId = draggedId;
+  function toggleColumnCollapsed(colKey: string) {
+    setCollapsedCols((prev) => {
+      const next = { ...prev, [colKey]: !prev[colKey] };
+      try {
+        localStorage.setItem('ekoflow_kanban_collapsed_cols', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
+
+  function saveColumnWipLimit(colKey: string, rawVal: string) {
+    const parsed = Math.max(0, Math.min(200, Math.round(Number(rawVal) || 0)));
+    setWipLimits((prev) => {
+      const next = { ...prev };
+      if (parsed > 0) next[colKey] = parsed;
+      else delete next[colKey];
+      try {
+        localStorage.setItem('ekoflow_kanban_wip_limits', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    setWipEditorCol(null);
+  }
+
+  async function handleKanbanDrop(
+    colId: TaskItem['status'],
+    beforeTaskId?: string,
+    customId: string | null = null,
+    overrideMovingId?: string,
+  ) {
+    const movingId = overrideMovingId || draggedId;
+    if (!movingId || !canWrite) return;
     setDraggedId(null);
     const movingTask = tasks.find((t) => t.id === movingId);
     if (!movingTask) return;
 
+    const colKey = customId ? `cs-${customId}` : colId;
     const colTasks = filtered
       .filter((t) => taskInColumn(t, { id: colId, customId }) && t.id !== movingId)
       .sort((a, b) => Number(a.position || 0) - Number(b.position || 0));
 
-    let nextPos = Number(movingTask.position || 0);
-    if (beforeTaskId) {
-      const idx = colTasks.findIndex((t) => t.id === beforeTaskId);
-      if (idx === 0) {
-        nextPos = Number(colTasks[0].position || 1000) / 2;
-      } else if (idx > 0) {
-        nextPos = (Number(colTasks[idx - 1].position || 0) + Number(colTasks[idx].position || 0)) / 2;
-      } else {
-        const lastPos = colTasks.length ? Number(colTasks[colTasks.length - 1].position || 0) : 0;
-        nextPos = lastPos + 1000;
-      }
-    } else {
-      const lastPos = colTasks.length ? Number(colTasks[colTasks.length - 1].position || 0) : 0;
-      nextPos = lastPos + 1000;
+    const plan = computeKanbanDropPositions(colTasks, movingId, beforeTaskId);
+    const nextPos = plan.position;
+    const wipLim = wipLimits[colKey] ?? wipLimits[colId];
+    const nextCount = colTasks.length + 1;
+    if (isColumnOverWip(nextCount, wipLim)) {
+      const colMeta = boardColumns.find((c) => c.key === colKey) || boardColumns.find((c) => c.id === colId);
+      showToast(t('kanban.wipExceededWarning', { column: colMeta ? colMeta.label : colId, count: nextCount, limit: wipLim }), 'err');
     }
 
     if (colId === 'done' && movingTask.status !== 'done') {
@@ -589,7 +646,46 @@ export const TasksView: React.FC<TasksViewProps> = ({
       window.setTimeout(() => setJustCompletedId((cur) => (cur === movingId ? null : cur)), 650);
     }
 
-    const updated = await handlePatchTaskSafe(movingId, { status: colId, custom_status_id: customId, position: nextPos });
+    let updated: any = null;
+    if (plan.needsRebalance && plan.rebalanced.length > 0) {
+      setOptimisticTasks((prev) => {
+        const copy = { ...prev };
+        for (const item of plan.rebalanced) {
+          copy[item.id] = {
+            ...(copy[item.id] || {}),
+            position: item.position,
+            ...(item.id === movingId ? { status: colId, custom_status_id: customId } : {}),
+          };
+        }
+        return copy;
+      });
+      try {
+        const res = await api.reorderTasks(
+          plan.rebalanced.map((item) => ({
+            id: item.id,
+            position: item.position,
+            ...(item.id === movingId ? { status: colId, custom_status_id: customId } : {}),
+          })),
+        );
+        updated =
+          res.updated?.find((u) => u.id === movingId) || {
+            ...movingTask,
+            status: colId,
+            custom_status_id: customId,
+            position: nextPos,
+          };
+      } catch (err: any) {
+        showToast(err?.message || t('errors.updateTask'), 'err');
+      } finally {
+        setOptimisticTasks((prev) => {
+          const copy = { ...prev };
+          for (const item of plan.rebalanced) delete copy[item.id];
+          return copy;
+        });
+      }
+    } else {
+      updated = await handlePatchTaskSafe(movingId, { status: colId, custom_status_id: customId, position: nextPos });
+    }
     if (updated && colId === 'done' && movingTask.status !== 'done') {
       if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
       setUndoToast({ taskId: movingId, title: movingTask.title, prevStatus: movingTask.status });
@@ -1055,6 +1151,40 @@ export const TasksView: React.FC<TasksViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {tasksMeta?.has_more && onLoadMoreTasks && (
+            <button
+              type="button"
+              data-testid="tasks-load-more-btn"
+              disabled={loadingMoreTasks}
+              onClick={() => void onLoadMoreTasks()}
+              className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-50"
+              style={{ borderColor: 'var(--border-subtle)', color: 'var(--accent)' }}
+            >
+              <RefreshCw className={`w-3 h-3 ${loadingMoreTasks ? 'animate-spin' : ''}`} />
+              <span>
+                {loadingMoreTasks
+                  ? t('kanban.loadingMore')
+                  : t('kanban.loadMore', { loaded: tasks.length, total: tasksMeta.total })}
+              </span>
+            </button>
+          )}
+          {(viewMode === 'kanban' || viewMode === 'focus') && (
+            <div className="flex items-center gap-1.5">
+              <span className="hidden lg:inline text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                {t('kanban.swimlaneLabel')}
+              </span>
+              <select
+                data-testid="kanban-swimlane-select"
+                value={swimlaneMode}
+                onChange={(e) => setSwimlaneMode(e.target.value as KanbanSwimlaneMode)}
+                className="studio-input rounded-lg px-2 py-1.5 text-xs font-medium"
+              >
+                <option value="none">{t('kanban.swimlaneNone')}</option>
+                <option value="assignee">{t('kanban.swimlaneAssignee')}</option>
+                <option value="priority">{t('kanban.swimlanePriority')}</option>
+              </select>
+            </div>
+          )}
           <button
             onClick={() => setStatusModalOpen(true)}
             data-testid="tasks-statuses-btn"
@@ -1102,28 +1232,139 @@ export const TasksView: React.FC<TasksViewProps> = ({
 
       {/* Content */}
       {viewMode === 'kanban' || viewMode === 'focus' ? (
-        <div className="flex-1 overflow-x-auto overflow-y-hidden p-4 flex gap-3.5">
+        <div className="flex-1 overflow-auto p-4 space-y-4">
+          {groupTasksBySwimlane(
+            filtered,
+            swimlaneMode,
+            (id) => getUser(id)?.name || t('kanban.unassignedLane'),
+            (prio) => (PRIORITY_LABEL_KEYS[prio] ? t(PRIORITY_LABEL_KEYS[prio]) : prio),
+            t('kanban.unassignedLane'),
+          ).map((lane) => (
+            <div key={lane.key} className="space-y-2">
+              {swimlaneMode !== 'none' && (
+                <div className="flex items-center gap-2 px-1">
+                  <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)]" style={{ color: 'var(--text-primary)' }}>
+                    {lane.label} ({lane.tasks.length})
+                  </span>
+                  <div className="flex-1 h-px" style={{ background: 'var(--border-subtle)' }} />
+                </div>
+              )}
+              <div className="flex gap-3.5 items-stretch min-h-[260px]">
           {boardColumns.map((col) => {
-            const colTasks = filtered
+            const colTasks = lane.tasks
               .filter((t) => taskInColumn(t, col))
               .sort((a, b) => Number(a.position || 0) - Number(b.position || 0));
+            const allColTasksCount = filtered.filter((t) => taskInColumn(t, col)).length;
+            const wipLim = wipLimits[col.key] ?? (!col.customId ? wipLimits[col.id] : undefined);
+            const overWip = isColumnOverWip(allColTasksCount, wipLim);
+            const isCollapsed = Boolean(collapsedCols[col.key]);
+            if (isCollapsed) {
+              return (
+                <div
+                  key={col.key}
+                  data-testid={`kanban-col-${col.key}`}
+                  data-kanban-col={col.id}
+                  data-kanban-custom-status={col.customId || ''}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => handleKanbanDrop(col.id, undefined, col.customId)}
+                  onClick={() => toggleColumnCollapsed(col.key)}
+                  title={t('kanban.expandCol')}
+                  className={`w-12 shrink-0 flex flex-col items-center justify-between py-3 rounded-xl border cursor-pointer hover:border-[#0052FF]/50 transition ${
+                    overWip ? 'ring-2 ring-rose-500/60' : ''
+                  }`}
+                  style={{ background: 'var(--bg-sidebar)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <PanelLeftOpen className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
+                  <span className="text-[11px] font-extrabold [writing-mode:vertical-rl] rotate-180 tracking-wide">
+                    {col.label}
+                  </span>
+                  <span
+                    className={`text-[11px] font-num font-bold px-1.5 py-0.5 rounded ${
+                      overWip ? 'bg-rose-500/15 text-rose-600' : 'bg-[var(--bg-card)]'
+                    }`}
+                  >
+                    {colTasks.length}{wipLim ? `/${wipLim}` : ''}
+                  </span>
+                </div>
+              );
+            }
             return (
               <div
                 key={col.key}
                 data-testid={`kanban-col-${col.key}`}
+                data-kanban-col={col.id}
+                data-kanban-custom-status={col.customId || ''}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => handleKanbanDrop(col.id, undefined, col.customId)}
-                className="w-76 shrink-0 flex flex-col rounded-xl p-2.5 border"
-                style={{ background: 'var(--bg-sidebar)', borderColor: 'var(--border-subtle)' }}
+                className={`w-76 shrink-0 flex flex-col rounded-xl p-2.5 border relative ${
+                  overWip ? 'ring-2 ring-rose-500/50 border-rose-400' : ''
+                }`}
+                style={{ background: 'var(--bg-sidebar)', borderColor: overWip ? undefined : 'var(--border-subtle)' }}
               >
-                <div className="flex items-center justify-between px-1.5 py-1.5 mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ background: col.color }} />
-                    <span className="text-xs font-extrabold">{col.label}</span>
+                <div className="flex items-center justify-between px-1.5 py-1.5 mb-2 gap-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: col.color }} />
+                    <span className="text-xs font-extrabold truncate">{col.label}</span>
                   </div>
-                  <span className="text-xs font-num font-bold px-2 py-0.5 rounded bg-[var(--bg-card)]" style={{ color: 'var(--text-muted)' }}>
-                    {colTasks.length}
-                  </span>
+                  <div className="flex items-center gap-1 shrink-0 relative">
+                    <button
+                      type="button"
+                      data-testid={`kanban-wip-btn-${col.key}`}
+                      title={t('kanban.wipLimitTitle')}
+                      onClick={() => {
+                        if (wipEditorCol === col.key) {
+                          setWipEditorCol(null);
+                        } else {
+                          setWipInputDraft(String(wipLim || 0));
+                          setWipEditorCol(col.key);
+                        }
+                      }}
+                      className={`text-xs font-num font-bold px-2 py-0.5 rounded inline-flex items-center gap-1 cursor-pointer ${
+                        overWip ? 'bg-rose-500/15 text-rose-600' : 'bg-[var(--bg-card)]'
+                      }`}
+                      style={overWip ? undefined : { color: 'var(--text-muted)' }}
+                    >
+                      <span>{colTasks.length}{wipLim ? `/${wipLim}` : ''}</span>
+                      <SlidersHorizontal className="w-2.5 h-2.5 opacity-60" />
+                    </button>
+                    <button
+                      type="button"
+                      data-testid={`kanban-collapse-btn-${col.key}`}
+                      title={t('kanban.collapseCol')}
+                      onClick={() => toggleColumnCollapsed(col.key)}
+                      className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      <PanelLeftClose className="w-3.5 h-3.5" />
+                    </button>
+                    {wipEditorCol === col.key && (
+                      <div
+                        className="absolute right-0 top-7 z-30 p-2 rounded-xl border shadow-lg w-44 space-y-1.5"
+                        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                      >
+                        <div className="text-[10.5px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                          {t('kanban.wipLimitPrompt', { column: col.label })}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            min={0}
+                            max={200}
+                            value={wipInputDraft}
+                            onChange={(e) => setWipInputDraft(e.target.value)}
+                            className="studio-input flex-1 rounded px-2 py-1 text-xs font-num"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => saveColumnWipLimit(col.key, wipInputDraft)}
+                            className="studio-btn-primary rounded px-2 py-1 text-[11px] font-semibold cursor-pointer"
+                          >
+                            OK
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
@@ -1152,10 +1393,54 @@ export const TasksView: React.FC<TasksViewProps> = ({
                         }}
                         onClick={() => setSelectedTaskId(task.id)}
                         data-testid={`kanban-card-${task.id}`}
+                        data-kanban-card={task.id}
                         className="studio-card rounded-lg p-3 space-y-2 cursor-pointer hover:border-[#0052FF]/50 transition-colors"
                       >
                         <div className="flex items-center justify-between gap-1">
                           <div className="flex items-center gap-1 flex-wrap">
+                            {canWrite && (
+                              <span
+                                role="button"
+                                aria-label={t('kanban.touchDragHint')}
+                                title={t('kanban.touchDragHint')}
+                                onClick={(e) => e.stopPropagation()}
+                                onTouchStart={(e) => {
+                                  if (!e.touches?.[0]) return;
+                                  e.stopPropagation();
+                                  const touch = e.touches[0];
+                                  setDraggedId(task.id);
+                                  setTouchDrag({ taskId: task.id, title: task.title, x: touch.clientX, y: touch.clientY });
+                                }}
+                                onTouchMove={(e) => {
+                                  if (!touchDrag || !e.touches?.[0]) return;
+                                  const touch = e.touches[0];
+                                  setTouchDrag((prev) => (prev ? { ...prev, x: touch.clientX, y: touch.clientY } : null));
+                                }}
+                                onTouchEnd={(e) => {
+                                  if (!touchDrag) return;
+                                  e.stopPropagation();
+                                  const touch = e.changedTouches?.[0];
+                                  const moving = touchDrag.taskId;
+                                  setTouchDrag(null);
+                                  if (!touch) return;
+                                  const hitEl = document.elementFromPoint(touch.clientX, touch.clientY) as HTMLElement | null;
+                                  const cardEl = hitEl?.closest('[data-kanban-card]') as HTMLElement | null;
+                                  const colEl = hitEl?.closest('[data-kanban-col]') as HTMLElement | null;
+                                  const targetCol = colEl?.getAttribute('data-kanban-col') as TaskItem['status'] | null;
+                                  const targetCustomId = colEl?.getAttribute('data-kanban-custom-status') || null;
+                                  const targetBefore = cardEl?.getAttribute('data-kanban-card') || undefined;
+                                  if (targetCol && targetBefore !== moving) {
+                                    void handleKanbanDrop(targetCol, targetBefore, targetCustomId, moving);
+                                  } else {
+                                    setDraggedId(null);
+                                  }
+                                }}
+                                className="touch-none p-0.5 rounded hover:bg-[var(--bg-subtle)] cursor-grab active:cursor-grabbing shrink-0"
+                                style={{ color: 'var(--text-muted)' }}
+                              >
+                                <GripVertical className="w-3.5 h-3.5" />
+                              </span>
+                            )}
                             <button
                               type="button"
                               disabled={!canWrite}
@@ -1298,6 +1583,17 @@ export const TasksView: React.FC<TasksViewProps> = ({
               </div>
             );
           })}
+              </div>
+            </div>
+          ))}
+          {touchDrag && (
+            <div
+              className="fixed z-50 pointer-events-none px-3 py-1.5 rounded-lg bg-[#0052FF] text-white text-xs font-bold shadow-xl max-w-[220px] truncate"
+              style={{ left: touchDrag.x + 10, top: touchDrag.y - 24 }}
+            >
+              {touchDrag.title}
+            </div>
+          )}
         </div>
       ) : viewMode === 'list' ? (
         <LarkTaskTable

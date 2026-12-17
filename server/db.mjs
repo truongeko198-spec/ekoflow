@@ -5550,7 +5550,7 @@ export function seedCleanProduction() {
   });
 }
 
-export function getBootstrapData(currentUser = null, permissions = []) {
+export function getBootstrapData(currentUser = null, permissions = [], opts = {}) {
   const isGuest = currentUser?.role_key === 'guest';
   if (currentUser && !currentUser.active_org_id) {
     const memberOrgs = db
@@ -5673,10 +5673,14 @@ export function getBootstrapData(currentUser = null, permissions = []) {
   const projects = db
     .prepare("SELECT * FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
     .all(activeOrgId);
-  const taskRows = db
+  const rawTasksLimit = opts?.tasksLimit !== undefined ? Number(opts.tasksLimit) : Number(process.env.EKOFLOW_BOOTSTRAP_TASKS_LIMIT || 200);
+  const tasksLimit = Number.isFinite(rawTasksLimit) ? Math.max(1, Math.min(1000, Math.round(rawTasksLimit))) : 200;
+  const rawTaskRows = db
     .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
     .all(activeOrgId);
-  const tasks = (currentUser ? filterVisibleTasks(db, currentUser, taskRows, activeOrgId) : taskRows).map(serializeTask);
+  const visibleTaskRows = currentUser ? filterVisibleTasks(db, currentUser, rawTaskRows, activeOrgId) : rawTaskRows;
+  const totalTasks = visibleTaskRows.length;
+  const tasks = visibleTaskRows.slice(0, tasksLimit).map(serializeTask);
   const docs = isGuest
     ? []
     : db
@@ -5847,6 +5851,13 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     approvals,
     projects,
     tasks,
+    tasks_meta: {
+      total: totalTasks,
+      loaded: tasks.length,
+      limit: tasksLimit,
+      has_more: tasks.length < totalTasks,
+      next_offset: tasks.length,
+    },
     docs,
     files,
     standups,

@@ -160,6 +160,14 @@ export function useWorkspace() {
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [tasksMeta, setTasksMeta] = useState<{ total: number; loaded: number; limit: number; has_more: boolean; next_offset: number }>({
+    total: 0,
+    loaded: 0,
+    limit: 200,
+    has_more: false,
+    next_offset: 0,
+  });
+  const [loadingMoreTasks, setLoadingMoreTasks] = useState(false);
   const [docs, setDocs] = useState<DocItem[]>([]);
   const [files, setFiles] = useState<FileRecord[]>([]);
   const [standups, setStandups] = useState<StandupItem[]>([]);
@@ -399,7 +407,19 @@ export function useWorkspace() {
     setSkills(data.skills || []);
     setApprovals(data.approvals || []);
     setProjects(data.projects || []);
-    setTasks(data.tasks || []);
+    const bootTasks: TaskItem[] = data.tasks || [];
+    setTasks(bootTasks);
+    if (data.tasks_meta) {
+      setTasksMeta(data.tasks_meta);
+    } else {
+      setTasksMeta({
+        total: bootTasks.length,
+        loaded: bootTasks.length,
+        limit: 200,
+        has_more: false,
+        next_offset: bootTasks.length,
+      });
+    }
     setDocs(data.docs || []);
     setFiles(data.files || []);
     setStandups(data.standups || []);
@@ -1263,6 +1283,33 @@ export function useWorkspace() {
     [currentUser],
   );
 
+  const loadMoreTasks = useCallback(async () => {
+    if (loadingMoreTasks || !tasksMeta.has_more) return;
+    setLoadingMoreTasks(true);
+    try {
+      const page = await api.getTasksPage({
+        limit: tasksMeta.limit || 100,
+        offset: tasksMeta.next_offset || tasks.length,
+      });
+      setTasks((prev) => {
+        const seen = new Set(prev.map((t) => t.id));
+        const extra = (page.items || []).filter((t) => !seen.has(t.id));
+        return [...prev, ...extra];
+      });
+      setTasksMeta({
+        total: page.total,
+        loaded: Math.min(page.total, page.next_offset ?? tasks.length + (page.items?.length || 0)),
+        limit: page.limit,
+        has_more: Boolean(page.has_more),
+        next_offset: page.next_offset,
+      });
+    } catch (err) {
+      console.error('Load more tasks error:', err);
+    } finally {
+      setLoadingMoreTasks(false);
+    }
+  }, [loadingMoreTasks, tasksMeta, tasks.length]);
+
   return {
     loading,
     authenticated,
@@ -1318,6 +1365,9 @@ export function useWorkspace() {
     approvals,
     projects,
     tasks,
+    tasksMeta,
+    loadingMoreTasks,
+    loadMoreTasks,
     docs,
     files,
     standups,

@@ -143,6 +143,7 @@ import {
   requireChannelAccess,
   requireOrgRow,
   runScheduledOkrReminders,
+  updateOkrWithSharedRules,
 } from './utils/guards.mjs';
 import {
   VALID_COMPLETION_MODES,
@@ -575,7 +576,11 @@ app.use('/api/pulse', createPulseRouter({ db, broadcast, createNotification }));
 app.use(createMeetingsRouter({ db, requireAuth, broadcast, closeRtcRoom, serializeHuddle, serializeDoc, enrichMessageForUser, serializeMessageForBroadcast, getUserOrgId, createNotification, getRoomPeers }));
 
 app.get('/api/bootstrap', requireAuth, (req, res) => {
-  res.json(getBootstrapData(req.user, req.userPermissions));
+  res.json(
+    getBootstrapData(req.user, req.userPermissions, {
+      tasksLimit: req.query.tasks_limit,
+    }),
+  );
 });
 
 // ================= ADMIN & RBAC =================
@@ -3322,10 +3327,59 @@ function loadEditableTask(req, res, id, notFound = TASK_HIDDEN_ERROR) {
 
 app.get('/api/tasks', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  const rows = db
-    .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-    .all(orgId);
-  res.json(filterVisibleTasks(db, req.user, rows, orgId).map(serializeTask));
+  const hasPagingParams =
+    req.query.limit !== undefined || req.query.offset !== undefined || req.query.paginated === '1';
+
+  const clauses = ["COALESCE(org_id, 'org-ekotech') = ?"];
+  const params = [orgId];
+  if (req.query.status && req.query.status !== 'all') {
+    clauses.push('status = ?');
+    params.push(String(req.query.status));
+  }
+  if (req.query.project_id && req.query.project_id !== 'all') {
+    clauses.push('project_id = ?');
+    params.push(String(req.query.project_id));
+  }
+  if (req.query.assignee_id && req.query.assignee_id !== 'all') {
+    clauses.push('assignee_id = ?');
+    params.push(String(req.query.assignee_id));
+  }
+  if (req.query.priority && req.query.priority !== 'all') {
+    clauses.push('priority = ?');
+    params.push(String(req.query.priority));
+  }
+  if (req.query.q && String(req.query.q).trim()) {
+    const qLike = `%${String(req.query.q).trim().toLowerCase()}%`;
+    clauses.push("(lower(title) LIKE ? OR lower(COALESCE(description, '')) LIKE ?)");
+    params.push(qLike, qLike);
+  }
+  const whereSql = clauses.join(' AND ');
+
+  const rawRows = db
+    .prepare(`SELECT * FROM tasks WHERE ${whereSql} ORDER BY position ASC, created_at DESC`)
+    .all(...params);
+  const accessCtx = buildTaskAccessContext(db, req.user, orgId);
+  const visibleRows = rawRows.filter((row) => canViewTaskWith(accessCtx, row));
+
+  if (!hasPagingParams) {
+    return res.json(visibleRows.map(serializeTask));
+  }
+
+  const rawLimit = req.query.limit !== undefined ? Number(req.query.limit) : 50;
+  const rawOffset = req.query.offset !== undefined ? Number(req.query.offset) : 0;
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(500, Math.round(rawLimit))) : 50;
+  const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.round(rawOffset)) : 0;
+  const total = visibleRows.length;
+  const items = visibleRows.slice(offset, offset + limit).map(serializeTask);
+  const nextOffset = offset + items.length;
+  res.json({
+    items,
+    total,
+    limit,
+    offset,
+    has_more: nextOffset < total,
+    next_offset: nextOffset,
+  });
 });
 
 app.get('/api/tasks/export/csv', requireAuth, (req, res) => {
@@ -3474,6 +3528,7 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     section_id = null,
     position,
     estimate_hours = 2,
+    story_points = 0,
     post_to_channel = false,
     visibility = 'org',
   } = req.body || {};
@@ -3543,14 +3598,16 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
   const initialPos =
     position !== undefined && !Number.isNaN(Number(position)) ? Number(position) : Number(maxPos) + 1000;
 
+  const safePoints = Number.isFinite(Number(story_points)) ? Math.max(0, Math.min(100, Math.round(Number(story_points)))) : 0;
+
   db.prepare(
     `INSERT INTO tasks (
       id,org_id,title,description,status,priority,assignee_id,assignee_ids_json,
       follower_ids_json,completion_mode,completed_by_json,start_date,start_time,due_date,due_time,
       reminder_rule,reminder_at,reminder_sent_at,tags_json,subtasks_json,cloud_files_json,
       project_id,source_channel_id,source_message_id,recurrence_rule,recurrence_config_json,
-      recurrence_series_id,parent_task_id,estimate_hours,actual_minutes,completed_at,position,created_by,created_at,visibility
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      recurrence_series_id,parent_task_id,estimate_hours,story_points,actual_minutes,completed_at,position,created_by,created_at,visibility
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     id,
     orgId,
@@ -3581,6 +3638,7 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     recurrenceSeriesId,
     parent_task_id || null,
     estimate_hours,
+    safePoints,
     0,
     completedAt,
     initialPos,
@@ -6022,38 +6080,21 @@ app.patch('/api/deals/:id', requireNonGuest, (req, res) => {
   res.json(updated);
 });
 
-app.patch('/api/okrs/:id', requireAuth, (req, res) => {
+app.patch('/api/okrs/:id', requireNonGuest, (req, res) => {
   const orgId = getUserOrgId(req);
   const existing = requireOrgRow(db, 'okrs', req.params.id, orgId);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy OKR' });
-  const canEditOkr =
-    existing.owner_id === req.user.id ||
-    hasPermission(db, req.user, '*') ||
-    hasPermission(db, req.user, 'approval:decide');
-  if (!canEditOkr) {
-    return res.status(403).json({ error: 'Chỉ chủ sở hữu OKR hoặc Quản lý/Quản trị viên mới được cập nhật OKR này' });
-  }
-  const b = req.body || {};
-  const nextKrsJson = b.key_results !== undefined ? JSON.stringify(normalizeKeyResults(b.key_results)) : existing.key_results_json;
-  db.prepare('UPDATE okrs SET objective = ?, owner_dept = ?, quarter = ?, status = ?, progress_mode = ?, weight = ?, key_results_json = ?, updated_at = ? WHERE id = ?')
-    .run(
-      b.objective ?? existing.objective,
-      b.owner_dept ?? existing.owner_dept,
-      b.quarter ?? existing.quarter,
-      b.status ?? existing.status ?? 'on_track',
-      b.progress_mode ?? existing.progress_mode ?? 'manual',
-      b.weight !== undefined && Number(b.weight) > 0 ? Number(b.weight) : Number(existing.weight ?? 1),
-      nextKrsJson,
-      new Date().toISOString(),
-      req.params.id,
-    );
-  const updated = computeOkrWithProgress(db, db.prepare('SELECT * FROM okrs WHERE id = ?').get(req.params.id), serializeOkr);
-  broadcast('okr:updated', updated, null, { orgId });
-  if (updated?.parent_okr_id) {
-    const pRow = db.prepare('SELECT * FROM okrs WHERE id = ? AND org_id = ?').get(updated.parent_okr_id, orgId);
-    if (pRow) broadcast('okr:updated', computeOkrWithProgress(db, pRow, serializeOkr), null, { orgId });
-  }
-  res.json(updated);
+  const result = updateOkrWithSharedRules({
+    db,
+    row: existing,
+    body: req.body || {},
+    user: req.user,
+    orgId,
+    hasPermission,
+    serializeOkr,
+    broadcast,
+  });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.json(result.okr);
 });
 
 app.patch('/api/skills/:key', requirePermission(db, '*'), (req, res) => {

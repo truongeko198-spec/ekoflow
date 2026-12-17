@@ -61,7 +61,21 @@
     "coOwnersProgress": "{{done}}/{{total}} done",
     "subtaskCount": "{{done}}/{{total}} items",
     "addedToColumn": "Added to \"{{column}}\"",
-    "quickAddPlaceholder": "+ Quick add, press Enter..."
+    "quickAddPlaceholder": "+ Quick add, press Enter...",
+    "swimlaneLabel": "Swimlanes:",
+    "swimlaneNone": "None",
+    "swimlaneAssignee": "By assignee",
+    "swimlanePriority": "By priority",
+    "unassignedLane": "Unassigned",
+    "collapseCol": "Collapse column",
+    "expandCol": "Expand column",
+    "wipLimitTitle": "Column WIP limit",
+    "wipLimitPrompt": "Set WIP limit for {{column}} (0 = unlimited):",
+    "wipExceededWarning": "Column \"{{column}}\" exceeds WIP limit ({{count}}/{{limit}})",
+    "touchDragHint": "Drag card",
+    "loadMore": "Load more tasks ({{loaded}}/{{total}})",
+    "loadingMore": "Loading...",
+    "loadedAll": "Loaded {{loaded}}/{{total}} tasks"
   },
   "undo": {
     "completedBanner": "Completed “{{title}}”",

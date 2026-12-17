@@ -888,11 +888,20 @@ export interface KeyResult {
   target: string;
 }
 
+export interface TasksPageMeta {
+  total: number;
+  loaded: number;
+  limit: number;
+  has_more: boolean;
+  next_offset: number;
+}
+
 export interface OkrItem {
   id: string;
   objective: string;
   owner_dept: string;
   quarter: string;
+  progress_mode?: 'manual' | 'auto_tasks' | 'auto_points' | 'auto_hours';
   key_results: KeyResult[];
   updated_at: string;
 }

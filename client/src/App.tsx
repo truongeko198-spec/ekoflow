@@ -863,6 +863,9 @@ function MainWorkspaceApp() {
       {ws.activeTab === 'tasks' && (
         <TasksView
           tasks={ws.tasks}
+          tasksMeta={ws.tasksMeta}
+          loadingMoreTasks={ws.loadingMoreTasks}
+          onLoadMoreTasks={ws.loadMoreTasks}
           projects={ws.projects}
           channels={ws.channels}
           cloudFiles={ws.cloudFiles}

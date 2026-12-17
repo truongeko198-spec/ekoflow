@@ -7,13 +7,17 @@ import { dispatchWebhookEvent } from '../utils/webhooks.mjs';
 import { TASK_READONLY_ERROR, buildTaskAccessContext, canEditTask, canViewTask, canViewTaskWith, filterVisibleTasks } from '../utils/taskAccess.mjs';
 import { VALID_RECURRENCE_RULES, spawnNextRecurringInstance } from '../utils/taskEngine.mjs';
 import {
+  VALID_OKR_PROGRESS_MODES,
+  canEditOkr,
   computeKrProgress,
   computeOkrWithProgress,
+  computeOkrsWithProgressBatch,
   getCurrentVnQuarter,
   isUserInOrg,
   normalizeKeyResults,
   requireOrgRow,
   runScheduledOkrReminders,
+  updateOkrWithSharedRules,
 } from '../utils/guards.mjs';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -228,15 +232,62 @@ export function createWorkProRouter({ db, broadcast }) {
   });
 
   // ---------- Dependencies ----------
-  function depsFor(taskId) {
+  function depsFor(taskId, orgId = 'org-ekotech') {
     const blockedBy = db
-      .prepare('SELECT d.id, d.depends_on_task_id as task_id, t.title, t.status FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_task_id WHERE d.task_id = ?')
-      .all(taskId);
+      .prepare("SELECT d.id, d.depends_on_task_id as task_id, t.title, t.status FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_task_id WHERE d.task_id = ? AND COALESCE(d.org_id, 'org-ekotech') = ?")
+      .all(taskId, orgId);
     const blocking = db
-      .prepare('SELECT d.id, d.task_id as task_id, t.title, t.status FROM task_dependencies d JOIN tasks t ON t.id = d.task_id WHERE d.depends_on_task_id = ?')
-      .all(taskId);
+      .prepare("SELECT d.id, d.task_id as task_id, t.title, t.status FROM task_dependencies d JOIN tasks t ON t.id = d.task_id WHERE d.depends_on_task_id = ? AND COALESCE(d.org_id, 'org-ekotech') = ?")
+      .all(taskId, orgId);
     return { blocked_by: blockedBy, blocking, is_blocked: blockedBy.some((b) => b.status !== 'done') };
   }
+
+  router.post('/tasks/reorder', requireNonGuest, (req, res) => {
+    const orgId = getUserOrgId(req);
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (items.length === 0 || items.length > 500) {
+      return res.status(400).json({ error: 'Danh sách sắp xếp công việc không hợp lệ' });
+    }
+    const validStatuses = new Set(['todo', 'in_progress', 'review', 'done']);
+    const verified = [];
+    for (const item of items) {
+      const id = String(item?.id || '').trim();
+      const pos = Number(item?.position);
+      if (!id || !Number.isFinite(pos)) {
+        return res.status(400).json({ error: 'Thiếu mã hoặc vị trí công việc hợp lệ' });
+      }
+      const existing = requireOrgRow(db, 'tasks', id, orgId);
+      if (!existing) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+      if (denyTaskEdit(req, res, existing)) return;
+      const nextStatus = item?.status !== undefined ? (item.status === 'doing' ? 'in_progress' : String(item.status)) : existing.status;
+      if (!validStatuses.has(nextStatus)) {
+        return res.status(400).json({ error: 'Trạng thái công việc không hợp lệ' });
+      }
+      const nextCustomStatusId =
+        item?.custom_status_id !== undefined ? (item.custom_status_id ? String(item.custom_status_id) : null) : existing.custom_status_id || null;
+      verified.push({ id, position: pos, status: nextStatus, custom_status_id: nextCustomStatusId });
+    }
+
+    const updStmt = db.prepare("UPDATE tasks SET status = ?, custom_status_id = ?, position = ? WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?");
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const v of verified) {
+        updStmt.run(v.status, v.custom_status_id, v.position, v.id, orgId);
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw err;
+    }
+    const updatedTasks = verified
+      .map((v) => db.prepare('SELECT * FROM tasks WHERE id = ?').get(v.id))
+      .filter(Boolean)
+      .map(serializeTask);
+    for (const ut of updatedTasks) {
+      broadcast('task:updated', ut, null, { orgId });
+    }
+    res.json({ ok: true, updated: updatedTasks });
+  });
 
   router.get('/tasks/dependencies/all', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
@@ -255,11 +306,12 @@ export function createWorkProRouter({ db, broadcast }) {
   });
 
   router.get('/tasks/:id/dependencies', requireAuth, (req, res) => {
-    const depTask = requireOrgRow(db, 'tasks', req.params.id, getUserOrgId(req));
+    const orgId = getUserOrgId(req);
+    const depTask = requireOrgRow(db, 'tasks', req.params.id, orgId);
     if (!depTask || !canViewTask(db, req.user, depTask)) {
       return res.status(404).json({ error: 'Không tìm thấy công việc' });
     }
-    res.json(depsFor(req.params.id));
+    res.json(depsFor(req.params.id, orgId));
   });
 
   router.post('/tasks/:id/dependencies', requireNonGuest, (req, res) => {
@@ -271,7 +323,9 @@ export function createWorkProRouter({ db, broadcast }) {
     if (!task || !blocker || !canViewTask(db, req.user, blocker)) return res.status(404).json({ error: 'Không tìm thấy công việc' });
     if (denyTaskEdit(req, res, task)) return;
     if (taskId === depends_on_task_id) return res.status(400).json({ error: 'Công việc không thể phụ thuộc chính nó' });
-    const edges = db.prepare('SELECT task_id, depends_on_task_id FROM task_dependencies').all();
+    const edges = db
+      .prepare("SELECT task_id, depends_on_task_id FROM task_dependencies WHERE COALESCE(org_id, 'org-ekotech') = ?")
+      .all(orgId);
     if (edges.some((e) => e.task_id === taskId && e.depends_on_task_id === depends_on_task_id)) {
       return res.status(409).json({ error: 'Liên kết phụ thuộc này đã tồn tại' });
     }
@@ -282,7 +336,7 @@ export function createWorkProRouter({ db, broadcast }) {
       `tdep-${uuid().slice(0, 8)}`, orgId, taskId, depends_on_task_id, 'blocks', new Date().toISOString(),
     );
     writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'task.dependency.add', target_type: 'task', target_id: taskId, detail: { depends_on_task_id } });
-    const result = depsFor(taskId);
+    const result = depsFor(taskId, orgId);
     broadcast('task:dependencies', { task_id: taskId, ...result }, null, { orgId });
     res.status(201).json(result);
   });
@@ -296,21 +350,22 @@ export function createWorkProRouter({ db, broadcast }) {
       .prepare("DELETE FROM task_dependencies WHERE task_id = ? AND depends_on_task_id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
       .run(req.params.id, req.params.depTaskId, orgId);
     if (!info.changes) return res.status(404).json({ error: 'Không tìm thấy liên kết phụ thuộc' });
-    const result = depsFor(req.params.id);
+    const result = depsFor(req.params.id, orgId);
     broadcast('task:dependencies', { task_id: req.params.id, ...result }, null, { orgId });
     res.json(result);
   });
 
   // Guard: block moving a task to "done" while blockers are unfinished (registered before legacy PATCH /tasks/:id).
   router.patch('/tasks/:id', requireAuth, (req, res, next) => {
-    const existingTask = requireOrgRow(db, 'tasks', req.params.id, getUserOrgId(req));
+    const orgId = getUserOrgId(req);
+    const existingTask = requireOrgRow(db, 'tasks', req.params.id, orgId);
     if (!existingTask || !canViewTask(db, req.user, existingTask)) {
       return res.status(404).json({ error: 'Không tìm thấy công việc' });
     }
     if (req.body?.status === 'done' && req.query.force !== '1') {
       const open = db
-        .prepare("SELECT t.title FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_task_id WHERE d.task_id = ? AND t.status != 'done'")
-        .all(req.params.id);
+        .prepare("SELECT t.title FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_task_id WHERE d.task_id = ? AND COALESCE(d.org_id, 'org-ekotech') = ? AND t.status != 'done'")
+        .all(req.params.id, orgId);
       if (open.length) {
         return res.status(409).json({ error: `Chưa thể hoàn thành: còn bị chặn bởi “${open[0].title}”${open.length > 1 ? ` và ${open.length - 1} việc khác` : ''}` });
       }
@@ -432,7 +487,7 @@ export function createWorkProRouter({ db, broadcast }) {
       quarter && quarter !== 'all'
         ? db.prepare('SELECT * FROM okrs WHERE org_id = ? AND quarter = ? ORDER BY updated_at DESC').all(orgId, quarter)
         : db.prepare('SELECT * FROM okrs WHERE org_id = ? ORDER BY updated_at DESC').all(orgId);
-    res.json(rows.map(okrWithProgress));
+    res.json(computeOkrsWithProgressBatch(db, rows, serializeOkr, orgId));
   });
 
   router.post('/okrs', requireNonGuest, (req, res) => {
@@ -449,7 +504,7 @@ export function createWorkProRouter({ db, broadcast }) {
       parent_okr_id = null,
     } = req.body || {};
     if (!String(objective || '').trim()) return res.status(400).json({ error: 'Vui lòng nhập mục tiêu' });
-    if (!['manual', 'auto_tasks'].includes(progress_mode)) return res.status(400).json({ error: 'Cách tính tiến độ không hợp lệ' });
+    if (!VALID_OKR_PROGRESS_MODES.includes(progress_mode)) return res.status(400).json({ error: 'Cách tính tiến độ không hợp lệ' });
     if (!['on_track', 'at_risk', 'off_track', 'done'].includes(status)) return res.status(400).json({ error: 'Trạng thái không hợp lệ' });
     if (!Array.isArray(key_results) || key_results.length > 10) return res.status(400).json({ error: 'Tối đa 10 kết quả then chốt' });
     const parsedWeight = Number(weight ?? 1);
@@ -491,74 +546,27 @@ export function createWorkProRouter({ db, broadcast }) {
   router.patch('/okrs/:id/details', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
     const row = db.prepare('SELECT * FROM okrs WHERE id = ? AND org_id = ?').get(req.params.id, orgId);
-    if (!row) return res.status(404).json({ error: 'Không tìm thấy mục tiêu' });
-    const canEdit =
-      !row.owner_id ||
-      row.owner_id === req.user.id ||
-      hasPermission(db, req.user, '*') ||
-      hasPermission(db, req.user, 'approval:decide');
-    if (!canEdit) return res.status(403).json({ error: 'Chỉ chủ sở hữu OKR hoặc Quản lý mới được chỉnh sửa mục tiêu' });
-
-    const { objective, status, progress_mode, key_results, owner_id, owner_dept, quarter, weight, parent_okr_id } = req.body || {};
-    if (objective !== undefined && !String(objective).trim()) return res.status(400).json({ error: 'Tiêu đề mục tiêu không được để trống' });
-    if (status !== undefined && !['on_track', 'at_risk', 'off_track', 'done'].includes(status)) return res.status(400).json({ error: 'Trạng thái không hợp lệ' });
-    if (progress_mode !== undefined && !['manual', 'auto_tasks'].includes(progress_mode)) return res.status(400).json({ error: 'Cách tính tiến độ không hợp lệ' });
-    if (key_results !== undefined && (!Array.isArray(key_results) || key_results.length > 10)) {
-      return res.status(400).json({ error: 'Tối đa 10 kết quả then chốt' });
-    }
-    const nextWeight = weight !== undefined ? Number(weight) : Number(row.weight ?? 1);
-    if (!Number.isFinite(nextWeight) || nextWeight <= 0) return res.status(400).json({ error: 'Trọng số OKR phải lớn hơn 0' });
-    let nextOwnerId = row.owner_id;
-    if (owner_id !== undefined) {
-      if (owner_id && !isUserInOrg(db, owner_id, orgId)) {
-        return res.status(404).json({ error: 'Không tìm thấy người phụ trách trong tổ chức' });
-      }
-      nextOwnerId = owner_id || null;
-    }
-    let nextParentId = row.parent_okr_id || null;
-    if (parent_okr_id !== undefined) {
-      if (parent_okr_id === row.id) return res.status(400).json({ error: 'Mục tiêu không thể liên kết làm cha của chính nó' });
-      if (parent_okr_id) {
-        let cur = db.prepare('SELECT id, parent_okr_id FROM okrs WHERE id = ? AND org_id = ?').get(parent_okr_id, orgId);
-        if (!cur) return res.status(404).json({ error: 'Không tìm thấy mục tiêu cấp trên' });
-        const seen = new Set([row.id]);
-        while (cur) {
-          if (seen.has(cur.id)) return res.status(400).json({ error: 'Liên kết này tạo vòng lặp phân cấp mục tiêu' });
-          seen.add(cur.id);
-          cur = cur.parent_okr_id ? db.prepare('SELECT id, parent_okr_id FROM okrs WHERE id = ? AND org_id = ?').get(cur.parent_okr_id, orgId) : null;
-        }
-      }
-      nextParentId = parent_okr_id || null;
-    }
-
-    const krJson = Array.isArray(key_results) ? JSON.stringify(normalizeKeyResults(key_results)) : row.key_results_json;
-    const prevParentId = row.parent_okr_id || null;
-    db.prepare(
-      'UPDATE okrs SET objective = ?, owner_id = ?, owner_dept = ?, quarter = ?, status = ?, progress_mode = ?, weight = ?, parent_okr_id = ?, key_results_json = ?, updated_at = ? WHERE id = ?',
-    ).run(
-      objective !== undefined ? String(objective).trim() : row.objective,
-      nextOwnerId,
-      owner_dept !== undefined ? String(owner_dept || 'Chung').trim() || 'Chung' : row.owner_dept,
-      quarter !== undefined ? String(quarter).trim() || row.quarter : row.quarter,
-      status || row.status || 'on_track',
-      progress_mode || row.progress_mode || 'manual',
-      nextWeight,
-      nextParentId,
-      krJson,
-      new Date().toISOString(),
-      row.id,
-    );
-    const okr = broadcastOkrAndAncestors(row.id, orgId);
-    if (prevParentId && prevParentId !== nextParentId) {
-      broadcastOkrAndAncestors(prevParentId, orgId);
-    }
-    res.json(okr);
+    const result = updateOkrWithSharedRules({
+      db,
+      row,
+      body: req.body || {},
+      user: req.user,
+      orgId,
+      hasPermission,
+      serializeOkr,
+      broadcast,
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    res.json(result.okr);
   });
 
   router.post('/okrs/:id/link-task', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
     const row = db.prepare('SELECT * FROM okrs WHERE id = ? AND org_id = ?').get(req.params.id, orgId);
     if (!row) return res.status(404).json({ error: 'Không tìm thấy mục tiêu' });
+    if (!canEditOkr(db, row, req.user, hasPermission)) {
+      return res.status(403).json({ error: 'Chỉ chủ sở hữu OKR hoặc Quản lý mới được gắn hoặc gỡ công việc cho mục tiêu này' });
+    }
     const { task_id, kr_id = null, unlink = false } = req.body || {};
     const task = requireOrgRow(db, 'tasks', task_id, orgId);
     if (!task) return res.status(404).json({ error: 'Không tìm thấy công việc' });
@@ -602,7 +610,8 @@ export function createWorkProRouter({ db, broadcast }) {
       orgId,
     );
     const deals = isGuest ? [] : db.prepare('SELECT stage, value_vnd FROM deals WHERE org_id = ?').all(orgId);
-    const okrs = isGuest ? [] : db.prepare('SELECT * FROM okrs WHERE org_id = ?').all(orgId).map(okrWithProgress);
+    const okrRows = isGuest ? [] : db.prepare('SELECT * FROM okrs WHERE org_id = ?').all(orgId);
+    const okrs = isGuest ? [] : computeOkrsWithProgressBatch(db, okrRows, serializeOkr, orgId);
     const pendingApprovals = isGuest
       ? { c: 0, s: 0 }
       : db.prepare("SELECT COUNT(*) as c, COALESCE(SUM(amount_vnd),0) as s FROM approvals WHERE status = 'pending' AND COALESCE(org_id,'org-ekotech') = ?").get(orgId);
