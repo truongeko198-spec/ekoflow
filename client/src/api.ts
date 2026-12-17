@@ -611,6 +611,9 @@ export const api = {
     }),
   createShareLink: (fileId: string, body: { password?: string; expires_hours?: number | null }) =>
     request<any>(`/api/cloud/files/${fileId}/share`, { method: 'POST', body: JSON.stringify(body) }),
+  getFileShareLinks: (fileId: string) => request<{ shares: CloudShareLink[] }>(`/api/cloud/files/${fileId}/shares`),
+  getOrgShareLinks: () => request<{ shares: CloudShareLink[] }>('/api/cloud/shares'),
+  revokeShareLink: (token: string) => request<{ ok: boolean }>(`/api/cloud/shares/${encodeURIComponent(token)}`, { method: 'DELETE' }),
 
   // Chat & Workspace
   updateVibe: (userId: string, body: { vibe_emoji?: string; vibe_text?: string; status?: string }) =>
@@ -2102,4 +2105,18 @@ export function getTomorrowVn9AmUtcIso(nowMs = Date.now()): string {
   const m = String(tomorrowVn.getUTCMonth() + 1).padStart(2, '0');
   const d = String(tomorrowVn.getUTCDate()).padStart(2, '0');
   return new Date(`${y}-${m}-${d}T09:00:00+07:00`).toISOString();
+}
+
+export interface CloudShareLink {
+  token: string;
+  file_id: string;
+  file_name: string;
+  url: string;
+  has_password: boolean;
+  expires_at: string | null;
+  expired: boolean;
+  download_count: number;
+  created_by: string;
+  created_by_name: string | null;
+  created_at: string;
 }

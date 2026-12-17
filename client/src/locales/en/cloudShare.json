@@ -1,0 +1,11 @@
+{
+  "title": "Active links ({{count}})",
+  "expired": "Expired",
+  "expiresOn": "Expires {{date}}",
+  "noExpiry": "No expiry",
+  "downloads": "{{count}} downloads",
+  "revoke": "Revoke",
+  "revoking": "Revoking...",
+  "loadFailed": "Couldn't load the links",
+  "revokeFailed": "Couldn't revoke the link"
+}

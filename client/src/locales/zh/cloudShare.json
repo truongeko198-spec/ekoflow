@@ -1,0 +1,11 @@
+{
+  "title": "现有链接（{{count}}）",
+  "expired": "已过期",
+  "expiresOn": "{{date}} 过期",
+  "noExpiry": "永不过期",
+  "downloads": "下载 {{count}} 次",
+  "revoke": "撤销",
+  "revoking": "正在撤销...",
+  "loadFailed": "无法加载链接列表",
+  "revokeFailed": "无法撤销链接"
+}

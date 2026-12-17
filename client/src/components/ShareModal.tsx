@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X, Link2, Copy, Check, Lock, Users, Trash2, Shield } from 'lucide-react';
 import { api, publicUrl } from '../api';
 import type { CloudFile, CloudPermissionItem, Department, User } from '../types';
+import { ShareLinksList } from './ShareLinksList';
 
 interface ShareModalProps {
   file: CloudFile | null;
@@ -26,6 +27,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [linksVersion, setLinksVersion] = useState(0);
 
   const [visibility, setVisibility] = useState<'workspace' | 'private' | 'restricted'>(
     (file?.visibility as 'workspace' | 'private' | 'restricted') || 'workspace',
@@ -75,6 +77,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         expires_hours: hours === '0' ? null : Number(hours),
       });
       setCreatedUrl(publicUrl(res.url));
+      setLinksVersion((v) => v + 1);
       onCreated();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Không tạo được liên kết chia sẻ');
@@ -366,6 +369,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 </div>
               </div>
             )}
+
+            <ShareLinksList fileId={file.id} refreshKey={linksVersion} />
           </>
         )}
       </div>
