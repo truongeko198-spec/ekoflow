@@ -29,7 +29,7 @@ import {
 import { api } from '../api';
 import { MotionModal, SegmentedTabs } from '../components/ui';
 import { QuickTaskModal, vnTodayIso } from '../components/QuickTaskModal';
-import { formatDate, formatTime, getMonthNames, getWeekdayNames } from '../utils/fmt';
+import { formatDate, formatTime, getAppTimeZone, getMonthNames, getWeekdayNames, zonedWallToIso } from '../utils/fmt';
 import { vnDayKey } from '../utils/vnCalendar';
 import type { CalendarEvent, Channel, CloudFile, MeetingRoom, NavTab, TaskItem, TaskProject, User } from '../types';
 
@@ -184,7 +184,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       ? formatDate(`${dateStr}T05:00:00Z`, { day: '2-digit', month: '2-digit', year: 'numeric' }, i18n.language)
       : '';
   const fmtTimeStr = (dateStr: string, hhmm: string) =>
-    hhmm ? formatTime(`${dateStr || todayIso}T${hhmm}:00+07:00`, undefined, i18n.language) : '';
+    hhmm ? formatTime(zonedWallToIso(dateStr || todayIso, hhmm), undefined, i18n.language) : '';
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'day' | 'agenda'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'agenda' : 'month',
   );
@@ -538,8 +538,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         return;
       }
     } else {
-      const sIso = `${eventDate}T${startTime}:00+07:00`;
-      const eIso = `${effectiveEndDate}T${endTime}:00+07:00`;
+      const sIso = zonedWallToIso(eventDate, startTime);
+      const eIso = zonedWallToIso(effectiveEndDate, endTime);
       if (Date.parse(eIso) <= Date.parse(sIso)) {
         showNotice(t('errors.endTimeBeforeStart'));
         return;
@@ -565,7 +565,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       start_time: startTime,
       end_time: endTime,
       all_day: allDay,
-      timezone: 'Asia/Ho_Chi_Minh',
+      timezone: getAppTimeZone(),
       event_type: eventType,
       room_id: roomId || null,
       room_or_link: roomOrLink.trim(),

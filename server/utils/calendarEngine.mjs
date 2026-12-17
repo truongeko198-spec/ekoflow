@@ -1,4 +1,5 @@
 import { parseJson } from '../db.mjs';
+import { DEFAULT_TIME_ZONE, normalizeTimeZone, tzOffsetMs, zonedWallToUtcMs } from './timezones.mjs';
 
 export const VN_OFFSET_MS = 7 * 3600_000;
 export const DAY_MS = 86_400_000;
@@ -17,7 +18,8 @@ function pad4(n) {
   return String(n).padStart(4, '0');
 }
 
-export function vnLocalToUtcMs(dateStr, hhmm = '09:00') {
+// The vn* helpers take an optional IANA time zone; without one they keep Vietnam time.
+export function vnLocalToUtcMs(dateStr, hhmm = '09:00', tz = DEFAULT_TIME_ZONE) {
   if (!ISO_DATE_RE.test(String(dateStr || '').trim())) return Number.NaN;
   const [y, m, d] = String(dateStr).trim().split('-').map(Number);
   const tMatch = String(hhmm || '09:00').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
@@ -25,24 +27,23 @@ export function vnLocalToUtcMs(dateStr, hhmm = '09:00') {
   const mm = tMatch ? Number(tMatch[2]) : 0;
   const ss = tMatch && tMatch[3] ? Number(tMatch[3]) : 0;
   if (hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) return Number.NaN;
-  const utc = Date.UTC(y, m - 1, d, hh, mm, ss) - VN_OFFSET_MS;
   // Guard calendar rollover like Feb 31
-  const check = new Date(utc + VN_OFFSET_MS);
-  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
+  const roll = new Date(Date.UTC(y, m - 1, d));
+  if (roll.getUTCFullYear() !== y || roll.getUTCMonth() !== m - 1 || roll.getUTCDate() !== d) {
     return Number.NaN;
   }
-  return utc;
+  return zonedWallToUtcMs(y, m, d, hh, mm, ss, tz);
 }
 
-export function vnLocalToUtcIso(dateStr, hhmm = '09:00') {
-  const ms = vnLocalToUtcMs(dateStr, hhmm);
+export function vnLocalToUtcIso(dateStr, hhmm = '09:00', tz = DEFAULT_TIME_ZONE) {
+  const ms = vnLocalToUtcMs(dateStr, hhmm, tz);
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-export function utcIsoToVnParts(isoOrMs) {
+export function utcIsoToVnParts(isoOrMs, tz = DEFAULT_TIME_ZONE) {
   const ms = typeof isoOrMs === 'number' ? isoOrMs : Date.parse(String(isoOrMs || ''));
   if (!Number.isFinite(ms)) return null;
-  const vn = new Date(ms + VN_OFFSET_MS);
+  const vn = new Date(ms + tzOffsetMs(tz, ms));
   const year = vn.getUTCFullYear();
   const month = vn.getUTCMonth() + 1;
   const day = vn.getUTCDate();
@@ -71,13 +72,14 @@ export function addVnDays(dateStr, deltaDays) {
   return utcIsoToVnParts(ms + deltaDays * DAY_MS).date;
 }
 
-export function vnDayStartUtcMs(dateStr) {
-  return vnLocalToUtcMs(dateStr, '00:00');
+export function vnDayStartUtcMs(dateStr, tz = DEFAULT_TIME_ZONE) {
+  return vnLocalToUtcMs(dateStr, '00:00', tz);
 }
 
-export function vnDayEndUtcMs(dateStr) {
-  const start = vnLocalToUtcMs(dateStr, '00:00');
-  return Number.isFinite(start) ? start + DAY_MS - 1 : Number.NaN;
+export function vnDayEndUtcMs(dateStr, tz = DEFAULT_TIME_ZONE) {
+  const next = addVnDays(dateStr, 1);
+  const end = vnLocalToUtcMs(next, '00:00', tz);
+  return Number.isFinite(end) ? end - 1 : Number.NaN;
 }
 
 export function normalizeReminders(raw) {
@@ -100,7 +102,14 @@ export function normalizeVisibility(raw) {
 }
 
 export function normalizeEventTiming(input = {}, existing = null) {
-  const timezone = String(input.timezone || existing?.timezone || 'Asia/Ho_Chi_Minh').trim() || 'Asia/Ho_Chi_Minh';
+  const rawTz = input.timezone !== undefined && input.timezone !== null && String(input.timezone).trim() !== ''
+    ? input.timezone
+    : existing?.timezone || DEFAULT_TIME_ZONE;
+  const timezone = normalizeTimeZone(rawTz);
+  if (!timezone) {
+    return { error: 'Múi giờ không hợp lệ' };
+  }
+  const tz = timezone;
   const allDay =
     input.all_day !== undefined
       ? Boolean(input.all_day)
@@ -117,10 +126,10 @@ export function normalizeEventTiming(input = {}, existing = null) {
   if (allDay) {
     let startDate = String(input.event_date || '').trim();
     if (!ISO_DATE_RE.test(startDate) && hasExplicitStartAt) {
-      startDate = utcIsoToVnParts(String(input.start_at))?.date || '';
+      startDate = utcIsoToVnParts(String(input.start_at), tz)?.date || '';
     }
     if (!ISO_DATE_RE.test(startDate) && existing) {
-      startDate = existing.event_date || utcIsoToVnParts(existing.start_at)?.date || '';
+      startDate = existing.event_date || utcIsoToVnParts(existing.start_at, tz)?.date || '';
     }
     if (!ISO_DATE_RE.test(startDate)) {
       return { error: 'Ngày bắt đầu sự kiện không hợp lệ' };
@@ -128,7 +137,7 @@ export function normalizeEventTiming(input = {}, existing = null) {
 
     let endDate = String(input.end_date || '').trim();
     if (!ISO_DATE_RE.test(endDate) && hasExplicitEndAt) {
-      const p = utcIsoToVnParts(String(input.end_at));
+      const p = utcIsoToVnParts(String(input.end_at), tz);
       endDate = p?.date || '';
     }
     if (!ISO_DATE_RE.test(endDate)) {
@@ -137,15 +146,15 @@ export function normalizeEventTiming(input = {}, existing = null) {
     if (endDate < startDate) {
       return { error: 'Ngày kết thúc phải cùng hoặc sau ngày bắt đầu' };
     }
-    startMs = vnLocalToUtcMs(startDate, '00:00');
-    endMs = vnLocalToUtcMs(endDate, '23:59') + 59_000;
+    startMs = vnLocalToUtcMs(startDate, '00:00', tz);
+    endMs = vnLocalToUtcMs(endDate, '23:59', tz) + 59_000;
   } else if (hasExplicitStartAt || hasExplicitEndAt) {
     const startRaw = hasExplicitStartAt
       ? String(input.start_at).trim()
-      : existing?.start_at || vnLocalToUtcIso(existing?.event_date, existing?.start_time || '09:00');
+      : existing?.start_at || vnLocalToUtcIso(existing?.event_date, existing?.start_time || '09:00', tz);
     const endRaw = hasExplicitEndAt
       ? String(input.end_at).trim()
-      : existing?.end_at || vnLocalToUtcIso(existing?.event_date, existing?.end_time || '10:00');
+      : existing?.end_at || vnLocalToUtcIso(existing?.event_date, existing?.end_time || '10:00', tz);
     startMs = Date.parse(startRaw);
     endMs = Date.parse(endRaw);
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
@@ -170,18 +179,18 @@ export function normalizeEventTiming(input = {}, existing = null) {
         endDate = startDate;
       }
     }
-    startMs = vnLocalToUtcMs(startDate, startTime);
-    endMs = vnLocalToUtcMs(endDate, endTime);
+    startMs = vnLocalToUtcMs(startDate, startTime, tz);
+    endMs = vnLocalToUtcMs(endDate, endTime, tz);
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
-      return { error: 'Không thể quy đổi giờ Việt Nam cho sự kiện' };
+      return { error: 'Không thể quy đổi giờ cho sự kiện' };
     }
     if (endMs <= startMs) {
       return { error: 'Thời gian kết thúc phải sau thời gian bắt đầu' };
     }
   }
 
-  const startVn = utcIsoToVnParts(startMs);
-  const endVn = utcIsoToVnParts(endMs);
+  const startVn = utcIsoToVnParts(startMs, tz);
+  const endVn = utcIsoToVnParts(endMs, tz);
   if (!startVn || !endVn) {
     return { error: 'Mốc thời gian sự kiện không hợp lệ' };
   }
@@ -315,11 +324,12 @@ function daysInMonthUtc(year, month) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOccurrences = 1000) {
+function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOccurrences = 1000, tz = DEFAULT_TIME_ZONE) {
+  // Occurrences repeat on the event's own wall clock, so 09:00 stays 09:00 across DST.
   const rule = parseRrule(rruleStr);
   if (!rule) return [masterStartMs];
 
-  const baseVn = utcIsoToVnParts(masterStartMs);
+  const baseVn = utcIsoToVnParts(masterStartMs, tz);
   if (!baseVn) return [masterStartMs];
 
   const untilCap = rule.untilMs !== null ? Math.min(rule.untilMs, rangeEndMs) : rangeEndMs;
@@ -331,7 +341,7 @@ function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOc
   if (rule.freq === 'DAILY') {
     for (let step = 0; step < maxOccurrences * rule.interval; step += rule.interval) {
       const dateStr = addVnDays(baseVn.date, step);
-      const occMs = vnLocalToUtcMs(dateStr, timeStr);
+      const occMs = vnLocalToUtcMs(dateStr, timeStr, tz);
       if (!Number.isFinite(occMs) || occMs > untilCap) break;
       if (occMs >= masterStartMs) {
         results.push(occMs);
@@ -350,15 +360,15 @@ function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOc
 
     for (let weekIdx = 0; results.length < maxOccurrences && weekIdx < 520; weekIdx += rule.interval) {
       const weekMonDate = addVnDays(baseMonDate, weekIdx * 7);
-      const weekStartMs = vnLocalToUtcMs(weekMonDate, '00:00');
+      const weekStartMs = vnLocalToUtcMs(weekMonDate, '00:00', tz);
       if (weekStartMs > untilCap) break;
 
       for (let dOffset = 0; dOffset < 7; dOffset += 1) {
         const dStr = addVnDays(weekMonDate, dOffset);
-        const occMs = vnLocalToUtcMs(dStr, timeStr);
+        const occMs = vnLocalToUtcMs(dStr, timeStr, tz);
         if (!Number.isFinite(occMs) || occMs < masterStartMs) continue;
         if (occMs > untilCap) return results;
-        const p = utcIsoToVnParts(occMs);
+        const p = utcIsoToVnParts(occMs, tz);
         if (p && byDays.includes(p.weekdayCode)) {
           results.push(occMs);
           if (rule.count !== null && results.length >= rule.count) return results;
@@ -409,7 +419,7 @@ function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOc
       const sortedDays = Array.from(candidateDays).sort((a, b) => a - b);
       for (const d of sortedDays) {
         const dStr = `${pad4(targetYear)}-${pad2(targetMonth)}-${pad2(d)}`;
-        const occMs = vnLocalToUtcMs(dStr, timeStr);
+        const occMs = vnLocalToUtcMs(dStr, timeStr, tz);
         if (!Number.isFinite(occMs) || occMs < masterStartMs) continue;
         if (occMs > untilCap) return results;
         results.push(occMs);
@@ -431,7 +441,7 @@ function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOc
           const d = rawD > 0 ? rawD : maxD + 1 + rawD;
           if (d < 1 || d > maxD) continue;
           const dStr = `${pad4(targetYear)}-${pad2(targetMonth)}-${pad2(d)}`;
-          const occMs = vnLocalToUtcMs(dStr, timeStr);
+          const occMs = vnLocalToUtcMs(dStr, timeStr, tz);
           if (!Number.isFinite(occMs) || occMs < masterStartMs) continue;
           if (occMs > untilCap) return results;
           results.push(occMs);
@@ -459,14 +469,15 @@ export function serializeEventRecord(row) {
       );
       return Number.isFinite(eMs) ? new Date(eMs).toISOString() : new Date((sMs || Date.now()) + 3600_000).toISOString();
     })();
-  const startVn = utcIsoToVnParts(startAt);
-  const endVn = utcIsoToVnParts(endAt);
+  const rowTz = normalizeTimeZone(row.timezone) || DEFAULT_TIME_ZONE;
+  const startVn = utcIsoToVnParts(startAt, rowTz);
+  const endVn = utcIsoToVnParts(endAt, rowTz);
 
   return {
     ...row,
     start_at: startAt,
     end_at: endAt,
-    timezone: row.timezone || 'Asia/Ho_Chi_Minh',
+    timezone: rowTz,
     all_day: Boolean(row.all_day),
     event_date: startVn?.date || row.event_date,
     start_time: row.all_day ? '00:00' : startVn?.time || row.start_time,
@@ -517,13 +528,14 @@ export function expandEventOccurrences(rawMaster, rangeStartMs, rangeEndMs, rawO
   }
 
   // Generate occurrences whose interval [occStart, occEnd] intersects [rangeStartMs, rangeEndMs]
-  const occStarts = generateRuleOccurrenceStarts(startMs, master.rrule, rangeEndMs);
+  const eventTz = normalizeTimeZone(master.timezone) || DEFAULT_TIME_ZONE;
+  const occStarts = generateRuleOccurrenceStarts(startMs, master.rrule, rangeEndMs, 1000, eventTz);
   for (const occStartMs of occStarts) {
     const occStartIso = new Date(occStartMs).toISOString();
     const occEndMs = occStartMs + durationMs;
     const occEndIso = new Date(occEndMs).toISOString();
-    const occStartVn = utcIsoToVnParts(occStartMs);
-    const occEndVn = utcIsoToVnParts(occEndMs);
+    const occStartVn = utcIsoToVnParts(occStartMs, eventTz);
+    const occEndVn = utcIsoToVnParts(occEndMs, eventTz);
 
     if (exdateSet.has(occStartIso) || (occStartVn && exdateSet.has(occStartVn.date))) {
       continue;
@@ -565,7 +577,21 @@ export function expandEventOccurrences(rawMaster, rangeStartMs, rangeEndMs, rawO
   return out;
 }
 
-export function expandEventsInRange(db, { orgId = null, rangeStartMs, rangeEndMs, roomId = null }) {
+/**
+ * Re-derives event_date / start_time / end_date / end_time on the viewer's clock.
+ * All-day events keep their dates: a holiday on the 1st is the 1st everywhere.
+ */
+export function localizeEventForViewer(ev, viewerTz) {
+  const tz = normalizeTimeZone(viewerTz);
+  if (!ev || !tz) return ev;
+  if (ev.all_day) return { ...ev, display_timezone: tz };
+  const s = utcIsoToVnParts(ev.start_at, tz);
+  const e = utcIsoToVnParts(ev.end_at, tz);
+  if (!s || !e) return ev;
+  return { ...ev, event_date: s.date, start_time: s.time, end_date: e.date, end_time: e.time, display_timezone: tz };
+}
+
+export function expandEventsInRange(db, { orgId = null, rangeStartMs, rangeEndMs, roomId = null, viewerTz = null }) {
   const params = [];
   let sql = 'SELECT * FROM calendar_events WHERE 1=1';
   if (orgId) {
@@ -618,7 +644,7 @@ export function expandEventsInRange(db, { orgId = null, rangeStartMs, rangeEndMs
   }
 
   expanded.sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
-  return expanded;
+  return viewerTz ? expanded.map((ev) => localizeEventForViewer(ev, viewerTz)) : expanded;
 }
 
 export function findRoomConflict(
@@ -844,24 +870,42 @@ export function buildIcsCalendar(events, { usersById = {}, rsvpsByEventId = {}, 
   return `${lines.join('\r\n')}\r\n`;
 }
 
-function parseIcsDateTimeValue(valStr, paramStr = '') {
+function icsParamTzid(paramStr) {
+  const m = String(paramStr || '').match(/(?:^|;)TZID=("[^"]*"|[^;]*)/i);
+  return m ? m[1].replace(/^"|"$/g, '').trim() : '';
+}
+
+/**
+ * Reads a DTSTART / DTEND value. A trailing Z is UTC, a TZID parameter names the
+ * wall-clock zone (IANA or Windows name), and a "floating" time uses `defaultTz`.
+ */
+function parseIcsDateTimeValue(valStr, paramStr = '', defaultTz = DEFAULT_TIME_ZONE) {
   const val = String(valStr || '').trim();
-  const isDateOnly = /VALUE=DATE/i.test(paramStr) || /^\d{8}$/.test(val);
+  const tzid = icsParamTzid(paramStr);
+  const tz = (tzid && normalizeTimeZone(tzid)) || defaultTz || DEFAULT_TIME_ZONE;
+  const isDateOnly = /VALUE=DATE(?!-)/i.test(paramStr) || /^\d{8}$/.test(val);
   if (isDateOnly) {
     const m = val.match(/^(\d{4})(\d{2})(\d{2})$/);
     if (!m) return null;
     const dateStr = `${m[1]}-${m[2]}-${m[3]}`;
-    return { allDay: true, dateStr, utcIso: vnLocalToUtcIso(dateStr, '00:00') };
+    return { allDay: true, dateStr, utcIso: vnLocalToUtcIso(dateStr, '00:00', tz), tz, explicitTz: Boolean(tzid) };
   }
   const m = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/);
   if (!m) return null;
   if (m[7] === 'Z') {
     const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`;
-    return { allDay: false, dateStr: utcIsoToVnParts(iso)?.date, utcIso: iso };
+    return { allDay: false, dateStr: utcIsoToVnParts(iso, defaultTz)?.date, utcIso: new Date(iso).toISOString(), tz: 'UTC', explicitTz: false };
   }
   const dateStr = `${m[1]}-${m[2]}-${m[3]}`;
   const timeStr = `${m[4]}:${m[5]}:${m[6]}`;
-  return { allDay: false, dateStr, utcIso: vnLocalToUtcIso(dateStr, timeStr) };
+  return { allDay: false, dateStr, utcIso: vnLocalToUtcIso(dateStr, timeStr, tz), tz, explicitTz: Boolean(tzid) };
+}
+
+function parseIcsDurationMs(raw) {
+  const m = String(raw || '').trim().toUpperCase().match(/^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/);
+  if (!m) return null;
+  const ms = ((Number(m[2] || 0) * 7 + Number(m[3] || 0)) * 86400 + Number(m[4] || 0) * 3600 + Number(m[5] || 0) * 60 + Number(m[6] || 0)) * 1000;
+  return m[1] === '-' ? null : ms;
 }
 
 function parseTriggerMinutes(triggerVal) {
@@ -875,7 +919,7 @@ function parseTriggerMinutes(triggerVal) {
   return null;
 }
 
-export function parseIcsToEvents(icsText) {
+export function parseIcsToEvents(icsText, { defaultTimeZone = DEFAULT_TIME_ZONE } = {}) {
   const raw = String(icsText || '');
   // Unfold RFC 5545 folded lines
   const unfolded = raw.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
@@ -884,6 +928,17 @@ export function parseIcsToEvents(icsText) {
   const parsedEvents = [];
   let cur = null;
   let inAlarm = false;
+  // A calendar-wide X-WR-TIMEZONE (Google, Apple) applies to floating times.
+  let calTz = normalizeTimeZone(defaultTimeZone) || DEFAULT_TIME_ZONE;
+  for (const line of lines) {
+    const t = line.trim();
+    if (t === 'BEGIN:VEVENT') break;
+    const mTz = t.match(/^X-WR-TIMEZONE(?:;[^:]*)?:(.+)$/i);
+    if (mTz) {
+      calTz = normalizeTimeZone(mTz[1]) || calTz;
+      break;
+    }
+  }
 
   for (const line of lines) {
     const trimmed = line.trim();
@@ -895,6 +950,7 @@ export function parseIcsToEvents(icsText) {
         room_or_link: '',
         dtStart: null,
         dtEnd: null,
+        durationMs: null,
         rrule: null,
         reminders: [],
         visibility: 'public',
@@ -905,13 +961,21 @@ export function parseIcsToEvents(icsText) {
     if (trimmed === 'END:VEVENT') {
       if (cur && cur.title && cur.dtStart?.utcIso) {
         const allDay = Boolean(cur.dtStart.allDay);
+        // The event keeps the zone its start was written in, so repeats follow that clock.
+        const eventTz = cur.dtStart.tz && cur.dtStart.tz !== 'UTC' ? cur.dtStart.tz : calTz;
         let startAt = cur.dtStart.utcIso;
         let endAt = cur.dtEnd?.utcIso || null;
+        if (!endAt && cur.durationMs !== null && !allDay) {
+          endAt = new Date(Date.parse(startAt) + cur.durationMs).toISOString();
+        }
         if (allDay) {
-          const endDate = cur.dtEnd?.dateStr ? addVnDays(cur.dtEnd.dateStr, -1) : cur.dtStart.dateStr;
+          let endDate = cur.dtEnd?.dateStr ? addVnDays(cur.dtEnd.dateStr, -1) : cur.dtStart.dateStr;
+          if (!cur.dtEnd && cur.durationMs) {
+            endDate = addVnDays(cur.dtStart.dateStr, Math.max(0, Math.round(cur.durationMs / DAY_MS) - 1));
+          }
           const safeEndDate = endDate >= cur.dtStart.dateStr ? endDate : cur.dtStart.dateStr;
-          startAt = vnLocalToUtcIso(cur.dtStart.dateStr, '00:00');
-          endAt = new Date(vnLocalToUtcMs(safeEndDate, '23:59') + 59_000).toISOString();
+          startAt = vnLocalToUtcIso(cur.dtStart.dateStr, '00:00', eventTz);
+          endAt = new Date(vnLocalToUtcMs(safeEndDate, '23:59', eventTz) + 59_000).toISOString();
         } else if (!endAt || Date.parse(endAt) <= Date.parse(startAt)) {
           endAt = new Date(Date.parse(startAt) + 3600_000).toISOString();
         }
@@ -922,6 +986,7 @@ export function parseIcsToEvents(icsText) {
           start_at: startAt,
           end_at: endAt,
           all_day: allDay,
+          timezone: eventTz,
           rrule: cur.rrule,
           reminders: cur.reminders.length > 0 ? cur.reminders : [15],
           visibility: cur.visibility,
@@ -960,8 +1025,9 @@ export function parseIcsToEvents(icsText) {
     if (prop === 'SUMMARY') cur.title = unescapeIcsText(val).trim();
     else if (prop === 'DESCRIPTION') cur.description = unescapeIcsText(val);
     else if (prop === 'LOCATION') cur.room_or_link = unescapeIcsText(val);
-    else if (prop === 'DTSTART') cur.dtStart = parseIcsDateTimeValue(val, params);
-    else if (prop === 'DTEND') cur.dtEnd = parseIcsDateTimeValue(val, params);
+    else if (prop === 'DTSTART') cur.dtStart = parseIcsDateTimeValue(val, params, calTz);
+    else if (prop === 'DTEND') cur.dtEnd = parseIcsDateTimeValue(val, params, calTz);
+    else if (prop === 'DURATION') cur.durationMs = parseIcsDurationMs(val);
     else if (prop === 'RRULE') {
       const check = validateRrule(val);
       if (check.ok) cur.rrule = check.normalized;

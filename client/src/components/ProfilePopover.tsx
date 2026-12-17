@@ -44,6 +44,7 @@ import {
   setServerBaseUrl,
 } from '../api';
 import { setAppLocale, type AppLocale } from '../i18n';
+import { DEFAULT_APP_TIME_ZONE, setAppTimeZone } from '../utils/fmt';
 import { EKO_SPRING, MotionModal, SegmentedTabs, StatusBadge } from './ui';
 import { QrCodeSvg } from './QrCodeSvg';
 import { PermissionCenter } from './PermissionCenter';
@@ -112,6 +113,22 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [localeBusy, setLocaleBusy] = useState(false);
   const [localeErr, setLocaleErr] = useState<string | null>(null);
+  const [tzBusy, setTzBusy] = useState(false);
+  const [tzErr, setTzErr] = useState<string | null>(null);
+  const [tzOptions] = useState<string[]>(() => {
+    try {
+      const list = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
+      if (Array.isArray(list) && list.length > 0) return list;
+    } catch {}
+    return ['Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'Asia/Singapore', 'Asia/Shanghai', 'Asia/Tokyo', 'Asia/Seoul', 'Australia/Sydney', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'UTC'];
+  });
+  const browserTimeZone = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch {
+      return '';
+    }
+  })();
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [bioDraft, setBioDraft] = useState('');
@@ -228,6 +245,21 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
       );
     } finally {
       setLocaleBusy(false);
+    }
+  }
+
+  async function handleTimeZoneChange(next: string) {
+    setTzErr(null);
+    if (!getAuthToken()) return;
+    setTzBusy(true);
+    try {
+      const res = await api.updateMyTimezone(next || null);
+      setAppTimeZone(res?.user?.timezone);
+      if (res?.user) onProfileUpdated(res.user);
+    } catch (err: unknown) {
+      setTzErr(err instanceof Error && err.message ? err.message : t('appearance.timezoneUpdateError'));
+    } finally {
+      setTzBusy(false);
     }
   }
 
@@ -1496,6 +1528,41 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
             {localeErr && (
               <div className="text-[11px] font-medium text-[#DC2626] px-1" role="alert">
                 {localeErr}
+              </div>
+            )}
+
+            <div
+              data-testid="appearance-timezone-card"
+              className="rounded-xl border border-[var(--border-hairline)] p-3 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Clock className="w-4 h-4 text-[var(--accent)] shrink-0" strokeWidth={1.75} />
+                <div className="min-w-0">
+                  <div className="font-semibold">{t('appearance.timezoneTitle')}</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">{t('appearance.timezoneDesc')}</div>
+                </div>
+              </div>
+              <select
+                aria-label={t('appearance.timezoneTitle')}
+                className="text-[12px] rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-1)] px-2 py-1 max-w-[220px]"
+                disabled={tzBusy}
+                value={currentUser?.timezone || ''}
+                onChange={(e) => void handleTimeZoneChange(e.target.value)}
+              >
+                <option value="">{t('appearance.timezoneDefault', { tz: DEFAULT_APP_TIME_ZONE })}</option>
+                {browserTimeZone && browserTimeZone !== currentUser?.timezone && (
+                  <option value={browserTimeZone}>{t('appearance.timezoneDevice', { tz: browserTimeZone })}</option>
+                )}
+                {tzOptions.map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz.replace(/_/g, ' ')}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {tzErr && (
+              <div className="text-[11px] font-medium text-[#DC2626] px-1" role="alert">
+                {tzErr}
               </div>
             )}
 
