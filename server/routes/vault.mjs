@@ -18,8 +18,10 @@ import {
 } from '../auth.mjs';
 import { encryptLegacyChunks, getChunkPath } from '../cloud.mjs';
 import {
+  decryptField,
   decryptFileToPath,
   decryptSecret,
+  encryptField,
   encryptFileInPlace,
   encryptSecret,
   ensureOrgDek,
@@ -28,6 +30,7 @@ import {
   isEncryptedChunkBuffer,
   rotateOrgDek,
 } from '../cryptoVault.mjs';
+import { rewrapOrgMeshManifests } from '../meshStorage.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -251,41 +254,291 @@ export function createVaultRouter({ db }) {
 
   router.post('/admin/vault/rotate-key', requireAuth, requirePermission(db, '*'), (req, res) => {
     const orgId = getUserOrgId(req);
-
-    const botKeyRow = db.prepare("SELECT value FROM bot_settings WHERE key = 'gemini_api_key'").get();
-    const plainBotKey = botKeyRow?.value
-      ? decryptSecret(botKeyRow.value, { db, orgId, context: 'vault:secrets' })
-      : '';
-
-    const whRows = db
-      .prepare("SELECT id, org_id, secret FROM enterprise_webhooks WHERE COALESCE(org_id, 'org-ekotech') = ?")
-      .all(orgId);
-    const plainWebhooks = whRows
-      .filter((w) => w.secret)
-      .map((w) => ({
-        id: w.id,
-        orgId: w.org_id || orgId,
-        plain: decryptSecret(w.secret, { db, orgId: w.org_id || orgId, context: 'vault:secrets' }),
-      }));
-
-    const { keyVersion, rotatedAt } = rotateOrgDek(db, orgId);
-
-    let reencryptedSecrets = 0;
+    const BATCH_SIZE = 500;
     const now = new Date().toISOString();
-    if (plainBotKey) {
-      const reEnc = encryptSecret(plainBotKey, { db, orgId, context: 'vault:secrets' });
-      db.prepare("UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = 'gemini_api_key'").run(reEnc, now);
-      reencryptedSecrets++;
+    const breakdown = {
+      bot_settings: 0,
+      enterprise_webhooks: 0,
+      mail_accounts: 0,
+      mail_oauth_apps: 0,
+      r2_buffer_configs: 0,
+      users_totp: 0,
+      messages: 0,
+      docs: 0,
+      doc_revisions: 0,
+      mesh_manifests: 0,
+    };
+    const failedItems = [];
+
+    let keyVersion = 0;
+    let rotatedAt = now;
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const rotated = rotateOrgDek(db, orgId);
+      keyVersion = rotated.keyVersion;
+      rotatedAt = rotated.rotatedAt;
+      db.exec('COMMIT');
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw err;
     }
 
-    const updWh = db.prepare('UPDATE enterprise_webhooks SET secret = ?, updated_at = ? WHERE id = ?');
-    for (const w of plainWebhooks) {
-      if (w.plain) {
-        const reEnc = encryptSecret(w.plain, { db, orgId: w.orgId, context: 'vault:secrets' });
-        updWh.run(reEnc, now, w.id);
-        reencryptedSecrets++;
+    const recordFailure = (table, column, id, err) => {
+      failedItems.push({
+        table,
+        column,
+        id: String(id ?? ''),
+        error: err?.message || String(err),
+      });
+    };
+
+    const runBatchedCursor = (fetchBatch, cursorField, processRow) => {
+      let lastCursor = '';
+      while (true) {
+        const rows = fetchBatch(lastCursor, BATCH_SIZE);
+        if (!rows.length) break;
+        lastCursor = String(rows[rows.length - 1][cursorField]);
+
+        db.exec('BEGIN IMMEDIATE');
+        try {
+          for (const row of rows) {
+            processRow(row);
+          }
+          db.exec('COMMIT');
+        } catch (err) {
+          try { db.exec('ROLLBACK'); } catch {}
+          throw err;
+        }
       }
+    };
+
+    // 1. bot_settings (scoped orgId:* + legacy global keys when orgId === 'org-ekotech')
+    const selectBotBatch = db.prepare(
+      "SELECT key, value FROM bot_settings WHERE (key LIKE ? OR (? = 'org-ekotech' AND key IN ('gemini_api_key', 'rtc_turn_pass', 'push_vapid_private'))) AND value != '' AND key > ? ORDER BY key ASC LIMIT ?",
+    );
+    const updBot = db.prepare('UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = ?');
+    runBatchedCursor(
+      (cursor, limit) => selectBotBatch.all(`${orgId}:%`, orgId, cursor, limit),
+      'key',
+      (row) => {
+        const isGemini = row.key === 'gemini_api_key' || row.key === `${orgId}:gemini_api_key`;
+        if (!isGemini && !String(row.value).startsWith('ekov1:')) return;
+        const context =
+          row.key === 'rtc_turn_pass' || row.key.endsWith(':rtc_turn_pass') ? 'vault:rtc-turn' : 'vault:secrets';
+        try {
+          const plain = decryptSecret(row.value, { db, orgId, context });
+          if (!plain) return;
+          const reEnc = encryptSecret(plain, { db, orgId, context });
+          updBot.run(reEnc, now, row.key);
+          breakdown.bot_settings++;
+        } catch (err) {
+          recordFailure('bot_settings', 'value', row.key, err);
+        }
+      },
+    );
+
+    // 2. enterprise_webhooks
+    const selectWhBatch = db.prepare(
+      "SELECT id, org_id, secret FROM enterprise_webhooks WHERE COALESCE(org_id, 'org-ekotech') = ? AND secret != '' AND id > ? ORDER BY id ASC LIMIT ?",
+    );
+    const updWh = db.prepare('UPDATE enterprise_webhooks SET secret = ?, updated_at = ? WHERE id = ?');
+    runBatchedCursor(
+      (cursor, limit) => selectWhBatch.all(orgId, cursor, limit),
+      'id',
+      (w) => {
+        const rowOrg = w.org_id || orgId;
+        try {
+          const plain = decryptSecret(w.secret, { db, orgId: rowOrg, context: 'vault:secrets' });
+          if (!plain) return;
+          const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets' });
+          updWh.run(reEnc, now, w.id);
+          breakdown.enterprise_webhooks++;
+        } catch (err) {
+          recordFailure('enterprise_webhooks', 'secret', w.id, err);
+        }
+      },
+    );
+
+    // 3. mail_accounts (per-column try/catch so one bad column doesn't abort sibling columns/rows)
+    const MAIL_SECRET_COLS = [
+      'smtp_pass_enc',
+      'imap_pass_enc',
+      'dkim_private_key_enc',
+      'inbound_webhook_secret_enc',
+      'oauth_access_token_enc',
+      'oauth_refresh_token_enc',
+    ];
+    const selectMailBatch = db.prepare(
+      `SELECT id, org_id, ${MAIL_SECRET_COLS.join(', ')} FROM mail_accounts WHERE COALESCE(org_id, 'org-ekotech') = ? AND id > ? ORDER BY id ASC LIMIT ?`,
+    );
+    runBatchedCursor(
+      (cursor, limit) => selectMailBatch.all(orgId, cursor, limit),
+      'id',
+      (row) => {
+        const rowOrg = row.org_id || orgId;
+        const sets = [];
+        const vals = [];
+        for (const col of MAIL_SECRET_COLS) {
+          if (!row[col]) continue;
+          try {
+            const plain = decryptSecret(row[col], { db, orgId: rowOrg, context: 'vault:secrets' });
+            if (!plain) continue;
+            const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets' });
+            sets.push(`${col} = ?`);
+            vals.push(reEnc);
+            breakdown.mail_accounts++;
+          } catch (err) {
+            recordFailure('mail_accounts', col, row.id, err);
+          }
+        }
+        if (sets.length > 0) {
+          sets.push('updated_at = ?');
+          vals.push(now, row.id);
+          db.prepare(`UPDATE mail_accounts SET ${sets.join(', ')} WHERE id = ?`).run(...vals);
+        }
+      },
+    );
+
+    // 4. mail_oauth_apps
+    const selectOAuthBatch = db.prepare(
+      "SELECT id, org_id, client_secret_enc FROM mail_oauth_apps WHERE COALESCE(org_id, 'org-ekotech') = ? AND COALESCE(client_secret_enc, '') != '' AND id > ? ORDER BY id ASC LIMIT ?",
+    );
+    const updOAuth = db.prepare('UPDATE mail_oauth_apps SET client_secret_enc = ?, updated_at = ? WHERE id = ?');
+    runBatchedCursor(
+      (cursor, limit) => selectOAuthBatch.all(orgId, cursor, limit),
+      'id',
+      (a) => {
+        const rowOrg = a.org_id || orgId;
+        try {
+          const plain = decryptSecret(a.client_secret_enc, { db, orgId: rowOrg, context: 'vault:secrets' });
+          if (!plain) return;
+          const reEnc = encryptSecret(plain, { db, orgId: rowOrg, context: 'vault:secrets' });
+          updOAuth.run(reEnc, now, a.id);
+          breakdown.mail_oauth_apps++;
+        } catch (err) {
+          recordFailure('mail_oauth_apps', 'client_secret_enc', a.id, err);
+        }
+      },
+    );
+
+    // 5. r2_buffer_configs & users.totp_secret_enc (org-ekotech only)
+    if (orgId === 'org-ekotech') {
+      const selectR2Batch = db.prepare(
+        "SELECT org_id, secret_key_enc FROM r2_buffer_configs WHERE COALESCE(secret_key_enc, '') != '' AND org_id > ? ORDER BY org_id ASC LIMIT ?",
+      );
+      const updR2 = db.prepare('UPDATE r2_buffer_configs SET secret_key_enc = ?, updated_at = ? WHERE org_id = ?');
+      runBatchedCursor(
+        (cursor, limit) => selectR2Batch.all(cursor, limit),
+        'org_id',
+        (r) => {
+          try {
+            const plain = decryptSecret(r.secret_key_enc, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            if (!plain) return;
+            const reEnc = encryptSecret(plain, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            updR2.run(reEnc, now, r.org_id);
+            breakdown.r2_buffer_configs++;
+          } catch (err) {
+            recordFailure('r2_buffer_configs', 'secret_key_enc', r.org_id, err);
+          }
+        },
+      );
+
+      const selectTotpBatch = db.prepare(
+        "SELECT id, totp_secret_enc FROM users WHERE COALESCE(totp_secret_enc, '') != '' AND id > ? ORDER BY id ASC LIMIT ?",
+      );
+      const updTotp = db.prepare('UPDATE users SET totp_secret_enc = ? WHERE id = ?');
+      runBatchedCursor(
+        (cursor, limit) => selectTotpBatch.all(cursor, limit),
+        'id',
+        (u) => {
+          try {
+            const plain = decryptSecret(u.totp_secret_enc, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            if (!plain) return;
+            const reEnc = encryptSecret(plain, { db, orgId: 'org-ekotech', context: 'vault:secrets' });
+            updTotp.run(reEnc, u.id);
+            breakdown.users_totp++;
+          } catch (err) {
+            recordFailure('users', 'totp_secret_enc', u.id, err);
+          }
+        },
+      );
     }
+
+    // 6. messages
+    const selectMsgBatch = db.prepare(
+      "SELECT m.id, m.content FROM messages m JOIN channels c ON c.id = m.channel_id WHERE COALESCE(c.org_id, 'org-ekotech') = ? AND m.content LIKE 'ekof1:%' AND m.id > ? ORDER BY m.id ASC LIMIT ?",
+    );
+    const updMsg = db.prepare('UPDATE messages SET content = ? WHERE id = ?');
+    runBatchedCursor(
+      (cursor, limit) => selectMsgBatch.all(orgId, cursor, limit),
+      'id',
+      (m) => {
+        try {
+          const plain = decryptField(m.content, { db, orgId, aad: `msg:${m.id}` });
+          const reEnc = encryptField(plain, { db, orgId, aad: `msg:${m.id}` });
+          updMsg.run(reEnc, m.id);
+          breakdown.messages++;
+        } catch (err) {
+          recordFailure('messages', 'content', m.id, err);
+        }
+      },
+    );
+
+    // 7. docs
+    const selectDocBatch = db.prepare(
+      "SELECT id, blocks_json FROM docs WHERE COALESCE(org_id, 'org-ekotech') = ? AND blocks_json LIKE 'ekof1:%' AND id > ? ORDER BY id ASC LIMIT ?",
+    );
+    const updDoc = db.prepare('UPDATE docs SET blocks_json = ? WHERE id = ?');
+    runBatchedCursor(
+      (cursor, limit) => selectDocBatch.all(orgId, cursor, limit),
+      'id',
+      (d) => {
+        try {
+          const plain = decryptField(d.blocks_json, { db, orgId, aad: `doc:${d.id}` });
+          const reEnc = encryptField(plain, { db, orgId, aad: `doc:${d.id}` });
+          updDoc.run(reEnc, d.id);
+          breakdown.docs++;
+        } catch (err) {
+          recordFailure('docs', 'blocks_json', d.id, err);
+        }
+      },
+    );
+
+    // 8. doc_revisions
+    const selectRevBatch = db.prepare(
+      "SELECT r.id, r.doc_id, r.blocks_json FROM doc_revisions r JOIN docs d ON d.id = r.doc_id WHERE COALESCE(d.org_id, 'org-ekotech') = ? AND r.blocks_json LIKE 'ekof1:%' AND r.id > ? ORDER BY r.id ASC LIMIT ?",
+    );
+    const updRev = db.prepare('UPDATE doc_revisions SET blocks_json = ? WHERE id = ?');
+    runBatchedCursor(
+      (cursor, limit) => selectRevBatch.all(orgId, cursor, limit),
+      'id',
+      (r) => {
+        try {
+          const plain = decryptField(r.blocks_json, { db, orgId, aad: `doc:${r.doc_id}` });
+          const reEnc = encryptField(plain, { db, orgId, aad: `doc:${r.doc_id}` });
+          updRev.run(reEnc, r.id);
+          breakdown.doc_revisions++;
+        } catch (err) {
+          recordFailure('doc_revisions', 'blocks_json', r.id, err);
+        }
+      },
+    );
+
+    // 9. mesh_manifests (batched + error-resilient inside rewrapOrgMeshManifests)
+    breakdown.mesh_manifests = rewrapOrgMeshManifests(db, orgId, {
+      batchSize: BATCH_SIZE,
+      failedItems,
+    });
+
+    const reencryptedSecrets =
+      breakdown.bot_settings +
+      breakdown.enterprise_webhooks +
+      breakdown.mail_accounts +
+      breakdown.mail_oauth_apps +
+      breakdown.r2_buffer_configs +
+      breakdown.users_totp;
+    const reencryptedFields = breakdown.messages + breakdown.docs + breakdown.doc_revisions;
+    const reencryptedTotal = reencryptedSecrets + reencryptedFields + breakdown.mesh_manifests;
 
     writeAudit(db, {
       actor_id: req.user.id,
@@ -293,14 +546,32 @@ export function createVaultRouter({ db }) {
       action: 'vault.rotate_key',
       target_type: 'vault',
       target_id: orgId,
-      detail: { key_version: keyVersion, rotated_at: rotatedAt, reencrypted_secrets: reencryptedSecrets },
+      detail: {
+        key_version: keyVersion,
+        rotated_at: rotatedAt,
+        batch_size: BATCH_SIZE,
+        reencrypted_secrets: reencryptedSecrets,
+        reencrypted_fields: reencryptedFields,
+        reencrypted_manifests: breakdown.mesh_manifests,
+        reencrypted_total: reencryptedTotal,
+        failed_count: failedItems.length,
+        failed_items: failedItems,
+        breakdown,
+      },
     });
 
     res.json({
       ok: true,
       key_version: keyVersion,
       rotated_at: rotatedAt,
+      batch_size: BATCH_SIZE,
       reencrypted_secrets: reencryptedSecrets,
+      reencrypted_fields: reencryptedFields,
+      reencrypted_manifests: breakdown.mesh_manifests,
+      reencrypted_total: reencryptedTotal,
+      failed_count: failedItems.length,
+      failed_items: failedItems,
+      breakdown,
     });
   });
 
@@ -441,7 +712,7 @@ export function createVaultRouter({ db }) {
     const cookies = parseCookies(req.headers.cookie || '');
     const authHeader = req.headers.authorization || '';
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const rawToken = bearer || String(req.query.token || '').trim() || cookies.ekoflow_session || '';
+    const rawToken = bearer || cookies.ekoflow_session || '';
 
     const validated = rawToken ? validateSessionToken(db, rawToken) : null;
     const authedUser = validated?.user || null;

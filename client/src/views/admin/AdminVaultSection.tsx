@@ -163,6 +163,18 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
     }
   }
 
+  async function handleDownloadBackup(backup: { id: string; file_name?: string }) {
+    if (!isAdmin || busyAction) return;
+    setBusyAction(`download-${backup.id}`);
+    try {
+      await api.adminVaultDownloadBackup(backup.id, backup.file_name);
+    } catch (err: any) {
+      onNotice(err?.message || 'HTTP error');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handlePruneBackups(keep = 5) {
     if (!isAdmin || busyAction) return;
     setBusyAction('prune-backups');
@@ -492,16 +504,17 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                           <FileCheck2 className="w-3 h-3 text-[#0052FF]" />
                           {busyAction === `verify-${b.id}` ? 'Đang kiểm...' : 'Kiểm tra toàn vẹn'}
                         </button>
-                        <a
+                        <button
+                          type="button"
                           data-testid={`vault-download-backup-${b.id}`}
-                          href={api.adminVaultDownloadBackupUrl(b.id)}
-                          download={b.file_name}
-                          className="px-2.5 py-1 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-hover)]"
+                          onClick={() => handleDownloadBackup(b)}
+                          disabled={!isAdmin || Boolean(busyAction)}
+                          className="px-2.5 py-1 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-50"
                           style={{ borderColor: 'var(--border-subtle)' }}
                         >
                           <Download className="w-3 h-3" />
                           Tải về
-                        </a>
+                        </button>
                         <button
                           type="button"
                           data-testid={`vault-delete-backup-${b.id}`}

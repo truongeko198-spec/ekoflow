@@ -1535,10 +1535,34 @@ export const api = {
       '/api/admin/vault/backups/prune',
       { method: 'POST', body: JSON.stringify({ keep }) },
     ),
-  adminVaultDownloadBackupUrl: (id: string) => {
+  adminVaultDownloadBackup: async (id: string, fileName?: string): Promise<void> => {
     const token = getAuthToken();
-    const q = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `/api/admin/vault/backups/${encodeURIComponent(id)}/download${q}`;
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(apiUrl(`/api/admin/vault/backups/${encodeURIComponent(id)}/download`), {
+      method: 'GET',
+      credentials: 'include',
+      headers,
+    });
+    if (!res.ok) {
+      let errData: any = null;
+      try {
+        errData = await res.json();
+      } catch {}
+      throw new Error(formatApiErrorMessage(res.status, errData, `HTTP ${res.status}`));
+    }
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    try {
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName || `ekoflow-backup-${id}.ekobak`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    }
   },
 
   // Phase 2: EkoMail 2-Way Gateway (Admin + Outbox)

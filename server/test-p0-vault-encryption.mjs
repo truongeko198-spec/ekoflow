@@ -330,9 +330,14 @@ async function run() {
       assert.equal(verifyRes.data.integrity, 'ok');
       assert.equal(verifyRes.data.sha256_match, true);
 
-      const dlRes = await fetch(
+      const rejectedDlRes = await fetch(
         `${BASE}/api/admin/vault/backups/${backup.id}/download?token=${encodeURIComponent(admin.token)}`,
       );
+      assert.equal(rejectedDlRes.status, 401);
+
+      const dlRes = await fetch(`${BASE}/api/admin/vault/backups/${backup.id}/download`, {
+        headers: { Authorization: `Bearer ${admin.token}` },
+      });
       assert.equal(dlRes.status, 200);
       const dlBuf = Buffer.from(await dlRes.arrayBuffer());
       assert.equal(Buffer.compare(dlBuf, diskBak), 0);

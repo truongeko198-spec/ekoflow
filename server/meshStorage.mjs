@@ -1026,6 +1026,57 @@ export async function runProofOfStorageAudit(db, orgId = 'org-ekotech', broadcas
   };
 }
 
+export function rewrapOrgMeshManifests(db, orgId = 'org-ekotech', options = {}) {
+  const oid = orgId || 'org-ekotech';
+  const batchSize = Math.max(1, Math.min(2000, Number(options?.batchSize) || 500));
+  const failedItems = Array.isArray(options?.failedItems) ? options.failedItems : null;
+  const activeDek = ensureOrgDek(db, oid);
+  const selectBatch = db.prepare(
+    "SELECT id, org_id, key_envelope_json, org_key_version FROM mesh_manifests WHERE COALESCE(org_id, 'org-ekotech') = ? AND COALESCE(e2ee_mode, 'server') = 'server' AND id > ? ORDER BY id ASC LIMIT ?",
+  );
+  const upd = db.prepare('UPDATE mesh_manifests SET key_envelope_json = ?, org_key_version = ? WHERE id = ?');
+
+  let rewrapped = 0;
+  let lastId = '';
+  while (true) {
+    const rows = selectBatch.all(oid, lastId, batchSize);
+    if (!rows.length) break;
+    lastId = rows[rows.length - 1].id;
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const r of rows) {
+        const rawEnvelope = String(r.key_envelope_json ?? '');
+        let env = null;
+        try {
+          env = rawEnvelope ? JSON.parse(rawEnvelope) : {};
+          if (!env?.wrapped_dek) continue;
+          const rowOrg = r.org_id || oid;
+          const dek = unwrapEnvelopeDek(db, rowOrg, env);
+          env.wrapped_dek = wrapDekWithKek(dek, activeDek.dekBuffer, activeDek.keyVersion);
+          env.org_key_version = activeDek.keyVersion;
+          upd.run(JSON.stringify(env), activeDek.keyVersion, r.id);
+          rewrapped++;
+        } catch (err) {
+          if (failedItems) {
+            failedItems.push({
+              table: 'mesh_manifests',
+              column: 'key_envelope_json',
+              id: r.id,
+              error: err?.message || String(err),
+            });
+          }
+        }
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw err;
+    }
+  }
+  return rewrapped;
+}
+
 export function startMeshHealthWorker(db, broadcast) {
   if (process.env.EKOFLOW_DISABLE_RATE_LIMIT === '1') return null;
 

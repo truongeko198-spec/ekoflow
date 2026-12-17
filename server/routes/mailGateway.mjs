@@ -22,14 +22,13 @@ import {
   getPublicOAuthStatus,
   upsertOrgOAuthApp,
 } from '../mailOAuth.mjs';
+import { resolveTrustedOrigin } from '../utils/requestOrigin.mjs';
 
 export function createMailGatewayRouter({ db, broadcast, createNotification }) {
   const router = express.Router();
 
   function getRequestOrigin(req) {
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3840').split(',')[0].trim();
-    return `${proto}://${host}`;
+    return resolveTrustedOrigin(req);
   }
 
   function binderCookie(req, name, value, maxAgeSec) {

@@ -76,6 +76,7 @@ import {
   writeAudit,
 } from './auth.mjs';
 import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
+import { assertProductionPublicOrigin } from './utils/requestOrigin.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
 import { baseAccessLevel, canViewBase, canEditBase, canManageBase, BASE_VIEW_ERROR, BASE_EDIT_ERROR } from './utils/baseAccess.mjs';
 import { createEnterpriseRouter, createNotification } from './routes/enterprise.mjs';
@@ -8996,6 +8997,7 @@ attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTas
 let opsServer = null;
 const activeIntervals = [];
 
+assertProductionPublicOrigin();
 const LISTEN_HOST = String(process.env.EKOFLOW_HOST || '0.0.0.0').trim() || '0.0.0.0';
 startDataRetention(db, {
   firstDelayMs: Number(process.env.EKOFLOW_RETENTION_FIRST_DELAY_MS) || 60_000,

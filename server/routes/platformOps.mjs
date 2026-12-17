@@ -15,6 +15,7 @@ import { getDiskStatus, getLatestBackupRun } from '../utils/pilotBackup.mjs';
 import { getPilotMailDriverStatus, sendPilotOtpMail } from '../utils/pilotMailer.mjs';
 import { hashOtpCode } from '../utils/otpSecret.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
+import { resolveTrustedOrigin } from '../utils/requestOrigin.mjs';
 import {
   evaluateManifestHealth,
   evictSyncedR2Buffers,
@@ -993,16 +994,12 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
 
   // Global Default 1-Click OAuth2 Apps (Google & Microsoft) managed centrally by EkoTech Ops
   router.get('/mail/oauth-apps', (req, res) => {
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3840').split(',')[0].trim();
-    const origin = `${proto}://${host}`;
+    const origin = resolveTrustedOrigin(req);
     res.json({ apps: getPublicOAuthStatus(db, 'platform-global', origin) });
   });
 
   router.put('/mail/oauth-apps/:provider', (req, res) => {
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3840').split(',')[0].trim();
-    const origin = `${proto}://${host}`;
+    const origin = resolveTrustedOrigin(req);
     const provider = String(req.params.provider || '').trim();
     try {
       const saved = upsertOrgOAuthApp(db, 'platform-global', provider, req.body || {});

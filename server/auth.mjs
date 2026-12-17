@@ -323,7 +323,6 @@ const QUERY_TOKEN_PATHS = [
   /^\/api\/huddles\/recordings\/[^/]+\/stream$/,
   /^\/api\/calendar\/export\.ics$/,
   /^\/api\/admin\/audit-logs\/export$/,
-  /^\/api\/admin\/vault\/backups\/[^/]+\/download$/,
 ];
 
 export function isQueryTokenAllowed(req) {
