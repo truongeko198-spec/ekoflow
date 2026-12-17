@@ -1005,12 +1005,26 @@ app.post('/api/cloud/uploads/:sessionId/complete', requirePermission(db, 'cloud:
   });
 });
 
+// Admin data-loss-prevention switches (Admin > Organization > policies).
+function getOrgDlpPolicies(orgId) {
+  const row = db.prepare('SELECT policies_json FROM organizations WHERE id = ?').get(orgId || 'org-ekotech');
+  const p = parseJson(row?.policies_json, {}) || {};
+  return {
+    blockGuestDownload: Boolean(p.dlp_block_guest_download),
+    requireSharePassword: Boolean(p.dlp_require_share_password),
+    externalShareDisabled: Boolean(p.dlp_external_share_disabled),
+  };
+}
+
 app.get('/api/cloud/files/:id/content', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const file = getOrgCloudFile(req.params.id, orgId);
   if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
   if (cloudFileAccessLevel(db, file, req.user, orgId) === null) {
     return res.status(403).json({ error: 'Bạn không có quyền xem tệp này' });
+  }
+  if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
+    return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });
   }
   const versionId = req.query.versionId || file.current_version_id;
   const version = db.prepare('SELECT * FROM cloud_file_versions WHERE id = ? AND file_id = ?').get(versionId, file.id);
@@ -1336,6 +1350,13 @@ app.post('/api/cloud/files/:id/share', requirePermission(db, 'cloud:share'), (re
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   if (!canMutateCloudFile(existing, req.user)) return res.status(403).json({ error: 'Chỉ chủ tệp hoặc Quản trị viên mới được tạo liên kết chia sẻ' });
   const { password = '', expires_hours = 168 } = req.body || {};
+  const dlp = getOrgDlpPolicies(orgId);
+  if (dlp.externalShareDisabled) {
+    return res.status(403).json({ error: 'Quản trị viên đã tắt chia sẻ tệp ra bên ngoài' });
+  }
+  if (dlp.requireSharePassword && !String(password || '').trim()) {
+    return res.status(400).json({ error: 'Quản trị viên yêu cầu đặt mật khẩu cho liên kết chia sẻ' });
+  }
   const token = uuid().replace(/-/g, '').slice(0, 16);
   const expiresAt = expires_hours ? new Date(Date.now() + Number(expires_hours) * 3600000).toISOString() : null;
   const passHash = password.trim() ? hashPassword(password.trim()) : null;
@@ -1354,11 +1375,72 @@ app.post('/api/cloud/files/:id/share', requirePermission(db, 'cloud:share'), (re
   });
 });
 
+function serializeCloudShare(row) {
+  const expired = Boolean(row.expires_at && new Date(row.expires_at).getTime() < Date.now());
+  return {
+    token: row.token,
+    file_id: row.file_id,
+    file_name: row.file_name,
+    url: `/api/share/${row.token}`,
+    has_password: Boolean(row.password_hash),
+    expires_at: row.expires_at || null,
+    expired,
+    download_count: Number(row.download_count || 0),
+    created_by: row.created_by,
+    created_by_name: row.created_by_name || null,
+    created_at: row.created_at,
+  };
+}
+
+const CLOUD_SHARE_SELECT = `SELECT s.*, f.name AS file_name, f.org_id AS file_org_id, u.name AS created_by_name
+  FROM cloud_shares s JOIN cloud_files f ON f.id = s.file_id LEFT JOIN users u ON u.id = s.created_by`;
+
+// Links of one file: whoever can create links on it can see and revoke them.
+app.get('/api/cloud/files/:id/shares', requireAuth, (req, res) => {
+  const orgId = getUserOrgId(req);
+  const file = getOrgCloudFile(req.params.id, orgId);
+  if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp' });
+  if (!canMutateCloudFile(file, req.user)) return res.status(403).json({ error: 'Bạn không có quyền quản lý liên kết của tệp này' });
+  const rows = db.prepare(`${CLOUD_SHARE_SELECT} WHERE s.file_id = ? ORDER BY s.created_at DESC`).all(file.id);
+  res.json({ shares: rows.map(serializeCloudShare) });
+});
+
+// Every link in the organization, for admins.
+app.get('/api/cloud/shares', requireAuth, (req, res) => {
+  if (!hasPermission(db, req.user, '*')) return res.status(403).json({ error: 'Chỉ Quản trị viên mới xem được toàn bộ liên kết chia sẻ' });
+  const orgId = getUserOrgId(req);
+  const rows = db
+    .prepare(`${CLOUD_SHARE_SELECT} WHERE COALESCE(f.org_id, 'org-ekotech') = ? ORDER BY s.created_at DESC LIMIT 500`)
+    .all(orgId);
+  res.json({ shares: rows.map(serializeCloudShare) });
+});
+
+app.delete('/api/cloud/shares/:token', requireAuth, (req, res) => {
+  const orgId = getUserOrgId(req);
+  const row = db.prepare(`${CLOUD_SHARE_SELECT} WHERE s.token = ?`).get(req.params.token);
+  if (!row || (row.file_org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Liên kết chia sẻ không tồn tại' });
+  const file = getOrgCloudFile(row.file_id, orgId);
+  const allowed = row.created_by === req.user.id || hasPermission(db, req.user, '*') || (file && canMutateCloudFile(file, req.user));
+  if (!allowed) return res.status(403).json({ error: 'Bạn không có quyền thu hồi liên kết này' });
+  db.prepare('DELETE FROM cloud_shares WHERE token = ?').run(row.token);
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'cloud.share_revoke', target_type: 'cloud_file', target_id: row.file_id, detail: { created_by: row.created_by } });
+  broadcast('cloud:updated', { fileId: row.file_id }, null, { orgId });
+  res.json({ ok: true });
+});
+
+function shareBlockedByDlp(share) {
+  const owner = db.prepare('SELECT org_id FROM cloud_files WHERE id = ?').get(share.file_id);
+  return getOrgDlpPolicies(owner?.org_id || 'org-ekotech').externalShareDisabled;
+}
+
 app.get('/api/share/:token', (req, res) => {
   const share = db.prepare('SELECT * FROM cloud_shares WHERE token = ?').get(req.params.token);
   if (!share) return res.status(404).json({ error: 'Liên kết chia sẻ không tồn tại' });
   if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
     return res.status(410).json({ error: 'Liên kết chia sẻ đã hết hạn' });
+  }
+  if (shareBlockedByDlp(share)) {
+    return res.status(403).json({ error: 'Quản trị viên đã tắt chia sẻ tệp ra bên ngoài' });
   }
   const file = db.prepare('SELECT id, name, mime_type, size_bytes, current_version_num, trashed FROM cloud_files WHERE id = ?').get(share.file_id);
   if (!file || Number(file.trashed) === 1) return res.status(404).json({ error: 'Tệp gốc không còn tồn tại hoặc đã đưa vào thùng rác' });
@@ -1375,6 +1457,9 @@ app.post('/api/share/:token/download', (req, res) => {
   if (!share) return res.status(404).json({ error: 'Liên kết chia sẻ không tồn tại' });
   if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
     return res.status(410).json({ error: 'Liên kết chia sẻ đã hết hạn' });
+  }
+  if (shareBlockedByDlp(share)) {
+    return res.status(403).json({ error: 'Quản trị viên đã tắt chia sẻ tệp ra bên ngoài' });
   }
   const file = db.prepare('SELECT * FROM cloud_files WHERE id = ?').get(share.file_id);
   const version = file && db.prepare('SELECT * FROM cloud_file_versions WHERE id = ?').get(file.current_version_id);
