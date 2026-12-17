@@ -1,0 +1,36 @@
+{
+  "button": "Access",
+  "buttonTitle": "Who can open this sheet",
+  "title": "Access: {{name}}",
+  "close": "Close",
+  "owner": "Owner: {{name}}",
+  "whoCanOpen": "Who can open this sheet",
+  "visibility": {
+    "org": "Everyone in the company",
+    "restricted": "Only people added below",
+    "private": "Only me (and people added)"
+  },
+  "orgAccess": {
+    "view": "Everyone can view",
+    "edit": "Everyone can edit"
+  },
+  "people": "People and departments added ({{count}})",
+  "noPeople": "No one added yet.",
+  "subject": {
+    "user": "Person",
+    "department": "Department",
+    "group": "Group"
+  },
+  "level": {
+    "view": "View",
+    "edit": "Edit"
+  },
+  "remove": "Remove access",
+  "add": "Add",
+  "save": "Save access",
+  "saving": "Saving...",
+  "saved": "Access saved",
+  "onlyOwner": "Only the sheet owner or an admin can change access.",
+  "loadFailed": "Couldn't load access settings",
+  "saveFailed": "Couldn't save access settings"
+}

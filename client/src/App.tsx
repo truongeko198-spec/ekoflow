@@ -741,6 +741,8 @@ function MainWorkspaceApp() {
       {ws.activeTab === 'sheets' && (
         <SheetView
           spreadsheets={ws.spreadsheets}
+          users={ws.users}
+          departments={ws.departments}
           activeChannelId={ws.activeChannelId}
           organization={ws.organization}
         />

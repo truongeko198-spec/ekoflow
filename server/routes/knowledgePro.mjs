@@ -138,10 +138,28 @@ export function sheetAccessLevel(sheet, user, db = sharedDb) {
   if ((sheet.org_id || 'org-ekotech') !== (user.active_org_id || 'org-ekotech')) return null;
   if (sheet.owner_id === user.id) return 'owner';
   if (hasPermission(db, user, '*')) return 'edit';
+  // Per-person / department / group grants (view or edit), like docs.
+  let best = null;
+  const perms = db.prepare('SELECT subject_type, subject_id, access_level FROM sheet_permissions WHERE sheet_id = ?').all(sheet.id);
+  if (perms.length) {
+    const groupIds = perms.some((p) => p.subject_type === 'group')
+      ? db.prepare('SELECT group_id FROM user_group_members WHERE user_id = ?').all(user.id).map((g) => g.group_id)
+      : [];
+    for (const p of perms) {
+      const match =
+        (p.subject_type === 'user' && p.subject_id === user.id) ||
+        (p.subject_type === 'department' && p.subject_id && p.subject_id === user.department_id) ||
+        (p.subject_type === 'group' && groupIds.includes(p.subject_id));
+      const lvl = p.access_level === 'edit' ? 'edit' : 'view';
+      if (match && (!best || LEVEL_RANK[lvl] > LEVEL_RANK[best])) best = lvl;
+    }
+  }
   const visibility = sheet.visibility || 'org';
-  if (visibility === 'private' || visibility === 'restricted') return null;
-  if (user.role_key === 'guest') return 'view';
-  return sheet.org_access === 'edit' ? 'edit' : 'view';
+  if (visibility === 'private' || visibility === 'restricted') return best;
+  if (user.role_key === 'guest') return best || 'view';
+  const orgDefault = sheet.org_access === 'edit' ? 'edit' : 'view';
+  if (best && LEVEL_RANK[best] > LEVEL_RANK[orgDefault]) return best;
+  return orgDefault;
 }
 
 export function createKnowledgeProRouter({ db, broadcast }) {
@@ -501,6 +519,85 @@ export function createKnowledgeProRouter({ db, broadcast }) {
       }
     }
     res.json({ links: outgoing.map((l) => fmt(l, 'out')).filter(Boolean), backlinks: [...incoming.map((l) => fmt(l, 'in')).filter(Boolean), ...mentions] });
+  });
+
+  // ---------- Spreadsheet sharing (per person / department / group) ----------
+  const SHEET_LEVELS = ['view', 'edit'];
+  const getSheet = (id) => db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(id);
+  const subjectLabel = (type, id) => {
+    if (type === 'user') return nameOf(id);
+    if (type === 'department') return db.prepare('SELECT name FROM departments WHERE id = ?').get(id)?.name || id;
+    if (type === 'group') return db.prepare('SELECT name FROM user_groups WHERE id = ?').get(id)?.name || id;
+    return id;
+  };
+  const sheetEntries = (sheetId) =>
+    db
+      .prepare('SELECT * FROM sheet_permissions WHERE sheet_id = ? ORDER BY created_at ASC')
+      .all(sheetId)
+      .map((p) => ({ ...p, label: subjectLabel(p.subject_type, p.subject_id) }));
+
+  router.get('/sheets/:id/permissions', requireAuth, (req, res) => {
+    const sheet = getSheet(req.params.id);
+    const level = sheetAccessLevel(sheet, req.user, db);
+    if (!sheet || !level) return res.status(404).json({ error: 'Không tìm thấy bảng tính hoặc bạn không có quyền xem' });
+    res.json({
+      visibility: sheet.visibility || 'org',
+      org_access: sheet.org_access || 'view',
+      owner_id: sheet.owner_id,
+      owner_name: nameOf(sheet.owner_id),
+      my_level: level,
+      can_manage: level === 'owner' || hasPermission(db, req.user, '*'),
+      entries: sheetEntries(sheet.id),
+    });
+  });
+
+  router.put('/sheets/:id/permissions', requireNonGuest, (req, res) => {
+    const sheet = getSheet(req.params.id);
+    const level = sheetAccessLevel(sheet, req.user, db);
+    if (!sheet || !level) return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
+    if (level !== 'owner' && !hasPermission(db, req.user, '*')) return res.status(403).json({ error: 'Chỉ chủ bảng tính hoặc Quản trị viên mới được đổi quyền chia sẻ' });
+    const { visibility, org_access, entries } = req.body || {};
+    if (visibility !== undefined && !VISIBILITIES.includes(visibility)) return res.status(400).json({ error: 'Chế độ chia sẻ không hợp lệ' });
+    if (org_access !== undefined && !SHEET_LEVELS.includes(org_access)) return res.status(400).json({ error: 'Quyền mặc định tổ chức không hợp lệ' });
+    const orgId = sheet.org_id || 'org-ekotech';
+    if (entries !== undefined) {
+      if (!Array.isArray(entries) || entries.length > 100) return res.status(400).json({ error: 'Danh sách chia sẻ không hợp lệ' });
+      for (const e of entries) {
+        if (!['user', 'department', 'group'].includes(e?.subject_type) || !e?.subject_id) return res.status(400).json({ error: 'Đối tượng chia sẻ không hợp lệ' });
+        if (!SHEET_LEVELS.includes(e.access_level)) return res.status(400).json({ error: 'Mức quyền không hợp lệ' });
+        if (e.subject_type === 'user' && !isUserInOrg(db, String(e.subject_id), orgId)) {
+          return res.status(400).json({ error: 'Người được chia sẻ không thuộc tổ chức' });
+        }
+      }
+    }
+    const now = new Date().toISOString();
+    if (visibility) db.prepare('UPDATE spreadsheets SET visibility = ? WHERE id = ?').run(visibility, sheet.id);
+    if (org_access) db.prepare('UPDATE spreadsheets SET org_access = ? WHERE id = ?').run(org_access, sheet.id);
+    if (Array.isArray(entries)) {
+      const before = new Set(
+        db.prepare("SELECT subject_id FROM sheet_permissions WHERE sheet_id = ? AND subject_type = 'user'").all(sheet.id).map((r) => r.subject_id),
+      );
+      db.prepare('DELETE FROM sheet_permissions WHERE sheet_id = ?').run(sheet.id);
+      const ins = db.prepare('INSERT OR REPLACE INTO sheet_permissions (id, sheet_id, subject_type, subject_id, access_level, created_at) VALUES (?,?,?,?,?,?)');
+      for (const e of entries) {
+        ins.run(`sperm-${uuid().slice(0, 8)}`, sheet.id, e.subject_type, String(e.subject_id), e.access_level, now);
+        if (e.subject_type === 'user' && !before.has(e.subject_id) && e.subject_id !== req.user.id) {
+          createNotification(db, broadcast, {
+            user_id: e.subject_id,
+            org_id: orgId,
+            type: 'sheet',
+            title: `Được chia sẻ bảng tính: ${sheet.title}`,
+            body: `${req.user.name} đã cấp quyền ${e.access_level === 'edit' ? 'chỉnh sửa' : 'xem'} cho bạn.`,
+            target_tab: 'sheets',
+            target_id: sheet.id,
+          });
+        }
+      }
+    }
+    writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sheet.permission', target_type: 'spreadsheet', target_id: sheet.id, detail: { title: sheet.title, visibility, org_access, entries: Array.isArray(entries) ? entries.length : undefined } });
+    const fresh = getSheet(sheet.id);
+    broadcast('sheet:updated', { id: sheet.id }, null, { orgId, sheetRow: fresh });
+    res.json({ visibility: fresh.visibility || 'org', org_access: fresh.org_access || 'view', entries: sheetEntries(sheet.id) });
   });
 
   return router;

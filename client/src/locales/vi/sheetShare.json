@@ -1,0 +1,36 @@
+{
+  "button": "Quyền truy cập",
+  "buttonTitle": "Ai được mở bảng tính này",
+  "title": "Quyền truy cập: {{name}}",
+  "close": "Đóng",
+  "owner": "Chủ bảng tính: {{name}}",
+  "whoCanOpen": "Ai được mở bảng tính",
+  "visibility": {
+    "org": "Cả công ty",
+    "restricted": "Chỉ những người được thêm bên dưới",
+    "private": "Riêng tôi (và người được thêm)"
+  },
+  "orgAccess": {
+    "view": "Cả công ty được xem",
+    "edit": "Cả công ty được sửa"
+  },
+  "people": "Người và phòng ban được thêm ({{count}})",
+  "noPeople": "Chưa thêm ai.",
+  "subject": {
+    "user": "Người",
+    "department": "Phòng ban",
+    "group": "Nhóm"
+  },
+  "level": {
+    "view": "Xem",
+    "edit": "Sửa"
+  },
+  "remove": "Bỏ quyền",
+  "add": "Thêm",
+  "save": "Lưu quyền truy cập",
+  "saving": "Đang lưu...",
+  "saved": "Đã lưu quyền truy cập",
+  "onlyOwner": "Chỉ chủ bảng tính hoặc Quản trị viên mới đổi được quyền truy cập.",
+  "loadFailed": "Không tải được quyền truy cập",
+  "saveFailed": "Không lưu được quyền truy cập"
+}

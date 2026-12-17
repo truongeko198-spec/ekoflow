@@ -824,6 +824,17 @@ db.exec(`
     UNIQUE (doc_id, subject_type, subject_id)
   );
 
+  CREATE TABLE IF NOT EXISTS sheet_permissions (
+    id TEXT PRIMARY KEY,
+    sheet_id TEXT NOT NULL,
+    subject_type TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    access_level TEXT NOT NULL DEFAULT 'view',
+    created_at TEXT NOT NULL,
+    UNIQUE (sheet_id, subject_type, subject_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_sheet_permissions_sheet ON sheet_permissions(sheet_id);
+
   CREATE TABLE IF NOT EXISTS doc_comments (
     id TEXT PRIMARY KEY,
     doc_id TEXT NOT NULL,
