@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, getServerBaseUrl } from '../api';
+import { loadDocsListCache, saveDocsListCache } from '../utils/offlineStore';
 import { DocsHubView } from './docs/DocsHubView';
 import { DocEditorCanvas } from './docs/DocEditorCanvas';
 import type { DocStarterTemplate } from './docs/docTemplates';
@@ -41,13 +42,32 @@ export const DocsView: React.FC<DocsViewProps> = ({
   onConsumedDocTarget,
 }) => {
   const [surface, setSurface] = useState<'hub' | 'editor'>('hub');
-  const [activeDocId, setActiveDocId] = useState<string>(docs[0]?.id || '');
+  const [cachedDocsFallback, setCachedDocsFallback] = useState<DocItem[]>([]);
+  const effectiveDocs = docs.length > 0 ? docs : cachedDocsFallback;
+  const [activeDocId, setActiveDocId] = useState<string>(effectiveDocs[0]?.id || '');
   const [focusBlockId, setFocusBlockId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(null);
 
+  useEffect(() => {
+    const serverKey = getServerBaseUrl() || 'local';
+    if (docs.length > 0) {
+      void saveDocsListCache(serverKey, docs);
+      if (!activeDocId && docs[0]?.id) setActiveDocId(docs[0].id);
+      return;
+    }
+    loadDocsListCache(serverKey)
+      .then((cached) => {
+        if (Array.isArray(cached) && cached.length > 0) {
+          setCachedDocsFallback(cached);
+          if (!activeDocId && cached[0]?.id) setActiveDocId(cached[0].id);
+        }
+      })
+      .catch(() => { /* IndexedDB fallback unavailable */ });
+  }, [docs]);
+
   const canWrite = hasPerm('notes:write');
-  const activeDoc = docs.find((d) => d.id === activeDocId) || null;
-  const parentDoc = activeDoc?.parent_id ? docs.find((d) => d.id === activeDoc.parent_id) || null : null;
+  const activeDoc = effectiveDocs.find((d) => d.id === activeDocId) || null;
+  const parentDoc = activeDoc?.parent_id ? effectiveDocs.find((d) => d.id === activeDoc.parent_id) || null : null;
 
   function flash(msg: string, tone: 'ok' | 'err' = 'ok') {
     setNotice({ msg, tone });
@@ -66,9 +86,9 @@ export const DocsView: React.FC<DocsViewProps> = ({
     setActiveDocId(id);
     setFocusBlockId(blockId);
     setSurface('editor');
-    if (canWrite) {
+    if (canWrite && (typeof navigator === 'undefined' || navigator.onLine)) {
       api.patchDoc(id, { last_opened_at: new Date().toISOString() }).catch((err) => {
-        flash(err?.message || 'Không cập nhật được thời gian mở tài liệu', 'err');
+        if (err?.status) flash(err?.message || 'Không cập nhật được thời gian mở tài liệu', 'err');
       });
     }
   }

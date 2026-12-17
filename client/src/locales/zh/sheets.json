@@ -229,6 +229,20 @@
     "sharedSheet": "已分享表格到消息",
     "shareSheetError": "无法分享表格"
   },
+  "offline": {
+    "savedPending": "已离线保存 — 联网后自动同步",
+    "viewingCached": "正在查看本地离线缓存",
+    "synced": "表格已联网同步",
+    "conflict409": "您离线期间服务器上的表格已更新。您可以将离线修改另存为副本，或直接覆盖最新版本。",
+    "conflict403": "您已没有权限覆盖原表格，可将离线修改另存为新副本。",
+    "saveAsCopy": "另存为副本",
+    "overwrite": "覆盖",
+    "copySuffix": "离线副本",
+    "resolving": "正在处理...",
+    "conflictResolvedCopy": "已将离线修改保存为新副本",
+    "conflictResolvedOverwrite": "已用离线修改覆盖服务器版本",
+    "conflictResolveError": "无法处理同步冲突"
+  },
   "errors": {
     "loadError": "无法加载表格，请重试。"
   }
