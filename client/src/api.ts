@@ -1162,6 +1162,21 @@ export const api = {
   getSheetTrash: () => request<SheetTrashItem[]>('/api/sheets?trashed=1'),
   restoreSheet: (id: string) => request<any>(`/api/sheets/${id}/restore`, { method: 'POST' }),
   purgeSheet: (id: string) => request<any>(`/api/sheets/${id}?permanent=1`, { method: 'DELETE' }),
+  exportSheetXlsxUrl: (id: string) => withAuthUrl(`/api/sheets/${id}/export-xlsx`),
+  importSheetXlsx: async (file: File, sheetId?: string) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (sheetId) fd.append('sheet_id', sheetId);
+    const token = getAuthToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(apiUrl('/api/sheets/import-xlsx'), { method: 'POST', headers, body: fd });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(formatApiErrorMessage(res.status, err, `HTTP ${res.status}`));
+    }
+    return res.json();
+  },
   getSheetSnapshots: (id: string) => request<any[]>(`/api/sheets/${id}/snapshots`),
   createSheetSnapshot: (id: string, summary?: string) =>
     request<any>(`/api/sheets/${id}/snapshots`, { method: 'POST', body: JSON.stringify({ summary }) }),
