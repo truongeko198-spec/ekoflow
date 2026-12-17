@@ -1,0 +1,14 @@
+{
+  "title": "回收站",
+  "empty": "回收站为空",
+  "hint": "已删除的表格保留 30 天后将被永久删除。",
+  "loading": "加载中...",
+  "loadError": "无法加载回收站",
+  "restore": "恢复",
+  "purge": "永久删除",
+  "purgeConfirm": "永久删除“{{title}}”？此操作无法撤销。",
+  "purgeAt": "将于 {{date}} 删除",
+  "restored": "已恢复“{{title}}”",
+  "purged": "已永久删除“{{title}}”",
+  "actionError": "操作失败，请稍后重试"
+}

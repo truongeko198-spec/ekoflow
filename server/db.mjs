@@ -1400,6 +1400,7 @@ ensureColumn('organizations', 'founder_user_id', 'TEXT');
 ensureColumn('tasks', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('spreadsheets', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('spreadsheets', 'locale', "TEXT NOT NULL DEFAULT 'vi'");
+ensureColumn('spreadsheets', 'deleted_at', 'TEXT');
 ensureColumn('base_tables', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('base_records', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'totp_secret_enc', "TEXT NOT NULL DEFAULT ''");
@@ -5428,7 +5429,7 @@ export function getBootstrapData(currentUser = null, permissions = []) {
   const spreadsheets = isGuest
     ? []
     : db
-        .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, updated_at, created_at FROM spreadsheets WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
+        .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, updated_at, created_at FROM spreadsheets WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
         .all(activeOrgId)
         .filter((s) => {
           if (!currentUser || s.owner_id === currentUser.id || currentUser.role_key === 'admin') return true;

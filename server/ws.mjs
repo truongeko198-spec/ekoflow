@@ -314,7 +314,7 @@ function authorizeCollabJoin(socket, roomType, entityId) {
     }
   } else if (roomType === 'sheet') {
     const row = wsDeps.db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(entityId);
-    if (!row) {
+    if (!row || row.deleted_at) {
       return { allowed: false, error: 'Bảng tính không tồn tại' };
     }
     if ((row.org_id || 'org-ekotech') !== orgId) {

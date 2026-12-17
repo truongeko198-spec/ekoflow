@@ -286,7 +286,7 @@ export function migrateAllLegacySheetsToYjs({ db, serializeSpreadsheet }) {
 export function projectYjsToSheetRow({ db, room, serializeSpreadsheet, broadcast }) {
   if (!db || !room || room.roomType !== 'sheet' || !room.ydoc) return { changed: false };
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(room.entityId);
-  if (!existing) return { changed: false };
+  if (!existing || existing.deleted_at) return { changed: false };
 
   const currentSerialized = typeof serializeSpreadsheet === 'function' ? serializeSpreadsheet(existing) : existing;
   const fallbackTabs = Array.isArray(currentSerialized?.tabs) ? currentSerialized.tabs : parseJson(existing.tabs_json, []);

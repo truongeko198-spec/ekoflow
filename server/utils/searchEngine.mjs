@@ -336,7 +336,7 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
   // 5. Spreadsheets (sheetAccessLevel + org)
   if (want('sheet') && !isGuest) {
     const rows = db
-      .prepare("SELECT * FROM spreadsheets WHERE COALESCE(org_id, 'org-ekotech') = ? AND (lower(title) LIKE ? OR lower(COALESCE(tabs_json, '')) LIKE ?) ORDER BY updated_at DESC LIMIT 15")
+      .prepare("SELECT * FROM spreadsheets WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? AND (lower(title) LIKE ? OR lower(COALESCE(tabs_json, '')) LIKE ?) ORDER BY updated_at DESC LIMIT 15")
       .all(orgId, likeQ, likeQ);
     for (const s of rows) {
       if (sheetAccessLevel(s, req.user, db) === null) continue;

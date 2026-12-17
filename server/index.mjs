@@ -166,6 +166,7 @@ import {
   storeChunk,
   streamVersionWithRange,
 } from './cloud.mjs';
+import { checkSheetTabsLimits, checkDocBlocksLimits, purgeSheetCompletely, purgeExpiredSheetTrash, SHEET_TRASH_DAYS } from './utils/officeLimits.mjs';
 import {
   attachWebSocket,
   broadcast,
@@ -4347,6 +4348,10 @@ app.post('/api/docs', requirePermission(db, 'notes:write'), (req, res) => {
   const safeVis = ['org', 'restricted', 'private'].includes(visibility) ? visibility : 'org';
   const safeOrgAccess = org_access === 'edit' ? 'edit' : 'view';
   const rawBlocksJson = JSON.stringify(blocks);
+  const docSizeErr = checkDocBlocksLimits(blocks, rawBlocksJson);
+  if (docSizeErr) return res.status(docSizeErr.status).json({ error: docSizeErr.error, code: docSizeErr.code });
+  const docQuotaErr = officeQuotaError(orgId, Buffer.byteLength(rawBlocksJson, 'utf8'));
+  if (docQuotaErr) return res.status(docQuotaErr.status).json(docQuotaErr.body);
   const storedBlocksJson = process.env.EKOFLOW_FIELD_ENCRYPTION === '1'
     ? encryptField(rawBlocksJson, { db, orgId, aad: `doc:${id}` })
     : rawBlocksJson;
@@ -4395,6 +4400,13 @@ app.patch('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => {
   const decryptedExisting = serializeDoc(existing);
   const prevBlocksJson = decryptedExisting?.blocks_json || existing.blocks_json;
   const plainNextBlocksJson = b.blocks !== undefined ? JSON.stringify(b.blocks) : prevBlocksJson;
+  if (b.blocks !== undefined) {
+    const docSizeErr = checkDocBlocksLimits(b.blocks, plainNextBlocksJson);
+    if (docSizeErr) return res.status(docSizeErr.status).json({ error: docSizeErr.error, code: docSizeErr.code });
+    const growth = Buffer.byteLength(plainNextBlocksJson, 'utf8') - Buffer.byteLength(String(prevBlocksJson || ''), 'utf8');
+    const docQuotaErr = officeQuotaError(orgId, growth);
+    if (docQuotaErr) return res.status(docQuotaErr.status).json(docQuotaErr.body);
+  }
   const contentChanged = nextTitle !== existing.title || plainNextBlocksJson !== prevBlocksJson || Boolean(b.save_revision);
   const nextBlocksJson = b.blocks !== undefined && process.env.EKOFLOW_FIELD_ENCRYPTION === '1'
     ? encryptField(plainNextBlocksJson, { db, orgId, aad: `doc:${req.params.id}` })
@@ -4449,6 +4461,7 @@ app.delete('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => 
   const now = new Date().toISOString();
   const purgeBefore = new Date(Date.now() - 30 * 86400 * 1000).toISOString();
   db.prepare('UPDATE docs SET deleted_at = ?, updated_at = ? WHERE id = ?').run(now, now, req.params.id);
+  db.prepare("DELETE FROM collab_yjs_states WHERE room_type = 'doc' AND entity_id IN (SELECT id FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? AND COALESCE(org_id, 'org-ekotech') = ?)").run(purgeBefore, orgId);
   db.prepare("DELETE FROM doc_revisions WHERE doc_id IN (SELECT id FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? AND COALESCE(org_id, 'org-ekotech') = ?)").run(purgeBefore, orgId);
   db.prepare("DELETE FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? AND COALESCE(org_id, 'org-ekotech') = ?").run(purgeBefore, orgId);
   broadcast('doc:deleted', { id: req.params.id }, null, { orgId, docRow: existing });
@@ -6300,10 +6313,41 @@ app.post('/api/mail/:id/to-task', requirePermission(db, 'task:write'), (req, res
 
 // ===================== V3 WAVE 1: EKOSHEET (SPREADSHEETS) =====================
 
+// Checks that growing sheet/doc content by growthBytes still fits the org quota.
+// Returns null when it fits, or the JSON body to send with its status.
+function officeQuotaError(orgId, growthBytes) {
+  if (!(growthBytes > 0)) return null;
+  try {
+    assertOrgStorageQuota(db, orgId, growthBytes);
+    return null;
+  } catch (err) {
+    if (err?.status) {
+      return { status: err.status, body: { error: err.message, code: err.code, quota_bytes: err.quota_bytes, used_bytes: err.used_bytes } };
+    }
+    throw err;
+  }
+}
+
+
 app.get('/api/sheets', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
+  if (req.query.trashed === '1') {
+    const cutoff = new Date(Date.now() - SHEET_TRASH_DAYS * 86400 * 1000).toISOString();
+    const isAdmin = hasPermission(db, req.user, '*');
+    const trashRows = db
+      .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, version, locale, updated_at, created_at, deleted_at FROM spreadsheets WHERE deleted_at IS NOT NULL AND deleted_at >= ? AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY deleted_at DESC")
+      .all(cutoff, orgId)
+      .filter((s) => isAdmin || s.owner_id === req.user.id)
+      .map((s) => ({
+        ...s,
+        version: Number(s.version || 1),
+        locale: normalizeSheetLocale(s.locale),
+        purge_at: new Date(new Date(s.deleted_at).getTime() + SHEET_TRASH_DAYS * 86400 * 1000).toISOString(),
+      }));
+    return res.json(trashRows);
+  }
   const rows = db
-    .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, version, locale, updated_at, created_at FROM spreadsheets WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
+    .prepare("SELECT id, org_id, title, folder, owner_id, visibility, org_access, version, locale, updated_at, created_at FROM spreadsheets WHERE deleted_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
     .all(orgId)
     .filter((s) => sheetAccessLevel(s, req.user, db) !== null)
     .map((s) => ({ ...s, version: Number(s.version || 1), locale: normalizeSheetLocale(s.locale) }));
@@ -6313,7 +6357,7 @@ app.get('/api/sheets', requireAuth, (req, res) => {
 app.get('/api/sheets/:id', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const row = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!row || (row.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
+  if (!row || row.deleted_at || (row.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   if (!sheetAccessLevel(row, req.user, db)) return res.status(403).json({ error: 'Bạn không có quyền xem bảng tính này' });
   recordAdminPrivateAccess(db, { kind: 'sheet', row, user: req.user, mode: 'view', via: 'api' });
   const serialized = serializeSpreadsheet(row);
@@ -6338,6 +6382,10 @@ app.post('/api/sheets', requireAuth, (req, res) => {
     ? tabs
     : [{ id: `tab-${uuid().slice(0, 6)}`, name: 'Trang tính 1', cells: { A1: { v: 'Hạng mục', bold: true, bg: '#F3F2EE' }, B1: { v: 'Giá trị', bold: true, bg: '#F3F2EE', align: 'right' } } }];
   const initialTabsJson = JSON.stringify(initialTabs);
+  const sizeErr = checkSheetTabsLimits(initialTabs, initialTabsJson);
+  if (sizeErr) return res.status(sizeErr.status).json({ error: sizeErr.error, code: sizeErr.code });
+  const quotaErr = officeQuotaError(orgId, Buffer.byteLength(initialTabsJson, 'utf8'));
+  if (quotaErr) return res.status(quotaErr.status).json(quotaErr.body);
   db.prepare('INSERT INTO spreadsheets (id,org_id,title,folder,owner_id,visibility,org_access,tabs_json,version,locale,updated_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(id, orgId, safeTitle, folder, req.user.id, safeVis, safeOrgAccess, initialTabsJson, 1, safeLocale, now, now);
   resetSheetYjsRoom({ db, orgId, sheetId: id, title: safeTitle, tabs: initialTabs, locale: safeLocale, version: 1 });
@@ -6361,7 +6409,7 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể chỉnh sửa bảng tính' });
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   const level = sheetAccessLevel(existing, req.user, db);
@@ -6403,6 +6451,13 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
     fullTabsReplaced = true;
   }
   const nextTabsJson = JSON.stringify(nextTabs);
+  if (fullTabsReplaced) {
+    const sizeErr = checkSheetTabsLimits(nextTabs, nextTabsJson);
+    if (sizeErr) return res.status(sizeErr.status).json({ error: sizeErr.error, code: sizeErr.code });
+    const growth = Buffer.byteLength(nextTabsJson, 'utf8') - Buffer.byteLength(String(existing.tabs_json || ''), 'utf8');
+    const quotaErr = officeQuotaError(orgId, growth);
+    if (quotaErr) return res.status(quotaErr.status).json(quotaErr.body);
+  }
 
   db.prepare('UPDATE spreadsheets SET title=?, folder=?, visibility=?, org_access=?, tabs_json=?, version=?, locale=?, updated_at=? WHERE id=?')
     .run(
@@ -6442,7 +6497,7 @@ app.patch('/api/sheets/:id', requireAuth, (req, res) => {
 app.get('/api/sheets/:id/snapshots', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   if (!sheetAccessLevel(existing, req.user, db)) {
@@ -6482,7 +6537,7 @@ app.post('/api/sheets/:id/snapshots', requireAuth, (req, res) => {
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể tạo mốc phiên bản' });
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   const level = sheetAccessLevel(existing, req.user, db);
@@ -6511,7 +6566,7 @@ app.post('/api/sheets/:id/snapshots/:snapId/restore', requireAuth, (req, res) =>
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể khôi phục bảng tính' });
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
+  if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
     return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
   }
   const level = sheetAccessLevel(existing, req.user, db);
@@ -6570,10 +6625,46 @@ app.delete('/api/sheets/:id', requireAuth, (req, res) => {
   if (existing.owner_id !== req.user.id && !hasPermission(db, req.user, '*')) {
     return res.status(403).json({ error: 'Chỉ chủ bảng tính hoặc Quản trị viên mới có quyền xóa' });
   }
-  db.prepare('DELETE FROM spreadsheets WHERE id = ?').run(req.params.id);
-  db.prepare('DELETE FROM sheet_permissions WHERE sheet_id = ?').run(req.params.id);
+  const permanent = req.query.permanent === '1';
+  if (permanent) {
+    // Only a sheet already in the trash can be removed for good, so one click
+    // can never wipe a sheet that people are still using.
+    if (!existing.deleted_at) {
+      return res.status(409).json({ error: 'Hãy chuyển bảng tính vào thùng rác trước khi xóa vĩnh viễn' });
+    }
+    purgeSheetCompletely(db, existing.id, orgId);
+    writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sheet.purge', target_type: 'spreadsheet', target_id: existing.id, detail: { title: existing.title } });
+    return res.json({ ok: true, purged: true });
+  }
+  if (existing.deleted_at) {
+    return res.status(404).json({ error: 'Không tìm thấy bảng tính' });
+  }
+  const now = new Date().toISOString();
+  db.prepare('UPDATE spreadsheets SET deleted_at = ? WHERE id = ?').run(now, existing.id);
+  purgeExpiredSheetTrash(db, orgId);
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sheet.trash', target_type: 'spreadsheet', target_id: existing.id, detail: { title: existing.title } });
   broadcast('sheet:deleted', { id: req.params.id }, null, { orgId, sheetRow: existing });
-  res.json({ ok: true });
+  res.json({ ok: true, deleted_at: now, purge_after_days: SHEET_TRASH_DAYS });
+});
+
+app.post('/api/sheets/:id/restore', requireAuth, (req, res) => {
+  if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể khôi phục bảng tính' });
+  const orgId = getUserOrgId(req);
+  const existing = db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(req.params.id);
+  if (!existing || !existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId) {
+    return res.status(404).json({ error: 'Không tìm thấy bảng tính trong thùng rác' });
+  }
+  if (existing.owner_id !== req.user.id && !hasPermission(db, req.user, '*')) {
+    return res.status(403).json({ error: 'Chỉ chủ bảng tính hoặc Quản trị viên mới có quyền khôi phục' });
+  }
+  if (Date.now() - new Date(existing.deleted_at).getTime() > SHEET_TRASH_DAYS * 86400 * 1000) {
+    return res.status(410).json({ error: 'Bảng tính đã quá hạn lưu thùng rác 30 ngày' });
+  }
+  db.prepare('UPDATE spreadsheets SET deleted_at = NULL WHERE id = ?').run(existing.id);
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sheet.restore', target_type: 'spreadsheet', target_id: existing.id, detail: { title: existing.title } });
+  const restored = serializeSpreadsheet(db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(existing.id));
+  broadcast('sheet:created', restored, null, { orgId });
+  res.json(restored);
 });
 
 // ===================== V3 WAVE 1: EKOBASE (NO-CODE DB) =====================
