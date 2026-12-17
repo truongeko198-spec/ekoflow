@@ -13,7 +13,7 @@ import {
   writeAudit,
   isPlatformOperator,
 } from '../auth.mjs';
-import { parseJson } from '../db.mjs';
+import { canAccessChannel, parseJson } from '../db.mjs';
 import { getCloudStats } from '../cloud.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
 
@@ -684,6 +684,22 @@ export function createEnterpriseRouter({ db, broadcast }) {
     );
   });
 
+  function validateBaseAutomationActionChannels(actionObj, user, orgId) {
+    const list = Array.isArray(actionObj?.actions) && actionObj.actions.length > 0 ? actionObj.actions : [actionObj];
+    for (const act of list) {
+      if (!act || typeof act !== 'object') continue;
+      const type = act.type === 'send_chat' ? 'chat_message' : act.type || 'chat_message';
+      if (type !== 'chat_message') continue;
+      const cid = String(act.channel_id || '').trim();
+      if (!cid) continue;
+      const ch = db.prepare("SELECT * FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(cid, orgId);
+      if (!ch || !canAccessChannel(ch, user)) {
+        return { ok: false, error: 'Bạn không có quyền cấu hình tự động đăng tin vào kênh này' };
+      }
+    }
+    return { ok: true };
+  }
+
   router.post('/base/tables/:id/automations', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
     const tbl = db.prepare('SELECT org_id FROM base_tables WHERE id = ?').get(req.params.id);
@@ -694,6 +710,8 @@ export function createEnterpriseRouter({ db, broadcast }) {
     if (Array.isArray(normAction.actions)) {
       normAction.actions = normAction.actions.map((a) => (a?.type === 'send_chat' ? { ...a, type: 'chat_message' } : a));
     }
+    const chCheck = validateBaseAutomationActionChannels(normAction, req.user, orgId);
+    if (!chCheck.ok) return res.status(403).json({ error: chCheck.error, code: 'CHANNEL_ACCESS_DENIED' });
     const id = `aut-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
     db.prepare('INSERT INTO base_automations (id,table_id,name,enabled,trigger_json,action_json,last_run_at,created_at) VALUES (?,?,?,?,?,?,?,?)')
@@ -720,6 +738,8 @@ export function createEnterpriseRouter({ db, broadcast }) {
       if (Array.isArray(na.actions)) {
         na.actions = na.actions.map((a) => (a?.type === 'send_chat' ? { ...a, type: 'chat_message' } : a));
       }
+      const chCheck = validateBaseAutomationActionChannels(na, req.user, orgId);
+      if (!chCheck.ok) return res.status(403).json({ error: chCheck.error, code: 'CHANNEL_ACCESS_DENIED' });
       nextActionJson = JSON.stringify(na);
     }
     db.prepare('UPDATE base_automations SET name = ?, enabled = ?, trigger_json = ?, action_json = ? WHERE id = ?').run(

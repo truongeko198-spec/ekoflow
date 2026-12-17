@@ -747,11 +747,55 @@ export function createWorkflowsRouter({ db, broadcast }) {
   }
 
   // ---------- Workflow Non-Code Automation Resources & Executor ----------
+  function validateWorkflowGraphChannels(graph, user, orgId) {
+    const queue = Array.isArray(graph?.nodes) ? [...graph.nodes] : [];
+    while (queue.length > 0) {
+      const node = queue.shift();
+      if (!node || typeof node !== 'object') continue;
+      if (node.type === 'action_chat') {
+        const cid = String(node.channel_id || '').trim();
+        if (cid) {
+          const ch = db.prepare("SELECT * FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(cid, orgId);
+          if (!ch || !canAccessChannel(ch, user)) {
+            return { ok: false, error: 'Bạn không có quyền cấu hình tự động đăng tin vào kênh này' };
+          }
+        }
+      }
+      if (Array.isArray(node.branches)) {
+        for (const br of node.branches) {
+          if (Array.isArray(br?.nodes)) queue.push(...br.nodes);
+        }
+      }
+      if (Array.isArray(node.nodes)) queue.push(...node.nodes);
+    }
+    return { ok: true };
+  }
+
+  function resolveWorkflowPostChannel(explicitChannelId, orgId, user) {
+    const cid = String(explicitChannelId || '').trim();
+    if (cid) {
+      const ch = db.prepare("SELECT * FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(cid, orgId);
+      if (!ch) return null;
+      const scopedUser = user ? { ...user, active_org_id: orgId } : null;
+      if (ch.visibility === 'private' || ch.type === 'dm') {
+        if (!scopedUser || !isUserInOrg(db, scopedUser.id, orgId) || !canAccessChannel(ch, scopedUser)) return null;
+      } else if (scopedUser?.role_key === 'guest' && !canAccessChannel(ch, scopedUser)) {
+        return null;
+      }
+      return ch;
+    }
+    return db
+      .prepare("SELECT * FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? AND COALESCE(visibility, 'public') = 'public' AND COALESCE(type, 'channel') != 'dm' ORDER BY created_at ASC LIMIT 1")
+      .get(orgId) || null;
+  }
+
   router.get('/workflows/automation-resources', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
     const channels = db
-      .prepare("SELECT id, name, slug, type FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
-      .all(orgId);
+      .prepare("SELECT * FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
+      .all(orgId)
+      .filter((ch) => canAccessChannel(ch, req.user))
+      .map((ch) => ({ id: ch.id, name: ch.name, slug: ch.slug, type: ch.type }));
     const base_tables = db
       .prepare("SELECT id, name, icon, fields_json FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
       .all(orgId)
@@ -784,10 +828,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
       if (nodeTiming !== timing) continue;
 
       if (node.type === 'action_chat') {
-        const ch =
-          (node.channel_id &&
-            db.prepare("SELECT id FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(node.channel_id, orgId)) ||
-          db.prepare("SELECT id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC LIMIT 1").get(orgId);
+        const ch = resolveWorkflowPostChannel(node.channel_id, orgId, requester);
         if (ch) {
           const msgId = `msg-${uuid().slice(0, 8)}`;
           const content =
@@ -970,6 +1011,8 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (resolvedGraph && typeof resolvedGraph === 'object' && Array.isArray(resolvedGraph.nodes)) {
       const check = validateProcessGraph(resolvedGraph);
       if (!check.valid) return res.status(400).json({ error: check.error });
+      const chCheck = validateWorkflowGraphChannels(resolvedGraph, req.user, getUserOrgId(req));
+      if (!chCheck.ok) return res.status(403).json({ error: chCheck.error, code: 'CHANNEL_ACCESS_DENIED' });
       cleanSteps = deriveFlatStepsFromGraph(resolvedGraph);
     } else {
       if (!Array.isArray(steps) || steps.length === 0) return res.status(400).json({ error: 'Quy trình cần ít nhất 1 bước duyệt' });
@@ -1061,6 +1104,8 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (resolvedGraph && typeof resolvedGraph === 'object' && Array.isArray(resolvedGraph.nodes)) {
       const check = validateProcessGraph(resolvedGraph);
       if (!check.valid) return res.status(400).json({ error: check.error });
+      const chCheck = validateWorkflowGraphChannels(resolvedGraph, req.user, getUserOrgId(req));
+      if (!chCheck.ok) return res.status(403).json({ error: chCheck.error, code: 'CHANNEL_ACCESS_DENIED' });
       cleanSteps = deriveFlatStepsFromGraph(resolvedGraph);
     } else {
       if (!Array.isArray(steps) || steps.length === 0) return res.status(400).json({ error: 'Quy trình cần ít nhất 1 bước duyệt' });
@@ -1976,10 +2021,10 @@ export function createWorkflowsRouter({ db, broadcast }) {
         }
         if (!warnedApprovals.has(`${st.approval_id}:${st.step_order}`)) {
           warnedApprovals.add(`${st.approval_id}:${st.step_order}`);
-          const ch =
-            (st.channel_id &&
-              db.prepare("SELECT id FROM channels WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(st.channel_id, orgId)) ||
-            db.prepare("SELECT id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC LIMIT 1").get(orgId);
+          const requesterRow = st.requester_id
+            ? db.prepare('SELECT id, role_key, active_org_id FROM users WHERE id = ?').get(st.requester_id)
+            : null;
+          const ch = resolveWorkflowPostChannel(st.channel_id, orgId, requesterRow);
           if (ch) {
             const msgId = `msg-${uuid().slice(0, 8)}`;
             db.prepare(
