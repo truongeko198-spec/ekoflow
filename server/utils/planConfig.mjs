@@ -21,10 +21,10 @@ export function getPlanStorageQuotaBytes(planName) {
  * directly, so the monthly cap keeps relay costs predictable on cheap plans.
  */
 export const CALL_PLAN_LIMITS = {
-  free: { tier: 'free', maxParticipants: 5, maxMinutes: 45, monthlyMinutes: 1500 },
-  standard: { tier: 'standard', maxParticipants: 10, maxMinutes: 120, monthlyMinutes: 6000 },
-  pro: { tier: 'pro', maxParticipants: 25, maxMinutes: 240, monthlyMinutes: 30000 },
-  enterprise: { tier: 'enterprise', maxParticipants: 50, maxMinutes: 480, monthlyMinutes: null },
+  free: { tier: 'free', maxParticipants: 5, maxMinutes: 45, monthlyMinutes: 1500, relayQuotaBytes: 5 * GB_BYTES },
+  standard: { tier: 'standard', maxParticipants: 10, maxMinutes: 120, monthlyMinutes: 6000, relayQuotaBytes: 20 * GB_BYTES },
+  pro: { tier: 'pro', maxParticipants: 25, maxMinutes: 240, monthlyMinutes: 30000, relayQuotaBytes: 100 * GB_BYTES },
+  enterprise: { tier: 'enterprise', maxParticipants: 50, maxMinutes: 480, monthlyMinutes: null, relayQuotaBytes: null },
 };
 
 export function getPlanCallLimits(planName) {
@@ -40,4 +40,13 @@ export function vnMonthStartIso(nowMs = Date.now()) {
   const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
   const vn = new Date(nowMs + VN_OFFSET_MS);
   return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), 1) - VN_OFFSET_MS).toISOString();
+}
+
+/** Current YYYY-MM month key in Vietnam time (UTC+7). */
+export function vnMonthKey(nowMs = Date.now()) {
+  const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+  const vn = new Date(nowMs + VN_OFFSET_MS);
+  const y = vn.getUTCFullYear();
+  const m = String(vn.getUTCMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
 }

@@ -27,6 +27,8 @@ const {
   extractDeepLinkFromArgv,
   parseDeepLink,
   createBadgeBitmapData,
+  isMediaPermissionAllowed,
+  isDisplayCaptureAllowed,
 } = require('./desktopHelpers.cjs');
 
 let activePort = null;
@@ -41,6 +43,7 @@ let serverLogStream = null;
 let stderrTail = '';
 let earlyExitError = null;
 let pendingDisplaySourceId = null;
+let pendingDisplayAudio = false;
 let isQuitting = false;
 let trayMutedUntil = 0;
 let trayMuteTimer = null;
@@ -154,13 +157,13 @@ function mapElectronPermissionToKey(permission, details) {
 }
 
 function isPermissionAllowed(permission, requestingOrigin, details) {
-  if (!isLocalAppOrigin(requestingOrigin)) return false;
-  const key = mapElectronPermissionToKey(permission, details);
-  if (!key) return true;
-  if (key === 'media_both') {
-    return appPermissions.camera !== 'denied' || appPermissions.microphone !== 'denied';
-  }
-  return appPermissions[key] !== 'denied';
+  return isMediaPermissionAllowed({
+    permission,
+    requestingOrigin,
+    allowedOrigin: activeAllowedOrigin,
+    appPermissions,
+    details,
+  });
 }
 
 function checkPortFree(port) {
@@ -451,21 +454,27 @@ function configurePermissionsAndMedia() {
     callback(isPermissionAllowed(permission, origin, details));
   });
 
-  session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+    const wantAudio = pendingDisplayAudio;
+    const desiredSourceId = pendingDisplaySourceId;
+    pendingDisplaySourceId = null;
+    pendingDisplayAudio = false;
     try {
-      if (appPermissions.screen === 'denied') {
+      const reqOrigin = request?.frame?.url || request?.securityOrigin || mainWindow?.webContents?.getURL?.() || '';
+      if (!isDisplayCaptureAllowed({ requestingOrigin: reqOrigin, allowedOrigin: activeAllowedOrigin, screenPermission: appPermissions.screen })) {
         return callback({});
       }
       const sources = await desktopCapturer.getSources({ types: ['screen', 'window'] });
       const chosen =
-        (pendingDisplaySourceId && sources.find((s) => s.id === pendingDisplaySourceId)) ||
+        (desiredSourceId && sources.find((s) => s.id === desiredSourceId)) ||
         sources.find((s) => s.id.startsWith('screen:')) ||
         sources[0];
-      pendingDisplaySourceId = null;
       if (!chosen) return callback({});
+      if (process.platform === 'win32' && wantAudio) {
+        return callback({ video: chosen, audio: 'loopback' });
+      }
       callback({ video: chosen });
     } catch {
-      pendingDisplaySourceId = null;
       callback({});
     }
   });
@@ -655,9 +664,15 @@ function registerDesktopIpc() {
     }
   });
 
-  handleTrusted('desktop:select-screen-source', (_ev, sourceId) => {
-    pendingDisplaySourceId = sourceId ? String(sourceId) : null;
-    return { ok: true, sourceId: pendingDisplaySourceId };
+  handleTrusted('desktop:select-screen-source', (_ev, sourceOrOpts) => {
+    if (sourceOrOpts && typeof sourceOrOpts === 'object') {
+      pendingDisplaySourceId = sourceOrOpts.sourceId ? String(sourceOrOpts.sourceId) : null;
+      pendingDisplayAudio = Boolean(sourceOrOpts.withSystemAudio);
+    } else {
+      pendingDisplaySourceId = sourceOrOpts ? String(sourceOrOpts) : null;
+      pendingDisplayAudio = false;
+    }
+    return { ok: true, sourceId: pendingDisplaySourceId, withSystemAudio: pendingDisplayAudio };
   });
 
   handleTrusted('desktop:get-wifi-info', () => {

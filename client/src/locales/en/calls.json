@@ -24,5 +24,17 @@
   "missedToast": "Missed call from {{name}}",
   "usage": "This month your company used {{used}}/{{total}} call minutes · up to {{people}} people, {{minutes}} minutes per call",
   "usageUnlimited": "This month your company used {{used}} call minutes · up to {{people}} people, {{minutes}} minutes per call",
-  "usageLow": "Call minutes are almost used up for this month: {{left}} left."
+  "usageLow": "Call minutes are almost used up for this month: {{left}} left.",
+  "warn10m": "10 minutes remaining before this meeting ends automatically (max {{minutes}} min).",
+  "warn5m": "5 minutes remaining before this meeting ends automatically (max {{minutes}} min) — please wrap up your notes.",
+  "timeLimitTitle": "Maximum {{minutes}} minutes per session",
+  "timeLeft": "{{time}} left",
+  "canCallAgain": "The session reached the plan duration limit; you can call again right away to start a fresh session.",
+  "roomFullMesh": "This call has reached the maximum of {{max}} participants.",
+  "relayQuotaExceeded": "Your company has used its monthly TURN relay allowance; switching calls to direct peer connections.",
+  "screenPickerTitle": "Choose a screen or window to share",
+  "screenPickerLoading": "Scanning open screens and windows...",
+  "screenPickerEmpty": "Couldn't read window list.",
+  "screenPickerPrimary": "Share primary screen",
+  "shareSystemAudio": "Share computer audio"
 }

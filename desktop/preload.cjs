@@ -11,7 +11,7 @@ if (originAllowed) {
     requestMediaPermission: (kind) => ipcRenderer.invoke('desktop:request-os-media', kind),
     openSystemPrivacy: (kind) => ipcRenderer.invoke('desktop:open-system-privacy', kind),
     getScreenSources: () => ipcRenderer.invoke('desktop:get-screen-sources'),
-    selectScreenSource: (sourceId) => ipcRenderer.invoke('desktop:select-screen-source', sourceId),
+    selectScreenSource: (sourceOrOpts) => ipcRenderer.invoke('desktop:select-screen-source', sourceOrOpts),
     getWifiInfo: () => ipcRenderer.invoke('desktop:get-wifi-info'),
     checkForUpdates: () => ipcRenderer.invoke('desktop:check-updates'),
     meshWriteShard: (shardId, payloadBase64) => ipcRenderer.invoke('desktop:mesh-write-shard', shardId, payloadBase64),

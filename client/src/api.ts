@@ -948,7 +948,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ app_key }),
     }),
-  getRtcConfig: () => request<{ iceServers: RTCIceServer[]; constraints: any }>('/api/rtc/config'),
+  getRtcConfig: () =>
+    request<{
+      iceServers: RTCIceServer[];
+      turn_source?: string;
+      relay_quota_exceeded?: boolean;
+      relay_notice?: string | null;
+      relay_usage?: { month_key: string; used_bytes: number; quota_bytes: number | null; remaining_bytes: number | null; exceeded: boolean };
+      sfu_url?: string;
+      constraints: any;
+    }>('/api/rtc/config'),
+  reportRtcRelayUsage: (body: { huddle_id?: string | null; bytes_sent: number; bytes_received: number }) =>
+    request<{ ok: boolean; used_bytes: number; quota_bytes: number | null; remaining_bytes: number | null; exceeded: boolean }>(
+      '/api/rtc/relay-usage',
+      { method: 'POST', body: JSON.stringify(body) },
+    ),
   getHuddleRtcStatus: (id: string) =>
     request<{ huddle_id: string; active_peers: any[]; peer_count: number }>(`/api/huddles/${id}/rtc-status`),
   getHuddleRecordings: (id: string) => request<any[]>(`/api/huddles/${id}/recordings`),
