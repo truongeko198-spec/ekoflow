@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { startDataRetention } from './utils/dataRetention.mjs';
 import { compressResponses, staticCompressed } from './utils/httpCompression.mjs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8996,6 +8997,10 @@ let opsServer = null;
 const activeIntervals = [];
 
 const LISTEN_HOST = String(process.env.EKOFLOW_HOST || '0.0.0.0').trim() || '0.0.0.0';
+startDataRetention(db, {
+  firstDelayMs: Number(process.env.EKOFLOW_RETENTION_FIRST_DELAY_MS) || 60_000,
+});
+
 server.listen(PORT, LISTEN_HOST, () => {
   const infraHandles = initReadyInfrastructure({ db, dataDir: DATA_DIR, ensureVapidKeys });
   if (infraHandles?.backupTimer) activeIntervals.push(infraHandles.backupTimer);
