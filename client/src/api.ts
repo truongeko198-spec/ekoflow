@@ -1153,6 +1153,9 @@ export const api = {
   createBaseTable: (body: { name: string; description?: string; fields?: any[] }) =>
     request<any>('/api/base/tables', { method: 'POST', body: JSON.stringify(body) }),
   patchBaseTable: (id: string, body: any) => request<any>(`/api/base/tables/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  getBaseSharing: (tableId: string) => request<any>(`/api/base/tables/${tableId}/sharing`),
+  updateBaseSharing: (tableId: string, body: { visibility?: string; org_access?: string; members?: { user_id: string; access_level: string }[] }) =>
+    request<any>(`/api/base/tables/${tableId}/sharing`, { method: 'PUT', body: JSON.stringify(body) }),
   getBaseRecords: (tableId: string) => request<{ table: any; records: any[] }>(`/api/base/tables/${tableId}/records`),
   createBaseRecord: (tableId: string, values: Record<string, any>) =>
     request<any>(`/api/base/tables/${tableId}/records`, { method: 'POST', body: JSON.stringify({ values }) }),

@@ -5,6 +5,7 @@ import { enrichMessageForUser, parseJson, serializeBaseRecord, serializeBaseTabl
 import { getUserOrgId, requireAuth, requireNonGuest } from '../auth.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
 import { hydrateComputedRecords } from '../utils/baseCompute.mjs';
+import { baseAccessLevel, canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.mjs';
 import {
   evaluateBaseRecordConditions,
   executeBaseRuleActions,
@@ -44,33 +45,55 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
     return true;
   }
 
-  function loadTable(req, res) {
+  // need: 'view' (read) or 'edit' (change rows, forms, automations).
+  function loadTable(req, res, need = 'view') {
     const row = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
-    if (!row || (row.org_id || 'org-ekotech') !== getUserOrgId(req)) {
+    const level = baseAccessLevel(db, row, req.user);
+    if (!row || !level) {
       res.status(404).json({ error: 'Không tìm thấy bảng dữ liệu' });
       return null;
     }
-    return serializeBaseTable(row);
+    if (need === 'edit' && level !== 'edit' && level !== 'owner') {
+      res.status(403).json({ error: BASE_EDIT_ERROR });
+      return null;
+    }
+    return {
+      ...serializeBaseTable(row),
+      org_id: row.org_id || 'org-ekotech',
+      my_access: level,
+      visibility: row.visibility || 'org',
+      org_access: row.org_access || 'edit',
+    };
   }
 
-  function loadHydratedRecords(table, includeTrashed = false) {
+  // Lookup/rollup fields read rows of another table. Only follow links to tables in the
+  // same company that the viewer may open, so a field can't pull in hidden data.
+  function linkedRecordsReader(table, user) {
+    const orgId = table.org_id || 'org-ekotech';
+    return (targetTableId) => {
+      const target = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(String(targetTableId || ''));
+      if (!target || (target.org_id || 'org-ekotech') !== orgId) return [];
+      if (user && !canViewBase(db, target, user)) return [];
+      return db
+        .prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL')
+        .all(target.id)
+        .map(serializeBaseRecord);
+    };
+  }
+
+  function loadHydratedRecords(table, includeTrashed = false, user = null) {
     const sql = includeTrashed
       ? 'SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC'
       : 'SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC';
     const raw = db.prepare(sql).all(table.id).map(serializeBaseRecord);
-    return hydrateComputedRecords(table, raw, (targetTableId) =>
-      db
-        .prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL')
-        .all(targetTableId)
-        .map(serializeBaseRecord),
-    );
+    return hydrateComputedRecords(table, raw, linkedRecordsReader(table, user));
   }
 
   // Override GET /base/tables/:id/records to include hydrated formula/rollup/lookup/auto_number/system values
   router.get('/base/tables/:id/records', requireAuth, (req, res) => {
     const table = loadTable(req, res);
     if (!table) return;
-    res.json({ table, records: loadHydratedRecords(table, false) });
+    res.json({ table, records: loadHydratedRecords(table, false, req.user) });
   });
 
   // Record Change History
@@ -78,8 +101,8 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
     const orgId = getUserOrgId(req);
     const rec = db.prepare('SELECT id, table_id FROM base_records WHERE id = ?').get(req.params.id);
     if (!rec) return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
-    const tbl = db.prepare('SELECT org_id FROM base_tables WHERE id = ?').get(rec.table_id);
-    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId) {
+    const tbl = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(rec.table_id);
+    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId || !canViewBase(db, tbl, req.user)) {
       return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
     }
     const usersMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
@@ -99,7 +122,7 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
   router.get('/base/tables/:id/trash', requireAuth, (req, res) => {
     const table = loadTable(req, res);
     if (!table) return;
-    res.json({ table, records: loadHydratedRecords(table, true) });
+    res.json({ table, records: loadHydratedRecords(table, true, req.user) });
   });
 
   router.post('/base/records/:id/restore', requireNonGuest, (req, res) => {
@@ -107,9 +130,10 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
     const rec = db.prepare('SELECT * FROM base_records WHERE id = ?').get(req.params.id);
     if (!rec) return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
     const table = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(rec.table_id);
-    if (!table || (table.org_id || 'org-ekotech') !== orgId) {
+    if (!table || (table.org_id || 'org-ekotech') !== orgId || !canViewBase(db, table, req.user)) {
       return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
     }
+    if (!canEditBase(db, table, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     const now = new Date().toISOString();
     db.prepare('UPDATE base_records SET deleted_at = NULL, deleted_by = NULL, updated_by = ?, updated_at = ? WHERE id = ?').run(
       req.user.id,
@@ -131,7 +155,7 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
   });
 
   router.delete('/base/tables/:id/trash', requireNonGuest, (req, res) => {
-    const table = loadTable(req, res);
+    const table = loadTable(req, res, 'edit');
     if (!table) return;
     const trashedIds = db
       .prepare('SELECT id FROM base_records WHERE table_id = ? AND deleted_at IS NOT NULL')
@@ -147,7 +171,7 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
 
   // Public Form Management (Authenticated)
   router.get('/base/tables/:id/public-forms', requireAuth, (req, res) => {
-    const table = loadTable(req, res);
+    const table = loadTable(req, res, 'edit');
     if (!table) return;
     const rows = db
       .prepare('SELECT * FROM base_public_forms WHERE table_id = ? ORDER BY created_at DESC')
@@ -157,7 +181,7 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
   });
 
   router.post('/base/tables/:id/public-forms', requireNonGuest, (req, res) => {
-    const table = loadTable(req, res);
+    const table = loadTable(req, res, 'edit');
     if (!table) return;
     const orgId = getUserOrgId(req);
     const { title, description = '', view_id = null, field_ids } = req.body || {};
@@ -195,6 +219,11 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
     if (!row || (row.org_id || 'org-ekotech') !== orgId) {
       return res.status(404).json({ error: 'Không tìm thấy biểu mẫu công khai' });
     }
+    const formTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(row.table_id);
+    if (!formTable || !canViewBase(db, formTable, req.user)) {
+      return res.status(404).json({ error: 'Không tìm thấy biểu mẫu công khai' });
+    }
+    if (!canEditBase(db, formTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     const b = req.body || {};
     const nextEnabled = b.enabled !== undefined ? (b.enabled ? 1 : 0) : row.enabled;
     const nextTitle = b.title !== undefined ? String(b.title || '').trim() || row.title : row.title;
@@ -212,6 +241,11 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
     if (!row || (row.org_id || 'org-ekotech') !== orgId) {
       return res.status(404).json({ error: 'Không tìm thấy biểu mẫu công khai' });
     }
+    const formTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(row.table_id);
+    if (!formTable || !canViewBase(db, formTable, req.user)) {
+      return res.status(404).json({ error: 'Không tìm thấy biểu mẫu công khai' });
+    }
+    if (!canEditBase(db, formTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     db.prepare('DELETE FROM base_public_forms WHERE token = ?').run(row.token);
     res.json({ ok: true });
   });
@@ -304,7 +338,7 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
   router.get('/base/tables/:id/analytics', requireAuth, (req, res) => {
     const table = loadTable(req, res);
     if (!table) return;
-    const records = loadHydratedRecords(table);
+    const records = loadHydratedRecords(table, false, req.user);
     const groupField =
       table.fields.find((f) => f.id === req.query.group_by) ||
       table.fields.find((f) => ['single_select', 'status', 'person'].includes(f.type)) ||
@@ -349,13 +383,13 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
 
   // Manually trigger automations on a table or specific record
   router.post('/base/tables/:id/automations/run', requireNonGuest, (req, res) => {
-    const table = loadTable(req, res);
+    const table = loadTable(req, res, 'edit');
     if (!table) return;
     const { automation_id = null, record_id = null } = req.body || {};
     const rules = db
       .prepare(`SELECT * FROM base_automations WHERE table_id = ? AND enabled = 1 ${automation_id ? 'AND id = ?' : ''}`)
       .all(...(automation_id ? [table.id, automation_id] : [table.id]));
-    const records = loadHydratedRecords(table);
+    const records = loadHydratedRecords(table, false, req.user);
     const candidateRecords = record_id
       ? records.filter((r) => r.id === record_id)
       : records.length > 0

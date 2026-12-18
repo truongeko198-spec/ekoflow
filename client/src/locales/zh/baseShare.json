@@ -1,0 +1,33 @@
+{
+  "title": "共享数据表：{{name}}",
+  "close": "关闭",
+  "owner": "创建者：{{name}}",
+  "whoCanOpen": "谁可以打开此表",
+  "visibility": {
+    "org": "公司所有人",
+    "restricted": "仅限已添加的人"
+  },
+  "orgAccess": {
+    "view": "全公司：仅查看",
+    "edit": "全公司：可编辑"
+  },
+  "people": "已添加的人（{{count}}）",
+  "noPeople": "尚未添加任何人。",
+  "level": {
+    "view": "仅查看",
+    "edit": "可编辑"
+  },
+  "remove": "移除",
+  "add": "添加",
+  "save": "保存",
+  "saving": "保存中...",
+  "saved": "共享设置已保存。",
+  "loadFailed": "无法加载共享设置",
+  "saveFailed": "无法保存共享设置",
+  "onlyOwner": "只有表的创建者或管理员可以更改共享设置。",
+  "guestNote": "访客账号（合作方/KOC）只能查看，即使选择了可编辑。访客只有被添加到这里后才能看到此表。",
+  "button": "权限",
+  "buttonTitle": "谁可以查看和编辑此表",
+  "readOnly": "仅查看",
+  "readOnlyTitle": "你只能查看此表"
+}

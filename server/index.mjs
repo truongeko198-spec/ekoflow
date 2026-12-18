@@ -75,6 +75,7 @@ import {
 } from './auth.mjs';
 import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
+import { baseAccessLevel, canViewBase, canEditBase, canManageBase, BASE_VIEW_ERROR, BASE_EDIT_ERROR } from './utils/baseAccess.mjs';
 import { createEnterpriseRouter, createNotification } from './routes/enterprise.mjs';
 import { recordAdminPrivateAccess, recordAdminPrivateListing } from './utils/adminPrivateAccess.mjs';
 import { createOrgRouter } from './routes/orgs.mjs';
@@ -7211,15 +7212,40 @@ app.post('/api/sheets/:id/restore', requireAuth, (req, res) => {
 
 // ===================== V3 WAVE 1: EKOBASE (NO-CODE DB) =====================
 
+// Lookup/rollup fields may only point at tables the editor can open in the same company.
+function baseLinkedFieldError(fields, user) {
+  if (!Array.isArray(fields)) return 'Danh sách trường không hợp lệ';
+  for (const f of fields) {
+    if (!f || (f.type !== 'lookup' && f.type !== 'rollup')) continue;
+    const targetId = f.config?.target_table_id || f.target_table_id;
+    if (!targetId) continue;
+    const target = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(String(targetId));
+    if (!target || !canViewBase(db, target, user)) {
+      return `Trường "${String(f.name || f.id || '').slice(0, 60)}" liên kết tới bảng bạn không có quyền xem`;
+    }
+  }
+  return null;
+}
+
 app.get('/api/base/tables', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
-  res.json(db.prepare("SELECT * FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC").all(orgId).map(serializeBaseTable));
+  const out = [];
+  for (const t of db.prepare("SELECT * FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC").all(orgId)) {
+    const lvl = baseAccessLevel(db, t, req.user);
+    if (!lvl) continue;
+    out.push({ ...serializeBaseTable(t), my_access: lvl, visibility: t.visibility || 'org', org_access: t.org_access || 'edit' });
+  }
+  res.json(out);
 });
 
 app.post('/api/base/tables', requireAuth, (req, res) => {
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể tạo bảng EkoBase' });
   const { name, icon = 'table', description = '', fields } = req.body || {};
   if (!name?.trim()) return res.status(400).json({ error: 'Tên bảng Base không được trống' });
+  if (fields !== undefined) {
+    const fieldErr = baseLinkedFieldError(fields, req.user);
+    if (fieldErr) return res.status(400).json({ error: fieldErr });
+  }
   const id = `base-${uuid().slice(0, 8)}`;
   const orgId = getUserOrgId(req);
   const now = new Date().toISOString();
@@ -7247,10 +7273,15 @@ app.patch('/api/base/tables/:id', requireAuth, (req, res) => {
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể chỉnh sửa bảng EkoBase' });
   const orgId = getUserOrgId(req);
   const existing = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
-  if (!existing || (existing.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+  if (!existing || !canViewBase(db, existing, req.user)) {
+    return res.status(404).json({ error: BASE_VIEW_ERROR });
   }
+  if (!canEditBase(db, existing, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
   const b = req.body || {};
+  if (b.fields !== undefined) {
+    const fieldErr = baseLinkedFieldError(b.fields, req.user);
+    if (fieldErr) return res.status(400).json({ error: fieldErr });
+  }
   const currVersion = Number(existing.version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVersion) {
     return res.status(409).json({
@@ -7276,11 +7307,12 @@ app.patch('/api/base/tables/:id', requireAuth, (req, res) => {
 app.get('/api/base/tables/:id/records', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const table = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
-  if (!table || (table.org_id || 'org-ekotech') !== orgId) {
-    return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+  const myAccess = baseAccessLevel(db, table, req.user);
+  if (!table || !myAccess) {
+    return res.status(404).json({ error: BASE_VIEW_ERROR });
   }
   const records = db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC').all(req.params.id).map(serializeBaseRecord);
-  res.json({ table: serializeBaseTable(table), records });
+  res.json({ table: { ...serializeBaseTable(table), my_access: myAccess, visibility: table.visibility || 'org', org_access: table.org_access || 'edit' }, records });
 });
 
 function runBaseAutomations(tableRow, record, eventType, actorUser, prevValues = null) {
@@ -7302,7 +7334,8 @@ app.post('/api/base/tables/:id/records', requireAuth, (req, res) => {
   if (req.user.role_key === 'guest') return res.status(403).json({ error: 'Tài khoản khách không thể thêm bản ghi EkoBase' });
   const orgId = getUserOrgId(req);
   const table = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
-  if (!table || (table.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+  if (!table || !canViewBase(db, table, req.user)) return res.status(404).json({ error: BASE_VIEW_ERROR });
+  if (!canEditBase(db, table, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
   const id = `rec-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
   const maxPos = db.prepare('SELECT MAX(position) as m FROM base_records WHERE table_id = ?').get(req.params.id)?.m ?? -1;
@@ -7371,7 +7404,8 @@ app.post('/api/base/tables/:id/import-csv', requireAuth, (req, res) => {
   const rawTable = db
     .prepare("SELECT * FROM base_tables WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
     .get(req.params.id, orgId);
-  if (!rawTable) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+  if (!rawTable || !canViewBase(db, rawTable, req.user)) return res.status(404).json({ error: BASE_VIEW_ERROR });
+  if (!canEditBase(db, rawTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
   const table = serializeBaseTable(rawTable);
   const matrix = parseCsvMatrix(req.body?.csvText || '');
   if (matrix.length < 2) {
@@ -7432,7 +7466,8 @@ app.post('/api/base/tables/:id/records/:recId/duplicate', requireAuth, (req, res
   const rawTable = db
     .prepare("SELECT * FROM base_tables WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
     .get(req.params.id, orgId);
-  if (!rawTable) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+  if (!rawTable || !canViewBase(db, rawTable, req.user)) return res.status(404).json({ error: BASE_VIEW_ERROR });
+  if (!canEditBase(db, rawTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
   const table = serializeBaseTable(rawTable);
   const src = db.prepare('SELECT * FROM base_records WHERE id = ? AND table_id = ? AND deleted_at IS NULL').get(req.params.recId, req.params.id);
   if (!src) return res.status(404).json({ error: 'Không tìm thấy bản ghi gốc' });
@@ -7468,9 +7503,10 @@ app.patch('/api/base/records/:id', requireAuth, (req, res) => {
   const existing = db.prepare('SELECT * FROM base_records WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
   const table = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(existing.table_id);
-  if (!table || (table.org_id || 'org-ekotech') !== orgId) {
+  if (!table || !canViewBase(db, table, req.user)) {
     return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
   }
+  if (!canEditBase(db, table, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
   const currVersion = Number(existing.version || 1);
   if (req.body?.expected_version !== undefined && Number(req.body.expected_version) !== currVersion) {
     return res.status(409).json({
@@ -7506,9 +7542,10 @@ app.delete('/api/base/records/:id', requireAuth, (req, res) => {
   const existing = db.prepare('SELECT * FROM base_records WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
   const table = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(existing.table_id);
-  if (!table || (table.org_id || 'org-ekotech') !== orgId) {
+  if (!table || !canViewBase(db, table, req.user)) {
     return res.status(404).json({ error: 'Không tìm thấy bản ghi' });
   }
+  if (!canEditBase(db, table, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
   const permanent = String(req.query?.permanent || '') === '1' || Boolean(existing.deleted_at);
   if (permanent) {
     db.prepare('DELETE FROM base_record_history WHERE record_id = ?').run(req.params.id);
@@ -7531,10 +7568,84 @@ app.delete('/api/base/records/:id', requireAuth, (req, res) => {
   res.json({ ok: true, id: req.params.id, trashed: true });
 });
 
+function loadBaseSharing(table) {
+  const members = db
+    .prepare(`SELECT m.user_id, m.access_level, m.added_by, m.created_at, u.name, u.email, u.avatar_initials, u.avatar_color,
+                     COALESCE(om.role_key, u.role_key) AS role_key
+              FROM base_table_members m
+              JOIN users u ON u.id = m.user_id
+              LEFT JOIN organization_members om ON om.user_id = m.user_id AND om.org_id = ?
+              WHERE m.table_id = ? ORDER BY m.created_at ASC`)
+    .all(table.org_id || 'org-ekotech', table.id);
+  const owner = table.owner_id ? db.prepare('SELECT id, name, email, avatar_initials, avatar_color FROM users WHERE id = ?').get(table.owner_id) : null;
+  return {
+    table_id: table.id,
+    visibility: table.visibility || 'org',
+    org_access: table.org_access || 'edit',
+    owner: owner || null,
+    members,
+  };
+}
+
+app.get('/api/base/tables/:id/sharing', requireAuth, (req, res) => {
+  const table = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+  if (!table || !canViewBase(db, table, req.user)) return res.status(404).json({ error: BASE_VIEW_ERROR });
+  if (!canManageBase(db, table, req.user)) return res.status(403).json({ error: 'Chỉ người tạo bảng hoặc quản trị mới xem được cài đặt chia sẻ' });
+  res.json(loadBaseSharing(table));
+});
+
+app.put('/api/base/tables/:id/sharing', requireAuth, (req, res) => {
+  const table = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+  if (!table || !canViewBase(db, table, req.user)) return res.status(404).json({ error: BASE_VIEW_ERROR });
+  if (!canManageBase(db, table, req.user)) return res.status(403).json({ error: 'Chỉ người tạo bảng hoặc quản trị mới đổi được cài đặt chia sẻ' });
+  const orgId = table.org_id || 'org-ekotech';
+  const b = req.body || {};
+  const visibility = b.visibility === undefined ? (table.visibility || 'org') : b.visibility;
+  const orgAccess = b.org_access === undefined ? (table.org_access || 'edit') : b.org_access;
+  if (!['org', 'restricted'].includes(visibility)) return res.status(400).json({ error: 'Chế độ hiển thị không hợp lệ' });
+  if (!['view', 'edit'].includes(orgAccess)) return res.status(400).json({ error: 'Quyền mặc định không hợp lệ' });
+  let members = null;
+  if (b.members !== undefined) {
+    if (!Array.isArray(b.members) || b.members.length > 300) return res.status(400).json({ error: 'Danh sách thành viên không hợp lệ' });
+    const seen = new Map();
+    for (const m of b.members) {
+      const uid = String(m?.user_id || '').trim();
+      if (!uid || uid === table.owner_id) continue;
+      const row = db.prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, uid);
+      if (!row) return res.status(400).json({ error: 'Chỉ chia sẻ được cho người trong công ty' });
+      // Guests (CTV/KOC) can only be given read access.
+      const level = row.role_key === 'guest' ? 'view' : (m?.access_level === 'edit' ? 'edit' : 'view');
+      seen.set(uid, level);
+    }
+    members = [...seen.entries()];
+  }
+  const now = new Date().toISOString();
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE base_tables SET visibility = ?, org_access = ? WHERE id = ?').run(visibility, orgAccess, table.id);
+    if (members) {
+      const prev = new Map(db.prepare('SELECT user_id, added_by, created_at FROM base_table_members WHERE table_id = ?').all(table.id).map((r) => [r.user_id, r]));
+      db.prepare('DELETE FROM base_table_members WHERE table_id = ?').run(table.id);
+      const ins = db.prepare('INSERT INTO base_table_members (table_id, user_id, access_level, added_by, created_at) VALUES (?,?,?,?,?)');
+      for (const [uid, level] of members) {
+        const old = prev.get(uid);
+        ins.run(table.id, uid, level, old?.added_by || req.user.id, old?.created_at || now);
+      }
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  const fresh = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(table.id);
+  broadcast('base:updated', { tableId: table.id }, null, { orgId });
+  res.json(loadBaseSharing(fresh));
+});
+
 app.get('/api/base/tables/:id/export/csv', requireAuth, (req, res) => {
   const rawTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
-  if (!rawTable || (rawTable.org_id || 'org-ekotech') !== getUserOrgId(req)) {
-    return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+  if (!rawTable || !canViewBase(db, rawTable, req.user)) {
+    return res.status(404).json({ error: BASE_VIEW_ERROR });
   }
   const table = serializeBaseTable(rawTable);
   const records = db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC').all(req.params.id).map(serializeBaseRecord);

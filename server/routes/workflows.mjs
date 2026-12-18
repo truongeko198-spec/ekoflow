@@ -1,4 +1,5 @@
 import express from 'express';
+import { canEditBase } from '../utils/baseAccess.mjs';
 import { v4 as uuid } from 'uuid';
 import {
   addVnCalendarDays,
@@ -798,8 +799,9 @@ export function createWorkflowsRouter({ db, broadcast }) {
       .filter((ch) => canAccessChannel(ch, req.user))
       .map((ch) => ({ id: ch.id, name: ch.name, slug: ch.slug, type: ch.type }));
     const base_tables = db
-      .prepare("SELECT id, name, icon, fields_json FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
+      .prepare("SELECT * FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
       .all(orgId)
+      .filter((t) => canEditBase(db, t, req.user))
       .map((t) => ({
         id: t.id,
         name: t.name,

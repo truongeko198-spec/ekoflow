@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { api, formatDateShort, formatTimeShort, formatVnd, publicUrl } from '../api';
 import { useCollabRoom } from '../hooks/useCollabRoom';
+import { BaseAccessButton } from '../components/BaseShareDialog';
 import { BaseGridTable } from './base/BaseGridTable';
 import { BaseAutomationDrawer } from './base/BaseAutomationDrawer';
 import { BaseDashboardView } from './base/BaseDashboardView';
@@ -820,6 +821,15 @@ export const BaseView: React.FC<BaseViewProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {activeTable && (
+            <BaseAccessButton
+              tableId={activeTable.id}
+              tableName={activeTable.name}
+              users={users}
+              myAccess={activeTable.my_access}
+              onSaved={() => void loadTableBundle(activeTable.id)}
+            />
+          )}
           <button
             type="button"
             onClick={handleShareTableToChat}

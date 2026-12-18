@@ -1,4 +1,5 @@
 import express from 'express';
+import { baseAccessLevel } from '../utils/baseAccess.mjs';
 import { v4 as uuid } from 'uuid';
 import { canAccessChannel, canViewApproval, db as sharedDb, parseJson } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
@@ -56,10 +57,10 @@ export function canSeeLinkedEntity(db, type, id, user) {
       return maskEventForViewer({ ...e, attendees }, user.id)?.title === e.title || isParticipant;
     }
     case 'base_record': {
-      const br = db
-        .prepare('SELECT bt.org_id FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.id = ?')
+      const bt = db
+        .prepare('SELECT bt.* FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.id = ?')
         .get(id);
-      return inOrg(br) && user.role_key !== 'guest';
+      return Boolean(bt && inOrg(bt) && baseAccessLevel(db, bt, user));
     }
     default:
       return false;

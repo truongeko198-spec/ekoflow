@@ -13,6 +13,7 @@ import {
 } from '../db.mjs';
 import { docAccessLevel, sheetAccessLevel } from '../routes/knowledgePro.mjs';
 import { cloudFileAccessLevel } from './cloudAcl.mjs';
+import { canViewBase } from './baseAccess.mjs';
 import { foldVi } from './mailEngine.mjs';
 import { buildTaskAccessContext, canViewTaskWith } from './taskAccess.mjs';
 
@@ -410,8 +411,17 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
   }
 
   // 6. EkoBase (tables + individual records via FTS & LIKE)
-  if (want('base') && !isGuest) {
+  if (want('base')) {
     const tableStmt = db.prepare("SELECT * FROM base_tables WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?");
+    // Only tables the viewer may open (sharing settings, guests only see tables shared with them).
+    const baseViewCache = new Map();
+    const canSeeBaseTable = (tableId) => {
+      if (!baseViewCache.has(tableId)) {
+        const row = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(tableId);
+        baseViewCache.set(tableId, Boolean(row && canViewBase(db, row, req.user)));
+      }
+      return baseViewCache.get(tableId);
+    };
     const ftsTableIds = searchGlobalExtraIds(db, 'base_table', orgId, q, 10);
     const ftsRecIds = searchGlobalExtraIds(db, 'base_record', orgId, q, 15);
     const likeTables = db
@@ -421,7 +431,7 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
     const seenTables = new Set();
     for (const tid of ftsTableIds) {
       const bt = tableStmt.get(tid, orgId);
-      if (bt && !seenTables.has(bt.id)) {
+      if (bt && !seenTables.has(bt.id) && canSeeBaseTable(bt.id)) {
         seenTables.add(bt.id);
         legacy.baseTables.push(serializeBaseTable(bt));
         results.push({
@@ -438,7 +448,7 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
       }
     }
     for (const bt of likeTables) {
-      if (!seenTables.has(bt.id)) {
+      if (!seenTables.has(bt.id) && canSeeBaseTable(bt.id)) {
         seenTables.add(bt.id);
         legacy.baseTables.push(serializeBaseTable(bt));
         results.push({
@@ -469,13 +479,13 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
     for (const rid of ftsRecIds) {
       if (seenRecs.has(rid)) continue;
       const r = recStmt.get(rid, orgId);
-      if (r) {
+      if (r && canSeeBaseTable(r.table_id)) {
         seenRecs.add(rid);
         recCandidates.push(r);
       }
     }
     for (const r of likeRecs) {
-      if (!seenRecs.has(r.id)) {
+      if (!seenRecs.has(r.id) && canSeeBaseTable(r.table_id)) {
         seenRecs.add(r.id);
         recCandidates.push(r);
       }
