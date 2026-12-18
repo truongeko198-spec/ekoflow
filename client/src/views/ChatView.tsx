@@ -39,7 +39,6 @@ import {
   Copy,
   Layers,
   Image as ImageIcon,
-  Globe,
   CalendarDays,
   Contact2,
   Zap,
@@ -88,6 +87,7 @@ import type {
 import { SkillCardMessage } from '../components/SkillCardMessage';
 import { QuickTaskModal } from '../components/QuickTaskModal';
 import { RichComposerBar } from '../components/chat/RichComposerBar';
+import LinkPreviewCard from '../components/chat/LinkPreviewCard';
 import { GroupMembersDrawer } from '../components/chat/GroupMembersDrawer';
 import { ChannelWorkRail } from '../components/chat/ChannelWorkRail';
 import { ThreadDrawer } from '../components/chat/ThreadDrawer';
@@ -2421,24 +2421,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 </button>
                               </div>
                             )}
-                            {previewUrl && (
-                              <a
-                                href={previewUrl.href}
-                                target="_blank"
-                                rel="noreferrer"
-                                data-testid="message-link-preview"
-                                onClick={(e) => e.stopPropagation()}
-                                className="mt-2 block rounded-xl bg-white text-[#1F2329] border p-3 shadow-xs hover:border-[#0052FF] transition text-left"
-                                style={{ borderColor: 'rgba(15,23,42,0.1)' }}
-                              >
-                                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#646A73] mb-1">
-                                  <Globe className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                                  <span className="truncate">{previewUrl.host}</span>
-                                </div>
-                                <div className="text-xs font-extrabold text-[#1F2329] truncate">{previewUrl.title}</div>
-                                <div className="text-[11px] text-[#646A73] line-clamp-2 mt-0.5">{previewUrl.desc}</div>
-                              </a>
-                            )}
+                            {previewUrl && <LinkPreviewCard fallback={previewUrl} />}
                           </div>
                         );
                       })()

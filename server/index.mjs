@@ -240,6 +240,7 @@ import {
 } from './utils/cloudAcl.mjs';
 import { runUnifiedGlobalSearch } from './utils/searchEngine.mjs';
 import { GeminiError } from './utils/gemini.mjs';
+import { ensureLinkPreviewTable, getLinkPreviewCached } from './utils/linkPreview.mjs';
 import {
   getOrgGeminiCipher,
   getTranslateDictionaryMode,
@@ -431,6 +432,30 @@ app.get('/uploads/:storedName', requireAuth, (req, res) => {
 });
 
 // ================= HEALTH & AUTH =================
+// Link previews for URLs in chat. Fetched server-side with private-network guards
+// (utils/linkPreview.mjs), cached for a day, and limited per user.
+ensureLinkPreviewTable(db);
+const linkPreviewHits = new Map();
+app.get('/api/link-preview', requireAuth, async (req, res) => {
+  const url = String(req.query.url || '').slice(0, 2048);
+  if (!url) return res.status(400).json({ ok: false, error: 'INVALID_URL' });
+  if (process.env.EKOFLOW_DISABLE_RATE_LIMIT !== '1') {
+    const now = Date.now();
+    const recent = (linkPreviewHits.get(req.user.id) || []).filter((t) => now - t < 60_000);
+    if (recent.length >= 40) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
+    recent.push(now);
+    linkPreviewHits.set(req.user.id, recent);
+    if (linkPreviewHits.size > 5000) linkPreviewHits.clear();
+  }
+  try {
+    const result = await getLinkPreviewCached(db, url);
+    res.set('Cache-Control', 'private, max-age=3600');
+    res.json(result);
+  } catch {
+    res.json({ ok: false, error: 'FETCH_FAILED' });
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   let dbStatus = 'ok';
   try {
