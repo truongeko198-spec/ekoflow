@@ -329,13 +329,63 @@ const upload = multer({
   limits: { fileSize: 200 * 1024 * 1024, files: 20 },
 });
 
+// ---- Chat file access ----
+// A file sent in a chat follows that chat: only people who can open the channel
+// it was sent in (or a channel it was later forwarded to) may download it.
+// Files not tied to any chat keep the company rule below.
+function uploadStoredNameFromUrl(url) {
+  const m = /\/uploads\/([^/?#]+)/.exec(String(url || ''));
+  return m ? path.basename(decodeURIComponent(m[1])) : null;
+}
+function uploadChannelIds(storedName, fileRec) {
+  const ids = new Set(db.prepare('SELECT channel_id FROM file_channel_grants WHERE stored_name = ?').all(storedName).map((r) => r.channel_id));
+  if (fileRec?.channel_id) ids.add(fileRec.channel_id);
+  return [...ids];
+}
+// true / false when the file belongs to chats; null when it is not a chat file.
+function chatUploadAccess(user, storedName, fileRec) {
+  const chIds = uploadChannelIds(storedName, fileRec);
+  if (chIds.length === 0) return null;
+  for (const chId of chIds) {
+    const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(chId);
+    if (ch && canAccessChannel(ch, user)) return true;
+  }
+  return false;
+}
+function canUserReadUpload(user, storedName, fileRec) {
+  if (!fileRec) return false;
+  if (fileRec.uploader_id === user.id) return true;
+  const chat = chatUploadAccess(user, storedName, fileRec);
+  if (chat !== null) return chat;
+  return false;
+}
+// Re-sending or forwarding attachments into a channel lets that channel open
+// them, but only for files the sender could open themselves.
+function grantAttachmentsToChannel(user, attachments, channelId) {
+  const list = Array.isArray(attachments) ? attachments : parseJson(attachments, []);
+  if (!Array.isArray(list) || list.length === 0 || !channelId) return;
+  const ins = db.prepare('INSERT OR IGNORE INTO file_channel_grants (stored_name, channel_id, granted_by, created_at) VALUES (?,?,?,?)');
+  const now = new Date().toISOString();
+  for (const a of list.slice(0, 50)) {
+    const stored = uploadStoredNameFromUrl(a?.url || a?.path || '');
+    if (!stored) continue;
+    const rec = db.prepare('SELECT uploader_id, channel_id FROM files WHERE stored_name = ?').get(stored);
+    if (!rec || !canUserReadUpload(user, stored, rec)) continue;
+    ins.run(stored, channelId, user.id, now);
+  }
+}
+
 app.get('/uploads/:storedName', requireAuth, (req, res) => {
   const safeName = path.basename(req.params.storedName);
   const fullPath = path.join(UPLOADS_DIR, safeName);
   if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   const fileRec = db.prepare('SELECT original_name, mime_type, uploader_id, channel_id FROM files WHERE stored_name = ?').get(safeName);
-  // Keep uploads inside the company: the uploader must belong to the viewer's active org.
   if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin) {
+    const chat = chatUploadAccess(req.user, safeName, fileRec);
+    if (chat === false) return res.status(404).json({ error: 'Không tìm thấy tệp' });
+  }
+  // Keep other uploads inside the company: the uploader must belong to the viewer's active org.
+  if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin && chatUploadAccess(req.user, safeName, fileRec) === null) {
     const orgId = getUserOrgId(req);
     let sameOrg = false;
     try {
@@ -2422,6 +2472,7 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     resolvedTopicId,
     is_silent ? 1 : 0,
   );
+  grantAttachmentsToChannel(req.user, attachments, req.params.id);
 
   const insertedRow = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(id);
   db.prepare('INSERT OR IGNORE INTO message_reads (message_id, user_id, read_at) VALUES (?,?,?)').run(id, req.user.id, createdAt);
@@ -2595,6 +2646,7 @@ app.post('/api/messages/:id/forward', requirePermission(db, 'chat:write'), (req,
       `INSERT INTO messages (id,channel_id,sender_id,content,forwarded_from_json,attachments_json,cloud_files_json,mentions_json,reactions_json,is_pinned,is_urgent,recalled,msg_type,created_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(id, tid, req.user.id, orig.content, JSON.stringify(forwardedMeta), orig.attachments_json, orig.cloud_files_json, '[]', '{}', 0, 0, 0, 'user', now);
+    grantAttachmentsToChannel(req.user, orig.attachments_json, tid);
     const rawRow = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(id);
     created.push(enrichMessageForUser(rawRow, req.user.id));
     broadcast('message:created', serializeMessageForBroadcast(rawRow), null, { orgId: targetCh.org_id || getUserOrgId(req) });
@@ -2762,6 +2814,25 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
   const compressed = req.body?.compressed === 'true' || req.body?.compressed === '1' ? 1 : 0;
   const uploadedFiles = req.files || [];
   if (uploadedFiles.length === 0) return res.status(400).json({ error: 'Không có tệp nào' });
+  let uploadChannel = null;
+  if (channelId) {
+    uploadChannel = db.prepare('SELECT * FROM channels WHERE id = ?').get(channelId);
+    if (!uploadChannel || !canAccessChannel(uploadChannel, req.user)) {
+      for (const f of uploadedFiles) {
+        try { fs.unlinkSync(f.path); } catch {}
+      }
+      return res.status(403).json({ error: 'Bạn không có quyền gửi tệp vào nhóm này' });
+    }
+  }
+  // Only files sent in an open company channel are copied into the company Cloud.
+  // Files from private groups, DMs, guest rooms or outside any chat stay with
+  // their chat (and are not stored twice).
+  const mirrorToCloud = Boolean(
+    uploadChannel &&
+      uploadChannel.type !== 'dm' &&
+      uploadChannel.visibility === 'public' &&
+      (uploadChannel.org_id || 'org-ekotech') !== PERSONAL_CHANNEL_ORG,
+  );
   const totalIncoming = uploadedFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
   try {
     assertOrgStorageQuota(db, getUserOrgId(req), totalIncoming);
@@ -2780,7 +2851,7 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
     throw err;
   }
 
-  const ins = db.prepare(`INSERT INTO files (id,original_name,stored_name,mime_type,size_bytes,category,url,uploader_id,channel_id,compressed,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
+  const ins = db.prepare(`INSERT INTO files (id,original_name,stored_name,mime_type,size_bytes,category,url,uploader_id,channel_id,compressed,created_at,org_id,in_cloud) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   const created = [];
   const now = new Date().toISOString();
 
@@ -2789,9 +2860,8 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
     const originalName = decodeUtf8Filename(f.originalname);
     const category = classifyFile(f.mimetype, originalName);
     const url = `/uploads/${f.filename}`;
-    ins.run(id, originalName, f.filename, f.mimetype || 'application/octet-stream', f.size, category, url, req.user.id, channelId, compressed, now);
-    // Also mirror into CAS Local Cloud automatically so chat files are deduplicated!
-    try {
+    ins.run(id, originalName, f.filename, f.mimetype || 'application/octet-stream', f.size, category, url, req.user.id, channelId, compressed, now, getUserOrgId(req), mirrorToCloud ? 1 : 0);
+    if (mirrorToCloud) try {
       const buf = fs.readFileSync(f.path);
       ingestBufferAsFile(db, {
         name: originalName,
@@ -2806,9 +2876,9 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
     } catch {}
     const rec = db.prepare('SELECT * FROM files WHERE id = ?').get(id);
     created.push(rec);
-    broadcast('file:created', rec, null, { orgId: getUserOrgId(req) });
+    if (uploadChannel) broadcast('file:created', rec, null, { orgId: uploadChannel.org_id || getUserOrgId(req) });
   }
-  broadcast('cloud:updated', { synced: created.length }, null, { orgId: getUserOrgId(req) });
+  if (mirrorToCloud) broadcast('cloud:updated', { synced: created.length }, null, { orgId: getUserOrgId(req) });
   res.status(201).json({ files: created });
 });
 

@@ -296,7 +296,7 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
         max_users: Number(o.max_users || 50),
         is_distributor: o.id === 'org-ekotech',
         members_count: membersCount,
-        storage_used_bytes: Number(orgCloud?.logical_bytes || 0),
+        storage_used_bytes: Number(orgCloud?.total_used_bytes ?? orgCloud?.logical_bytes ?? 0),
         storage_quota_bytes: Number(o.storage_quota_bytes || FREE_STORAGE_QUOTA_BYTES),
         rtc_relay_bytes: Number(relayRow?.total || 0),
         rtc_relay_quota_bytes: relayQuota,
