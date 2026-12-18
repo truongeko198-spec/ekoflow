@@ -1,6 +1,7 @@
 import express from 'express';
 import { v4 as uuid } from 'uuid';
 import {
+  canViewApproval,
   parseJson,
   serializeBaseRecord,
   serializeBaseTable,
@@ -13,7 +14,7 @@ import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit }
 import { FREE_STORAGE_QUOTA_BYTES } from '../utils/planConfig.mjs';
 import { filterVisibleTasks } from '../utils/taskAccess.mjs';
 import { evaluateBaseRecordConditions, isDateReminderDue } from '../utils/baseAutomationEngine.mjs';
-import { autoLinkEntities, docBroadcastMeta, resolveEntityForOrg } from './knowledgePro.mjs';
+import { autoLinkEntities, docBroadcastMeta, resolveEntityForUser } from './knowledgePro.mjs';
 
 export function createPulseRouter({ db, broadcast, createNotification }) {
   const router = express.Router();
@@ -59,13 +60,17 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
 
     const pendingApprovals = db
       .prepare(
-        `SELECT id, title, type, amount_vnd, requester_id, current_step, total_steps, created_at
+        `SELECT *
          FROM approvals
          WHERE COALESCE(org_id, 'org-ekotech') = ? AND status = 'pending'
-         ORDER BY created_at ASC
-         LIMIT 12`,
+         ORDER BY created_at ASC`,
       )
       .all(orgId)
+      .filter((ap) => canViewApproval(req.user, ap))
+      .slice(0, 12)
+      .map(({ id, title, type, amount_vnd, requester_id, current_step, total_steps, created_at }) => ({
+        id, title, type, amount_vnd, requester_id, current_step, total_steps, created_at,
+      }))
       .map((ap) => {
         const ageHours = Math.max(0, Math.round((Date.now() - new Date(ap.created_at).getTime()) / 3600000));
         const curStep = db
@@ -147,8 +152,8 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
     for (const l of rawLinks) {
       const sKey = `${l.source_type}:${l.source_id}`;
       const tKey = `${l.target_type}:${l.target_id}`;
-      const sInfo = nodeMap.get(sKey) || resolveEntityForOrg(db, l.source_type, l.source_id, orgId);
-      const tInfo = nodeMap.get(tKey) || resolveEntityForOrg(db, l.target_type, l.target_id, orgId);
+      const sInfo = nodeMap.get(sKey) || resolveEntityForUser(db, l.source_type, l.source_id, req.user);
+      const tInfo = nodeMap.get(tKey) || resolveEntityForUser(db, l.target_type, l.target_id, req.user);
       if (!sInfo || !tInfo) continue;
       if (!nodeMap.has(sKey)) nodeMap.set(sKey, { key: sKey, type: l.source_type, id: l.source_id, ...sInfo });
       if (!nodeMap.has(tKey)) nodeMap.set(tKey, { key: tKey, type: l.target_type, id: l.target_id, ...tInfo });

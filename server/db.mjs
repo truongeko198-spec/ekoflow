@@ -3321,6 +3321,29 @@ export function getEligibleApproversForStep(step, { orgId = 'org-ekotech', reque
   };
 }
 
+// Who may see an approval: admins and approvers by role (approval:decide) see the company's
+// approvals; everyone else only those they take part in (requester, approver, CC), those
+// they can act on through a delegation, or those posted to a channel they can open.
+export function canViewApproval(user, approval) {
+  if (!user || !approval) return false;
+  if ((approval.org_id || 'org-ekotech') !== (user.active_org_id || 'org-ekotech')) return false;
+  if (user.role_key !== 'guest' && (hasPermission(db, user, '*') || hasPermission(db, user, 'approval:decide'))) return true;
+  if ([approval.requester_id, approval.approver_id, approval.decided_by].includes(user.id)) return true;
+  const cc = parseJson(approval.cc_user_ids_json, []);
+  if (Array.isArray(cc) && cc.includes(user.id)) return true;
+  const steps = db.prepare('SELECT * FROM approval_steps WHERE approval_id = ?').all(approval.id);
+  for (const st of steps) {
+    if (st.approver_id === user.id || st.decided_by === user.id || st.added_by === user.id) return true;
+    if (!st.approver_id && st.approver_role && st.approver_role === user.role_key && user.role_key !== 'guest') return true;
+    if (canUserDecideStep(user, st, approval).allowed) return true;
+  }
+  if (approval.channel_id) {
+    const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(approval.channel_id);
+    if (ch && canAccessChannel(ch, user)) return true;
+  }
+  return false;
+}
+
 export function canUserDecideStep(user, step, approval, { allowAdminOverride = false, todayVn = null } = {}) {
   if (!user || !user.active || user.role_key === 'guest' || !step || !approval) {
     return { allowed: false };
@@ -5591,7 +5614,7 @@ export function getBootstrapData(currentUser = null, permissions = []) {
       pendingStepsByApproval.get(s.approval_id).push(s);
     }
   }
-  const approvals = rawApprovals.map((row) => {
+  const approvals = rawApprovals.filter((row) => !currentUser || canViewApproval(currentUser, row)).map((row) => {
     const base = serializeApproval(row);
     const activeRows = pendingStepsByApproval.get(row.id) || [];
     const canDecide =

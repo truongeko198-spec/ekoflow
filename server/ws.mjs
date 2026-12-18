@@ -454,6 +454,7 @@ export function attachWebSocket(server, deps = {}) {
     validateSessionToken: deps.validateSessionToken || null,
     canAccessChannel: deps.canAccessChannel || null,
     canViewTask: deps.canViewTask || null,
+    canViewApproval: deps.canViewApproval || null,
     docAccessLevel: deps.docAccessLevel || null,
     onCollabJoin: deps.onCollabJoin || null,
     sheetAccessLevel: deps.sheetAccessLevel || null,
@@ -1033,6 +1034,14 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
       ? JSON.stringify({ type: 'task:deleted', payload: { id: scopedTask.id, reason: 'hidden' }, ts: Date.now() })
       : null;
 
+  // Approval events carry the request's details: only people who may see that approval get them.
+  const isApprovalEvent = type.startsWith('approval:');
+  let scopedApproval = null;
+  if (isApprovalEvent && wsDeps.db) {
+    const approvalId = payload?.id || payload?.approval_id;
+    if (approvalId) scopedApproval = wsDeps.db.prepare('SELECT * FROM approvals WHERE id = ?').get(approvalId) || null;
+  }
+
   const targetOrgId =
     options?.orgId ||
     payload?.org_id ||
@@ -1074,6 +1083,11 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
       // Fail closed: without the row or the access check we can't tell who may see it.
       if (!scopedSheet || !wsDeps.sheetAccessLevel) continue;
       if (!wsDeps.sheetAccessLevel(scopedSheet, client.user, wsDeps.db)) continue;
+    }
+    if (isApprovalEvent) {
+      // Fail closed: without the row or the check we can't tell who may see it.
+      if (!scopedApproval || !wsDeps.canViewApproval) continue;
+      if (!wsDeps.canViewApproval(client.user, scopedApproval)) continue;
     }
     if (scopedTask && !wsDeps.canViewTask(wsDeps.db, client.user, scopedTask)) {
       if (hiddenTaskPacket) client.send(hiddenTaskPacket);
