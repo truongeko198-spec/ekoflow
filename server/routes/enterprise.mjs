@@ -17,6 +17,7 @@ import {
 import { canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.mjs';
 import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
+import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { getCloudStats } from '../cloud.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
 
@@ -153,6 +154,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
           default_locale: orgRow.default_locale || 'vi',
           allowed_domains: parseJson(orgRow.allowed_domains_json, []),
           domain_join_mode: orgRow.domain_join_mode || 'approval',
+          code_join_mode: orgRow.code_join_mode || 'approval',
           storage_quota_bytes: orgRow.storage_quota_bytes,
           api_quota_monthly: orgRow.api_quota_monthly,
           api_usage_count: orgRow.api_usage_count,
@@ -261,7 +263,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const orgId = getUserOrgId(req);
     const existing = db.prepare('SELECT * FROM organizations WHERE id = ?').get(orgId);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy tổ chức' });
-    const { name, plan, storage_quota_bytes, api_quota_monthly, policies, default_locale, allowed_domains, domain_join_mode } = req.body || {};
+    const { name, plan, storage_quota_bytes, api_quota_monthly, policies, default_locale, allowed_domains, domain_join_mode, code_join_mode } = req.body || {};
     // Gói và hạn mức gắn với tiền: chỉ EkoTech (người vận hành nền tảng) được đổi.
     if (!isPlatformOperator(req)) {
       const planChanged = plan !== undefined && String(plan || '').trim() && String(plan).trim() !== String(existing.plan || '');
@@ -304,6 +306,9 @@ export function createEnterpriseRouter({ db, broadcast }) {
       domain_join_mode === 'auto' || domain_join_mode === 'approval'
         ? domain_join_mode
         : existing.domain_join_mode || 'approval';
+    const nextCodeJoinMode = ['approval', 'invite_only', 'open'].includes(code_join_mode)
+      ? code_join_mode
+      : existing.code_join_mode || 'approval';
     const nextPolicies =
       policies && typeof policies === 'object'
         ? { ...curPolicies, ...policies, default_locale: nextDefaultLocale }
@@ -311,7 +316,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const now = new Date().toISOString();
 
     db.prepare(
-      'UPDATE organizations SET name = ?, plan = ?, storage_quota_bytes = ?, api_quota_monthly = ?, policies_json = ?, default_locale = ?, allowed_domains_json = ?, domain_join_mode = ?, updated_at = ? WHERE id = ?',
+      'UPDATE organizations SET name = ?, plan = ?, storage_quota_bytes = ?, api_quota_monthly = ?, policies_json = ?, default_locale = ?, allowed_domains_json = ?, domain_join_mode = ?, code_join_mode = ?, updated_at = ? WHERE id = ?',
     ).run(
       name?.trim() || existing.name,
       plan?.trim() || existing.plan,
@@ -321,6 +326,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
       nextDefaultLocale,
       JSON.stringify(nextDomains),
       nextDomainJoinMode,
+      nextCodeJoinMode,
       now,
       orgId,
     );
@@ -330,7 +336,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
       action: 'admin.org_update',
       target_type: 'organization',
       target_id: orgId,
-      detail: { name, default_locale: nextDefaultLocale, allowed_domains: nextDomains, domain_join_mode: nextDomainJoinMode, policies: nextPolicies },
+      detail: { name, default_locale: nextDefaultLocale, allowed_domains: nextDomains, domain_join_mode: nextDomainJoinMode, code_join_mode: nextCodeJoinMode, policies: nextPolicies },
     });
     const updated = db.prepare('SELECT * FROM organizations WHERE id = ?').get(orgId);
     res.json({
@@ -338,6 +344,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
       default_locale: updated.default_locale || 'vi',
       allowed_domains: parseJson(updated.allowed_domains_json, []),
       domain_join_mode: updated.domain_join_mode || 'approval',
+      code_join_mode: updated.code_join_mode || 'approval',
       policies: parseJson(updated.policies_json, {}),
     });
   });
@@ -353,30 +360,34 @@ export function createEnterpriseRouter({ db, broadcast }) {
 
   router.post('/admin/invites', requirePermission(db, '*'), (req, res) => {
     const orgId = getUserOrgId(req);
-    const { email = null, role_key = 'member', expires_hours = 72, max_uses = 10 } = req.body || {};
+    const { email = null, phone = null, role_key = 'member', expires_hours = 72, max_uses = 10 } = req.body || {};
     const validRoles = new Set(['admin', 'manager', 'member', 'guest']);
     const cleanRole = validRoles.has(String(role_key || '').trim()) ? String(role_key).trim() : 'member';
     const cleanEmail = email ? String(email).trim().toLowerCase() : null;
-    if (cleanEmail && !cleanEmail.includes('@')) {
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ error: 'Địa chỉ email lời mời không hợp lệ' });
     }
+    const cleanPhone = !cleanEmail && phone ? normalizePhoneNumber(phone) : '';
+    if (!cleanEmail && phone && !cleanPhone) {
+      return res.status(400).json({ error: 'Số điện thoại lời mời không hợp lệ' });
+    }
     const hrs = Math.max(1, Math.min(24 * 30, Number(expires_hours) || 72));
-    const maxUses = cleanEmail ? 1 : Math.max(1, Math.min(500, Number(max_uses) || 10));
+    const maxUses = cleanEmail || cleanPhone ? 1 : Math.max(1, Math.min(500, Number(max_uses) || 10));
     const id = `inv-${uuid().slice(0, 8)}`;
     const code = `INV-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const now = new Date();
     const expiresAt = new Date(now.getTime() + hrs * 3600_000).toISOString();
     db.prepare(
-      `INSERT INTO org_invites (id, org_id, code, email, role_key, created_by, max_uses, uses_count, expires_at, created_at)
-       VALUES (?,?,?,?,?,?,?,0,?,?)`,
-    ).run(id, orgId, code, cleanEmail, cleanRole, req.user.id, maxUses, expiresAt, now.toISOString());
+      `INSERT INTO org_invites (id, org_id, code, email, phone, role_key, created_by, max_uses, uses_count, expires_at, created_at)
+       VALUES (?,?,?,?,?,?,?,?,0,?,?)`,
+    ).run(id, orgId, code, cleanEmail, cleanPhone || null, cleanRole, req.user.id, maxUses, expiresAt, now.toISOString());
     writeAudit(db, {
       actor_id: req.user.id,
       org_id: orgId,
       action: 'admin.invite_create',
       target_type: 'org_invite',
       target_id: id,
-      detail: { email: cleanEmail, role_key: cleanRole, max_uses: maxUses, expires_at: expiresAt },
+      detail: { email: cleanEmail, phone: cleanPhone || null, role_key: cleanRole, max_uses: maxUses, expires_at: expiresAt },
     });
     res.status(201).json(db.prepare('SELECT * FROM org_invites WHERE id = ?').get(id));
   });
@@ -403,12 +414,18 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const orgId = getUserOrgId(req);
     const jr = db.prepare('SELECT * FROM org_join_requests WHERE id = ? AND org_id = ?').get(req.params.id, orgId);
     if (!jr) return res.status(404).json({ error: 'Không tìm thấy yêu cầu tham gia' });
+    if (jr.status !== 'pending') return res.status(409).json({ error: 'Yêu cầu này đã được xử lý' });
     const decision = req.body?.decision === 'rejected' ? 'rejected' : 'approved';
     const validRoles = new Set(['admin', 'manager', 'member', 'guest']);
     const roleKey = validRoles.has(String(req.body?.role_key || '')) ? String(req.body.role_key) : 'member';
     const now = new Date().toISOString();
 
     if (decision === 'approved') {
+      const orgRow = db.prepare('SELECT max_users FROM organizations WHERE id = ?').get(orgId);
+      const maxUsers = Number(orgRow?.max_users || FREE_SEAT_LIMIT);
+      if (countOrgActiveUsers(db, orgId) >= maxUsers) {
+        return res.status(402).json({ error: `Tổ chức đã đạt giới hạn tối đa ${maxUsers} thành viên theo gói hiện tại.`, code: 'SEAT_LIMIT_EXCEEDED' });
+      }
       db.prepare('INSERT OR IGNORE INTO organization_members (org_id, user_id, role_key, joined_at) VALUES (?,?,?,?)').run(
         orgId,
         jr.user_id,

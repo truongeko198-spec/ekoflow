@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Building2, Check, Info, KeyRound, Plus } from 'lucide-react';
 import { MotionModal, SegmentedTabs } from './ui';
 import type { Organization, OrganizationSummary } from '../types';
+import { useTranslation } from 'react-i18next';
+import { MyOrgInvites } from './MyOrgInvites';
 
 interface WorkspaceModalProps {
   open: boolean;
@@ -12,6 +14,7 @@ interface WorkspaceModalProps {
   onSwitchOrg: (orgId: string) => Promise<any>;
   onCreateOrg: (name: string, plan?: string) => Promise<any>;
   onJoinOrg: (orgCode: string) => Promise<any>;
+  onAcceptInvite: (inviteId: string) => Promise<unknown>;
 }
 
 export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
@@ -23,18 +26,22 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
   onSwitchOrg,
   onCreateOrg,
   onJoinOrg,
+  onAcceptInvite,
 }) => {
+  const { t } = useTranslation('auth');
   const [tab, setTab] = useState<'list' | 'create' | 'join'>(initialTab);
   const [companyName, setCompanyName] = useState('');
   const [plan, setPlan] = useState('Enterprise Mesh');
   const [inviteCode, setInviteCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setTab(initialTab);
       setError(null);
+      setNotice(null);
     }
   }, [open, initialTab]);
 
@@ -60,8 +67,12 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
     setError(null);
     setBusy(true);
     try {
-      await onJoinOrg(inviteCode.trim());
+      const res = await onJoinOrg(inviteCode.trim());
       setInviteCode('');
+      if (res && res.pending) {
+        setNotice(res.orgName ? t('orgInvites.pendingSent', { name: res.orgName }) : t('orgInvites.pendingSentNoName'));
+        return;
+      }
       onClose();
     } catch (err: any) {
       setError(err?.message || 'Không thể tham gia công ty');
@@ -219,6 +230,10 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
 
         {tab === 'join' && (
           <form onSubmit={handleJoin} className="space-y-3">
+            <MyOrgInvites onAccept={onAcceptInvite} onAccepted={onClose} />
+            {notice && (
+              <div className="rounded-xl px-3 py-2 text-xs bg-[var(--bg-surface-hover)] text-[var(--text-secondary)]">{notice}</div>
+            )}
             <div>
               <label className="block text-[11px] font-semibold mb-1 text-[var(--text-secondary)]">
                 Mã mời công ty

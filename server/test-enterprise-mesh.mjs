@@ -72,6 +72,18 @@ async function run() {
     assert.ok(createdOrg.organization.org_code.startsWith('EKO-'));
 
     // Join Eko Tech Agency & switch back to created org
+    // EkoTech's admin lets its company code admit people directly (the default now asks an admin first).
+    const adminLogin = await fetch(`${BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'minhanh@ekotech.io.vn', password: '123456' }),
+    }).then((r) => r.json());
+    const openCode = await fetch(`${BASE}/api/admin/organization`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${adminLogin.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code_join_mode: 'open' }),
+    });
+    assert.equal(openCode.status, 200);
     const joined = await fetch(`${BASE}/api/orgs/join`, {
       method: 'POST',
       headers: hdr,

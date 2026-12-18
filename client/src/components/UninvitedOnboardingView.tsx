@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, CheckCircle2, Clock, KeyRound, LogOut, Send, XCircle } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
+import { MyOrgInvites } from './MyOrgInvites';
 import { api } from '../api';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { SegmentedTabs } from './ui';
@@ -9,7 +10,8 @@ import type { OrgJoinRequestItem, OrganizationSummary, User } from '../types';
 interface UninvitedOnboardingViewProps {
   user: User | null;
   onCreateOrg: (name: string, plan?: string) => Promise<OrganizationSummary>;
-  onJoinOrg: (code: string) => Promise<OrganizationSummary>;
+  onJoinOrg: (code: string) => Promise<OrganizationSummary | { pending: true; orgName?: string }>;
+  onAcceptInvite: (inviteId: string) => Promise<unknown>;
   onRefresh: () => Promise<void>;
   onLogout: () => Promise<void>;
 }
@@ -18,6 +20,7 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
   user,
   onCreateOrg,
   onJoinOrg,
+  onAcceptInvite,
   onRefresh,
   onLogout,
 }) => {
@@ -75,7 +78,12 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
     setSuccessMsg(null);
     setBusy(true);
     try {
-      await onJoinOrg(inviteCode.trim());
+      const res = await onJoinOrg(inviteCode.trim());
+      if (res && 'pending' in res) {
+        setSuccessMsg(res.orgName ? t('orgInvites.pendingSent', { name: res.orgName }) : t('orgInvites.pendingSentNoName'));
+        setInviteCode('');
+        loadMyRequests();
+      }
     } catch (err: any) {
       setError(err?.message || t('onboarding.actionFailed'));
     } finally {
@@ -224,6 +232,8 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
               </button>
             </form>
           )}
+
+          {tab === 'invite' && <MyOrgInvites onAccept={onAcceptInvite} />}
 
           {tab === 'invite' && (
             <form onSubmit={handleJoinByInvite} className="space-y-3.5">

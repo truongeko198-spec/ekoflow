@@ -209,14 +209,19 @@
         "inProgress": "In progress",
         "pending": "Pending"
       }
-    }
+    },
+    "codeJoinModeLabel": "Joining with the company code",
+    "codeJoinModeApproval": "Send a request for an admin to approve (recommended)",
+    "codeJoinModeInviteOnly": "Invitations only",
+    "codeJoinModeOpen": "Anyone with the code joins at once",
+    "codeJoinModeDesc": "Invitations sent to an email or phone number always work at once. People already in the company are not affected."
   },
   "invites": {
     "title": "Invite Links & Join Requests",
     "subtitle": "Generate expiring role-scoped invite links or approve users requesting access to your organization.",
     "roleLabel": "Assigned role",
-    "emailLabel": "Restrict to email (optional)",
-    "emailPlaceholder": "person@company.com",
+    "emailLabel": "Email or phone number (optional)",
+    "emailPlaceholder": "user@company.com or +84 912 345 678",
     "maxUsesLabel": "Max uses",
     "expiresLabel": "Expires (hours)",
     "createBtn": "Create Invite",

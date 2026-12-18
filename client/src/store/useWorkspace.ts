@@ -991,6 +991,20 @@ export function useWorkspace() {
   const joinOrganization = useCallback(
     async (orgCode: string) => {
       const res = await api.joinOrg(orgCode);
+      // The code only asked the company's admin; nothing changes until they approve.
+      if (res.pending) return { pending: true as const, orgName: res.organization?.name || res.request?.org_name || '' };
+      setOrganization(res.organization);
+      setOrganizations(res.organizations || []);
+      setNeedsOnboarding(false);
+      await refreshBootstrap();
+      return res.organization;
+    },
+    [refreshBootstrap],
+  );
+
+  const acceptOrgInvite = useCallback(
+    async (inviteId: string) => {
+      const res = await api.acceptOrgInvite(inviteId);
       setOrganization(res.organization);
       setOrganizations(res.organizations || []);
       setNeedsOnboarding(false);
@@ -1271,6 +1285,7 @@ export function useWorkspace() {
     setNeedsOnboarding,
     createOrganization,
     joinOrganization,
+    acceptOrgInvite,
     switchOrganization,
     departments,
     savedAccounts,

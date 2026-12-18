@@ -209,14 +209,19 @@
         "inProgress": "Đang xử lý",
         "pending": "Chờ xử lý"
       }
-    }
+    },
+    "codeJoinModeLabel": "Vào bằng mã công ty",
+    "codeJoinModeApproval": "Gửi yêu cầu chờ Quản trị viên duyệt (khuyên dùng)",
+    "codeJoinModeInviteOnly": "Chỉ nhận người qua lời mời",
+    "codeJoinModeOpen": "Ai có mã cũng vào ngay",
+    "codeJoinModeDesc": "Lời mời gửi tới email hoặc số điện thoại luôn vào được ngay. Người đã ở trong công ty không bị ảnh hưởng."
   },
   "invites": {
     "title": "Liên kết mời & Yêu cầu tham gia",
     "subtitle": "Tạo mã/link mời có thời hạn và gán sẵn vai trò, hoặc phê duyệt người dùng xin vào tổ chức.",
     "roleLabel": "Vai trò mặc định",
-    "emailLabel": "Giới hạn email (tùy chọn)",
-    "emailPlaceholder": "nguoidung@congty.vn",
+    "emailLabel": "Email hoặc số điện thoại (tùy chọn)",
+    "emailPlaceholder": "nguoidung@congty.vn hoặc 0912 345 678",
     "maxUsesLabel": "Số lượt tối đa",
     "expiresLabel": "Hết hạn (giờ)",
     "createBtn": "Tạo mã mời",
