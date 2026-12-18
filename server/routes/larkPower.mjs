@@ -425,15 +425,37 @@ export function createLarkPowerRouter({ db, broadcast, createNotification }) {
     const rows = db
       .prepare('SELECT * FROM chat_folders WHERE user_id = ? AND org_id = ? ORDER BY created_at ASC')
       .all(req.user.id, orgId)
-      .map((r) => ({ ...r, channel_ids: parseJson(r.channel_ids_json, []) }));
+      .map((r) => ({ ...r, channel_ids: cleanFolderChannelIds(req.user, parseJson(r.channel_ids_json, [])) }));
     res.json({ folders: rows });
   });
+
+  const MAX_CHAT_FOLDERS = 20;
+  const MAX_FOLDER_CHATS = 500;
+  // Keep only chats the user can open (no duplicates), so a folder never holds ids of
+  // channels they were never in or have left.
+  const cleanFolderChannelIds = (user, ids) => {
+    if (!Array.isArray(ids)) return [];
+    const out = [];
+    const seen = new Set();
+    for (const raw of ids.slice(0, MAX_FOLDER_CHATS * 2)) {
+      const id = String(raw || '');
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(id);
+      if (ch && canAccessChannel(ch, user)) out.push(id);
+      if (out.length >= MAX_FOLDER_CHATS) break;
+    }
+    return out;
+  };
+  const folderOut = (row) => ({ ...row, channel_ids: parseJson(row.channel_ids_json, []) });
 
   router.post('/chat-folders', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
     const name = String(req.body?.name || '').trim();
-    const channelIds = Array.isArray(req.body?.channel_ids) ? req.body.channel_ids.map(String) : [];
     if (!name || name.length > 40) return res.status(400).json({ error: 'Tên thư mục nhóm từ 1 đến 40 ký tự' });
+    const count = db.prepare('SELECT COUNT(*) AS c FROM chat_folders WHERE user_id = ? AND org_id = ?').get(req.user.id, orgId)?.c || 0;
+    if (count >= MAX_CHAT_FOLDERS) return res.status(400).json({ error: `Tối đa ${MAX_CHAT_FOLDERS} thư mục chat` });
+    const channelIds = cleanFolderChannelIds(req.user, req.body?.channel_ids);
 
     const id = `cfld-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
@@ -445,8 +467,26 @@ export function createLarkPowerRouter({ db, broadcast, createNotification }) {
       JSON.stringify(channelIds),
       now,
     );
-    const row = db.prepare('SELECT * FROM chat_folders WHERE id = ?').get(id);
-    res.status(201).json({ ...row, channel_ids: channelIds });
+    res.status(201).json(folderOut(db.prepare('SELECT * FROM chat_folders WHERE id = ?').get(id)));
+  });
+
+  // Rename a folder, replace its chats, or add/remove one chat.
+  router.patch('/chat-folders/:id', requireAuth, (req, res) => {
+    const row = db.prepare('SELECT * FROM chat_folders WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    if (!row) return res.status(404).json({ error: 'Không tìm thấy thư mục Chat' });
+    const b = req.body || {};
+    let name = row.name;
+    if (b.name !== undefined) {
+      name = String(b.name || '').trim();
+      if (!name || name.length > 40) return res.status(400).json({ error: 'Tên thư mục nhóm từ 1 đến 40 ký tự' });
+    }
+    let ids = parseJson(row.channel_ids_json, []);
+    if (Array.isArray(b.channel_ids)) ids = b.channel_ids;
+    if (b.add_channel_id) ids = [...ids, String(b.add_channel_id)];
+    if (b.remove_channel_id) ids = ids.filter((x) => x !== String(b.remove_channel_id));
+    const channelIds = cleanFolderChannelIds(req.user, ids);
+    db.prepare('UPDATE chat_folders SET name = ?, channel_ids_json = ? WHERE id = ?').run(name, JSON.stringify(channelIds), row.id);
+    res.json(folderOut(db.prepare('SELECT * FROM chat_folders WHERE id = ?').get(row.id)));
   });
 
   router.delete('/chat-folders/:id', requireAuth, (req, res) => {

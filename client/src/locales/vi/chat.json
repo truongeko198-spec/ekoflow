@@ -59,7 +59,15 @@
     "createTitle": "Tạo thư mục lọc kênh",
     "namePlaceholder": "Tên thư mục nhóm...",
     "save": "Lưu",
-    "createdNotice": "Đã tạo nhóm lọc \"{{name}}\" chứa #{{channel}}"
+    "createdNotice": "Đã tạo nhóm lọc \"{{name}}\" chứa #{{channel}}",
+    "newTitle": "Thư mục chat mới",
+    "editTitle": "Sửa thư mục chat",
+    "editHint": "Nhấp đúp hoặc chuột phải để sửa",
+    "searchChats": "Tìm cuộc trò chuyện...",
+    "selectedCount": "Đã chọn {{count}}",
+    "delete": "Xoá thư mục",
+    "deleteConfirm": "Bấm lần nữa để xoá",
+    "cancel": "Huỷ"
   },
   "header": {
     "privateBadge": "Nhóm kín",
