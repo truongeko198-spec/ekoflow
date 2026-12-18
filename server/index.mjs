@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { compressResponses, staticCompressed } from './utils/httpCompression.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
@@ -285,6 +286,7 @@ ensureOrgMeetingRooms(db, 'org-ekotech');
 const app = express();
 app.use(requestContext);
 app.use(securityHeaders);
+app.use(compressResponses());
 app.use(
   cors({
     origin: true,
@@ -445,6 +447,9 @@ app.get('/uploads/:storedName', requireAuth, (req, res) => {
   if (!inlineSafe) {
     res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
   }
+  // Stored names are unique and never reused, so the viewer's own browser may keep the
+  // file for a day instead of asking again on every scroll.
+  res.setHeader('Cache-Control', 'private, max-age=86400');
   return res.sendFile(fullPath);
 });
 
@@ -8965,9 +8970,19 @@ if (DISABLE_PUBLIC_OPS) {
 }
 
 if (fs.existsSync(CLIENT_DIST)) {
-  app.use(express.static(CLIENT_DIST));
-  app.get(/^\/(?!api|uploads|ws).*/, (_req, res) => {
-    res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+  const clientText = staticCompressed(CLIENT_DIST);
+  app.use(clientText);
+  app.use(
+    express.static(CLIENT_DIST, {
+      setHeaders: (res, filePath) => {
+        // Hashed build files never change; everything else is checked again.
+        const rel = path.relative(CLIENT_DIST, filePath).split(path.sep).join('/');
+        res.setHeader('Cache-Control', rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    }),
+  );
+  app.get(/^\/(?!api|uploads|ws).*/, (req, res) => {
+    clientText.sendFile(req, res, () => res.sendFile(path.join(CLIENT_DIST, 'index.html')), '/index.html');
   });
 }
 
