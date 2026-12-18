@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { v4 as uuid } from 'uuid';
 import { decryptSecret } from '../cryptoVault.mjs';
+import { postJsonSafely } from './safeOutbound.mjs';
 
 function parseEvents(str) {
   try {
@@ -30,26 +31,18 @@ export async function deliverSingleWebhook(db, hook, eventType, payload = {}) {
   let responseBody = '';
   let success = 0;
 
-  try {
-    const res = await fetch(hook.url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-EkoFlow-Event': eventType,
-        'X-EkoFlow-Delivery': deliveryId,
-        'X-EkoFlow-Signature': `sha256=${sig}`,
-      },
-      body: rawBody,
-      signal: AbortSignal.timeout(5000),
-    });
-    statusCode = res.status;
-    responseBody = (await res.text().catch(() => '')).slice(0, 1000);
-    success = res.ok ? 1 : 0;
-  } catch (err) {
-    statusCode = 0;
-    responseBody = String(err?.message || 'Lỗi kết nối webhook').slice(0, 1000);
-    success = 0;
-  }
+  const res = await postJsonSafely(hook.url, {
+    body: rawBody,
+    headers: {
+      'X-EkoFlow-Event': eventType,
+      'X-EkoFlow-Delivery': deliveryId,
+      'X-EkoFlow-Signature': `sha256=${sig}`,
+    },
+    timeoutMs: 5000,
+  });
+  statusCode = res.status;
+  responseBody = String(res.error || res.text || '').slice(0, 1000);
+  success = res.ok ? 1 : 0;
 
   const durationMs = Math.max(0, Date.now() - startMs);
 

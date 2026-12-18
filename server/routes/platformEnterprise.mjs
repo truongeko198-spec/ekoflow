@@ -6,6 +6,7 @@ import { getUserOrgId, hasPermission, requireAuth, requirePermission, writeAudit
 import { docAccessLevel } from './knowledgePro.mjs';
 import { decryptSecret, encryptSecret } from '../cryptoVault.mjs';
 import { deliverSingleWebhook } from '../utils/webhooks.mjs';
+import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { runUnifiedGlobalSearch } from '../utils/searchEngine.mjs';
 
 export const WEBHOOK_EVENTS = [
@@ -86,6 +87,8 @@ export function createPlatformEnterpriseRouter({ db }) {
     const { name, url, events = ['*'] } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'Vui lòng đặt tên kết nối' });
     if (!validUrl(url)) return res.status(400).json({ error: 'Địa chỉ nhận phải bắt đầu bằng http:// hoặc https://' });
+    const urlCheck = checkOutboundUrl(url);
+    if (!urlCheck.ok) return res.status(400).json({ error: urlCheck.error });
     const evs = Array.isArray(events) && events.length ? events : ['*'];
     const bad = evs.find((e) => !WEBHOOK_EVENTS.includes(e));
     if (bad) return res.status(400).json({ error: `Sự kiện không hỗ trợ: ${bad}` });
@@ -107,6 +110,10 @@ export function createPlatformEnterpriseRouter({ db }) {
     if (!hook) return res.status(404).json({ error: 'Không tìm thấy kết nối' });
     const { name, url, events, enabled, rotate_secret } = req.body || {};
     if (url !== undefined && !validUrl(url)) return res.status(400).json({ error: 'Địa chỉ nhận không hợp lệ' });
+    if (url !== undefined) {
+      const urlCheck = checkOutboundUrl(url);
+      if (!urlCheck.ok) return res.status(400).json({ error: urlCheck.error });
+    }
     if (events !== undefined && (!Array.isArray(events) || events.some((e) => !WEBHOOK_EVENTS.includes(e)))) {
       return res.status(400).json({ error: 'Danh sách sự kiện không hợp lệ' });
     }

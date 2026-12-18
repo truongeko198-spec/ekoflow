@@ -1,4 +1,5 @@
 import { v4 as uuid } from 'uuid';
+import { postJsonSafely } from './safeOutbound.mjs';
 import { canAccessChannel, parseJson, serializeBaseRecord, serializeBaseTable, toVnDateParts } from '../db.mjs';
 import { autoLinkEntities } from '../routes/knowledgePro.mjs';
 
@@ -299,10 +300,8 @@ export function executeBaseRuleActions({
     } else if (act.type === 'webhook') {
       const url = String(act.webhook_url || '').trim();
       if (url && /^https?:\/\//i.test(url)) {
-        fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        postJsonSafely(url, {
+          body: ({
             event: act.event_name || `base.${eventType}`,
             table_id: tableRow.id,
             table_name: tableRow.name,

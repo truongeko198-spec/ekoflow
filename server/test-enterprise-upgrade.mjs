@@ -69,7 +69,7 @@ async function login(email) {
 async function run() {
   const proc = spawn(process.execPath, ['server/index.mjs'], {
     cwd: 'd:\\ekoflow',
-    env: { ...process.env, PORT: String(TEST_PORT), EKOFLOW_DB_PATH: TMP_DB },
+    env: { ...process.env, PORT: String(TEST_PORT), EKOFLOW_DB_PATH: TMP_DB, EKOFLOW_ALLOW_PRIVATE_WEBHOOKS: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let serverErr = '';
