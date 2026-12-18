@@ -394,6 +394,8 @@ export interface FileRecord {
   size_bytes: number;
   category: 'media' | 'doc' | 'design' | 'audio' | 'other';
   url: string;
+  /** Small preview of a picture, made in the browser when it was sent. */
+  thumb_url?: string | null;
   uploader_id?: string;
   channel_id?: string | null;
   compressed?: number;

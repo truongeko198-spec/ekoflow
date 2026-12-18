@@ -18,7 +18,7 @@ import {
   Mic,
   Download,
 } from 'lucide-react';
-import { api, formatBytes, withAuthUrl } from '../../api';
+import { api, formatBytes, imagePreviewUrl, withAuthUrl } from '../../api';
 import type { Channel, ChatMessage, FileRecord, User } from '../../types';
 import { ChannelModerationPanel } from './ChannelModerationPanel';
 
@@ -109,11 +109,11 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
     [messages, serverPins],
   );
   const sharedFiles = useMemo(() => {
-    const out: { name: string; size: number; url: string; mime: string }[] = [];
+    const out: { name: string; size: number; url: string; mime: string; preview?: string }[] = [];
     for (const m of messages) {
       if (m.recalled) continue;
       for (const a of m.attachments || []) {
-        out.push({ name: a.original_name, size: a.size_bytes, url: a.url, mime: a.mime_type });
+        out.push({ name: a.original_name, size: a.size_bytes, url: a.url, mime: a.mime_type, preview: imagePreviewUrl(a) });
       }
       for (const cf of m.cloud_files || []) {
         out.push({
@@ -395,7 +395,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                       className="aspect-square rounded-lg overflow-hidden border cursor-pointer hover:opacity-90"
                       style={{ borderColor: 'var(--border-subtle)' }}
                     >
-                      <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+                      <img src={img.preview || img.url} alt={img.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

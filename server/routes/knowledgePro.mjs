@@ -610,7 +610,8 @@ export function createKnowledgeProRouter({ db, broadcast }) {
 
   // ---------- Spreadsheet sharing (per person / department / group) ----------
   const SHEET_LEVELS = ['view', 'edit'];
-  const getSheet = (id) => db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(id);
+  // A sheet in the trash cannot be opened, so its sharing cannot be read or changed either.
+  const getSheet = (id) => db.prepare('SELECT * FROM spreadsheets WHERE id = ? AND deleted_at IS NULL').get(id);
   const subjectLabel = (type, id) => {
     if (type === 'user') return nameOf(id);
     if (type === 'department') return db.prepare('SELECT name FROM departments WHERE id = ?').get(id)?.name || id;

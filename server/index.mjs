@@ -333,7 +333,8 @@ const upload = multer({
       cb(null, `${Date.now()}-${uuid().slice(0, 8)}${ext}`);
     },
   }),
-  limits: { fileSize: 200 * 1024 * 1024, files: 20 },
+  // 20 files plus one small preview image for each picture (see /api/upload).
+  limits: { fileSize: 200 * 1024 * 1024, files: 40 },
 });
 
 // ---- Chat file access ----
@@ -386,13 +387,28 @@ app.get('/uploads/:storedName', requireAuth, (req, res) => {
   const safeName = path.basename(req.params.storedName);
   const fullPath = path.join(UPLOADS_DIR, safeName);
   if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Không tìm thấy tệp' });
-  const fileRec = db.prepare('SELECT original_name, mime_type, uploader_id, channel_id FROM files WHERE stored_name = ?').get(safeName);
+  let fileRec = db.prepare('SELECT original_name, mime_type, uploader_id, channel_id FROM files WHERE stored_name = ?').get(safeName);
+  let aclName = safeName;
+  if (!fileRec) {
+    // A picture's small preview follows the picture's own access rules.
+    const parent = db.prepare('SELECT stored_name, original_name, uploader_id, channel_id, thumb_name FROM files WHERE thumb_name = ?').get(safeName);
+    if (parent) {
+      const ext = path.extname(safeName).toLowerCase();
+      aclName = parent.stored_name;
+      fileRec = {
+        original_name: parent.original_name,
+        uploader_id: parent.uploader_id,
+        channel_id: parent.channel_id,
+        mime_type: ext === '.png' ? 'image/png' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'image/webp',
+      };
+    }
+  }
   if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin) {
-    const chat = chatUploadAccess(req.user, safeName, fileRec);
+    const chat = chatUploadAccess(req.user, aclName, fileRec);
     if (chat === false) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   }
   // Keep other uploads inside the company: the uploader must belong to the viewer's active org.
-  if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin && chatUploadAccess(req.user, safeName, fileRec) === null) {
+  if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin && chatUploadAccess(req.user, aclName, fileRec) === null) {
     const orgId = getUserOrgId(req);
     let sameOrg = false;
     try {
@@ -3029,16 +3045,45 @@ app.post('/api/messages/:id/reactions', requirePermission(db, 'chat:write'), (re
   res.json(updated);
 });
 
-app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files', 20), (req, res) => {
+const THUMB_MAX_BYTES = 300 * 1024;
+const THUMB_TYPES = new Set(['image/webp', 'image/jpeg', 'image/png']);
+const THUMB_PARENT_TYPES = /^image\/(png|jpe?g|webp|avif|bmp|heic|heif)$/i;
+
+app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files', 40), (req, res) => {
   const channelId = req.body?.channel_id || null;
   const compressed = req.body?.compressed === 'true' || req.body?.compressed === '1' ? 1 : 0;
-  const uploadedFiles = req.files || [];
-  if (uploadedFiles.length === 0) return res.status(400).json({ error: 'Không có tệp nào' });
+  const allUploaded = req.files || [];
+  // Pictures can come with a small preview made by the browser (Telegram-style), so chat
+  // lists load a ~30 KB image instead of the full photo. thumb_for[i] is the index of the
+  // picture that file i previews; other entries are null.
+  let thumbFor = [];
+  try {
+    const parsed = JSON.parse(String(req.body?.thumb_for || '[]'));
+    if (Array.isArray(parsed)) thumbFor = parsed;
+  } catch {}
+  const thumbUploads = [];
+  const uploadedFiles = [];
+  const indexToOriginal = new Map();
+  allUploaded.forEach((f, i) => {
+    const target = thumbFor[i];
+    if (Number.isInteger(target) && target >= 0 && target < allUploaded.length && target !== i && !Number.isInteger(thumbFor[target])) {
+      thumbUploads.push({ f, target });
+    } else {
+      indexToOriginal.set(i, uploadedFiles.length);
+      uploadedFiles.push(f);
+    }
+  });
+  if (uploadedFiles.length === 0 || uploadedFiles.length > 20) {
+    for (const f of allUploaded) {
+      try { fs.unlinkSync(f.path); } catch {}
+    }
+    return res.status(400).json({ error: uploadedFiles.length === 0 ? 'Không có tệp nào' : 'Mỗi lần gửi tối đa 20 tệp' });
+  }
   let uploadChannel = null;
   if (channelId) {
     uploadChannel = db.prepare('SELECT * FROM channels WHERE id = ?').get(channelId);
     if (!uploadChannel || !canAccessChannel(uploadChannel, req.user)) {
-      for (const f of uploadedFiles) {
+      for (const f of allUploaded) {
         try { fs.unlinkSync(f.path); } catch {}
       }
       return res.status(403).json({ error: 'Bạn không có quyền gửi tệp vào nhóm này' });
@@ -3053,11 +3098,11 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
       uploadChannel.visibility === 'public' &&
       (uploadChannel.org_id || 'org-ekotech') !== PERSONAL_CHANNEL_ORG,
   );
-  const totalIncoming = uploadedFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
+  const totalIncoming = allUploaded.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
   try {
     assertOrgStorageQuota(db, getUserOrgId(req), totalIncoming);
   } catch (err) {
-    for (const f of uploadedFiles) {
+    for (const f of allUploaded) {
       try { fs.unlinkSync(f.path); } catch {}
     }
     if (err?.status === 413 || err?.status === 403) {
@@ -3075,12 +3120,33 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
   const created = [];
   const now = new Date().toISOString();
 
-  for (const f of uploadedFiles) {
+  const thumbsByOriginal = new Map();
+  for (const { f, target } of thumbUploads) {
+    const origPos = indexToOriginal.get(target);
+    const parent = origPos === undefined ? null : uploadedFiles[origPos];
+    const ok =
+      parent &&
+      !thumbsByOriginal.has(origPos) &&
+      THUMB_PARENT_TYPES.test(String(parent.mimetype || '')) &&
+      THUMB_TYPES.has(String(f.mimetype || '').toLowerCase()) &&
+      Number(f.size) > 0 &&
+      Number(f.size) <= THUMB_MAX_BYTES;
+    if (ok) thumbsByOriginal.set(origPos, f);
+    else {
+      try { fs.unlinkSync(f.path); } catch {}
+    }
+  }
+
+  for (const [pos, f] of uploadedFiles.entries()) {
     const id = `file-${uuid().slice(0, 8)}`;
     const originalName = decodeUtf8Filename(f.originalname);
     const category = classifyFile(f.mimetype, originalName);
     const url = `/uploads/${f.filename}`;
     ins.run(id, originalName, f.filename, f.mimetype || 'application/octet-stream', f.size, category, url, req.user.id, channelId, compressed, now, getUserOrgId(req), mirrorToCloud ? 1 : 0);
+    const thumb = thumbsByOriginal.get(pos);
+    if (thumb) {
+      db.prepare('UPDATE files SET thumb_name = ?, thumb_url = ? WHERE id = ?').run(thumb.filename, `/uploads/${thumb.filename}`, id);
+    }
     if (mirrorToCloud) try {
       const buf = fs.readFileSync(f.path);
       ingestBufferAsFile(db, {

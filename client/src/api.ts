@@ -2041,7 +2041,7 @@ export interface UploadProgress {
 
 export function uploadFilesWithProgress(
   files: File[],
-  opts: { channel_id?: string | null; compressed?: boolean },
+  opts: { channel_id?: string | null; compressed?: boolean; thumbnails?: Array<File | null> },
   onProgress?: (p: UploadProgress) => void,
 ): { promise: Promise<FileRecord[]>; abort: () => void } {
   const xhr = new XMLHttpRequest();
@@ -2053,6 +2053,14 @@ export function uploadFilesWithProgress(
     if (opts.channel_id) fd.append('channel_id', opts.channel_id);
     fd.append('compressed', opts.compressed ? 'true' : 'false');
     for (const file of files) fd.append('files', file, file.name);
+    // Small previews go after the originals; thumb_for says which picture each one belongs to.
+    const thumbFor: Array<number | null> = files.map(() => null);
+    (opts.thumbnails || []).forEach((thumb, i) => {
+      if (!thumb || i >= files.length) return;
+      fd.append('files', thumb, thumb.name);
+      thumbFor.push(i);
+    });
+    if (thumbFor.length > files.length) fd.append('thumb_for', JSON.stringify(thumbFor));
 
     xhr.upload.onprogress = (ev) => {
       if (!ev.lengthComputable || !onProgress) return;
@@ -2088,6 +2096,52 @@ export function uploadFilesWithProgress(
   });
 
   return { promise, abort: () => xhr.abort() };
+}
+
+const THUMB_SOURCE_TYPES = /^image\/(png|jpe?g|webp|avif|bmp)$/i;
+
+/**
+ * Makes a small webp preview (longest side 480 px) of a picture, so the chat list loads
+ * about 30 KB per picture instead of the whole photo. Returns null for small pictures,
+ * GIFs, SVGs and anything the browser cannot draw.
+ */
+export async function makeImageThumbnail(file: File, maxDim = 480): Promise<File | null> {
+  if (!THUMB_SOURCE_TYPES.test(file.type) || file.size < 80 * 1024) return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const ratio = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const width = Math.max(1, Math.round(img.width * ratio));
+      const height = Math.max(1, Math.round(img.height * ratio));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(null);
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.type !== 'image/webp' || blob.size >= file.size || blob.size > 290 * 1024) return resolve(null);
+          resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.thumb.webp', { type: 'image/webp' }));
+        },
+        'image/webp',
+        0.72,
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.src = objectUrl;
+  });
+}
+
+/** Preview URL for a chat picture: the small preview when there is one, else the picture. */
+export function imagePreviewUrl(file: { url: string; thumb_url?: string | null }): string {
+  const thumb = file.thumb_url;
+  return typeof thumb === 'string' && thumb.startsWith('/uploads/') ? thumb : file.url;
 }
 
 export async function compressImageFile(file: File): Promise<File> {

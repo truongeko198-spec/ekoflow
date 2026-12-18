@@ -1298,6 +1298,9 @@ ensureColumn('messages', 'thread_root_id', 'TEXT');
 // Older rows were all copied into Cloud, so they default to in_cloud = 1.
 ensureColumn('files', 'org_id', 'TEXT');
 ensureColumn('files', 'in_cloud', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('files', 'thumb_name', 'TEXT');
+ensureColumn('files', 'thumb_url', 'TEXT');
+db.exec('CREATE INDEX IF NOT EXISTS idx_files_thumb_name ON files(thumb_name) WHERE thumb_name IS NOT NULL');
 ensureColumn('messages', 'is_urgent', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('messages', 'recalled', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('messages', 'forwarded_from_json', 'TEXT');
