@@ -1,5 +1,6 @@
 import { getUserOrgId, hasPermission } from '../auth.mjs';
 import {
+  buildFtsMatchQuery,
   canAccessChannel,
   parseJson,
   searchFtsIds,
@@ -152,12 +153,48 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
       )
       .all(orgId, likeQ);
 
+    // Personal DMs with contacts live outside any company; search the user's own ones too.
+    const personalIds = db
+      .prepare("SELECT c.id FROM channels c JOIN channel_members cm ON cm.channel_id = c.id WHERE c.org_id = 'personal' AND cm.user_id = ?")
+      .all(req.user.id)
+      .map((r) => r.id);
+    if (personalIds.length) {
+      const marks = personalIds.map(() => '?').join(',');
+      const matchExpr = buildFtsMatchQuery(qFold);
+      if (matchExpr) {
+        try {
+          for (const r of db
+            .prepare(
+              `SELECT id FROM messages_fts WHERE org_id = 'personal' AND channel_id IN (${marks}) AND messages_fts MATCH ? ORDER BY bm25(messages_fts) LIMIT 20`,
+            )
+            .all(...personalIds, matchExpr)) {
+            ftsIds.push(r.id);
+          }
+        } catch {
+          // bad FTS syntax: the LIKE pass below still runs
+        }
+      }
+      likeRows.push(
+        ...db
+          .prepare(
+            `SELECT m.*, c.name as _ch_name, c.visibility as _ch_visibility, c.type as _ch_type, c.org_id as _ch_org_id FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.recalled = 0 AND m.channel_id IN (${marks}) AND lower(m.content) LIKE ? ORDER BY m.created_at DESC LIMIT 20`,
+          )
+          .all(...personalIds, likeQ),
+      );
+    }
+    const personalMsgStmt = db.prepare(
+      "SELECT m.*, c.name as _ch_name, c.visibility as _ch_visibility, c.type as _ch_type, c.org_id as _ch_org_id FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ? AND m.recalled = 0 AND c.org_id = 'personal'",
+    );
+    const dmPeerName = db.prepare(
+      'SELECT u.name FROM channel_members cm JOIN users u ON u.id = cm.user_id WHERE cm.channel_id = ? AND cm.user_id != ? LIMIT 1',
+    );
+
     const seen = new Set();
     const ftsSet = new Set(ftsIds);
     const candidates = [];
     for (const id of ftsIds) {
       if (seen.has(id)) continue;
-      const row = msgStmt.get(id, orgId);
+      const row = msgStmt.get(id, orgId) || personalMsgStmt.get(id);
       if (row) {
         seen.add(id);
         candidates.push(row);
@@ -179,7 +216,8 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
         type: 'message',
         id: m.id,
         title: extractSnippet(m.content, q, 120),
-        subtitle: `#${m._ch_name || 'kênh'}`,
+        subtitle:
+          m._ch_org_id === 'personal' ? `@${dmPeerName.get(m.channel_id, req.user.id)?.name || m._ch_name || 'tin nhắn riêng'}` : `#${m._ch_name || 'kênh'}`,
         channel_id: m.channel_id,
         topic_id: m.topic_id || null,
         target_tab: 'chat',
