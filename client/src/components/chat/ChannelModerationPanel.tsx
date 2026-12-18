@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Link2, Megaphone, Pin, Timer, Trash2, UserCheck, X } from 'lucide-react';
 import { api } from '../../api';
 import { commsExtApi } from '../../api/commsExt';
+import { formatDateTime } from '../../utils/fmt';
 import type { Channel, ChannelInvite, ChannelJoinRequest } from '../../types';
 
 // Group moderation settings for owners/admins: invite links, join requests,
@@ -38,7 +39,7 @@ export function inviteUrl(code: string): string {
 function inviteSummary(inv: ChannelInvite): string {
   const parts: string[] = [];
   parts.push(inv.max_uses == null ? `${inv.use_count} lượt đã dùng` : `${inv.use_count}/${inv.max_uses} lượt`);
-  if (inv.expires_at) parts.push(`hết hạn ${new Date(inv.expires_at).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}`);
+  if (inv.expires_at) parts.push(`hết hạn ${formatDateTime(inv.expires_at)}`);
   if (inv.requires_approval) parts.push('cần duyệt');
   return parts.join(' · ');
 }
