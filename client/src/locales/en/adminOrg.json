@@ -53,7 +53,12 @@
       "createdNotice": "Created new member account. Temporary password: {{password}} (copied to clipboard). They must change it at first sign-in.",
       "seatLimitExceeded": "Free plan limit of 15 seats reached. Please upgrade to add more members.",
       "createError": "Unable to create member"
-    }
+    },
+    "removeFromOrgBtn": "Remove",
+    "removeFromOrgTitle": "Remove from this company (their account and other companies stay)",
+    "removeFromOrgConfirm": "Remove {{name}} from this company? They will leave all of its channels.",
+    "removedFromOrg": "Removed {{name}} from the company",
+    "removeFromOrgError": "Could not remove the member from the company"
   },
   "groups": {
     "title": "User Groups",

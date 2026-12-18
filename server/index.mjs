@@ -195,7 +195,9 @@ import {
   resetDocYjsRoom,
   resetSheetYjsRoom,
   syncSheetMetaToLiveYjs,
+  disconnectUserSockets,
 } from './ws.mjs';
+import { isCompanyMember, isMultiCompanyUser, otherCompanyIds, MULTI_ORG_MESSAGE } from './utils/orgMembership.mjs';
 import { migrateAllLegacyDocsToYjs, normalizeDocBlocks } from './utils/docYjs.mjs';
 import {
   countSheetCells,
@@ -627,11 +629,9 @@ app.post('/api/admin/users', requirePermission(db, '*'), (req, res) => {
 
 app.patch('/api/admin/users/:id/role', requirePermission(db, '*'), (req, res) => {
   const orgId = getUserOrgId(req);
-  const existing = db
-    .prepare(
-      `SELECT * FROM users WHERE id = ? AND (id IN (SELECT user_id FROM organization_members WHERE org_id = ?) OR COALESCE(active_org_id, 'org-ekotech') = ?)`,
-    )
-    .get(req.params.id, orgId, orgId);
+  const existing = isCompanyMember(db, req.params.id, orgId)
+    ? db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id)
+    : null;
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy nhân sự trong tổ chức' });
   const membership = db
     .prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?')
@@ -645,6 +645,11 @@ app.patch('/api/admin/users/:id/role', requirePermission(db, '*'), (req, res) =>
   const nextActive = active !== undefined ? (active ? 1 : 0) : existing.active;
   if (req.params.id === req.user.id && (nextRole !== 'admin' || nextActive === 0)) {
     return res.status(400).json({ error: 'Không thể tự hạ quyền hoặc tự khóa tài khoản của chính mình' });
+  }
+  // `users.active` locks the account everywhere. A company admin may not lock someone out of
+  // their other companies: they remove the person from this company instead.
+  if (nextActive !== Number(existing.active) && isMultiCompanyUser(db, req.params.id, orgId)) {
+    return res.status(409).json({ error: MULTI_ORG_MESSAGE, code: 'MULTI_ORG_USER' });
   }
   if (currentOrgRole === 'admin' && (nextRole !== 'admin' || nextActive === 0)) {
     const adminCountRow = db
@@ -687,8 +692,68 @@ app.patch('/api/admin/users/:id/role', requirePermission(db, '*'), (req, res) =>
     target_id: req.params.id,
     detail: { from: currentOrgRole, to: nextRole, active: Boolean(nextActive) },
   });
+  if (nextActive === 0 && Number(existing.active) !== 0) {
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.id);
+    disconnectUserSockets(req.params.id, 'account_locked');
+  }
   broadcast('user:updated', updated, null, { orgId });
   res.json(updated);
+});
+
+// Remove a person from the current company only. Their account, password and other
+// companies stay as they are. Someone whose only company is this one is locked instead.
+app.delete('/api/admin/users/:id/membership', requirePermission(db, '*'), (req, res) => {
+  const orgId = getUserOrgId(req);
+  const userId = req.params.id;
+  if (userId === req.user.id) return res.status(400).json({ error: 'Không thể tự gỡ chính mình khỏi công ty', code: 'SELF' });
+  const membership = db.prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, userId);
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+  if (!membership || !target) return res.status(404).json({ error: 'Không tìm thấy nhân sự trong tổ chức' });
+  const others = otherCompanyIds(db, userId, orgId);
+  if (others.length === 0) {
+    return res.status(409).json({ error: 'Đây là công ty duy nhất của nhân sự này. Hãy khóa tài khoản thay vì gỡ.', code: 'SINGLE_ORG_USER' });
+  }
+  if (membership.role_key === 'admin') {
+    const admins = db
+      .prepare(
+        `SELECT COUNT(*) AS c FROM organization_members om JOIN users u ON u.id = om.user_id
+         WHERE om.org_id = ? AND om.role_key = 'admin' AND u.active = 1`,
+      )
+      .get(orgId)?.c || 0;
+    if (admins <= 1) return res.status(400).json({ error: 'Không thể gỡ quản trị viên cuối cùng của công ty', code: 'LAST_ADMIN' });
+  }
+  const wasActiveHere = (target.active_org_id || 'org-ekotech') === orgId;
+  let removedChannels = 0;
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM organization_members WHERE org_id = ? AND user_id = ?').run(orgId, userId);
+    removedChannels = db
+      .prepare(
+        `DELETE FROM channel_members WHERE user_id = ?
+           AND channel_id IN (SELECT id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ?)`,
+      )
+      .run(userId, orgId).changes;
+    if (wasActiveHere) {
+      const next = db.prepare('SELECT org_id, role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(others[0], userId);
+      db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(others[0], next?.role_key || 'member', userId);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  // Live sockets cache the user's active company; drop them so they reconnect with fresh state.
+  disconnectUserSockets(userId, 'removed_from_org');
+  writeAudit(db, {
+    actor_id: req.user.id,
+    org_id: orgId,
+    action: 'admin.member_remove',
+    target_type: 'user',
+    target_id: userId,
+    detail: { role: membership.role_key, channels_left: removedChannels },
+  });
+  broadcast('user:removed', { id: userId, org_id: orgId }, null, { orgId });
+  res.json({ ok: true, channels_left: removedChannels });
 });
 
 app.patch('/api/admin/roles/:roleKey', requirePermission(db, '*'), (req, res) => {
@@ -1589,7 +1654,7 @@ app.patch('/api/users/me/timezone', requireAuth, (req, res) => {
 
 app.patch('/api/users/:id/vibe', requireAuth, (req, res) => {
   const { id } = req.params;
-  if (id !== req.user.id && !hasPermission(db, req.user, '*')) {
+  if (id !== req.user.id && (!hasPermission(db, req.user, '*') || !isCompanyMember(db, id, getUserOrgId(req)))) {
     return res.status(403).json({ error: 'Không thể đổi Vibe của người khác' });
   }
   const { vibe_emoji, vibe_text, status } = req.body || {};

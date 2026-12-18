@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Trash2,
+  UserMinus,
   Users,
   X,
 } from 'lucide-react';
@@ -474,6 +475,26 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                             title={t('members.resetPasswordTitle')}
                           >
                             <KeyRound className="w-3 h-3" /> {t('members.resetPasswordBtn')}
+                          </button>
+                        )}
+                        {isAdmin && u.id !== 'u-ekobot' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(t('members.removeFromOrgConfirm', { name: u.name }))) return;
+                              try {
+                                await api.adminRemoveUserFromOrg(u.id);
+                                onNotice(t('members.removedFromOrg', { name: u.name }));
+                                await onReload();
+                              } catch (err: any) {
+                                onNotice(err?.message || t('members.removeFromOrgError'));
+                              }
+                            }}
+                            className="ml-1 inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] text-[#DC2626] hover:bg-[var(--bg-hover)] cursor-pointer"
+                            style={{ borderColor: 'var(--border-subtle)' }}
+                            title={t('members.removeFromOrgTitle')}
+                          >
+                            <UserMinus className="w-3 h-3" /> {t('members.removeFromOrgBtn')}
                           </button>
                         )}
                       </td>

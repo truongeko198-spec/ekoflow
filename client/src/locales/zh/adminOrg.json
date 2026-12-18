@@ -53,7 +53,12 @@
       "createdNotice": "已创建新成员账号。临时密码：{{password}}（已复制到剪贴板）。该成员首次登录时必须修改密码。",
       "seatLimitExceeded": "已达免费版 15 名成员上限，请升级套餐以扩容。",
       "createError": "无法创建成员"
-    }
+    },
+    "removeFromOrgBtn": "移除",
+    "removeFromOrgTitle": "从本公司移除（其账号及其他公司不受影响）",
+    "removeFromOrgConfirm": "将 {{name}} 从本公司移除？其将退出本公司的所有频道。",
+    "removedFromOrg": "已将 {{name}} 从公司移除",
+    "removeFromOrgError": "无法将成员从公司移除"
   },
   "groups": {
     "title": "用户组",
