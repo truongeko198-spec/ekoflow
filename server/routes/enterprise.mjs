@@ -389,6 +389,27 @@ export function createEnterpriseRouter({ db, broadcast }) {
       target_id: id,
       detail: { email: cleanEmail, phone: cleanPhone || null, role_key: cleanRole, max_uses: maxUses, expires_at: expiresAt },
     });
+    // Tell an existing account about an email invitation, so they don't need the code.
+    if (cleanEmail) {
+      const invitee = db.prepare('SELECT id FROM users WHERE lower(email) = ? AND active = 1').get(cleanEmail);
+      const alreadyMember = invitee
+        ? db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, invitee.id)
+        : null;
+      if (invitee && !alreadyMember) {
+        const orgName = db.prepare('SELECT name FROM organizations WHERE id = ?').get(orgId)?.name || '';
+        createNotification(db, broadcast, {
+          user_id: invitee.id,
+          type: 'org_invite',
+          title: `${req.user.name || 'Quản trị viên'} mời bạn vào ${orgName}`,
+          body: 'Mở Công ty → Tham gia để nhận lời mời.',
+          target_tab: 'home',
+          target_type: 'org_invite',
+          target_id: id,
+          dedup_key: `org-invite:${id}`,
+          meta: { org_id: orgId, invite_id: id },
+        });
+      }
+    }
     res.status(201).json(db.prepare('SELECT * FROM org_invites WHERE id = ?').get(id));
   });
 
