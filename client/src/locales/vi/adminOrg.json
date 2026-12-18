@@ -53,7 +53,12 @@
       "createdNotice": "Đã tạo tài khoản nhân sự mới. Mật khẩu tạm: {{password}} (đã chép vào bộ nhớ tạm). Nhân sự sẽ phải đổi mật khẩu khi đăng nhập.",
       "seatLimitExceeded": "Đã đạt giới hạn 15 nhân sự miễn phí. Vui lòng thanh toán để mở rộng.",
       "createError": "Không thể tạo nhân sự"
-    }
+    },
+    "removeFromOrgBtn": "Gỡ",
+    "removeFromOrgTitle": "Gỡ khỏi công ty này (tài khoản và các công ty khác của họ giữ nguyên)",
+    "removeFromOrgConfirm": "Gỡ {{name}} khỏi công ty này? Họ sẽ rời mọi kênh của công ty.",
+    "removedFromOrg": "Đã gỡ {{name}} khỏi công ty",
+    "removeFromOrgError": "Không thể gỡ nhân sự khỏi công ty"
   },
   "groups": {
     "title": "Nhóm người dùng (User Groups)",

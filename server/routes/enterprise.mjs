@@ -1,4 +1,5 @@
 import express from 'express';
+import { isCompanyMember, isMultiCompanyUser, MULTI_ORG_MESSAGE } from '../utils/orgMembership.mjs';
 import crypto from 'node:crypto';
 import { v4 as uuid } from 'uuid';
 import {
@@ -513,10 +514,13 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const orgId = getUserOrgId(req);
     const existing = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy nhân sự' });
-    const isOrgMember =
-      Boolean(db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, existing.id)) ||
-      (existing.active_org_id || 'org-ekotech') === orgId;
-    if (!isOrgMember) return res.status(403).json({ error: 'Nhân sự không thuộc công ty hiện tại' });
+    if (!isCompanyMember(db, existing.id, orgId)) return res.status(403).json({ error: 'Nhân sự không thuộc công ty hiện tại' });
+    // The password is shared by all of the user's companies: one company's admin resetting it
+    // would hand them the user's access to every other company. Only a company that is the
+    // user's only one may reset it.
+    if (req.params.id !== req.user.id && isMultiCompanyUser(db, existing.id, orgId)) {
+      return res.status(409).json({ error: MULTI_ORG_MESSAGE, code: 'MULTI_ORG_USER' });
+    }
     // Never fall back to a shared default like 123456: when the admin gives no password (or a
     // weak one), generate a random temporary password and force a change at next sign-in.
     const requested = String(req.body?.password || '');

@@ -561,6 +561,8 @@ export const api = {
     request(`/api/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify(body) }),
   adminResetUserPassword: (id: string, body?: { password?: string; must_change_password?: boolean }) =>
     request<any>(`/api/admin/users/${id}/reset-password`, { method: 'POST', body: JSON.stringify(body || {}) }),
+  adminRemoveUserFromOrg: (id: string) =>
+    request<any>(`/api/admin/users/${id}/membership`, { method: 'DELETE' }),
   adminRevokeSession: (prefix: string) =>
     request<any>(`/api/admin/sessions/${prefix}`, { method: 'DELETE' }),
   adminUpdateRolePermissions: (roleKey: string, permissions: string[]) =>

@@ -855,6 +855,30 @@ export function sendToUser(userId, type, payload) {
 
 export const broadcastToUser = sendToUser;
 
+// Close every live socket of a user (after a lock, membership removal or forced sign-out),
+// so cached socket.user state can't keep receiving another company's events. The client
+// reconnects and re-authenticates with fresh session data.
+export function disconnectUserSockets(userId, reason = 'session_changed') {
+  if (!wss || !userId) return 0;
+  let closed = 0;
+  for (const client of wss.clients) {
+    if (client.userId === userId) {
+      try {
+        client.send(JSON.stringify({ type: 'session:revoked', payload: { reason }, ts: Date.now() }));
+      } catch {
+        // ignore
+      }
+      try {
+        client.close(4001, reason);
+      } catch {
+        client.terminate?.();
+      }
+      closed += 1;
+    }
+  }
+  return closed;
+}
+
 export function sendToUsers(userIds, type, payload) {
   if (!wss || !Array.isArray(userIds) || userIds.length === 0) return 0;
   const targets = new Set(userIds.filter(Boolean));
