@@ -1437,6 +1437,10 @@ export const api = {
   // Enterprise Webhooks, Custom Roles, Activity Feed & Org Policies
   getOrgPolicies: () => request<{ org_id: string; org_name: string; policies: Record<string, boolean> }>('/api/org/policies'),
   getActivityFeed: (limit = 30) => request<any[]>(`/api/activity-feed?limit=${limit}`),
+  getLinkPreview: (url: string) =>
+    request<{ ok: boolean; url?: string; title?: string; description?: string; site_name?: string; image?: string; error?: string }>(
+      `/api/link-preview?url=${encodeURIComponent(url)}`,
+    ),
   getAdminWebhooks: () => request<{ webhooks: any[]; available_events: string[] }>('/api/admin/webhooks'),
   createAdminWebhook: (body: any) => request<any>('/api/admin/webhooks', { method: 'POST', body: JSON.stringify(body) }),
   patchAdminWebhook: (id: string, body: any) =>
