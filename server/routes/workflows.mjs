@@ -4,6 +4,7 @@ import {
   addVnCalendarDays,
   canAccessChannel,
   canUserDecideStep,
+  canViewApproval,
   computeShiftMetrics,
   enrichMessageForUser,
   ensureOrgLeaveTypes,
@@ -2089,7 +2090,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
   router.get('/approvals/:id/flow', requireAuth, (req, res) => {
     const flow = hydrateFlow(req.params.id, req.user);
     if (!flow) return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
-    if ((flow.approval.org_id || 'org-ekotech') !== getUserOrgId(req)) {
+    if ((flow.approval.org_id || 'org-ekotech') !== getUserOrgId(req) || !canViewApproval(req.user, getApproval(req.params.id))) {
       return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
     }
     res.json({
@@ -2536,13 +2537,17 @@ export function createWorkflowsRouter({ db, broadcast }) {
 
   router.get('/approvals/:id/comments', requireAuth, (req, res) => {
     const flow = hydrateFlow(req.params.id);
-    if (!flow || (flow.approval.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
+    if (!flow || (flow.approval.org_id || 'org-ekotech') !== getUserOrgId(req) || !canViewApproval(req.user, getApproval(req.params.id))) {
+      return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
+    }
     res.json(flow.comments);
   });
 
   router.post('/approvals/:id/comments', requireAuth, (req, res) => {
     const approval = getApproval(req.params.id);
-    if (!approval || (approval.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
+    if (!approval || (approval.org_id || 'org-ekotech') !== getUserOrgId(req) || !canViewApproval(req.user, approval)) {
+      return res.status(404).json({ error: 'Không tìm thấy phiếu duyệt' });
+    }
     const content = String(req.body?.content || '').trim();
     if (!content) return res.status(400).json({ error: 'Nội dung bình luận trống' });
     if (content.length > 2000) return res.status(400).json({ error: 'Bình luận tối đa 2000 ký tự' });

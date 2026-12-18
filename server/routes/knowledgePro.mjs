@@ -1,10 +1,12 @@
 import express from 'express';
 import { v4 as uuid } from 'uuid';
-import { db as sharedDb, parseJson } from '../db.mjs';
+import { canAccessChannel, canViewApproval, db as sharedDb, parseJson } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { adminPrivateLevel, isPrivateVisibility, recordAdminPrivateAccess } from '../utils/adminPrivateAccess.mjs';
 import { isUserInOrg } from '../utils/guards.mjs';
-import { filterVisibleTasks } from '../utils/taskAccess.mjs';
+import { canViewTask, filterVisibleTasks } from '../utils/taskAccess.mjs';
+import { cloudFileAccessLevel } from '../utils/cloudAcl.mjs';
+import { maskEventForViewer } from '../utils/calendarEngine.mjs';
 import { createNotification } from './enterprise.mjs';
 
 const VISIBILITIES = ['org', 'restricted', 'private'];
@@ -12,6 +14,62 @@ const DOC_STATUSES = ['draft', 'in_review', 'published', 'archived'];
 const ACCESS_LEVELS = ['view', 'comment', 'edit'];
 const ENTITY_TYPES = ['doc', 'task', 'approval', 'message', 'base_record', 'sheet', 'event', 'file'];
 const LEVEL_RANK = { view: 1, comment: 2, edit: 3, owner: 4 };
+
+// Whether this user may see the item a link points to. Links and their titles are only
+// shown, and only created, for items the viewer can open themselves.
+export function canSeeLinkedEntity(db, type, id, user) {
+  if (!user || !type || !id) return false;
+  const orgId = user.active_org_id || 'org-ekotech';
+  const inOrg = (row) => row && (row.org_id || 'org-ekotech') === orgId;
+  switch (type) {
+    case 'doc': {
+      const d = db.prepare('SELECT * FROM docs WHERE id = ? AND deleted_at IS NULL').get(id);
+      return inOrg(d) && Boolean(docAccessLevel(d, user, db));
+    }
+    case 'sheet': {
+      const sh = db.prepare('SELECT * FROM spreadsheets WHERE id = ? AND deleted_at IS NULL').get(id);
+      return inOrg(sh) && Boolean(sheetAccessLevel(sh, user, db));
+    }
+    case 'task': {
+      const t = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+      return inOrg(t) && canViewTask(db, user, t);
+    }
+    case 'approval': {
+      const a = db.prepare('SELECT * FROM approvals WHERE id = ?').get(id);
+      return inOrg(a) && canViewApproval(user, a);
+    }
+    case 'message': {
+      const m = db.prepare('SELECT channel_id FROM messages WHERE id = ?').get(id);
+      const ch = m ? db.prepare('SELECT * FROM channels WHERE id = ?').get(m.channel_id) : null;
+      return inOrg(ch) && canAccessChannel(ch, user);
+    }
+    case 'file': {
+      const f = db.prepare('SELECT * FROM cloud_files WHERE id = ?').get(id);
+      return inOrg(f) && Boolean(cloudFileAccessLevel(db, f, user, orgId));
+    }
+    case 'event': {
+      const e = db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(id);
+      if (!inOrg(e)) return false;
+      const attendees = parseJson(e.attendees_json, []);
+      const isParticipant = e.creator_id === user.id || (Array.isArray(attendees) && attendees.includes(user.id));
+      if (user.role_key === 'guest' && !isParticipant) return false;
+      return maskEventForViewer({ ...e, attendees }, user.id)?.title === e.title || isParticipant;
+    }
+    case 'base_record': {
+      const br = db
+        .prepare('SELECT bt.org_id FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.id = ?')
+        .get(id);
+      return inOrg(br) && user.role_key !== 'guest';
+    }
+    default:
+      return false;
+  }
+}
+
+export function resolveEntityForUser(db, type, id, user) {
+  if (!canSeeLinkedEntity(db, type, id, user)) return null;
+  return resolveEntityForOrg(db, type, id, user.active_org_id || 'org-ekotech');
+}
 
 export function resolveEntityForOrg(db, type, id, orgId) {
   if (!type || !id) return null;
@@ -436,7 +494,7 @@ export function createKnowledgeProRouter({ db, broadcast }) {
     if (!ENTITY_TYPES.includes(source_type) || !ENTITY_TYPES.includes(target_type)) return res.status(400).json({ error: 'Loại liên kết không hợp lệ' });
     if (!source_id || !target_id) return res.status(400).json({ error: 'Thiếu đối tượng liên kết' });
     if (source_type === target_type && source_id === target_id) return res.status(400).json({ error: 'Không thể liên kết một mục với chính nó' });
-    if (!resolveEntityForOrg(db, source_type, source_id, orgId) || !resolveEntityForOrg(db, target_type, target_id, orgId)) {
+    if (!resolveEntityForUser(db, source_type, source_id, req.user) || !resolveEntityForUser(db, target_type, target_id, req.user)) {
       return res.status(404).json({ error: 'Không tìm thấy mục cần liên kết trong tổ chức' });
     }
     const exists = db.prepare('SELECT id FROM entity_links WHERE org_id = ? AND source_type = ? AND source_id = ? AND target_type = ? AND target_id = ?').get(orgId, source_type, source_id, target_type, target_id);
@@ -464,6 +522,7 @@ export function createKnowledgeProRouter({ db, broadcast }) {
 
     const pushIf = (type, id, title, tab, subtitle = '') => {
       if (type === excludeType && id === excludeId) return;
+      if (!canSeeLinkedEntity(db, type, id, req.user)) return;
       if (q && !String(title).toLowerCase().includes(q) && !String(subtitle).toLowerCase().includes(q)) return;
       results.push({ type, id, title, tab, subtitle });
     };
@@ -506,8 +565,8 @@ export function createKnowledgeProRouter({ db, broadcast }) {
     for (const l of rawLinks) {
       const sKey = `${l.source_type}:${l.source_id}`;
       const tKey = `${l.target_type}:${l.target_id}`;
-      const sInfo = nodeMap.get(sKey) || resolveEntityForOrg(db, l.source_type, l.source_id, orgId);
-      const tInfo = nodeMap.get(tKey) || resolveEntityForOrg(db, l.target_type, l.target_id, orgId);
+      const sInfo = nodeMap.get(sKey) || resolveEntityForUser(db, l.source_type, l.source_id, req.user);
+      const tInfo = nodeMap.get(tKey) || resolveEntityForUser(db, l.target_type, l.target_id, req.user);
       if (!sInfo || !tInfo) continue;
 
       if (!nodeMap.has(sKey)) nodeMap.set(sKey, { key: sKey, type: l.source_type, id: l.source_id, ...sInfo });
@@ -525,12 +584,13 @@ export function createKnowledgeProRouter({ db, broadcast }) {
     const id = String(req.query.id || '');
     if (!ENTITY_TYPES.includes(type) || !id) return res.status(400).json({ error: 'Thiếu loại hoặc mã đối tượng' });
     const orgId = getUserOrgId(req);
+    if (!canSeeLinkedEntity(db, type, id, req.user)) return res.json({ links: [], backlinks: [] });
     const outgoing = db.prepare('SELECT * FROM entity_links WHERE org_id = ? AND source_type = ? AND source_id = ? ORDER BY created_at DESC').all(orgId, type, id);
     const incoming = db.prepare('SELECT * FROM entity_links WHERE org_id = ? AND target_type = ? AND target_id = ? ORDER BY created_at DESC').all(orgId, type, id);
     const fmt = (l, dir) => {
       const otherType = dir === 'out' ? l.target_type : l.source_type;
       const otherId = dir === 'out' ? l.target_id : l.source_id;
-      const info = resolveEntityForOrg(db, otherType, otherId, orgId);
+      const info = resolveEntityForUser(db, otherType, otherId, req.user);
       return info ? { id: l.id, direction: dir, entity_type: otherType, entity_id: otherId, title: info.title, tab: info.tab, status: info.status || null, label: l.label } : null;
     };
     // Docs mentioning this doc by [[title]] also count as backlinks within same org.
@@ -540,7 +600,7 @@ export function createKnowledgeProRouter({ db, broadcast }) {
       if (self?.title) {
         const needle = `[[${self.title}]]`;
         for (const d of db.prepare("SELECT id, title, emoji, blocks_json FROM docs WHERE id != ? AND COALESCE(org_id, 'org-ekotech') = ?").all(id, orgId)) {
-          if (String(d.blocks_json || '').includes(needle)) mentions.push({ id: `mention-${d.id}`, direction: 'in', entity_type: 'doc', entity_id: d.id, title: `${d.emoji || '📄'} ${d.title}`, tab: 'notes', status: null, label: 'Nhắc đến trang này' });
+          if (String(d.blocks_json || '').includes(needle) && canSeeLinkedEntity(db, 'doc', d.id, req.user)) mentions.push({ id: `mention-${d.id}`, direction: 'in', entity_type: 'doc', entity_id: d.id, title: `${d.emoji || '📄'} ${d.title}`, tab: 'notes', status: null, label: 'Nhắc đến trang này' });
         }
       }
     }

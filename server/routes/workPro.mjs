@@ -4,7 +4,7 @@ import { parseJson, recordTaskActivity, serializeOkr, serializeTask, toVnDatePar
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { createNotification } from './enterprise.mjs';
 import { dispatchWebhookEvent } from '../utils/webhooks.mjs';
-import { TASK_READONLY_ERROR, buildTaskAccessContext, canEditTask, canViewTask, canViewTaskWith } from '../utils/taskAccess.mjs';
+import { TASK_READONLY_ERROR, buildTaskAccessContext, canEditTask, canViewTask, canViewTaskWith, filterVisibleTasks } from '../utils/taskAccess.mjs';
 import { VALID_RECURRENCE_RULES, spawnNextRecurringInstance } from '../utils/taskEngine.mjs';
 import {
   computeKrProgress,
@@ -582,11 +582,30 @@ export function createWorkProRouter({ db, broadcast }) {
   router.get('/work/executive-summary', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
     const t = today();
-    const tasks = db.prepare('SELECT status, due_date, priority FROM tasks').all();
-    const deals = db.prepare('SELECT stage, value_vnd FROM deals WHERE org_id = ?').all(orgId);
-    const okrs = db.prepare('SELECT * FROM okrs WHERE org_id = ?').all(orgId).map(okrWithProgress);
-    const pendingApprovals = db.prepare("SELECT COUNT(*) as c, COALESCE(SUM(amount_vnd),0) as s FROM approvals WHERE status = 'pending' AND COALESCE(org_id,'org-ekotech') = ?").get(orgId);
-    const lateToday = db.prepare("SELECT COUNT(*) as c FROM checkins WHERE COALESCE(work_date, substr(checked_in_at,1,10)) = ? AND status_tag = 'late'").get(t)?.c || 0;
+    // Only this company's data, and only tasks the viewer may see. Guests (CTV/KOC)
+    // get their own tasks and nothing about revenue, approvals or attendance.
+    const isGuest = req.user.role_key === 'guest';
+    const tasks = filterVisibleTasks(
+      db,
+      req.user,
+      db.prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ?").all(orgId),
+      orgId,
+    );
+    const deals = isGuest ? [] : db.prepare('SELECT stage, value_vnd FROM deals WHERE org_id = ?').all(orgId);
+    const okrs = isGuest ? [] : db.prepare('SELECT * FROM okrs WHERE org_id = ?').all(orgId).map(okrWithProgress);
+    const pendingApprovals = isGuest
+      ? { c: 0, s: 0 }
+      : db.prepare("SELECT COUNT(*) as c, COALESCE(SUM(amount_vnd),0) as s FROM approvals WHERE status = 'pending' AND COALESCE(org_id,'org-ekotech') = ?").get(orgId);
+    const lateToday = isGuest
+      ? 0
+      : db
+          .prepare(
+            `SELECT COUNT(*) as c FROM checkins c
+             WHERE COALESCE(c.work_date, substr(c.checked_in_at,1,10)) = ? AND c.status_tag = 'late'
+               AND c.user_id IN (SELECT user_id FROM organization_members WHERE org_id = ?
+                                 UNION SELECT id FROM users WHERE COALESCE(active_org_id, 'org-ekotech') = ?)`,
+          )
+          .get(t, orgId, orgId)?.c || 0;
     res.json({
       tasks: {
         total: tasks.length,
@@ -615,6 +634,10 @@ export function createWorkProRouter({ db, broadcast }) {
 
   // Notify assignee when a blocker is completed (unblocked).
   router.post('/tasks/:id/notify-unblocked', requireNonGuest, (req, res) => {
+    const blocker = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
+    if (!blocker || (blocker.org_id || 'org-ekotech') !== getUserOrgId(req) || !canViewTask(db, req.user, blocker)) {
+      return res.status(404).json({ error: 'Không tìm thấy task' });
+    }
     const dependents = db
       .prepare('SELECT t.id, t.title, t.assignee_id FROM task_dependencies d JOIN tasks t ON t.id = d.task_id WHERE d.depends_on_task_id = ?')
       .all(req.params.id);

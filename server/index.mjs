@@ -40,6 +40,7 @@ import {
   serializeDoc,
   serializeApproval,
   serializePoll,
+  canViewApproval,
   anonymizePollPayload,
   serializeOkr,
   serializeSkill,
@@ -8771,7 +8772,7 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.use(errorHandler);
 
 const server = http.createServer(app);
-attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta, serializeTask });
+attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, canViewApproval, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta, serializeTask });
 
 let opsServer = null;
 const activeIntervals = [];
