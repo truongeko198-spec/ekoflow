@@ -3052,7 +3052,8 @@ app.post('/api/messages/:id/reactions', requirePermission(db, 'chat:write'), (re
 
 const THUMB_MAX_BYTES = 300 * 1024;
 const THUMB_TYPES = new Set(['image/webp', 'image/jpeg', 'image/png']);
-const THUMB_PARENT_TYPES = /^image\/(png|jpe?g|webp|avif|bmp|heic|heif)$/i;
+// Pictures get a small preview; videos get a still frame shown before they play.
+const THUMB_PARENT_TYPES = /^(image\/(png|jpe?g|webp|avif|bmp|heic|heif)|video\/(mp4|webm|quicktime|ogg|x-matroska|3gpp))$/i;
 
 app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files', 40), (req, res) => {
   const channelId = req.body?.channel_id || null;

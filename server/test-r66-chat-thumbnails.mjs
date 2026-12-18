@@ -180,6 +180,29 @@ async function run() {
       assert.ok(!plain.data.files[0].thumb_url);
     });
 
+    await step('5. A video sent with a still frame keeps it as its preview, under the video\'s access rules', async () => {
+      const up = await uploadRaw(
+        owner,
+        [
+          { name: 'r66-clip.mp4', type: 'video/mp4', data: bytes(300 * 1024, 11) },
+          { name: 'r66-clip.poster.webp', type: 'image/webp', data: bytes(15 * 1024, 12) },
+          { name: 'r66-sheet.pdf', type: 'application/pdf', data: bytes(2000, 13) },
+          { name: 'r66-sheet.poster.webp', type: 'image/webp', data: bytes(100, 14) },
+        ],
+        grp.data.id,
+        [null, 0, null, 2],
+      );
+      assert.equal(up.status, 201, JSON.stringify(up.data));
+      assert.equal(up.data.files.length, 2);
+      const [clip, pdf] = up.data.files;
+      assert.match(String(clip.thumb_url || ''), /^\/uploads\//);
+      assert.ok(!pdf.thumb_url, 'only pictures and videos get a preview');
+      const poster = await download(member, clip.thumb_url);
+      assert.equal(poster.status, 200);
+      assert.equal(poster.first, 12);
+      assert.equal((await download(outsider, clip.thumb_url)).status, 404);
+    });
+
     console.log(`ALL ${passed} R66 CHAT THUMBNAIL TESTS PASSED!`);
   } finally {
     proc.kill();

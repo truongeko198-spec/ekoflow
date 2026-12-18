@@ -54,12 +54,13 @@ import {
   AtSign,
   Moon,
   History,
+  Play,
 } from 'lucide-react';
 import {
   api,
   compressImageFile,
   imagePreviewUrl,
-  makeImageThumbnail,
+  makeUploadPreview,
   formatBytes,
   formatDateShort,
   formatTimeShort,
@@ -868,7 +869,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       for (const item of stagedFiles) {
         prepared.push(compressMode ? await compressImageFile(item.file) : item.file);
       }
-      const thumbnails = await Promise.all(prepared.map((f) => makeImageThumbnail(f).catch(() => null)));
+      const thumbnails = await Promise.all(prepared.map((f) => makeUploadPreview(f).catch(() => null)));
       const { promise, abort } = uploadFilesWithProgress(
         prepared,
         { channel_id: activeChannel.id, compressed: compressMode, thumbnails },
@@ -2130,7 +2131,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
             const grouped = decor ? !decor.showAvatar : false;
             const replyTarget = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
             const imageFiles = (m.attachments || []).filter((f) => f.mime_type.startsWith('image/'));
-            const otherFiles = (m.attachments || []).filter((f) => !f.mime_type.startsWith('image/'));
+            // Videos sent with a still frame show it inline; older videos stay as file rows.
+            const videoFiles = (m.attachments || []).filter((f) => f.mime_type.startsWith('video/') && f.thumb_url);
+            const otherFiles = (m.attachments || []).filter(
+              (f) => !f.mime_type.startsWith('image/') && !(f.mime_type.startsWith('video/') && f.thumb_url),
+            );
             const readCount = (m.read_by || []).filter((uid) => uid !== m.sender_id).length;
 
             const isSelected = selectedMsgIds.includes(m.id);
@@ -2510,6 +2515,36 @@ export const ChatView: React.FC<ChatViewProps> = ({
                               }}
                               className={imageFiles.length === 1 ? 'w-full max-h-52 object-contain' : 'w-full h-36 object-cover'}
                             />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {videoFiles.length > 0 && !m.recalled && (
+                      <div className="mt-1.5 grid gap-1.5 grid-cols-1 max-w-xs">
+                        {videoFiles.map((vid) => (
+                          <button
+                            key={vid.id}
+                            onClick={() => onPreviewFile(vid)}
+                            className="relative rounded-lg overflow-hidden border cursor-pointer bg-black"
+                            style={{ borderColor: 'var(--border-subtle)' }}
+                            aria-label={vid.original_name}
+                          >
+                            <img
+                              src={imagePreviewUrl(vid)}
+                              alt={vid.original_name}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full max-h-52 object-contain"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center">
+                              <span className="w-11 h-11 rounded-full bg-black/55 flex items-center justify-center">
+                                <Play className="w-5 h-5 text-white ml-0.5" fill="currentColor" />
+                              </span>
+                            </span>
+                            <span className="absolute bottom-1 right-1.5 text-[10px] font-num text-white bg-black/55 rounded px-1">
+                              {formatBytes(vid.size_bytes)}
+                            </span>
                           </button>
                         ))}
                       </div>
