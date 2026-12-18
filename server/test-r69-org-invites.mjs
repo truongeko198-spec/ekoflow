@@ -143,6 +143,9 @@ async function run() {
       assert.equal((await other.get('/api/orgs/invites/mine')).data.some((i) => i.id === inv.data.id), false);
       assert.equal((await other.post(`/api/orgs/invites/${inv.data.id}/accept`)).status, 404);
       const gh = await login('giahuy@ekotech.io.vn');
+      const notes = await gh.get('/api/notifications');
+      const noteList = Array.isArray(notes.data) ? notes.data : notes.data.notifications || notes.data.items || [];
+      assert.ok(noteList.some((n) => n.type === 'org_invite' && String(n.title).includes('R69 Invite Co')), 'invitee is notified');
       const mine = await gh.get('/api/orgs/invites/mine');
       assert.ok(mine.data.some((i) => i.id === inv.data.id && i.org_name === 'R69 Invite Co'));
       assert.equal(JSON.stringify(mine.data).includes(inv.data.code), false, 'the code itself stays private');
