@@ -55,6 +55,16 @@ import type {
 } from '../types';
 import { CALL_MISSED_EVENT } from '../utils/callEvents';
 
+// Anonymous poll broadcasts carry counts only; keep the viewer's own vote marks from their copy.
+function keepOwnPollVotes(prev: any, next: any) {
+  if (!next?.anonymous || !Array.isArray(next.options)) return next;
+  if (next.options.some((o: any) => typeof o?.voted === 'boolean')) return next;
+  const mine = new Map<string, boolean>(
+    (Array.isArray(prev?.options) ? prev.options : []).map((o: any) => [o?.id, Boolean(o?.voted)]),
+  );
+  return { ...next, options: next.options.map((o: any) => ({ ...o, voted: mine.get(o?.id) || false })) };
+}
+
 export function useWorkspace() {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState<boolean>(() => Boolean(getAuthToken()));
@@ -618,6 +628,7 @@ export function useWorkspace() {
                           ...msg,
                           // Preserve client-local per-user flags missing from neutral broadcast
                           is_saved: msg.is_saved !== undefined ? msg.is_saved : m.is_saved,
+                          card_payload: keepOwnPollVotes(m.card_payload, msg.card_payload),
                           thread_unread_count:
                             msg.thread_unread_count !== undefined ? msg.thread_unread_count : m.thread_unread_count,
                         }

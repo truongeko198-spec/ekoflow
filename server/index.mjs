@@ -40,6 +40,7 @@ import {
   serializeDoc,
   serializeApproval,
   serializePoll,
+  anonymizePollPayload,
   serializeOkr,
   serializeSkill,
   serializeHuddle,
@@ -2918,13 +2919,27 @@ app.get('/api/saved-messages', requireAuth, (req, res) => {
      WHERE sm.user_id = ?
      ORDER BY sm.created_at DESC`,
   ).all(req.user.id);
-  res.json(rows.map((r) => ({ ...enrichMessageForUser(r, req.user.id), saved_id: r.saved_id, saved_at: r.saved_at, channel_name: r.channel_name })));
+  // A saved message stays readable only while the user can still open its channel.
+  const channelOk = new Map();
+  const visible = rows.filter((r) => {
+    if (!channelOk.has(r.channel_id)) {
+      const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(r.channel_id);
+      channelOk.set(r.channel_id, Boolean(ch && canAccessChannel(ch, req.user)));
+    }
+    return channelOk.get(r.channel_id);
+  });
+  res.json(visible.map((r) => ({ ...enrichMessageForUser(r, req.user.id), saved_id: r.saved_id, saved_at: r.saved_at, channel_name: r.channel_name })));
 });
 
 app.post('/api/saved-messages/:messageId/toggle', requireAuth, (req, res) => {
   const msg = db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.messageId);
   if (!msg) return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
   const existing = db.prepare('SELECT id FROM saved_messages WHERE user_id = ? AND message_id = ?').get(req.user.id, msg.id);
+  const msgChannel = db.prepare('SELECT * FROM channels WHERE id = ?').get(msg.channel_id);
+  // Removing a saved item is always allowed; saving needs access to the message's channel.
+  if (!existing && !(msgChannel && canAccessChannel(msgChannel, req.user))) {
+    return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
+  }
   if (existing) {
     db.prepare('DELETE FROM saved_messages WHERE id = ?').run(existing.id);
     return res.json({ saved: false });
@@ -5110,11 +5125,11 @@ app.post('/api/polls', requirePermission(db, 'chat:write'), (req, res) => {
   db.prepare(`INSERT INTO polls (id,org_id,question,options_json,anonymous,multi_select,creator_id,channel_id,message_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
     .run(pollId, orgId, cleanQuestion, JSON.stringify(normalizedOpts), anonymous ? 1 : 0, multi_select ? 1 : 0, req.user.id, channelId, msgId, now);
   db.prepare(`INSERT INTO messages (id,channel_id,sender_id,content,card_type,card_payload_json,attachments_json,reactions_json,is_pinned,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
-    .run(msgId, channelId, req.user.id, `Bình chọn: ${cleanQuestion}`, 'poll', JSON.stringify({ pollId, question: cleanQuestion, options: normalizedOpts, anonymous: Boolean(anonymous), multiSelect: Boolean(multi_select) }), '[]', '{}', 0, now);
+    .run(msgId, channelId, req.user.id, `Bình chọn: ${cleanQuestion}`, 'poll', JSON.stringify(anonymizePollPayload({ pollId, question: cleanQuestion, options: normalizedOpts, anonymous: Boolean(anonymous), multiSelect: Boolean(multi_select) })), '[]', '{}', 0, now);
   const rawPollMsg = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(msgId);
   const msg = enrichMessageForUser(rawPollMsg, req.user.id);
   broadcast('message:created', serializeMessageForBroadcast(rawPollMsg), null, { orgId: getUserOrgId(req) });
-  res.status(201).json({ poll: serializePoll(db.prepare('SELECT * FROM polls WHERE id = ?').get(pollId)), message: msg });
+  res.status(201).json({ poll: serializePoll(db.prepare('SELECT * FROM polls WHERE id = ?').get(pollId), req.user.id), message: msg });
 });
 
 app.post('/api/polls/:id/vote', requirePermission(db, 'chat:write'), (req, res) => {
@@ -5142,13 +5157,16 @@ app.post('/api/polls/:id/vote', requirePermission(db, 'chat:write'), (req, res) 
     if (msgRow) {
       const payload = parseJson(msgRow.card_payload_json, {});
       payload.options = nextOptions;
-      db.prepare('UPDATE messages SET card_payload_json = ? WHERE id = ?').run(JSON.stringify(payload), pollRow.message_id);
+      db.prepare('UPDATE messages SET card_payload_json = ? WHERE id = ?').run(JSON.stringify(anonymizePollPayload(payload)), pollRow.message_id);
       broadcast('message:updated', serializeMessageForBroadcast(db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(pollRow.message_id)), null, {
         orgId: getUserOrgId(req),
       });
     }
   }
-  res.json(serializePoll(db.prepare('SELECT * FROM polls WHERE id = ?').get(req.params.id)));
+  const pollOut = serializePoll(db.prepare('SELECT * FROM polls WHERE id = ?').get(req.params.id), req.user.id);
+  // The voter's own copy of the card, with their vote marked (broadcasts carry counts only for anonymous polls).
+  const ownMsgRow = pollRow.message_id ? db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(pollRow.message_id) : null;
+  res.json({ ...pollOut, message: ownMsgRow ? enrichMessageForUser(ownMsgRow, req.user.id) : null });
 });
 
 app.post('/api/standups', requireAuth, (req, res) => {

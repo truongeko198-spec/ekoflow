@@ -217,8 +217,12 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
   }
 
   if (card_type === 'poll') {
-    const options: { id: string; text: string; votes: string[] }[] = card_payload.options || [];
-    const totalVotes = options.reduce((acc, o) => acc + (o.votes?.length || 0), 0);
+    const options: { id: string; text: string; votes: string[]; count?: number; voted?: boolean }[] =
+      card_payload.options || [];
+    // Anonymous polls send counts (and the viewer's own vote) instead of voter ids.
+    const optCount = (o: { votes?: string[]; count?: number }) =>
+      typeof o.count === 'number' ? o.count : o.votes?.length || 0;
+    const totalVotes = options.reduce((acc, o) => acc + optCount(o), 0);
 
     return (
       <div className="studio-card rounded-lg p-3.5 mt-2 max-w-md border-l-4 border-l-[#0052FF]">
@@ -230,9 +234,9 @@ export const SkillCardMessage: React.FC<SkillCardMessageProps> = ({
         </div>
         <div className="space-y-1.5">
           {options.map((opt) => {
-            const count = opt.votes?.length || 0;
+            const count = optCount(opt);
             const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
-            const voted = (opt.votes || []).includes(currentUserId);
+            const voted = typeof opt.voted === 'boolean' ? opt.voted : (opt.votes || []).includes(currentUserId);
             return (
               <button
                 key={opt.id}

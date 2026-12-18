@@ -2825,6 +2825,28 @@ export function parseJson(str, fallback) {
   }
 }
 
+function cardPayloadFields(row) {
+  const payload = parseJson(row.card_payload_json, null);
+  if (row.card_type === 'poll' && payload?.anonymous) {
+    const safe = anonymizePollPayload(payload);
+    return { card_payload: safe, card_payload_json: JSON.stringify(safe) };
+  }
+  return { card_payload: payload };
+}
+
+// Anonymous polls never expose who voted: only a per-option count leaves the server.
+export function anonymizePollPayload(payload) {
+  if (!payload || !payload.anonymous || !Array.isArray(payload.options)) return payload;
+  return {
+    ...payload,
+    options: payload.options.map((o) => {
+      const ids = Array.isArray(o?.votes) ? o.votes : [];
+      const count = ids.length ? ids.length : Math.max(0, Number(o?.count) || 0);
+      return { id: o?.id, text: o?.text, votes: [], count };
+    }),
+  };
+}
+
 export function serializeMessage(row) {
   if (!row) return null;
   let content = row.content;
@@ -2847,7 +2869,7 @@ export function serializeMessage(row) {
     recalled: Boolean(row.recalled),
     topic_id: row.topic_id || null,
     msg_type: row.msg_type || 'user',
-    card_payload: parseJson(row.card_payload_json, null),
+    ...cardPayloadFields(row),
     attachments: parseJson(row.attachments_json, []),
     cloud_files: parseJson(row.cloud_files_json, []),
     mentions: parseJson(row.mentions_json, []),
@@ -2910,8 +2932,19 @@ export function enrichMessageForUser(row, userId) {
         )
         .get(m.id, userId, lastReadRowid)?.c || 0;
   }
+  let cardPayload = m.card_payload;
+  if (userId && m.card_type === 'poll' && cardPayload?.anonymous && cardPayload.pollId) {
+    const poll = db.prepare('SELECT options_json FROM polls WHERE id = ?').get(cardPayload.pollId);
+    const mine = new Set(
+      parseJson(poll?.options_json, [])
+        .filter((o) => Array.isArray(o?.votes) && o.votes.includes(userId))
+        .map((o) => o.id),
+    );
+    cardPayload = { ...cardPayload, options: (cardPayload.options || []).map((o) => ({ ...o, voted: mine.has(o.id) })) };
+  }
   return {
     ...m,
+    ...(cardPayload !== m.card_payload ? { card_payload: cardPayload } : {}),
     is_saved: saved,
     thread_unread_count: threadUnreadCount,
   };
@@ -3467,13 +3500,21 @@ export function migrateLegacyPendingApprovals() {
   return migrated;
 }
 
-export function serializePoll(row) {
+export function serializePoll(row, viewerId = null) {
   if (!row) return null;
+  const options = parseJson(row.options_json, []);
+  if (!row.anonymous) {
+    return { ...row, anonymous: false, multi_select: Boolean(row.multi_select), options };
+  }
+  const { options_json: _hidden, ...rest } = row;
   return {
-    ...row,
-    anonymous: Boolean(row.anonymous),
+    ...rest,
+    anonymous: true,
     multi_select: Boolean(row.multi_select),
-    options: parseJson(row.options_json, []),
+    options: options.map((o) => {
+      const ids = Array.isArray(o?.votes) ? o.votes : [];
+      return { id: o?.id, text: o?.text, votes: [], count: ids.length, voted: Boolean(viewerId && ids.includes(viewerId)) };
+    }),
   };
 }
 
@@ -6064,4 +6105,20 @@ export function normalizePhoneNumber(raw) {
   d = d.replace(/[^0-9]/g, '');
   if (d.length < 8 || d.length > 15) return '';
   return d;
+}
+
+// One-time cleanup: older anonymous poll cards stored voter ids in the message payload.
+try {
+  const rows = db
+    .prepare(`SELECT id, card_payload_json FROM messages WHERE card_type = 'poll' AND card_payload_json LIKE '%"anonymous":true%'`)
+    .all();
+  const update = db.prepare('UPDATE messages SET card_payload_json = ? WHERE id = ?');
+  for (const r of rows) {
+    const payload = parseJson(r.card_payload_json, null);
+    const safe = anonymizePollPayload(payload);
+    const next = JSON.stringify(safe);
+    if (safe && next !== r.card_payload_json) update.run(next, r.id);
+  }
+} catch {
+  // best effort; serializeMessage hides voter ids either way
 }
