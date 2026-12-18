@@ -1728,6 +1728,10 @@ export const api = {
     request<ChatFolderItem>('/api/lark-power/chat-folders', { method: 'POST', body: JSON.stringify(body) }),
   deleteChatFolder: (id: string) =>
     request<{ ok: boolean }>(`/api/lark-power/chat-folders/${id}`, { method: 'DELETE' }),
+  updateChatFolder: (
+    id: string,
+    body: { name?: string; channel_ids?: string[]; add_channel_id?: string; remove_channel_id?: string },
+  ) => request<ChatFolderItem>(`/api/lark-power/chat-folders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 
   getMailAttachments: (q?: string) =>
     request<{ attachments: MailAttachmentHubItem[] }>(

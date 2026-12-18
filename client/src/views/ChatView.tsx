@@ -35,6 +35,7 @@ import {
   CheckCircle2,
   Circle,
   FolderOpen,
+  Pencil,
   Check,
   Copy,
   Layers,
@@ -88,6 +89,7 @@ import { SkillCardMessage } from '../components/SkillCardMessage';
 import { QuickTaskModal } from '../components/QuickTaskModal';
 import { RichComposerBar } from '../components/chat/RichComposerBar';
 import LinkPreviewCard from '../components/chat/LinkPreviewCard';
+import { ChatFolderEditor } from '../components/chat/ChatFolderEditor';
 import { GroupMembersDrawer } from '../components/chat/GroupMembersDrawer';
 import { ChannelWorkRail } from '../components/chat/ChannelWorkRail';
 import { ThreadDrawer } from '../components/chat/ThreadDrawer';
@@ -435,8 +437,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [activeLingo, setActiveLingo] = useState<LingoTerm | null>(null);
   const [chatFolders, setChatFolders] = useState<ChatFolderItem[]>([]);
   const [activeChatFolderId, setActiveChatFolderId] = useState<string | null>(null);
-  const [newFolderOpen, setNewFolderOpen] = useState(false);
-  const [newFolderName, setNewFolderName] = useState('');
+  const [folderEditor, setFolderEditor] = useState<{ folder: ChatFolderItem | null; initial: string[] } | null>(null);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [announceDraft, setAnnounceDraft] = useState('');
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
@@ -1142,24 +1143,55 @@ export const ChatView: React.FC<ChatViewProps> = ({
             >
               {t('folders.all')}
             </button>
-            {chatFolders.map((cf) => (
-              <div key={cf.id} className="group inline-flex items-center shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveChatFolderId(activeChatFolderId === cf.id ? null : cf.id)}
-                  className={`px-2 py-0.5 rounded-[5px] font-semibold cursor-pointer ${
-                    activeChatFolderId === cf.id ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)]'
-                  }`}
-                  style={activeChatFolderId !== cf.id ? { color: 'var(--text-secondary)' } : undefined}
-                >
-                  {cf.name}
-                </button>
-              </div>
-            ))}
+            {chatFolders.map((cf) => {
+              const folderUnread = channels.filter((c) => cf.channel_ids.includes(c.id) && (c.unread_count || 0) > 0).length;
+              const isActive = activeChatFolderId === cf.id;
+              return (
+                <div key={cf.id} className="group inline-flex items-center shrink-0">
+                  <button
+                    type="button"
+                    data-testid={`chat-folder-${cf.id}`}
+                    onClick={() => setActiveChatFolderId(isActive ? null : cf.id)}
+                    onDoubleClick={() => setFolderEditor({ folder: cf, initial: [] })}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setFolderEditor({ folder: cf, initial: [] });
+                    }}
+                    title={t('folders.editHint')}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] font-semibold cursor-pointer ${
+                      isActive ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                    style={!isActive ? { color: 'var(--text-secondary)' } : undefined}
+                  >
+                    {cf.name}
+                    {folderUnread > 0 && (
+                      <span
+                        className={`min-w-[14px] h-[14px] px-1 rounded-full text-[9px] font-bold font-num flex items-center justify-center ${
+                          isActive ? 'bg-white text-[#0052FF]' : 'bg-[#F54A45] text-white'
+                        }`}
+                      >
+                        {folderUnread}
+                      </span>
+                    )}
+                  </button>
+                  {isActive && (
+                    <button
+                      type="button"
+                      data-testid={`chat-folder-edit-${cf.id}`}
+                      onClick={() => setFolderEditor({ folder: cf, initial: [] })}
+                      title={t('folders.editTitle')}
+                      className="ml-0.5 p-0.5 rounded hover:bg-[var(--bg-hover)] text-[var(--text-muted)] cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
             <button
               type="button"
               data-testid="chat-add-folder-btn"
-              onClick={() => setNewFolderOpen((v) => !v)}
+              onClick={() => setFolderEditor({ folder: null, initial: activeChannel ? [activeChannel.id] : [] })}
               title={t('folders.createTitle')}
               className="px-1.5 py-0.5 rounded-[5px] text-[var(--text-muted)] hover:text-[#0052FF] hover:bg-[var(--bg-hover)] flex items-center gap-0.5 shrink-0 cursor-pointer"
             >
@@ -1167,36 +1199,23 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </button>
           </div>
 
-          {newFolderOpen && (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!newFolderName.trim() || !activeChannel) return;
-                const created = await api.createChatFolder({
-                  name: newFolderName.trim(),
-                  channel_ids: [activeChannel.id],
-                });
-                setChatFolders((prev) => [...prev, created]);
-                setActiveChatFolderId(created.id);
-                setNewFolderName('');
-                setNewFolderOpen(false);
-                showNotice(t('folders.createdNotice', { name: created.name, channel: activeChannel.name }));
+          {folderEditor && (
+            <ChatFolderEditor
+              folder={folderEditor.folder}
+              channels={sortChatChannels(channels)}
+              initialChannelIds={folderEditor.initial}
+              onClose={() => setFolderEditor(null)}
+              onSaved={(saved) => {
+                setChatFolders((prev) =>
+                  prev.some((f) => f.id === saved.id) ? prev.map((f) => (f.id === saved.id ? saved : f)) : [...prev, saved],
+                );
+                setActiveChatFolderId(saved.id);
               }}
-              className="flex gap-1"
-            >
-              <input
-                required
-                autoFocus
-                data-testid="chat-new-folder-input"
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                placeholder={t('folders.namePlaceholder')}
-                className="studio-input flex-1 px-2 py-1 text-xs rounded-[5px] min-w-0"
-              />
-              <button type="submit" className="studio-btn-primary px-2 py-1 text-[11px] rounded-[5px] cursor-pointer">
-                {t('folders.save')}
-              </button>
-            </form>
+              onDeleted={(id) => {
+                setChatFolders((prev) => prev.filter((f) => f.id !== id));
+                setActiveChatFolderId((cur) => (cur === id ? null : cur));
+              }}
+            />
           )}
 
           {/* Mobile filter chips */}

@@ -59,7 +59,15 @@
     "createTitle": "Create chat folder",
     "namePlaceholder": "Folder name...",
     "save": "Save",
-    "createdNotice": "Created folder \"{{name}}\" with #{{channel}}"
+    "createdNotice": "Created folder \"{{name}}\" with #{{channel}}",
+    "newTitle": "New chat folder",
+    "editTitle": "Edit chat folder",
+    "editHint": "Double-click or right-click to edit",
+    "searchChats": "Search chats...",
+    "selectedCount": "{{count}} selected",
+    "delete": "Delete folder",
+    "deleteConfirm": "Click again to delete",
+    "cancel": "Cancel"
   },
   "header": {
     "privateBadge": "Private",

@@ -59,7 +59,15 @@
     "createTitle": "新建会话分组",
     "namePlaceholder": "分组名称...",
     "save": "保存",
-    "createdNotice": "已创建分组「{{name}}」并包含 #{{channel}}"
+    "createdNotice": "已创建分组「{{name}}」并包含 #{{channel}}",
+    "newTitle": "新建聊天文件夹",
+    "editTitle": "编辑聊天文件夹",
+    "editHint": "双击或右键编辑",
+    "searchChats": "搜索聊天...",
+    "selectedCount": "已选 {{count}}",
+    "delete": "删除文件夹",
+    "deleteConfirm": "再次点击以删除",
+    "cancel": "取消"
   },
   "header": {
     "privateBadge": "私密群",
