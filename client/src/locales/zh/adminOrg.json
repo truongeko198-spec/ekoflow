@@ -209,14 +209,19 @@
         "inProgress": "处理中",
         "pending": "待处理"
       }
-    }
+    },
+    "codeJoinModeLabel": "使用公司代码加入",
+    "codeJoinModeApproval": "发送申请，等待管理员批准（推荐）",
+    "codeJoinModeInviteOnly": "仅限邀请",
+    "codeJoinModeOpen": "持有代码即可直接加入",
+    "codeJoinModeDesc": "发送到邮箱或手机号的邀请始终可直接加入。已在公司的成员不受影响。"
   },
   "invites": {
     "title": "邀请链接与加入申请",
     "subtitle": "生成带有效期和预设角色的邀请码，或审批申请加入企业的用户。",
     "roleLabel": "预设角色",
-    "emailLabel": "限定邮箱（选填）",
-    "emailPlaceholder": "member@company.cn",
+    "emailLabel": "邮箱或手机号（可选）",
+    "emailPlaceholder": "user@company.com 或 +84 912 345 678",
     "maxUsesLabel": "最大使用次数",
     "expiresLabel": "有效期（小时）",
     "createBtn": "创建邀请码",

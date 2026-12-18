@@ -122,6 +122,9 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
   const [orgDomainJoinModeDraft, setOrgDomainJoinModeDraft] = useState<'auto' | 'approval'>(
     () => (data.organization?.domain_join_mode === 'auto' ? 'auto' : 'approval'),
   );
+  const [orgCodeJoinModeDraft, setOrgCodeJoinModeDraft] = useState<'approval' | 'invite_only' | 'open'>(
+    () => data.organization?.code_join_mode || 'approval',
+  );
   const [orgSaving, setOrgSaving] = useState(false);
   const [orgSaveError, setOrgSaveError] = useState<string | null>(null);
 
@@ -144,6 +147,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
       setOrgDefaultLocaleDraft(data.organization.default_locale || 'vi');
       setOrgAllowedDomainsDraft((data.organization.allowed_domains || []).join(', '));
       setOrgDomainJoinModeDraft(data.organization.domain_join_mode === 'auto' ? 'auto' : 'approval');
+      setOrgCodeJoinModeDraft(data.organization.code_join_mode || 'approval');
     }
   }, [data.organization, t]);
 
@@ -619,7 +623,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                   try {
                     const created = await api.adminCreateInvite({
                       role_key: invRoleKey,
-                      email: invEmail.trim() || null,
+                      ...(invEmail.trim() && !invEmail.includes('@') ? { phone: invEmail.trim() } : { email: invEmail.trim() || null }),
                       max_uses: Number(invMaxUses) || 25,
                       expires_hours: Number(invExpiresHours) || 168,
                     });
@@ -655,7 +659,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                     {t('invites.emailLabel')}
                   </label>
                   <input
-                    type="email"
+                    type="text"
                     value={invEmail}
                     onChange={(e) => setInvEmail(e.target.value)}
                     placeholder={t('invites.emailPlaceholder')}
@@ -718,7 +722,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                         </div>
                         <div className="text-[10.5px] truncate" style={{ color: 'var(--text-muted)' }}>
                           {t('invites.usageCount', { used: inv.uses_count, max: inv.max_uses })}
-                          {inv.email ? ` · ${inv.email}` : ''}
+                          {inv.email ? ` · ${inv.email}` : inv.phone ? ` · ${inv.phone}` : ''}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -1389,6 +1393,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                 default_locale: orgDefaultLocaleDraft,
                 allowed_domains: domainsList,
                 domain_join_mode: orgDomainJoinModeDraft,
+                code_join_mode: orgCodeJoinModeDraft,
               });
               await onReload();
               onRefreshBootstrap();
@@ -1480,6 +1485,29 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               <option value="approval">{t('orgSettings.domainJoinModeApproval')}</option>
               <option value="auto">{t('orgSettings.domainJoinModeAuto')}</option>
             </select>
+          </div>
+          <div>
+            <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
+              {t('orgSettings.codeJoinModeLabel')}
+            </label>
+            <select
+              value={orgCodeJoinModeDraft}
+              onChange={(e) =>
+                setOrgCodeJoinModeDraft(
+                  e.target.value === 'open' ? 'open' : e.target.value === 'invite_only' ? 'invite_only' : 'approval',
+                )
+              }
+              disabled={!isAdmin || orgSaving}
+              data-testid="org-code-join-mode"
+              className="studio-input w-full rounded-lg px-3 py-2 text-xs"
+            >
+              <option value="approval">{t('orgSettings.codeJoinModeApproval')}</option>
+              <option value="invite_only">{t('orgSettings.codeJoinModeInviteOnly')}</option>
+              <option value="open">{t('orgSettings.codeJoinModeOpen')}</option>
+            </select>
+            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
+              {t('orgSettings.codeJoinModeDesc')}
+            </p>
           </div>
           {orgSaveError && (
             <div

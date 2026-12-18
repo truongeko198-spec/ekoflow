@@ -2,7 +2,7 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { requireAuth, VALID_LOCALES, writeAudit } from '../auth.mjs';
 import { ensureOrgDek } from '../cryptoVault.mjs';
-import { parseJson, provisionStartupStarterKit } from '../db.mjs';
+import { normalizePhoneNumber, parseJson, provisionStartupStarterKit } from '../db.mjs';
 import { getPlanStorageQuotaBytes } from '../utils/planConfig.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT, PRICE_ANNUAL_USD, PRICE_MONTHLY_USD } from './billing.mjs';
 
@@ -132,6 +132,54 @@ export function createOrgRouter({ db, broadcast }) {
     });
   });
 
+  const INVITE_ONLY_ERROR = 'Công ty này chỉ nhận người qua lời mời. Hãy nhờ quản trị gửi lời mời tới email hoặc số điện thoại của bạn.';
+
+  // An invitation made out to one email or phone only works for that person.
+  function inviteTargetError(inviteRow, user) {
+    if (inviteRow.email && inviteRow.email.toLowerCase() !== String(user.email || '').toLowerCase()) {
+      return 'Lời mời này chỉ dành cho một địa chỉ email cụ thể khác';
+    }
+    if (inviteRow.phone) {
+      const mine = normalizePhoneNumber(user.phone_normalized || user.phone || '');
+      if (!mine || mine !== inviteRow.phone) return 'Lời mời này dành cho một số điện thoại khác';
+    }
+    return null;
+  }
+
+  function seatLimitError(orgRow) {
+    const currentUsers = countOrgActiveUsers(db, orgRow.id);
+    const maxUsers = Number(orgRow.max_users || FREE_SEAT_LIMIT);
+    if (currentUsers < maxUsers) return null;
+    return {
+      error: `Tổ chức đã đạt giới hạn tối đa ${maxUsers} thành viên theo gói hiện tại.`,
+      code: 'SEAT_LIMIT_EXCEEDED',
+      current_users: currentUsers,
+      max_users: maxUsers,
+    };
+  }
+
+  function createJoinRequest(orgRow, user, rawMessage) {
+    const existing = db
+      .prepare("SELECT * FROM org_join_requests WHERE org_id = ? AND user_id = ? AND status = 'pending'")
+      .get(orgRow.id, user.id);
+    if (existing) return existing;
+    const id = `req-${uuid().slice(0, 8)}`;
+    const now = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO org_join_requests (id, org_id, user_id, email, name, message, status, created_at)
+       VALUES (?,?,?,?,?,?,?,?)`,
+    ).run(id, orgRow.id, user.id, user.email, user.name, String(rawMessage || '').trim().slice(0, 300), 'pending', now);
+    writeAudit(db, {
+      actor_id: user.id,
+      org_id: orgRow.id,
+      action: 'org.join_request_create',
+      target_type: 'org_join_request',
+      target_id: id,
+      detail: { email: user.email },
+    });
+    return db.prepare('SELECT * FROM org_join_requests WHERE id = ?').get(id);
+  }
+
   router.post('/join', requireAuth, (req, res) => {
     const rawCode = String(req.body?.org_code || req.body?.invite_code || '').trim();
     const code = rawCode.toUpperCase();
@@ -154,9 +202,8 @@ export function createOrgRouter({ db, broadcast }) {
       if (Number(inviteRow.uses_count || 0) >= Number(inviteRow.max_uses || 1)) {
         return res.status(400).json({ error: 'Mã mời đã hết lượt sử dụng' });
       }
-      if (inviteRow.email && inviteRow.email.toLowerCase() !== String(req.user.email || '').toLowerCase()) {
-        return res.status(403).json({ error: 'Lời mời này chỉ dành cho một địa chỉ email cụ thể khác' });
-      }
+      const targetError = inviteTargetError(inviteRow, req.user);
+      if (targetError) return res.status(403).json({ error: targetError });
       orgRow = db.prepare('SELECT * FROM organizations WHERE id = ?').get(inviteRow.org_id);
       assignedRoleKey = inviteRow.role_key || 'member';
     } else {
@@ -182,6 +229,26 @@ export function createOrgRouter({ db, broadcast }) {
           pricing: { monthly_usd: PRICE_MONTHLY_USD, annual_usd: PRICE_ANNUAL_USD },
         });
       }
+    }
+
+    // The company code alone no longer lets a stranger in: by default it asks an admin,
+    // and a company can turn it off so only invitations work.
+    if (!inviteRow && !existingMember) {
+      const mode = orgRow.code_join_mode || 'approval';
+      if (mode === 'invite_only') {
+        return res.status(403).json({ error: INVITE_ONLY_ERROR, code: 'INVITE_ONLY' });
+      }
+      if (mode !== 'open') {
+        const request = createJoinRequest(orgRow, req.user, String(req.body?.message || ''));
+        return res.status(202).json({
+          pending: true,
+          request: { ...request, org_name: orgRow.name },
+          organization: { id: orgRow.id, name: orgRow.name },
+        });
+      }
+    }
+
+    if (!existingMember) {
       db.prepare('INSERT INTO organization_members (org_id, user_id, role_key, joined_at) VALUES (?,?,?,?)').run(
         orgRow.id,
         req.user.id,
@@ -236,28 +303,75 @@ export function createOrgRouter({ db, broadcast }) {
     if (existingMember) {
       return res.status(400).json({ error: 'Bạn đã là thành viên của công ty này' });
     }
+    if ((orgRow.code_join_mode || 'approval') === 'invite_only') {
+      return res.status(403).json({ error: INVITE_ONLY_ERROR, code: 'INVITE_ONLY' });
+    }
     const existingPending = db
       .prepare("SELECT * FROM org_join_requests WHERE org_id = ? AND user_id = ? AND status = 'pending'")
       .get(orgRow.id, req.user.id);
     if (existingPending) {
       return res.json({ request: { ...existingPending, org_name: orgRow.name, org_code: orgRow.org_code }, already_pending: true });
     }
-    const id = `req-${uuid().slice(0, 8)}`;
+    const created = createJoinRequest(orgRow, req.user, message);
+    res.status(201).json({ request: { ...created, org_name: orgRow.name, org_code: orgRow.org_code } });
+  });
+
+  // Invitations sent to this person's email or phone, which they can accept from inside the app.
+  const openInvitesFor = (user) => {
+    // Only invitations made out to the account's email show here. A phone number on a
+    // profile is typed in by its owner and never checked, so a phone invitation still
+    // needs its code, which the admin sends to that number themselves.
+    const email = String(user.email || '').trim().toLowerCase();
+    const nowIso = new Date().toISOString();
+    return db
+      .prepare(
+        `SELECT i.*, o.name AS org_name, u.name AS invited_by_name
+         FROM org_invites i
+         JOIN organizations o ON o.id = i.org_id
+         LEFT JOIN users u ON u.id = i.created_by
+         WHERE i.revoked_at IS NULL AND i.expires_at > ? AND i.uses_count < i.max_uses
+           AND i.email IS NOT NULL AND lower(i.email) = ?
+           AND NOT EXISTS (SELECT 1 FROM organization_members m WHERE m.org_id = i.org_id AND m.user_id = ?)
+         ORDER BY i.created_at DESC LIMIT 20`,
+      )
+      .all(nowIso, email, user.id);
+  };
+
+  router.get('/invites/mine', requireAuth, (req, res) => {
+    res.json(
+      openInvitesFor(req.user).map((i) => ({
+        id: i.id,
+        org_id: i.org_id,
+        org_name: i.org_name,
+        role_key: i.role_key,
+        invited_by_name: i.invited_by_name || null,
+        expires_at: i.expires_at,
+      })),
+    );
+  });
+
+  router.post('/invites/:id/accept', requireAuth, (req, res) => {
+    const invite = openInvitesFor(req.user).find((i) => i.id === req.params.id);
+    if (!invite) return res.status(404).json({ error: 'Không tìm thấy lời mời, hoặc lời mời đã hết hạn' });
+    const orgRow = db.prepare('SELECT * FROM organizations WHERE id = ?').get(invite.org_id);
+    if (!orgRow) return res.status(404).json({ error: 'Không tìm thấy công ty' });
+    const seatError = seatLimitError(orgRow);
+    if (seatError) return res.status(402).json(seatError);
     const now = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO org_join_requests (id, org_id, user_id, email, name, message, status, created_at)
-       VALUES (?,?,?,?,?,?,?,?)`,
-    ).run(id, orgRow.id, req.user.id, req.user.email, req.user.name, message, 'pending', now);
+    const roleKey = invite.role_key || 'member';
+    db.prepare('INSERT OR IGNORE INTO organization_members (org_id, user_id, role_key, joined_at) VALUES (?,?,?,?)').run(orgRow.id, req.user.id, roleKey, now);
+    db.prepare('UPDATE org_invites SET uses_count = uses_count + 1 WHERE id = ?').run(invite.id);
+    db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(orgRow.id, roleKey, req.user.id);
     writeAudit(db, {
       actor_id: req.user.id,
       org_id: orgRow.id,
-      action: 'org.join_request_create',
-      target_type: 'org_join_request',
-      target_id: id,
-      detail: { email: req.user.email },
+      action: 'org.invite_accept',
+      target_type: 'org_invite',
+      target_id: invite.id,
+      detail: { role_key: roleKey },
     });
-    const created = db.prepare('SELECT * FROM org_join_requests WHERE id = ?').get(id);
-    res.status(201).json({ request: { ...created, org_name: orgRow.name, org_code: orgRow.org_code } });
+    const updatedUser = { ...req.user, active_org_id: orgRow.id, role_key: roleKey };
+    res.json({ organization: serializeOrg(orgRow), organizations: listUserOrgs(updatedUser) });
   });
 
   router.post('/switch', requireAuth, (req, res) => {

@@ -365,11 +365,26 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  // A company code alone may only send a request to the company's admin: then `pending` is true.
   joinOrg: (org_code: string) =>
-    request<{ organization: OrganizationSummary; organizations: OrganizationSummary[] }>('/api/orgs/join', {
+    request<{
+      organization: OrganizationSummary;
+      organizations?: OrganizationSummary[];
+      pending?: boolean;
+      request?: { id: string; org_name?: string; status: string };
+    }>('/api/orgs/join', {
       method: 'POST',
       body: JSON.stringify({ org_code, invite_code: org_code }),
     }),
+  getMyOrgInvites: () =>
+    request<{ id: string; org_id: string; org_name: string; role_key: string; invited_by_name: string | null; expires_at: string }[]>(
+      '/api/orgs/invites/mine',
+    ),
+  acceptOrgInvite: (id: string) =>
+    request<{ organization: OrganizationSummary; organizations: OrganizationSummary[] }>(
+      `/api/orgs/invites/${encodeURIComponent(id)}/accept`,
+      { method: 'POST' },
+    ),
   getMyJoinRequests: () => request<any[]>('/api/orgs/join-requests/mine'),
   submitJoinRequest: (org_code: string, message?: string) =>
     request<{ request: any; already_pending?: boolean }>('/api/orgs/join-requests', {
@@ -574,7 +589,7 @@ export const api = {
   adminDeleteMailDomain: (id: string) =>
     request<any>(`/api/admin/mail-domains/${id}`, { method: 'DELETE' }),
   adminListInvites: () => request<any[]>('/api/admin/invites'),
-  adminCreateInvite: (body: { role_key?: string; email?: string | null; max_uses?: number; expires_hours?: number | null }) =>
+  adminCreateInvite: (body: { role_key?: string; email?: string | null; phone?: string; max_uses?: number; expires_hours?: number | null }) =>
     request<any>('/api/admin/invites', { method: 'POST', body: JSON.stringify(body) }),
   adminRevokeInvite: (id: string) =>
     request<{ ok: boolean; id?: string }>(`/api/admin/invites/${id}`, { method: 'DELETE' }),

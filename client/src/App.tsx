@@ -540,6 +540,7 @@ function MainWorkspaceApp() {
           user={ws.currentUser}
           onCreateOrg={ws.createOrganization}
           onJoinOrg={ws.joinOrganization}
+          onAcceptInvite={ws.acceptOrgInvite}
           onRefresh={ws.refreshBootstrap}
           onLogout={ws.logout}
         />
@@ -1196,6 +1197,7 @@ function MainWorkspaceApp() {
         onSwitchOrg={ws.switchOrganization}
         onCreateOrg={ws.createOrganization}
         onJoinOrg={ws.joinOrganization}
+          onAcceptInvite={ws.acceptOrgInvite}
       />
 
       <BillingUpgradeModal

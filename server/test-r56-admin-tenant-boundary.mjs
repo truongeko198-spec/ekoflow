@@ -90,6 +90,7 @@ async function run() {
     const created = await founder.post('/api/orgs', { name: 'R56 Side Company' });
     assert.equal(created.status, 201, JSON.stringify(created.data));
     const sideOrg = created.data.organization;
+    assert.equal((await founder.patch('/api/admin/organization', { code_join_mode: 'open' })).status, 200);
     const dual = await login('ducminh@ekotech.io.vn');
     const joined = await dual.post('/api/orgs/join', { org_code: sideOrg.org_code });
     assert.equal(joined.status, 200, JSON.stringify(joined.data));

@@ -1464,6 +1464,10 @@ ensureColumn('users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');
 
 // Contacts / friend requests (inside and outside the company)
 ensureColumn('users', 'phone_normalized', "TEXT NOT NULL DEFAULT ''");
+// How the plain company code works: 'approval' (default) sends a request an admin must approve,
+// 'invite_only' turns the code off, 'open' lets anyone with the code in (the old behaviour).
+ensureColumn('organizations', 'code_join_mode', "TEXT NOT NULL DEFAULT 'approval'");
+ensureColumn('org_invites', 'phone', 'TEXT');
 ensureColumn('users', 'discover_by_email', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'discover_by_phone', 'INTEGER NOT NULL DEFAULT 1');
 db.exec(`

@@ -60,6 +60,7 @@ export interface Organization {
   disabled_modules?: string[];
   allowed_domains?: string[];
   domain_join_mode?: 'auto' | 'approval';
+  code_join_mode?: 'approval' | 'invite_only' | 'open';
   support_access_until?: string | null;
   support_notice?: string;
   storage_quota_bytes: number;
@@ -81,6 +82,7 @@ export interface OrgInviteItem {
   code: string;
   role_key: RoleKey;
   email?: string | null;
+  phone?: string | null;
   max_uses: number;
   uses_count: number;
   expires_at?: string | null;
