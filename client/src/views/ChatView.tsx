@@ -2525,7 +2525,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       currentUserId={currentUserId}
                       getUser={getUser}
                       canDecideApproval={canDecideApproval}
-                      onVotePoll={(pollId, optionId) => api.votePoll(pollId, optionId)}
+                      onVotePoll={async (pollId, optionId) => {
+                        const res: any = await api.votePoll(pollId, optionId);
+                        if (res?.message?.id) onMergeMessages?.(m.channel_id, [res.message]);
+                      }}
                       onDecideApproval={async (appId, status, comment) => {
                         try {
                           await api.decideApprovalStep(appId, {
