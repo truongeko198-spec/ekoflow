@@ -43,6 +43,14 @@ export function requireOrgRow(db, table, id, orgId) {
 /** Verify both org existence (404) and channel membership ACL (403). */
 export function requireChannelAccess(db, user, channelId, canAccessChannel) {
   const userOrg = user?.active_org_id || 'org-ekotech';
+  // Personal DMs with contacts belong to no company: only their two members may reach them,
+  // whichever company is active, and anyone else gets the same 404 as a missing channel.
+  const personal = db && channelId ? db.prepare("SELECT * FROM channels WHERE id = ? AND org_id = 'personal'").get(channelId) : null;
+  if (personal) {
+    return canAccessChannel(personal, user)
+      ? { ok: true, channel: personal }
+      : { ok: false, status: 404, error: 'Không tìm thấy kênh' };
+  }
   const ch = requireOrgRow(db, 'channels', channelId, userOrg);
   if (!ch) {
     return { ok: false, status: 404, error: 'Không tìm thấy kênh' };

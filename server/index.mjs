@@ -8513,6 +8513,11 @@ function dispatchScheduledRow(row) {
       return rejectScheduledRow(row, 'Kênh ở chế độ chỉ thông báo: không đủ quyền gửi tin hẹn giờ');
     }
   }
+  // Same posting rules as a live message: blocked or unfriended personal DMs are refused;
+  // slow mode only delays the scheduled message until the wait is over.
+  const block = channelPostBlock(ch, sender);
+  if (block?.code === 'SLOW_MODE') return { ok: false, status: 429, deferred: true, error: block.error };
+  if (block) return rejectScheduledRow(row, block.error);
 
   const now = new Date().toISOString();
   const msgId = `msg-${uuid().slice(0, 8)}`;
@@ -8561,12 +8566,14 @@ function dispatchDueScheduledMessages(nowIso = new Date().toISOString(), filterU
     : db.prepare("SELECT * FROM scheduled_messages WHERE status = 'pending' AND send_at <= ? ORDER BY send_at ASC").all(nowIso);
   let sent = 0;
   let rejected = 0;
+  let deferred = 0;
   for (const row of due) {
     const r = dispatchScheduledRow(row);
     if (r?.ok) sent += 1;
+    else if (r?.deferred) deferred += 1;
     else rejected += 1;
   }
-  return { checked: due.length, sent, rejected };
+  return { checked: due.length, sent, rejected, deferred };
 }
 
 setInterval(() => {
@@ -8607,6 +8614,8 @@ app.post('/api/channels/:id/scheduled', requirePermission(db, 'chat:write'), (re
       return res.status(403).json({ error: 'Kênh thông báo: chỉ quản trị kênh mới được hẹn giờ đăng bài' });
     }
   }
+  const postBlock = channelPostBlock(ch, req.user);
+  if (postBlock && postBlock.code !== 'SLOW_MODE') return res.status(postBlock.status).json({ error: postBlock.error, code: postBlock.code });
   const content = String(req.body?.content || '').trim();
   if (!content) return res.status(400).json({ error: 'Thiếu nội dung tin nhắn hẹn giờ' });
   const checkAt = validateScheduledSendAt(req.body?.send_at);

@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
-// R60: unified search covers the user's own personal DMs with contacts, and nobody else's.
+// R60: unified search covers the user's own personal DMs with contacts, and nobody else's;
+// scheduled messages follow the same posting rules as live ones.
 
 const TEST_PORT = 3973;
 const BASE = `http://127.0.0.1:${TEST_PORT}`;
@@ -116,6 +117,36 @@ async function run() {
       const r = await linhchi.get(`/api/search?q=${encodeURIComponent('zebrafish')}`);
       assert.equal(r.status, 200);
       assert.equal(JSON.stringify(r.data).includes('zebrafish'), false);
+    });
+
+    await step('4. Reactions, edits and threads work in a personal DM, for its members only', async () => {
+      const react = await ducminh.post(`/api/messages/${msg.data.id}/reactions`, { emoji: '👍' });
+      assert.equal(react.status, 200, JSON.stringify(react.data));
+      assert.deepEqual(react.data.reactions['👍'], ['u-ducminh']);
+      const edit = await outsider.patch(`/api/messages/${msg.data.id}`, { content: 'Hợp đồng zebrafish ký thứ bảy nhé' });
+      assert.equal(edit.status, 200, JSON.stringify(edit.data));
+      const thread = await ducminh.get(`/api/messages/${msg.data.id}/history`);
+      assert.equal(thread.status, 200, JSON.stringify(thread.data));
+      assert.equal(thread.data.edits.length, 1);
+      const peek = await linhchi.post(`/api/messages/${msg.data.id}/reactions`, { emoji: '👀' });
+      assert.equal(peek.status, 404);
+      const peekHist = await linhchi.get(`/api/messages/${msg.data.id}/history`);
+      assert.equal(peekHist.status, 404);
+    });
+
+    await step('5. A scheduled DM cannot get past a block: refused when sent and when scheduled', async () => {
+      const sendAt = new Date(Date.now() + 120000).toISOString();
+      const sch = await ducminh.post(`/api/channels/${dmId}/scheduled`, { content: 'R60 scheduled hello', send_at: sendAt });
+      assert.equal(sch.status, 201, JSON.stringify(sch.data));
+      const blk = await outsider.post('/api/contacts/u-ducminh/block');
+      assert.equal(blk.status, 200, JSON.stringify(blk.data));
+      const now = await ducminh.post(`/api/scheduled/${sch.data.id}/send-now`);
+      assert.equal(now.status, 403, JSON.stringify(now.data));
+      const read = await outsider.get(`/api/channels/${dmId}/messages`);
+      const msgs = Array.isArray(read.data) ? read.data : read.data.messages || [];
+      assert.equal(msgs.some((m) => m.content === 'R60 scheduled hello'), false);
+      const again = await ducminh.post(`/api/channels/${dmId}/scheduled`, { content: 'R60 again', send_at: sendAt });
+      assert.equal(again.status, 403, JSON.stringify(again.data));
     });
 
     console.log(`ALL ${passed} R60 PERSONAL DM SEARCH TESTS PASSED!`);
