@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { api, formatBytes, withAuthUrl } from '../../api';
 import type { Channel, ChatMessage, FileRecord, User } from '../../types';
+import { ChannelModerationPanel } from './ChannelModerationPanel';
 
 interface GroupMembersDrawerProps {
   open: boolean;
@@ -91,7 +92,22 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
     );
   }, [users, memberIds, searchAdd]);
 
-  const pinnedMsgs = useMemo(() => messages.filter((m) => m.is_pinned && !m.recalled), [messages]);
+  const [serverPins, setServerPins] = useState<ChatMessage[] | null>(null);
+  useEffect(() => {
+    if (!open || tab !== 'pins') return;
+    let alive = true;
+    api
+      .getChannelPins(channel.id)
+      .then((rows) => alive && setServerPins(rows as ChatMessage[]))
+      .catch(() => alive && setServerPins(null));
+    return () => {
+      alive = false;
+    };
+  }, [open, tab, channel.id, messages]);
+  const pinnedMsgs = useMemo(
+    () => serverPins ?? messages.filter((m) => m.is_pinned && !m.recalled),
+    [messages, serverPins],
+  );
   const sharedFiles = useMemo(() => {
     const out: { name: string; size: number; url: string; mime: string }[] = [];
     for (const m of messages) {
@@ -609,6 +625,10 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                   Lưu cài đặt nhóm
                 </button>
               </form>
+            )}
+
+            {canManage && channel.type === 'channel' && !channel.is_personal && (
+              <ChannelModerationPanel channel={channel} onChannelUpdated={onChannelUpdated} notify={showDrawerNotice} />
             )}
 
             {channel.type === 'channel' && (

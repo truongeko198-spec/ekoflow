@@ -18,6 +18,7 @@ import { IncomingCallModal } from './components/IncomingCallModal';
 import { NotificationToastStack } from './components/NotificationToastStack';
 import { WatermarkOverlay } from './components/WatermarkOverlay';
 import { BillingUpgradeModal } from './components/BillingUpgradeModal';
+import { JoinInviteDialog, captureInviteFromUrl, clearPendingInvite } from './components/chat/JoinInviteDialog';
 import type { EmailItem, FileRecord, NotificationItem, ReminderItem, User } from './types';
 
 const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
@@ -74,6 +75,7 @@ function MainWorkspaceApp() {
   const { t } = useTranslation('shell');
   const { t: tAuth } = useTranslation('auth');
   const ws = useWorkspace();
+  const [pendingInvite, setPendingInvite] = useState<string | null>(() => captureInviteFromUrl());
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -1043,6 +1045,23 @@ function MainWorkspaceApp() {
       )}
 
       <Suspense fallback={null}>
+      {ws.authenticated && pendingInvite && (
+        <JoinInviteDialog
+          code={pendingInvite}
+          onClose={() => {
+            clearPendingInvite();
+            setPendingInvite(null);
+          }}
+          onSwitchOrg={async (orgId) => {
+            await ws.switchOrganization(orgId);
+          }}
+          onOpenChannel={async (chId) => {
+            await ws.refreshChannels();
+            ws.selectChannel(chId);
+            ws.setActiveTab('chat');
+          }}
+        />
+      )}
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}

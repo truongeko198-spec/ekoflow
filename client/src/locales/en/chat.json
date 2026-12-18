@@ -340,5 +340,10 @@
     "errors": {
       "generic": "That didn't work, please try again."
     }
+  },
+  "slowMode": {
+    "hint": "Slow mode is on: wait {{time}} between messages",
+    "seconds": "{{n}} seconds",
+    "minutes": "{{n}} minutes"
   }
 }

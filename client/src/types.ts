@@ -311,7 +311,47 @@ export interface Channel {
   announcement_by?: string | null;
   announcement_at?: string | null;
   is_personal?: boolean;
+  channel_mode?: 'standard' | 'announcement' | 'forum';
+  slow_mode_seconds?: number;
+  pin_policy?: 'all' | 'admins';
   dm_peer?: { id: string; name: string; avatar_initials: string; avatar_color: string; vibe_emoji?: string; status?: string } | null;
+}
+
+export interface ChannelInvite {
+  code: string;
+  channel_id: string;
+  label: string;
+  requires_approval: boolean;
+  max_uses: number | null;
+  use_count: number;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_by: string;
+  created_by_name: string;
+  created_at: string;
+  state: 'valid' | 'revoked' | 'expired' | 'used_up';
+}
+
+export interface InvitePreview {
+  state: 'valid' | 'revoked' | 'expired' | 'used_up';
+  requires_approval: boolean;
+  already_member: boolean;
+  pending_request: boolean;
+  needs_org_switch: boolean;
+  org: { id: string; name: string };
+  channel: { id: string; name: string; description: string; visibility: string; member_count: number };
+}
+
+export interface ChannelJoinRequest {
+  id: string;
+  user_id: string;
+  name: string;
+  email: string;
+  avatar_initials: string;
+  avatar_color: string;
+  note: string;
+  status: string;
+  created_at: string;
 }
 
 export type ContactRelationship = 'contact' | 'blocked' | 'pending_out' | 'pending_in' | 'none';

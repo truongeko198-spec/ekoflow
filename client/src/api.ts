@@ -29,6 +29,10 @@ import type {
   SupportTicketItem,
   SystemDiagnostics,
   User,
+  ChannelInvite,
+  ChatMessage,
+  InvitePreview,
+  ChannelJoinRequest,
 } from './types';
 import { formatCurrencyVnd, formatDate as fmtDate, formatTime as fmtTime } from './utils/fmt';
 import i18n from './i18n';
@@ -248,6 +252,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     if (err?.latest !== undefined) errorObj.latest = err.latest;
     if (err?.current_version !== undefined) errorObj.current_version = err.current_version;
     if (err?.code) errorObj.code = err.code;
+    if (err?.retry_after !== undefined) errorObj.retry_after = err.retry_after;
     if (err?.max_users !== undefined) errorObj.max_users = err.max_users;
     if (err?.current_users !== undefined) errorObj.current_users = err.current_users;
     if (err?.pricing) errorObj.pricing = err.pricing;
@@ -685,6 +690,23 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ notification_mode }),
     }),
+  getChannelPins: (channelId: string) => request<ChatMessage[]>(`/api/channels/${channelId}/pins`),
+  listChannelInvites: (channelId: string) => request<ChannelInvite[]>(`/api/channels/${channelId}/invites`),
+  createChannelInvite: (
+    channelId: string,
+    body: { expires_in_hours?: number | null; max_uses?: number | null; requires_approval?: boolean; label?: string },
+  ) => request<ChannelInvite>(`/api/channels/${channelId}/invites`, { method: 'POST', body: JSON.stringify(body) }),
+  revokeChannelInvite: (channelId: string, code: string) =>
+    request<ChannelInvite>(`/api/channels/${channelId}/invites/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+  previewInvite: (code: string) => request<InvitePreview>(`/api/invites/${encodeURIComponent(code)}`),
+  joinInvite: (code: string, note = '') =>
+    request<{ status: 'joined' | 'member' | 'pending'; channel_id: string; request_id?: string; needs_org_switch?: boolean }>(
+      `/api/invites/${encodeURIComponent(code)}/join`,
+      { method: 'POST', body: JSON.stringify({ note }) },
+    ),
+  listJoinRequests: (channelId: string) => request<ChannelJoinRequest[]>(`/api/channels/${channelId}/join-requests`),
+  decideJoinRequest: (channelId: string, requestId: string, action: 'approve' | 'reject') =>
+    request<{ ok: boolean }>(`/api/channels/${channelId}/join-requests/${requestId}/${action}`, { method: 'POST', body: '{}' }),
   getChannelDrafts: () => request<any[]>('/api/channels/drafts'),
   getChannelDraft: (channelId: string) => request<any>(`/api/channels/${channelId}/draft`),
   saveChannelDraft: (channelId: string, content: string, reply_to_id: string | null = null) =>

@@ -334,5 +334,10 @@
     "errors": {
       "generic": "操作失败，请重试。"
     }
+  },
+  "slowMode": {
+    "hint": "慢速模式已开启：每条消息间隔 {{time}}",
+    "seconds": "{{n}} 秒",
+    "minutes": "{{n}} 分钟"
   }
 }

@@ -334,5 +334,10 @@
     "errors": {
       "generic": "Không thực hiện được, hãy thử lại."
     }
+  },
+  "slowMode": {
+    "hint": "Nhóm đang bật chế độ chậm: mỗi tin nhắn cách nhau {{time}}",
+    "seconds": "{{n}} giây",
+    "minutes": "{{n}} phút"
   }
 }
