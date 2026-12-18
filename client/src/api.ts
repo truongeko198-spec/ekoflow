@@ -2138,6 +2138,66 @@ export async function makeImageThumbnail(file: File, maxDim = 480): Promise<File
   });
 }
 
+const POSTER_SOURCE_TYPES = /^video\/(mp4|webm|quicktime|ogg|x-matroska|3gpp)$/i;
+
+/**
+ * Takes a still frame from a video (about one second in) as a small webp, so the chat can
+ * show what the video is without downloading it. Returns null when the browser can't play it.
+ */
+export async function makeVideoPoster(file: File, maxDim = 480): Promise<File | null> {
+  if (!POSTER_SOURCE_TYPES.test(file.type)) return null;
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    const objectUrl = URL.createObjectURL(file);
+    let done = false;
+    const finish = (result: File | null) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(objectUrl);
+      resolve(result);
+    };
+    const timer = setTimeout(() => finish(null), 8000);
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.onloadedmetadata = () => {
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      video.currentTime = Math.min(1, duration / 4 || 0);
+    };
+    video.onseeked = () => {
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (!w || !h) return finish(null);
+      const ratio = Math.min(1, maxDim / Math.max(w, h));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * ratio));
+      canvas.height = Math.max(1, Math.round(h * ratio));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return finish(null);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.type !== 'image/webp' || blob.size > 290 * 1024) return finish(null);
+          finish(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.poster.webp', { type: 'image/webp' }));
+        },
+        'image/webp',
+        0.72,
+      );
+    };
+    video.onerror = () => finish(null);
+    video.src = objectUrl;
+  });
+}
+
+/** Small preview to send with a file: a picture's thumbnail or a video's still frame. */
+export function makeUploadPreview(file: File): Promise<File | null> {
+  if (POSTER_SOURCE_TYPES.test(file.type)) return makeVideoPoster(file);
+  return makeImageThumbnail(file);
+}
+
 /** Preview URL for a chat picture: the small preview when there is one, else the picture. */
 export function imagePreviewUrl(file: { url: string; thumb_url?: string | null }): string {
   const thumb = file.thumb_url;
