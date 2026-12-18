@@ -1217,6 +1217,9 @@ export interface BaseTable {
   owner_id: string;
   version?: number;
   record_count?: number;
+  my_access?: 'owner' | 'edit' | 'view';
+  visibility?: 'org' | 'restricted';
+  org_access?: 'view' | 'edit';
   created_at: string;
 }
 

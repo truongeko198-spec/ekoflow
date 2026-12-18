@@ -14,6 +14,7 @@ import {
   writeAudit,
   isPlatformOperator,
 } from '../auth.mjs';
+import { canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
 import { getCloudStats } from '../cloud.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
@@ -626,16 +627,17 @@ export function createEnterpriseRouter({ db, broadcast }) {
   // ================= BASE VIEWS & AUTOMATIONS =================
   router.get('/base/tables/:id/views', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
-    const tbl = db.prepare('SELECT org_id FROM base_tables WHERE id = ?').get(req.params.id);
-    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+    const tbl = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId || !canViewBase(db, tbl, req.user)) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
     const rows = db.prepare('SELECT * FROM base_views WHERE table_id = ? ORDER BY sort_order ASC, created_at ASC').all(req.params.id);
     res.json(rows.map((v) => ({ ...v, config: parseJson(v.config_json, {}) })));
   });
 
   router.post('/base/tables/:id/views', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
-    const tbl = db.prepare('SELECT org_id FROM base_tables WHERE id = ?').get(req.params.id);
-    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+    const tbl = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId || !canViewBase(db, tbl, req.user)) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+    if (!canEditBase(db, tbl, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     const { name = 'View mới', view_type = 'grid', config = {} } = req.body || {};
     const id = `vw-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
@@ -652,6 +654,9 @@ export function createEnterpriseRouter({ db, broadcast }) {
       .prepare("SELECT bv.*, bt.org_id as table_org_id FROM base_views bv JOIN base_tables bt ON bt.id = bv.table_id WHERE bv.id = ?")
       .get(req.params.viewId);
     if (!row || (row.table_org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy View' });
+    const parentTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(row.table_id);
+    if (!parentTable || !canViewBase(db, parentTable, req.user)) return res.status(404).json({ error: 'Không tìm thấy View' });
+    if (!canEditBase(db, parentTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     const { name, view_type, config } = req.body || {};
     db.prepare('UPDATE base_views SET name = ?, view_type = ?, config_json = ? WHERE id = ?').run(
       name?.trim() || row.name,
@@ -666,17 +671,20 @@ export function createEnterpriseRouter({ db, broadcast }) {
   router.delete('/base/views/:viewId', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
     const row = db
-      .prepare("SELECT bv.id, bt.org_id as table_org_id FROM base_views bv JOIN base_tables bt ON bt.id = bv.table_id WHERE bv.id = ?")
+      .prepare("SELECT bv.id, bv.table_id, bt.org_id as table_org_id FROM base_views bv JOIN base_tables bt ON bt.id = bv.table_id WHERE bv.id = ?")
       .get(req.params.viewId);
     if (!row || (row.table_org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy View' });
+    const parentTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(row.table_id);
+    if (!parentTable || !canViewBase(db, parentTable, req.user)) return res.status(404).json({ error: 'Không tìm thấy View' });
+    if (!canEditBase(db, parentTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     db.prepare('DELETE FROM base_views WHERE id = ?').run(req.params.viewId);
     res.json({ ok: true });
   });
 
   router.get('/base/tables/:id/automations', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
-    const tbl = db.prepare('SELECT org_id FROM base_tables WHERE id = ?').get(req.params.id);
-    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+    const tbl = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId || !canViewBase(db, tbl, req.user)) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
     const rows = db.prepare('SELECT * FROM base_automations WHERE table_id = ? ORDER BY created_at DESC').all(req.params.id);
     res.json(
       rows.map((a) => ({
@@ -706,8 +714,9 @@ export function createEnterpriseRouter({ db, broadcast }) {
 
   router.post('/base/tables/:id/automations', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
-    const tbl = db.prepare('SELECT org_id FROM base_tables WHERE id = ?').get(req.params.id);
-    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+    const tbl = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+    if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId || !canViewBase(db, tbl, req.user)) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+    if (!canEditBase(db, tbl, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     const { name = 'Quy tắc mới', enabled = true, trigger = {}, action = {} } = req.body || {};
     const normTrigger = trigger && typeof trigger === 'object' ? { ...trigger, event: trigger.event || trigger.type || 'record_created' } : {};
     const normAction = action && typeof action === 'object' ? { ...action, type: action.type === 'send_chat' ? 'chat_message' : action.type } : {};
@@ -730,6 +739,9 @@ export function createEnterpriseRouter({ db, broadcast }) {
       .prepare("SELECT ba.*, bt.org_id as table_org_id FROM base_automations ba JOIN base_tables bt ON bt.id = ba.table_id WHERE ba.id = ?")
       .get(req.params.autoId);
     if (!row || (row.table_org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy quy tắc' });
+    const parentTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(row.table_id);
+    if (!parentTable || !canViewBase(db, parentTable, req.user)) return res.status(404).json({ error: 'Không tìm thấy quy tắc' });
+    if (!canEditBase(db, parentTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     const { name, enabled, trigger, action } = req.body || {};
     let nextTriggerJson = row.trigger_json;
     if (trigger !== undefined) {
@@ -760,9 +772,12 @@ export function createEnterpriseRouter({ db, broadcast }) {
   router.delete('/base/automations/:autoId', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
     const row = db
-      .prepare("SELECT ba.id, bt.org_id as table_org_id FROM base_automations ba JOIN base_tables bt ON bt.id = ba.table_id WHERE ba.id = ?")
+      .prepare("SELECT ba.id, ba.table_id, bt.org_id as table_org_id FROM base_automations ba JOIN base_tables bt ON bt.id = ba.table_id WHERE ba.id = ?")
       .get(req.params.autoId);
     if (!row || (row.table_org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy quy tắc' });
+    const parentTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(row.table_id);
+    if (!parentTable || !canViewBase(db, parentTable, req.user)) return res.status(404).json({ error: 'Không tìm thấy quy tắc' });
+    if (!canEditBase(db, parentTable, req.user)) return res.status(403).json({ error: BASE_EDIT_ERROR });
     db.prepare('DELETE FROM base_automations WHERE id = ?').run(req.params.autoId);
     res.json({ ok: true });
   });

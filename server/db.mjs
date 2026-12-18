@@ -1444,6 +1444,17 @@ ensureColumn('spreadsheets', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('spreadsheets', 'locale', "TEXT NOT NULL DEFAULT 'vi'");
 ensureColumn('spreadsheets', 'deleted_at', 'TEXT');
 ensureColumn('base_tables', 'version', 'INTEGER NOT NULL DEFAULT 1');
+// EkoBase sharing: 'org' (whole company, org_access view/edit) or 'restricted' (owner + members).
+ensureColumn('base_tables', 'visibility', "TEXT NOT NULL DEFAULT 'org'");
+ensureColumn('base_tables', 'org_access', "TEXT NOT NULL DEFAULT 'edit'");
+db.exec(`CREATE TABLE IF NOT EXISTS base_table_members (
+  table_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  access_level TEXT NOT NULL DEFAULT 'view',
+  added_by TEXT,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (table_id, user_id)
+)`);
 ensureColumn('base_records', 'version', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'totp_secret_enc', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'totp_enabled', 'INTEGER NOT NULL DEFAULT 0');

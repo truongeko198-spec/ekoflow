@@ -1,4 +1,5 @@
 import express from 'express';
+import { canViewBase } from '../utils/baseAccess.mjs';
 import { v4 as uuid } from 'uuid';
 import {
   canViewApproval,
@@ -103,6 +104,8 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
     for (const rule of reminderRules) {
       const trig = parseJson(rule.trigger_json, {});
       if (trig.event !== 'date_reminder') continue;
+      const ruleTable = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(rule.table_id);
+      if (!ruleTable || !canViewBase(db, ruleTable, req.user)) continue;
       const fields = parseJson(rule.fields_json, []);
       const recs = db
         .prepare('SELECT * FROM base_records WHERE table_id = ? LIMIT 40')

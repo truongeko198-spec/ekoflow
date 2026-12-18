@@ -1,0 +1,33 @@
+{
+  "title": "Share table: {{name}}",
+  "close": "Close",
+  "owner": "Created by {{name}}",
+  "whoCanOpen": "Who can open this table",
+  "visibility": {
+    "org": "Everyone in the company",
+    "restricted": "Only people added"
+  },
+  "orgAccess": {
+    "view": "Whole company: view only",
+    "edit": "Whole company: can edit"
+  },
+  "people": "People added ({{count}})",
+  "noPeople": "No one added yet.",
+  "level": {
+    "view": "View only",
+    "edit": "Can edit"
+  },
+  "remove": "Remove",
+  "add": "Add",
+  "save": "Save",
+  "saving": "Saving...",
+  "saved": "Sharing settings saved.",
+  "loadFailed": "Could not load sharing settings",
+  "saveFailed": "Could not save sharing settings",
+  "onlyOwner": "Only the table's creator or an admin can change sharing.",
+  "guestNote": "Guest accounts (partners/KOC) can only view, even if Can edit is picked. Guests only see a table once added here.",
+  "button": "Access",
+  "buttonTitle": "Who can view and edit this table",
+  "readOnly": "View only",
+  "readOnlyTitle": "You can only view this table"
+}

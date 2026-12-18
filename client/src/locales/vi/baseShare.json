@@ -1,0 +1,33 @@
+{
+  "title": "Chia sẻ bảng: {{name}}",
+  "close": "Đóng",
+  "owner": "Người tạo: {{name}}",
+  "whoCanOpen": "Ai được mở bảng này",
+  "visibility": {
+    "org": "Mọi người trong công ty",
+    "restricted": "Chỉ người được thêm"
+  },
+  "orgAccess": {
+    "view": "Cả công ty: chỉ xem",
+    "edit": "Cả công ty: được sửa"
+  },
+  "people": "Người được thêm ({{count}})",
+  "noPeople": "Chưa thêm ai.",
+  "level": {
+    "view": "Chỉ xem",
+    "edit": "Được sửa"
+  },
+  "remove": "Bỏ",
+  "add": "Thêm",
+  "save": "Lưu",
+  "saving": "Đang lưu...",
+  "saved": "Đã lưu cài đặt chia sẻ.",
+  "loadFailed": "Không tải được cài đặt chia sẻ",
+  "saveFailed": "Không lưu được cài đặt chia sẻ",
+  "onlyOwner": "Chỉ người tạo bảng hoặc quản trị mới đổi được cài đặt chia sẻ.",
+  "guestNote": "Tài khoản khách (CTV/KOC) chỉ được xem, kể cả khi chọn Được sửa. Khách chỉ thấy bảng khi được thêm vào đây.",
+  "button": "Quyền",
+  "buttonTitle": "Ai được xem và sửa bảng này",
+  "readOnly": "Chỉ xem",
+  "readOnlyTitle": "Bạn chỉ có quyền xem bảng này"
+}
