@@ -24,6 +24,7 @@ import { isUserInOrg } from '../utils/guards.mjs';
 import { createNotification } from './enterprise.mjs';
 import { autoLinkEntities } from './knowledgePro.mjs';
 import { dispatchWebhookEvent } from '../utils/webhooks.mjs';
+import { checkOutboundUrl, postJsonSafely } from '../utils/safeOutbound.mjs';
 import { findUserAttendanceGroup, getVietnamPublicHolidays, resolveShiftForDate } from './attendanceGroups.mjs';
 import {
   compileLegacyStepsToGraph,
@@ -279,6 +280,25 @@ function computeLeaveWorkingDates(db, requester, fields = {}, dateRange = '', no
     isHalfDay,
     halfDaySession,
   };
+}
+
+// Approval-flow webhook nodes may only post to public addresses (see utils/safeOutbound.mjs).
+function workflowWebhookError(graph) {
+  const seen = new Set();
+  const walk = (v, depth) => {
+    if (!v || typeof v !== 'object' || depth > 8 || seen.has(v)) return null;
+    seen.add(v);
+    if (typeof v.webhook_url === 'string' && v.webhook_url.trim()) {
+      const chk = checkOutboundUrl(v.webhook_url);
+      if (!chk.ok) return chk.error;
+    }
+    for (const child of Array.isArray(v) ? v : Object.values(v)) {
+      const err = walk(child, depth + 1);
+      if (err) return err;
+    }
+    return null;
+  };
+  return walk(graph, 0);
 }
 
 export function createWorkflowsRouter({ db, broadcast }) {
@@ -1007,6 +1027,8 @@ export function createWorkflowsRouter({ db, broadcast }) {
       process_graph = null,
       settings = { dedup_mode: 'none', allow_revoke: true, quick_card_approval: true },
     } = req.body || {};
+    const hookErr = workflowWebhookError(process_graph);
+    if (hookErr) return res.status(400).json({ error: hookErr, code: 'WEBHOOK_URL_BLOCKED' });
     if (!String(name || '').trim()) return res.status(400).json({ error: 'Vui lòng nhập tên quy trình' });
 
     let resolvedGraph = process_graph;
@@ -1100,6 +1122,8 @@ export function createWorkflowsRouter({ db, broadcast }) {
       settings = null,
       active = true,
     } = req.body || {};
+    const hookErr = workflowWebhookError(process_graph);
+    if (hookErr) return res.status(400).json({ error: hookErr, code: 'WEBHOOK_URL_BLOCKED' });
     if (!String(name || '').trim()) return res.status(400).json({ error: 'Vui lòng nhập tên quy trình' });
 
     let resolvedGraph = process_graph;
@@ -1618,10 +1642,8 @@ export function createWorkflowsRouter({ db, broadcast }) {
         node_label: wh.label,
       });
       if (wh.webhook_url && /^https?:\/\//i.test(wh.webhook_url)) {
-        fetch(wh.webhook_url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        postJsonSafely(wh.webhook_url, {
+          body: ({
             event: wh.event_name || 'approval.branch_triggered',
             approval_id: id,
             title: flow.approval.title,
@@ -1916,10 +1938,8 @@ export function createWorkflowsRouter({ db, broadcast }) {
               node_label: wh.label,
             });
             if (wh.webhook_url && /^https?:\/\//i.test(wh.webhook_url)) {
-              fetch(wh.webhook_url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+              postJsonSafely(wh.webhook_url, {
+                body: ({
                   event: wh.event_name || 'approval.branch_approved',
                   approval_id: updated.id,
                   title: updated.title,

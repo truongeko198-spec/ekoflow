@@ -15,6 +15,7 @@ import {
   isPlatformOperator,
 } from '../auth.mjs';
 import { canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.mjs';
+import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
 import { getCloudStats } from '../cloud.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
@@ -696,6 +697,19 @@ export function createEnterpriseRouter({ db, broadcast }) {
     );
   });
 
+  // Webhook actions may only post to public addresses (see utils/safeOutbound.mjs).
+  function baseAutomationWebhookError(actionObj) {
+    const list = [actionObj, ...(Array.isArray(actionObj?.actions) ? actionObj.actions : [])];
+    for (const a of list) {
+      if (!a || a.type !== 'webhook') continue;
+      const url = String(a.webhook_url || '').trim();
+      if (!url) continue;
+      const chk = checkOutboundUrl(url);
+      if (!chk.ok) return chk.error;
+    }
+    return null;
+  }
+
   function validateBaseAutomationActionChannels(actionObj, user, orgId) {
     const list = Array.isArray(actionObj?.actions) && actionObj.actions.length > 0 ? actionObj.actions : [actionObj];
     for (const act of list) {
@@ -725,6 +739,8 @@ export function createEnterpriseRouter({ db, broadcast }) {
     }
     const chCheck = validateBaseAutomationActionChannels(normAction, req.user, orgId);
     if (!chCheck.ok) return res.status(403).json({ error: chCheck.error, code: 'CHANNEL_ACCESS_DENIED' });
+    const hookErr = baseAutomationWebhookError(normAction);
+    if (hookErr) return res.status(400).json({ error: hookErr, code: 'WEBHOOK_URL_BLOCKED' });
     const id = `aut-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
     db.prepare('INSERT INTO base_automations (id,table_id,name,enabled,trigger_json,action_json,last_run_at,created_at) VALUES (?,?,?,?,?,?,?,?)')
@@ -756,6 +772,8 @@ export function createEnterpriseRouter({ db, broadcast }) {
       }
       const chCheck = validateBaseAutomationActionChannels(na, req.user, orgId);
       if (!chCheck.ok) return res.status(403).json({ error: chCheck.error, code: 'CHANNEL_ACCESS_DENIED' });
+      const hookErr = baseAutomationWebhookError(na);
+      if (hookErr) return res.status(400).json({ error: hookErr, code: 'WEBHOOK_URL_BLOCKED' });
       nextActionJson = JSON.stringify(na);
     }
     db.prepare('UPDATE base_automations SET name = ?, enabled = ?, trigger_json = ?, action_json = ? WHERE id = ?').run(

@@ -92,6 +92,7 @@ const serverProc = spawn('node', ['server/index.mjs'], {
     EKOFLOW_DISABLE_RATE_LIMIT: '1',
     EKOFLOW_DATA_ROOT: TMP_ROOT,
     EKOFLOW_DB_PATH: TMP_DB,
+    EKOFLOW_ALLOW_PRIVATE_WEBHOOKS: '1',
   },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
