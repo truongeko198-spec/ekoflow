@@ -58,6 +58,8 @@ import {
 import {
   api,
   compressImageFile,
+  imagePreviewUrl,
+  makeImageThumbnail,
   formatBytes,
   formatDateShort,
   formatTimeShort,
@@ -866,9 +868,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
       for (const item of stagedFiles) {
         prepared.push(compressMode ? await compressImageFile(item.file) : item.file);
       }
+      const thumbnails = await Promise.all(prepared.map((f) => makeImageThumbnail(f).catch(() => null)));
       const { promise, abort } = uploadFilesWithProgress(
         prepared,
-        { channel_id: activeChannel.id, compressed: compressMode },
+        { channel_id: activeChannel.id, compressed: compressMode, thumbnails },
         (p) => setUploading({ percent: p.percent, speedBps: p.speedBps, abort }),
       );
       try {
@@ -2494,8 +2497,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
                             style={{ borderColor: 'var(--border-subtle)' }}
                           >
                             <img
-                              src={img.url}
+                              src={imagePreviewUrl(img)}
                               alt={img.original_name}
+                              loading="lazy"
+                              decoding="async"
+                              onError={(e) => {
+                                const el = e.currentTarget;
+                                if (el.dataset.fullTried !== '1' && el.getAttribute('src') !== img.url) {
+                                  el.dataset.fullTried = '1';
+                                  el.src = img.url;
+                                }
+                              }}
                               className={imageFiles.length === 1 ? 'w-full max-h-52 object-contain' : 'w-full h-36 object-cover'}
                             />
                           </button>
