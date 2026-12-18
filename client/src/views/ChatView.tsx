@@ -2784,6 +2784,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           </div>
         ) : (
+          <>
+          {activeChannel && activeChannel.type !== 'dm' && (activeChannel.slow_mode_seconds || 0) > 0 && !isGlobalAdmin &&
+            !['owner', 'admin'].includes((activeChannel.members || []).find((m) => m.user_id === currentUserId)?.member_role || '') && (
+              <div className="px-4 pt-1 text-[11px]" style={{ color: 'var(--text-muted)' }} data-testid="slow-mode-hint">
+                {t('slowMode.hint', {
+                  defaultValue: 'Nhóm đang bật chế độ chậm: mỗi tin nhắn cách nhau {{time}}',
+                  time: (activeChannel.slow_mode_seconds || 0) >= 60
+                    ? t('slowMode.minutes', { defaultValue: '{{n}} phút', n: Math.round((activeChannel.slow_mode_seconds || 0) / 60) })
+                    : t('slowMode.seconds', { defaultValue: '{{n}} giây', n: activeChannel.slow_mode_seconds }),
+                })}
+              </div>
+            )}
           <RichComposerBar
             channelId={activeChannel?.id || ''}
             channelName={activeChannel?.name || ''}
@@ -2805,6 +2817,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             onOpenTaskSkill={() => onOpenSkillModal('task')}
             onOpenShortcuts={() => setShortcutsOpen(true)}
           />
+          </>
         )}
       </section>
 

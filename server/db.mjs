@@ -190,6 +190,32 @@ db.exec(`
 
   -- Channels that may open an uploaded chat file: the one it was sent in, plus
   -- any channel it was forwarded or re-sent to by someone who could open it.
+  CREATE TABLE IF NOT EXISTS channel_invites (
+    code TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    org_id TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    requires_approval INTEGER NOT NULL DEFAULT 0,
+    max_uses INTEGER,
+    use_count INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT,
+    revoked_at TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_channel_invites_channel ON channel_invites(channel_id);
+  CREATE TABLE IF NOT EXISTS channel_join_requests (
+    id TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    invite_code TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    decided_by TEXT,
+    decided_at TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_channel_join_requests_channel ON channel_join_requests(channel_id, status);
   CREATE TABLE IF NOT EXISTS file_channel_grants (
     stored_name TEXT NOT NULL,
     channel_id TEXT NOT NULL,
@@ -1871,6 +1897,8 @@ ensureColumn('mesh_manifests', 'org_key_version', 'INTEGER DEFAULT 1');
 ensureColumn('channels', 'announcement_text', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('channels', 'announcement_by', 'TEXT');
 ensureColumn('channels', 'announcement_at', 'TEXT');
+ensureColumn('channels', 'slow_mode_seconds', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('channels', 'pin_policy', "TEXT NOT NULL DEFAULT 'all'");
 ensureColumn('messages', 'is_ding', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('messages', 'ding_acks_json', "TEXT NOT NULL DEFAULT '[]'");
 ensureColumn('calendar_events', 'chat_channel_id', 'TEXT');

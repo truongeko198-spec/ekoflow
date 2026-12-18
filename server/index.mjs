@@ -103,6 +103,7 @@ import {
 } from './utils/taskAccess.mjs';
 import { areContacts, createContactsRouter, isBlockedEither } from './routes/contacts.mjs';
 import { createCommsProRouter } from './routes/commsPro.mjs';
+import { createChannelInvitesRouter } from './routes/channelInvites.mjs';
 import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccessLevel, autoLinkEntities } from './routes/knowledgePro.mjs';
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
 import { getDiskStatus, getLatestBackupRun } from './utils/pilotBackup.mjs';
@@ -1766,6 +1767,39 @@ function channelRoleOf(chId, userId) {
 function isOrgAdminForChannel(req, ch) {
   return (ch.org_id || 'org-ekotech') !== PERSONAL_CHANNEL_ORG && hasPermission(db, req.user, '*');
 }
+const SLOW_MODE_CHOICES = new Set([0, 5, 10, 30, 60, 300, 900, 3600]);
+// Group owners/admins and company admins skip slow mode and may pin when pins are admin-only.
+function isChannelManager(user, ch) {
+  if ((ch.org_id || 'org-ekotech') !== PERSONAL_CHANNEL_ORG && hasPermission(db, user, '*')) return true;
+  return ['owner', 'admin'].includes(channelRoleOf(ch.id, user.id));
+}
+// Shared posting rules for any path that drops a message into a channel
+// (forward, merge-forward): personal DMs only between connected contacts,
+// announcement channels only for managers, and slow mode for everyone else.
+function channelPostBlock(ch, user) {
+  if ((ch.org_id || 'org-ekotech') === PERSONAL_CHANNEL_ORG) {
+    const peer = db.prepare('SELECT user_id FROM channel_members WHERE channel_id = ? AND user_id != ?').get(ch.id, user.id)?.user_id;
+    if (!peer || isBlockedEither(db, user.id, peer) || !areContacts(db, user.id, peer)) {
+      return { status: 403, error: 'Không thể gửi tin nhắn cho người này', code: 'DM_NOT_CONNECTED' };
+    }
+  }
+  const manager = isChannelManager(user, ch);
+  if ((ch.channel_mode || 'standard') === 'announcement' && !manager) {
+    return { status: 403, error: 'Kênh thông báo: chỉ quản trị kênh mới được đăng bài', code: 'ANNOUNCEMENT_ONLY' };
+  }
+  const slow = Number(ch.slow_mode_seconds || 0);
+  if (slow > 0 && ch.type !== 'dm' && !manager) {
+    const last = db.prepare(
+      "SELECT created_at FROM messages WHERE channel_id = ? AND sender_id = ? AND COALESCE(msg_type, 'text') != 'system' ORDER BY created_at DESC LIMIT 1",
+    ).get(ch.id, user.id);
+    const waitMs = last ? Date.parse(last.created_at) + slow * 1000 - Date.now() : 0;
+    if (waitMs > 0) {
+      const retryAfter = Math.ceil(waitMs / 1000);
+      return { status: 429, error: `Nhóm đang bật chế độ chậm, bạn gửi lại sau ${retryAfter} giây`, code: 'SLOW_MODE', retry_after: retryAfter };
+    }
+  }
+  return null;
+}
 function isOrgMemberUser(orgId, userId) {
   if (userId === 'u-ekobot') return true;
   return Boolean(db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, userId));
@@ -1894,11 +1928,43 @@ app.patch('/api/channels/:id', requireAuth, (req, res) => {
   if (b.description !== undefined && String(b.description).length > 2000) {
     return res.status(400).json({ error: 'Mô tả tối đa 2000 ký tự' });
   }
-  db.prepare('UPDATE channels SET name = ?, description = ?, visibility = ? WHERE id = ?')
-    .run(b.name?.trim() || ch.name, b.description !== undefined ? b.description : ch.description, b.visibility ?? ch.visibility, ch.id);
+  if (b.slow_mode_seconds !== undefined) {
+    if (ch.type === 'dm') return res.status(400).json({ error: 'Tin nhắn trực tiếp không có chế độ chậm' });
+    if (!SLOW_MODE_CHOICES.has(Number(b.slow_mode_seconds))) {
+      return res.status(400).json({ error: 'Chế độ chậm không hợp lệ (0, 5, 10, 30, 60, 300, 900 hoặc 3600 giây)' });
+    }
+  }
+  if (b.pin_policy !== undefined) {
+    if (ch.type === 'dm') return res.status(400).json({ error: 'Tin nhắn trực tiếp không có quyền ghim riêng' });
+    if (!['all', 'admins'].includes(b.pin_policy)) return res.status(400).json({ error: 'Quyền ghim không hợp lệ (all | admins)' });
+  }
+  db.prepare('UPDATE channels SET name = ?, description = ?, visibility = ?, slow_mode_seconds = ?, pin_policy = ? WHERE id = ?')
+    .run(
+      b.name?.trim() || ch.name,
+      b.description !== undefined ? b.description : ch.description,
+      b.visibility ?? ch.visibility,
+      b.slow_mode_seconds !== undefined ? Number(b.slow_mode_seconds) : ch.slow_mode_seconds || 0,
+      b.pin_policy ?? (ch.pin_policy || 'all'),
+      ch.id,
+    );
+  if ((b.slow_mode_seconds !== undefined && Number(b.slow_mode_seconds) !== (ch.slow_mode_seconds || 0)) || (b.pin_policy !== undefined && b.pin_policy !== (ch.pin_policy || 'all'))) {
+    writeAudit(db, { actor_id: req.user.id, org_id: ch.org_id, action: 'channel.moderation', target_type: 'channel', target_id: ch.id, detail: { slow_mode_seconds: b.slow_mode_seconds, pin_policy: b.pin_policy } });
+  }
   const updated = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(ch.id), req.user.id);
   broadcast('channel:updated', updated, null, { orgId: updated?.org_id || getUserOrgId(req) });
   res.json(updated);
+});
+
+app.use('/api', createChannelInvitesRouter({ db, broadcast, insertSystemMessage, loadChannelInReach, channelRoleOf, isOrgAdminForChannel, isOrgMemberUser }));
+
+// Server-side pinned list, so older pins show even when they aren't loaded in the chat.
+app.get('/api/channels/:id/pins', requireAuth, (req, res) => {
+  const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
+  if (!ch || !canAccessChannel(ch, req.user)) return res.status(403).json({ error: 'Không có quyền truy cập nhóm này' });
+  const rows = db.prepare(
+    'SELECT rowid, * FROM messages WHERE channel_id = ? AND COALESCE(is_pinned, 0) = 1 AND COALESCE(recalled, 0) = 0 ORDER BY created_at DESC LIMIT 100',
+  ).all(ch.id);
+  res.json(rows.map((r) => enrichMessageForUser(r, req.user.id)));
 });
 
 app.get('/api/channels/:id/members', requireAuth, (req, res) => {
@@ -2432,6 +2498,13 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
       return res.status(403).json({ error: 'Kênh thông báo: chỉ quản trị kênh mới được đăng bài, bạn có thể trả lời trong luồng' });
     }
   }
+  {
+    const block = channelPostBlock({ ...channel, channel_mode: 'standard' }, req.user);
+    if (block && block.code === 'SLOW_MODE') {
+      res.set('Retry-After', String(block.retry_after));
+      return res.status(429).json(block);
+    }
+  }
   let resolvedTopicId = null;
   if (topic_id) {
     const topic = db.prepare('SELECT * FROM channel_topics WHERE id = ? AND channel_id = ?').get(topic_id, channel.id);
@@ -2590,6 +2663,13 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
   }
 
   const nextPinned = is_pinned !== undefined ? (is_pinned ? 1 : 0) : existing.is_pinned;
+  if (nextPinned !== (existing.is_pinned ? 1 : 0)) {
+    const pinCh = chAccess.channel;
+    if (pinCh.type !== 'dm' && (pinCh.pin_policy || 'all') === 'admins' && !isChannelManager(req.user, pinCh)) {
+      return res.status(403).json({ error: 'Nhóm này chỉ cho quản trị ghim hoặc bỏ ghim tin nhắn' });
+    }
+    if (existing.recalled && nextPinned) return res.status(400).json({ error: 'Không thể ghim tin nhắn đã thu hồi' });
+  }
   db.prepare('UPDATE messages SET content = ?, is_pinned = ?, edited_at = ? WHERE id = ?').run(nextStoredContent, nextPinned, editedAt, req.params.id);
   const rawUpdated = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(req.params.id);
   const updated = enrichMessageForUser(rawUpdated, req.user.id);
@@ -2625,6 +2705,10 @@ app.post('/api/messages/:id/recall', requireAuth, (req, res) => {
 app.post('/api/messages/:id/forward', requirePermission(db, 'chat:write'), (req, res) => {
   const orig = db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.id);
   if (!orig || orig.recalled) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hợp lệ để chuyển tiếp' });
+  // Only a message you can read may be forwarded, or forwarding would copy a
+  // private group's or someone else's DM's message into a chat you can see.
+  const origRow = db.prepare('SELECT * FROM channels WHERE id = ?').get(orig.channel_id);
+  if (!origRow || !canAccessChannel(origRow, req.user)) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hợp lệ để chuyển tiếp' });
   const targetIds = Array.isArray(req.body?.target_channel_ids) ? req.body.target_channel_ids : [];
   if (targetIds.length === 0) return res.status(400).json({ error: 'Chọn ít nhất 1 kênh đích' });
 
@@ -2637,10 +2721,16 @@ app.post('/api/messages/:id/forward', requirePermission(db, 'chat:write'), (req,
   };
 
   const created = [];
+  const skipped = [];
   const now = new Date().toISOString();
   for (const tid of targetIds) {
     const targetCh = db.prepare('SELECT * FROM channels WHERE id = ?').get(tid);
     if (!targetCh || !canAccessChannel(targetCh, req.user)) continue;
+    const block = channelPostBlock(targetCh, req.user);
+    if (block) {
+      skipped.push({ channel_id: tid, code: block.code, error: block.error });
+      continue;
+    }
     const id = `msg-${uuid().slice(0, 8)}`;
     db.prepare(
       `INSERT INTO messages (id,channel_id,sender_id,content,forwarded_from_json,attachments_json,cloud_files_json,mentions_json,reactions_json,is_pinned,is_urgent,recalled,msg_type,created_at)
@@ -2651,7 +2741,10 @@ app.post('/api/messages/:id/forward', requirePermission(db, 'chat:write'), (req,
     created.push(enrichMessageForUser(rawRow, req.user.id));
     broadcast('message:created', serializeMessageForBroadcast(rawRow), null, { orgId: targetCh.org_id || getUserOrgId(req) });
   }
-  res.status(201).json({ forwarded: created });
+  if (created.length === 0 && skipped.length > 0) {
+    return res.status(skipped[0].code === 'SLOW_MODE' ? 429 : 403).json({ error: skipped[0].error, code: skipped[0].code, forwarded: [], skipped });
+  }
+  res.status(201).json({ forwarded: created, skipped });
 });
 
 app.post('/api/messages/merge-forward', requirePermission(db, 'chat:write'), (req, res) => {
@@ -2663,11 +2756,21 @@ app.post('/api/messages/merge-forward', requirePermission(db, 'chat:write'), (re
   if (!targetCh || !canAccessChannel(targetCh, req.user)) {
     return res.status(403).json({ error: 'Không có quyền gửi vào kênh này' });
   }
+  const mergeBlock = channelPostBlock(targetCh, req.user);
+  if (mergeBlock) return res.status(mergeBlock.status).json({ error: mergeBlock.error, code: mergeBlock.code, retry_after: mergeBlock.retry_after });
+  const readableChannel = new Map();
+  const canReadChannelId = (cid) => {
+    if (!readableChannel.has(cid)) {
+      const row = db.prepare('SELECT * FROM channels WHERE id = ?').get(cid);
+      readableChannel.set(cid, Boolean(row && canAccessChannel(row, req.user)));
+    }
+    return readableChannel.get(cid);
+  };
   const usersMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
   const items = [];
   for (const mid of message_ids) {
     const m = db.prepare('SELECT * FROM messages WHERE id = ? AND recalled = 0').get(mid);
-    if (m) {
+    if (m && canReadChannelId(m.channel_id)) {
       items.push({
         id: m.id,
         senderName: usersMap.get(m.sender_id) || 'Thành viên',

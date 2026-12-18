@@ -651,6 +651,9 @@ export function useWorkspace() {
             case 'channel:updated':
               refreshChannels();
               break;
+            case 'channel:join_requests_updated':
+              window.dispatchEvent(new CustomEvent('ekoflow:ws', { detail: { type, payload } }));
+              break;
             case 'channel:reads_updated':
               if (payload?.channel_id === activeChannelRef.current && payload?.user_id !== currentUser?.id) {
                 loadMessages(payload.channel_id, false);
