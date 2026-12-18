@@ -1693,6 +1693,34 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
   }
 }
 
+// ---- Channel management guards ----
+// A channel is "in reach" when it belongs to the company the user has open, or
+// is a personal DM the user is in. Every management route starts from this, so
+// an admin of one company can never touch another company's channels.
+const CHANNEL_MEMBER_ROLES = new Set(['owner', 'admin', 'member']);
+const CHANNEL_VISIBILITIES = new Set(['public', 'private', 'guest']);
+function loadChannelInReach(req, channelId) {
+  const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(channelId);
+  if (!ch) return null;
+  const chOrg = ch.org_id || 'org-ekotech';
+  if (chOrg === PERSONAL_CHANNEL_ORG) {
+    const mine = db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, req.user.id);
+    return mine ? ch : null;
+  }
+  return chOrg === getUserOrgId(req) ? ch : null;
+}
+function channelRoleOf(chId, userId) {
+  return db.prepare('SELECT member_role FROM channel_members WHERE channel_id = ? AND user_id = ?').get(chId, userId)?.member_role || null;
+}
+// Company admins manage their own company's group channels; personal DMs have no company admin.
+function isOrgAdminForChannel(req, ch) {
+  return (ch.org_id || 'org-ekotech') !== PERSONAL_CHANNEL_ORG && hasPermission(db, req.user, '*');
+}
+function isOrgMemberUser(orgId, userId) {
+  if (userId === 'u-ekobot') return true;
+  return Boolean(db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, userId));
+}
+
 app.get('/api/channels', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const all = listChannelRowsForUser(orgId, req.user.id);
@@ -1706,6 +1734,9 @@ app.get('/api/channels', requireAuth, (req, res) => {
 app.post('/api/channels', requirePermission(db, 'channel:create'), (req, res) => {
   const { name, type = 'channel', folder = 'projects', visibility = 'public', description = '', icon = 'hash', member_ids = [] } = req.body || {};
   if (!name?.trim()) return res.status(400).json({ error: 'Tên kênh không được trống' });
+  if (String(name).trim().length > 120) return res.status(400).json({ error: 'Tên kênh tối đa 120 ký tự' });
+  if (type === 'dm') return res.status(400).json({ error: 'Dùng tin nhắn trực tiếp để chat 1-1' });
+  if (!CHANNEL_VISIBILITIES.has(visibility)) return res.status(400).json({ error: 'Chế độ hiển thị không hợp lệ (public | private | guest)' });
   const orgId = getUserOrgId(req);
   const id = `ch-${uuid().slice(0, 8)}`;
   const slug = name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || id;
@@ -1717,7 +1748,8 @@ app.post('/api/channels', requirePermission(db, 'channel:create'), (req, res) =>
   insMem.run(id, req.user.id, 'owner', 0, 0, now);
   const uniqueMembers = Array.isArray(member_ids) ? [...new Set(member_ids)] : [];
   for (const uid of uniqueMembers) {
-    if (uid !== req.user.id) insMem.run(id, uid, 'member', 0, 0, now);
+    // Only people in this company can be put in its channels.
+    if (uid !== req.user.id && isOrgMemberUser(orgId, uid)) insMem.run(id, uid, 'member', 0, 0, now);
   }
 
   insertSystemMessage(id, `${req.user.name} đã tạo nhóm "${name.trim()}"`);
@@ -1793,13 +1825,25 @@ app.post('/api/channels/dm', requireAuth, (req, res) => {
 });
 
 app.patch('/api/channels/:id', requireAuth, (req, res) => {
-  const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
+  const ch = loadChannelInReach(req, req.params.id);
   if (!ch) return res.status(404).json({ error: 'Không tìm thấy nhóm' });
-  const myMem = db.prepare('SELECT member_role FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, req.user.id);
-  if (!hasPermission(db, req.user, '*') && !['owner', 'admin'].includes(myMem?.member_role)) {
+  const myRole = channelRoleOf(ch.id, req.user.id);
+  if (!isOrgAdminForChannel(req, ch) && !['owner', 'admin'].includes(myRole)) {
     return res.status(403).json({ error: 'Chỉ trưởng nhóm hoặc Admin mới được sửa cài đặt nhóm' });
   }
   const b = req.body || {};
+  if (ch.type === 'dm' && (b.visibility !== undefined || b.name !== undefined)) {
+    return res.status(400).json({ error: 'Không đổi tên hoặc chế độ hiển thị của tin nhắn trực tiếp' });
+  }
+  if (b.visibility !== undefined && !CHANNEL_VISIBILITIES.has(b.visibility)) {
+    return res.status(400).json({ error: 'Chế độ hiển thị không hợp lệ (public | private | guest)' });
+  }
+  if (b.name !== undefined && String(b.name).trim().length > 120) {
+    return res.status(400).json({ error: 'Tên nhóm tối đa 120 ký tự' });
+  }
+  if (b.description !== undefined && String(b.description).length > 2000) {
+    return res.status(400).json({ error: 'Mô tả tối đa 2000 ký tự' });
+  }
   db.prepare('UPDATE channels SET name = ?, description = ?, visibility = ? WHERE id = ?')
     .run(b.name?.trim() || ch.name, b.description !== undefined ? b.description : ch.description, b.visibility ?? ch.visibility, ch.id);
   const updated = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(ch.id), req.user.id);
@@ -1818,14 +1862,19 @@ app.get('/api/channels/:id/members', requireAuth, (req, res) => {
 });
 
 app.post('/api/channels/:id/members', requireAuth, (req, res) => {
-  const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
+  const ch = loadChannelInReach(req, req.params.id);
   if (!ch) return res.status(404).json({ error: 'Không tìm thấy nhóm' });
-  if (!canAccessChannel(ch, req.user) && !hasPermission(db, req.user, '*')) {
+  if (!canAccessChannel(ch, req.user) && !isOrgAdminForChannel(req, ch)) {
     return res.status(403).json({ error: 'Bạn không phải thành viên của nhóm này' });
   }
   if (req.user.role_key === 'guest') {
     return res.status(403).json({ error: 'Tài khoản Guest không thể thêm thành viên' });
   }
+  // A DM is between its people: adding someone would hand them the whole private history.
+  if (ch.type === 'dm') {
+    return res.status(400).json({ error: 'Không thể thêm người vào tin nhắn trực tiếp. Hãy tạo nhóm mới.' });
+  }
+  const chOrgId = ch.org_id || 'org-ekotech';
   const userIds = Array.isArray(req.body?.user_ids) ? req.body.user_ids : [];
   if (userIds.length === 0) return res.status(400).json({ error: 'Chọn ít nhất 1 nhân sự để thêm vào nhóm' });
 
@@ -1835,6 +1884,7 @@ app.post('/api/channels/:id/members', requireAuth, (req, res) => {
   for (const uid of userIds) {
     const u = db.prepare('SELECT id, name FROM users WHERE id = ?').get(uid);
     if (!u) continue;
+    if (!isOrgMemberUser(chOrgId, u.id)) continue; // only people in this company
     const exists = db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, uid);
     if (!exists) {
       insMem.run(ch.id, uid, 'member', 0, 0, now);
@@ -1843,7 +1893,7 @@ app.post('/api/channels/:id/members', requireAuth, (req, res) => {
   }
   if (addedNames.length > 0) {
     insertSystemMessage(ch.id, `${req.user.name} đã thêm ${addedNames.join(', ')} vào nhóm`);
-    writeAudit(db, { actor_id: req.user.id, action: 'channel.members_add', target_type: 'channel', target_id: ch.id, detail: { added: addedNames } });
+    writeAudit(db, { actor_id: req.user.id, org_id: chOrgId, action: 'channel.members_add', target_type: 'channel', target_id: ch.id, detail: { added: addedNames } });
   }
   const updated = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(ch.id), req.user.id);
   broadcast('channel:updated', updated, null, { orgId: updated?.org_id || getUserOrgId(req) });
@@ -1851,14 +1901,20 @@ app.post('/api/channels/:id/members', requireAuth, (req, res) => {
 });
 
 app.patch('/api/channels/:id/members/:userId', requireAuth, (req, res) => {
-  const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
+  const ch = loadChannelInReach(req, req.params.id);
   if (!ch) return res.status(404).json({ error: 'Không tìm thấy nhóm' });
   const targetId = req.params.userId;
   const orgId = getUserOrgId(req);
   const b = req.body || {};
+  const wantsSelfPrefs = targetId === req.user.id && (b.muted !== undefined || b.pinned_chat !== undefined || b.notification_mode !== undefined);
+  // Saving your own preferences may join a channel you can already open (a public
+  // channel), never a private group or someone else's DM.
+  if (wantsSelfPrefs && !canAccessChannel(ch, req.user)) {
+    return res.status(403).json({ error: 'Bạn không có quyền truy cập nhóm này' });
+  }
 
   // Self preferences (notification_mode / mute / pin chat)
-  if (targetId === req.user.id && (b.muted !== undefined || b.pinned_chat !== undefined || b.notification_mode !== undefined)) {
+  if (wantsSelfPrefs) {
     const existing = db.prepare('SELECT * FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, targetId);
     let nextMode = existing?.notification_mode || (existing?.muted ? 'mute' : 'all');
     if (b.notification_mode !== undefined) {
@@ -1886,15 +1942,33 @@ app.patch('/api/channels/:id/members/:userId', requireAuth, (req, res) => {
     }
   }
 
-  // Role update (owner or global admin only)
+  // Role update. Owners and company admins set any role; group admins may only
+  // move plain members to admin and back. Nobody can leave a group without an owner.
   if (b.member_role) {
-    const myMem = db.prepare('SELECT member_role FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, req.user.id);
-    if (!hasPermission(db, req.user, '*') && !['owner', 'admin'].includes(myMem?.member_role)) {
+    const nextRole = String(b.member_role);
+    if (!CHANNEL_MEMBER_ROLES.has(nextRole)) {
+      return res.status(400).json({ error: 'Vai trò không hợp lệ (owner | admin | member)' });
+    }
+    if (ch.type === 'dm') return res.status(400).json({ error: 'Tin nhắn trực tiếp không có phân quyền' });
+    const myRole = channelRoleOf(ch.id, req.user.id);
+    const orgAdmin = isOrgAdminForChannel(req, ch);
+    if (!orgAdmin && !['owner', 'admin'].includes(myRole)) {
       return res.status(403).json({ error: 'Chỉ trưởng nhóm hoặc Admin mới được phân quyền thành viên' });
     }
-    db.prepare('UPDATE channel_members SET member_role = ? WHERE channel_id = ? AND user_id = ?').run(b.member_role, ch.id, targetId);
+    const targetRole = channelRoleOf(ch.id, targetId);
+    if (!targetRole) return res.status(404).json({ error: 'Người này không ở trong nhóm' });
+    const isOwnerLevel = orgAdmin || myRole === 'owner';
+    if (!isOwnerLevel && (targetRole !== 'member' && targetRole !== 'admin' || nextRole === 'owner' || (targetRole === 'admin' && targetId !== req.user.id))) {
+      return res.status(403).json({ error: 'Chỉ trưởng nhóm mới đổi được quyền của trưởng nhóm hoặc quản trị viên khác' });
+    }
+    if (targetRole === 'owner' && nextRole !== 'owner') {
+      const owners = db.prepare("SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = ? AND member_role = 'owner'").get(ch.id).n;
+      if (owners <= 1) return res.status(400).json({ error: 'Nhóm cần ít nhất một trưởng nhóm. Hãy chuyển quyền trưởng nhóm cho người khác trước.' });
+    }
+    db.prepare('UPDATE channel_members SET member_role = ? WHERE channel_id = ? AND user_id = ?').run(nextRole, ch.id, targetId);
+    writeAudit(db, { actor_id: req.user.id, org_id: ch.org_id || orgId, action: 'channel.member_role', target_type: 'channel', target_id: ch.id, detail: { user_id: targetId, from: targetRole, to: nextRole } });
     const targetUser = db.prepare('SELECT name FROM users WHERE id = ?').get(targetId);
-    insertSystemMessage(ch.id, `${req.user.name} đã đổi quyền ${targetUser?.name || targetId} thành ${b.member_role}`);
+    insertSystemMessage(ch.id, `${req.user.name} đã đổi quyền ${targetUser?.name || targetId} thành ${nextRole}`);
   }
 
   const updated = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(ch.id), req.user.id);
@@ -1924,22 +1998,39 @@ app.patch('/api/channels/:id/notification-mode', requireAuth, (req, res) => {
 });
 
 app.delete('/api/channels/:id/members/:userId', requireAuth, (req, res) => {
-  const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
+  const ch = loadChannelInReach(req, req.params.id);
   if (!ch) return res.status(404).json({ error: 'Không tìm thấy nhóm' });
   const targetId = req.params.userId;
-  const myMem = db.prepare('SELECT member_role FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, req.user.id);
+  const myRole = channelRoleOf(ch.id, req.user.id);
+  const targetRole = channelRoleOf(ch.id, targetId);
+  if (!targetRole) return res.status(404).json({ error: 'Người này không ở trong nhóm' });
+  const orgAdmin = isOrgAdminForChannel(req, ch);
 
-  if (targetId !== req.user.id && !hasPermission(db, req.user, '*') && !['owner', 'admin'].includes(myMem?.member_role)) {
-    return res.status(403).json({ error: 'Chỉ trưởng nhóm hoặc Admin mới có quyền mời thành viên ra khỏi nhóm' });
+  if (targetId !== req.user.id) {
+    if (ch.type === 'dm') return res.status(400).json({ error: 'Không thể mời người khác ra khỏi tin nhắn trực tiếp' });
+    if (!orgAdmin && !['owner', 'admin'].includes(myRole)) {
+      return res.status(403).json({ error: 'Chỉ trưởng nhóm hoặc Admin mới có quyền mời thành viên ra khỏi nhóm' });
+    }
+    // Group admins remove plain members; only the owner (or a company admin) removes admins and owners.
+    if (!orgAdmin && myRole !== 'owner' && targetRole !== 'member') {
+      return res.status(403).json({ error: 'Chỉ trưởng nhóm mới mời được quản trị viên hoặc trưởng nhóm khác ra khỏi nhóm' });
+    }
+  }
+  if (targetRole === 'owner' && ch.type !== 'dm') {
+    const owners = db.prepare("SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = ? AND member_role = 'owner'").get(ch.id).n;
+    const others = db.prepare('SELECT COUNT(*) AS n FROM channel_members WHERE channel_id = ? AND user_id != ?').get(ch.id, targetId).n;
+    if (owners <= 1 && others > 0) {
+      return res.status(400).json({ error: 'Nhóm cần ít nhất một trưởng nhóm. Hãy chuyển quyền trưởng nhóm cho người khác trước khi rời.' });
+    }
   }
 
   const targetUser = db.prepare('SELECT name FROM users WHERE id = ?').get(targetId);
   db.prepare('DELETE FROM channel_members WHERE channel_id = ? AND user_id = ?').run(ch.id, targetId);
   insertSystemMessage(ch.id, targetId === req.user.id ? `${req.user.name} đã rời khỏi nhóm` : `${req.user.name} đã mời ${targetUser?.name || targetId} ra khỏi nhóm`);
-  writeAudit(db, { actor_id: req.user.id, action: 'channel.member_remove', target_type: 'channel', target_id: ch.id, detail: { removed_user: targetId } });
+  writeAudit(db, { actor_id: req.user.id, org_id: ch.org_id || getUserOrgId(req), action: 'channel.member_remove', target_type: 'channel', target_id: ch.id, detail: { removed_user: targetId } });
 
   const updated = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(ch.id), req.user.id);
-  broadcast('channel:updated', updated, null, { orgId: updated?.org_id || getUserOrgId(req) });
+  broadcast('channel:updated', updated, null, { orgId: updated?.org_id || getUserOrgId(req), alsoUserIds: [targetId] });
   res.json(updated);
 });
 

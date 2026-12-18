@@ -935,6 +935,21 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
     scopedChannel = wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(payload.channel_id) || null;
   }
 
+  // Channel events (created/updated/tabs) only reach people who can open the
+  // channel, plus anyone just removed from it (so their list drops it). The
+  // payload is cut to the id: clients refetch their own channel list, and the
+  // enriched row carries the actor's unread counts and the last message text.
+  let channelExtraUserIds = null;
+  if (type.startsWith('channel:') && type !== 'channel:reads_updated') {
+    const chId = payload?.channel_id || payload?.id || null;
+    const row = chId && wsDeps.db ? wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(chId) : null;
+    if (!row || !wsDeps.canAccessChannel) return; // fail closed
+    scopedChannel = row;
+    channelExtraUserIds = new Set(Array.isArray(options?.alsoUserIds) ? options.alsoUserIds : []);
+    payload = { id: row.id, channel_id: row.id, org_id: row.org_id || 'org-ekotech' };
+    packet = JSON.stringify({ type, payload, ts: Date.now() });
+  }
+
   let scopedDoc = options?.docRow || null;
   if (!scopedDoc && type.startsWith('doc:') && wsDeps.db && wsDeps.docAccessLevel) {
     const docId = payload?.id || payload?.doc_id || null;
@@ -996,6 +1011,7 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
       if (clientOrgId !== targetOrgId) continue;
     }
     if (scopedChannel && wsDeps.canAccessChannel && !wsDeps.canAccessChannel(scopedChannel, client.user)) {
+      if (channelExtraUserIds && channelExtraUserIds.has(client.userId)) client.send(packet);
       continue;
     }
     if (scopedDoc && wsDeps.docAccessLevel && !wsDeps.docAccessLevel(scopedDoc, client.user, wsDeps.db)) {
