@@ -656,6 +656,8 @@ export function createMeetingsRouter({
   router.get('/api/huddles/:id/messages', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const rows = db
       .prepare('SELECT id, huddle_id, user_id, content, kind, created_at FROM huddle_messages WHERE huddle_id = ? ORDER BY created_at ASC')
       .all(req.params.id);
@@ -666,6 +668,8 @@ export function createMeetingsRouter({
   router.post('/api/huddles/:id/messages', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const orgId = existing.org_id || 'org-ekotech';
     const content = String(req.body?.content || '').trim();
     const kind = String(req.body?.kind || 'text');
@@ -695,6 +699,8 @@ export function createMeetingsRouter({
   router.put('/api/huddles/:id/notes', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const orgId = existing.org_id || 'org-ekotech';
     const notesMd = String(req.body?.notes_md ?? '');
     const now = new Date().toISOString();
@@ -729,6 +735,8 @@ export function createMeetingsRouter({
   router.post('/api/huddles/:id/invite', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const userIds = Array.isArray(req.body?.user_ids) ? req.body.user_ids : [];
     const orgId = existing.org_id || getUserOrgId(req);
     let invited = 0;
@@ -737,6 +745,7 @@ export function createMeetingsRouter({
       if (!uid || uid === req.user.id || uid === 'u-ekobot') continue;
       const targetUser = db.prepare('SELECT id FROM users WHERE id = ?').get(uid);
       if (!targetUser) continue;
+      if (!db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, uid)) continue;
       if (createNotification) {
         createNotification(db, broadcast, {
           user_id: uid,
@@ -777,6 +786,8 @@ export function createMeetingsRouter({
   router.post('/api/huddles/:id/decline', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const orgId = existing.org_id || getUserOrgId(req);
     markCallDeclined(db, existing.id, req.user.id);
     if (existing.host_id && existing.host_id !== req.user.id) {

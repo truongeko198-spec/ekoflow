@@ -76,6 +76,14 @@ export function canAccessHuddle(db, huddle, user, canAccessChannel, parseJson) {
   if (huddle.host_id === user.id || (Array.isArray(participants) && participants.includes(user.id))) {
     return { ok: true };
   }
+  // Someone a participant invited into the call (call_invites) may open it too.
+  try {
+    if (db.prepare('SELECT 1 FROM call_invites WHERE huddle_id = ? AND callee_id = ? LIMIT 1').get(huddle.id, user.id)) {
+      return { ok: true };
+    }
+  } catch {
+    // table not created yet
+  }
   if (huddle.calendar_event_id) {
     const ev = requireOrgRow(db, 'calendar_events', huddle.calendar_event_id, userOrg);
     if (!ev) {

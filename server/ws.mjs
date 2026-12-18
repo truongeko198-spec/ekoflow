@@ -2,6 +2,15 @@ import { WebSocketServer } from 'ws';
 import { v4 as uuid } from 'uuid';
 import * as Y from 'yjs';
 import { parseCookies } from './auth.mjs';
+import { canAccessHuddle } from './utils/guards.mjs';
+
+function safeParseJson(raw, fallback) {
+  try {
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 import {
   buildDocRoomKey,
   ensureDocYjsMigrated,
@@ -620,7 +629,10 @@ export function attachWebSocket(server, deps = {}) {
           const targetPeerId = msg.payload?.targetPeerId;
           const targetUserId = msg.payload?.targetUserId;
           const room = rtcRooms.get(huddleId);
-          if (!room) return;
+          // Only a peer that joined this room (rtc:join checks the huddle's participants)
+          // may signal into it. Otherwise anyone who learned a call id could send an offer,
+          // get answered, and receive the participants' audio and video.
+          if (!room || socket.rtcHuddleId !== huddleId || !room.has(socket)) return;
           for (const peer of room) {
             if (peer === socket || peer.readyState !== 1) continue;
             if (targetPeerId && peer.peerId !== targetPeerId) continue;
@@ -639,7 +651,7 @@ export function attachWebSocket(server, deps = {}) {
         if (msg.type === 'rtc:media-state') {
           const huddleId = String(msg.payload?.huddleId || socket.rtcHuddleId || '').trim();
           const room = rtcRooms.get(huddleId);
-          if (!room) return;
+          if (!room || socket.rtcHuddleId !== huddleId || !room.has(socket)) return;
           for (const peer of room) {
             if (peer === socket || peer.readyState !== 1) continue;
             sendJson(peer, 'rtc:media-state', {
@@ -834,6 +846,7 @@ const USER_SCOPED_EVENTS = new Set([
   'call:incoming',
   'call:declined',
   'call:dismissed',
+  'call:missed',
   'mail:created',
   'mail:updated',
   'mail:deleted',
@@ -935,6 +948,22 @@ export function broadcast(type, payload, excludeSocket = null, options = {}) {
 function broadcastCore(type, payload, excludeSocket = null, options = {}) {
   if (!wss) return;
   let packet = JSON.stringify({ type, payload, ts: Date.now() });
+
+  // Call events (state, in-call chat, notes, reactions) only reach people who may open the
+  // call: its participants, host, invitees, or members of its channel. They used to go to the
+  // whole company, so in-call chat of a private DM call reached everyone.
+  const isHuddleEvent = type.startsWith('huddle:') || (type === 'call:dismissed' && !payload?.user_id);
+  if (isHuddleEvent) {
+    const huddleId = type === 'huddle:updated' ? payload?.id || payload?.huddle_id : payload?.huddle_id || payload?.id;
+    const huddle = huddleId && wsDeps.db ? wsDeps.db.prepare('SELECT * FROM huddles WHERE id = ?').get(huddleId) : null;
+    if (!huddle || !wsDeps.canAccessChannel) return; // fail closed
+    for (const client of wss.clients) {
+      if (client === excludeSocket || client.readyState !== 1 || !client.authenticated) continue;
+      if (!canAccessHuddle(wsDeps.db, huddle, client.user, wsDeps.canAccessChannel, safeParseJson).ok) continue;
+      client.send(packet);
+    }
+    return;
+  }
 
   if (USER_SCOPED_EVENTS.has(type)) {
     const targetUserId = options?.userId || payload?.user_id || payload?.owner_user_id || null;
