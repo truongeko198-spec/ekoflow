@@ -452,6 +452,7 @@ export function attachWebSocket(server, deps = {}) {
     serializeSpreadsheet: deps.serializeSpreadsheet || null,
     encryptField: deps.encryptField || null,
     docBroadcastMeta: deps.docBroadcastMeta || null,
+    serializeTask: deps.serializeTask || null,
   };
   wss = new WebSocketServer({ server, path: '/ws' });
 
@@ -894,7 +895,20 @@ function sheetBroadcastMeta(sheet) {
   };
 }
 
+const TASK_ROLLUP_EVENTS = new Set(['task:created', 'task:updated', 'task:deleted']);
+
 export function broadcast(type, payload, excludeSocket = null, options = {}) {
+  broadcastCore(type, payload, excludeSocket, options);
+  // A child task changing moves its parent's progress: send the parent too, one level up.
+  if (!wss || options?.rollup === false || !TASK_ROLLUP_EVENTS.has(type)) return;
+  const parentId = payload?.parent_task_id;
+  if (!parentId || parentId === payload?.id || !wsDeps.db || !wsDeps.serializeTask) return;
+  const parent = wsDeps.db.prepare('SELECT * FROM tasks WHERE id = ?').get(parentId);
+  if (!parent) return;
+  broadcastCore('task:updated', wsDeps.serializeTask(parent), null, { ...options, rollup: false });
+}
+
+function broadcastCore(type, payload, excludeSocket = null, options = {}) {
   if (!wss) return;
   let packet = JSON.stringify({ type, payload, ts: Date.now() });
 

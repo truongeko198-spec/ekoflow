@@ -87,6 +87,7 @@ import {
 } from './routes/attendanceGroups.mjs';
 import { createBaseProRouter } from './routes/basePro.mjs';
 import { createWorkProRouter } from './routes/workPro.mjs';
+import { createTaskTemplatesRouter } from './routes/taskTemplates.mjs';
 import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './routes/taskLists.mjs';
 import { createTaskStatusesRouter, resolveStatusForTask, normalizeStatusCategory } from './routes/taskStatuses.mjs';
 import {
@@ -180,6 +181,7 @@ import {
   storeChunk,
   streamVersionWithRange,
 } from './cloud.mjs';
+import { canManageTrashEntry, purgeExpiredTaskTrash, restoreTrashEntry, serializeTrashEntry, trashTask, TASK_TRASH_DAYS } from './utils/taskTrash.mjs';
 import { checkSheetTabsLimits, checkDocBlocksLimits, purgeSheetCompletely, purgeExpiredSheetTrash, SHEET_TRASH_DAYS } from './utils/officeLimits.mjs';
 import {
   attachWebSocket,
@@ -431,6 +433,7 @@ const workflowsRouter = createWorkflowsRouter({ db, broadcast });
 app.use('/api', workflowsRouter);
 app.use('/api', createBaseProRouter({ db, broadcast, createNotification }));
 app.use('/api', createTaskListsRouter({ db, broadcast }));
+app.use('/api', createTaskTemplatesRouter({ db, broadcast }));
 app.use('/api', createTaskStatusesRouter({ db, broadcast }));
 app.use('/api', createContactsRouter({ db, broadcast, createNotification }));
 app.use('/api', createWorkProRouter({ db, broadcast }));
@@ -3184,40 +3187,18 @@ app.post('/api/tasks/bulk', requirePermission(db, 'task:write'), (req, res) => {
     if (!hasPermission(db, req.user, 'task:delete')) {
       return res.status(403).json({ error: 'Không có quyền xóa công việc' });
     }
-    if (action === 'assignee') {
-    if (!value || !isUserInOrg(db, String(value), orgId)) {
-      return res.status(400).json({ error: 'Nhân sự được giao không thuộc tổ chức hiện tại' });
-    }
-  }
-  if (action === 'status' && String(value) === 'done' && req.query.force !== '1') {
+    let affected = 0;
+    const trashIds = [];
     for (const id of cleanIds) {
-      const existing = db.prepare("SELECT id FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(id, orgId);
-      if (!existing) continue;
-      const open = db
-        .prepare("SELECT t.title FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_task_id WHERE d.task_id = ? AND t.status != 'done'")
-        .all(id);
-      if (open.length) {
-        return res.status(409).json({
-          error: `Chưa thể hoàn thành: còn bị chặn bởi “${open[0].title}”${open.length > 1 ? ` và ${open.length - 1} việc khác` : ''}`,
-        });
-      }
-    }
-  }
-
-  let affected = 0;
-    for (const id of cleanIds) {
-      const row = db.prepare("SELECT id FROM tasks WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(id, orgId);
+      // A child already moved with its parent earlier in this loop is gone by now.
+      const row = bulkRowStmt.get(id, orgId);
       if (!row) continue;
-      db.prepare('DELETE FROM task_comments WHERE task_id = ?').run(id);
-      db.prepare('DELETE FROM task_activities WHERE task_id = ?').run(id);
-      db.prepare('DELETE FROM task_list_items WHERE task_id = ?').run(id);
-      db.prepare('DELETE FROM task_dependencies WHERE task_id = ? OR depends_on_task_id = ?').run(id, id);
-      db.prepare('DELETE FROM task_time_logs WHERE task_id = ?').run(id);
-      db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
-      broadcast('task:deleted', { id }, null, { orgId });
+      const result = moveTaskToTrash(req, orgId, bulkCtx, row);
+      if (!result) continue;
+      trashIds.push(result.entry.id);
       affected += 1;
     }
-    return res.json({ ok: true, affected });
+    return res.json({ ok: true, affected, trash_ids: trashIds, retention_days: TASK_TRASH_DAYS });
   }
 
   if (action === 'assignee') {
@@ -4062,18 +4043,87 @@ app.post('/api/tasks/:id/time-logs', requirePermission(db, 'task:write'), (req, 
   res.status(201).json({ log, task });
 });
 
+// Deleting a task moves it, with the child tasks the caller may edit, to the trash.
+function moveTaskToTrash(req, orgId, ctx, row) {
+  const result = trashTask(db, { orgId, rootId: row.id, ctx, actorId: req.user.id });
+  if (!result) return null;
+  broadcast('task:deleted', { id: row.id, parent_task_id: row.parent_task_id || null, trashed: true }, null, { orgId });
+  for (const id of result.removedIds.slice(1)) broadcast('task:deleted', { id, trashed: true }, null, { orgId, rollup: false });
+  for (const id of result.detachedIds) {
+    const detached = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
+    if (detached) broadcast('task:updated', serializeTask(detached), null, { orgId });
+  }
+  writeAudit(db, {
+    actor_id: req.user.id,
+    org_id: orgId,
+    action: 'task.trashed',
+    target_type: 'task',
+    target_id: row.id,
+    detail: { title: row.title, child_count: result.removedIds.length - 1 },
+  });
+  return result;
+}
+
+app.get('/api/tasks/trash', requireAuth, (req, res) => {
+  const orgId = getUserOrgId(req);
+  purgeExpiredTaskTrash(db);
+  const isAdmin = hasPermission(db, req.user, '*');
+  const rows = db
+    .prepare('SELECT id, org_id, task_id, title, parent_task_id, child_count, created_by, deleted_by, deleted_at FROM task_trash WHERE org_id = ? ORDER BY deleted_at DESC LIMIT 500')
+    .all(orgId)
+    .filter((r) => canManageTrashEntry(isAdmin, req.user.id, r));
+  res.json({ items: rows.map((r) => serializeTrashEntry(db, r)), retention_days: TASK_TRASH_DAYS });
+});
+
+function loadTrashEntry(req, res) {
+  const orgId = getUserOrgId(req);
+  const row = db.prepare('SELECT * FROM task_trash WHERE id = ? AND org_id = ?').get(req.params.trashId, orgId);
+  if (!row || !canManageTrashEntry(hasPermission(db, req.user, '*'), req.user.id, row)) {
+    res.status(404).json({ error: 'Không tìm thấy công việc trong thùng rác', code: 'TASK_TRASH_NOT_FOUND' });
+    return null;
+  }
+  return row;
+}
+
+app.post('/api/tasks/trash/:trashId/restore', requirePermission(db, 'task:write'), (req, res) => {
+  const orgId = getUserOrgId(req);
+  const row = loadTrashEntry(req, res);
+  if (!row) return;
+  const result = restoreTrashEntry(db, row);
+  if (result.conflict) return res.status(409).json({ error: 'Đã có công việc trùng mã, không khôi phục được', code: 'TASK_TRASH_CONFLICT' });
+  const restored = result.restoredIds
+    .map((id) => db.prepare('SELECT * FROM tasks WHERE id = ?').get(id))
+    .filter(Boolean)
+    .map(serializeTask);
+  restored.forEach((t, idx) => broadcast('task:created', t, null, { orgId, rollup: idx === 0 }));
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'task.restored', target_type: 'task', target_id: row.task_id, detail: { title: row.title } });
+  res.json({ ok: true, task: restored[0] || null, tasks: restored });
+});
+
+app.delete('/api/tasks/trash/:trashId', requirePermission(db, 'task:delete'), (req, res) => {
+  const orgId = getUserOrgId(req);
+  const row = loadTrashEntry(req, res);
+  if (!row) return;
+  db.prepare('DELETE FROM task_trash WHERE id = ?').run(row.id);
+  writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'task.purged', target_type: 'task', target_id: row.task_id, detail: { title: row.title } });
+  res.json({ ok: true, id: row.id });
+});
+
 app.delete('/api/tasks/:id', requirePermission(db, 'task:delete'), (req, res) => {
   const orgId = getUserOrgId(req);
   const existing = loadEditableTask(req, res, req.params.id, 'Không tìm thấy task');
   if (!existing) return;
-  db.prepare('DELETE FROM task_comments WHERE task_id = ?').run(req.params.id);
-  db.prepare('DELETE FROM task_activities WHERE task_id = ?').run(req.params.id);
-  db.prepare('DELETE FROM task_list_items WHERE task_id = ?').run(req.params.id);
-  db.prepare('DELETE FROM task_dependencies WHERE task_id = ? OR depends_on_task_id = ?').run(req.params.id, req.params.id);
-  db.prepare('DELETE FROM task_time_logs WHERE task_id = ?').run(req.params.id);
-  db.prepare('DELETE FROM tasks WHERE id = ?').run(req.params.id);
-  broadcast('task:deleted', { id: req.params.id }, null, { orgId });
-  res.json({ ok: true, id: req.params.id });
+  const ctx = buildTaskAccessContext(db, req.user, orgId);
+  const result = moveTaskToTrash(req, orgId, ctx, existing);
+  if (!result) return res.status(404).json({ error: 'Không tìm thấy task' });
+  res.json({
+    ok: true,
+    id: req.params.id,
+    trash_id: result.entry.id,
+    removed_ids: result.removedIds,
+    detached_ids: result.detachedIds,
+    retention_days: TASK_TRASH_DAYS,
+  });
 });
 
 // ===================== PHASE 3: NOTES & WIKI PRO =====================
@@ -8355,7 +8405,7 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.use(errorHandler);
 
 const server = http.createServer(app);
-attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta });
+attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta, serializeTask });
 
 let opsServer = null;
 const activeIntervals = [];
@@ -8372,6 +8422,7 @@ server.listen(PORT, LISTEN_HOST, () => {
       const logs = runScheduledBaseReminders({ db, broadcast, createNotification, enrichMessageForUser, serializeTask });
       const taskRem = runScheduledTaskReminders({ db, broadcast, createNotification, serializeTask });
       const okrRem = runScheduledOkrReminders({ db, broadcast, createNotification });
+      purgeExpiredTaskTrash(db);
       recordReminderWorkerTick(
         logs.length + (taskRem?.fired_task_reminders || 0) + (taskRem?.fired_subtask_reminders || 0) + (okrRem?.reminded_count || 0),
       );

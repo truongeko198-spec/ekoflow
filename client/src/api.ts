@@ -1,4 +1,6 @@
 import type {
+  TaskTemplate,
+  TaskTrashItem,
   ContactCard,
   ContactRequest,
   ContactsOverview,
@@ -785,7 +787,21 @@ export const api = {
   duplicateTask: (id: string) => request<any>(`/api/tasks/${id}/duplicate`, { method: 'POST' }),
   bulkUpdateTasks: (body: { ids: string[]; action: 'status' | 'priority' | 'assignee' | 'delete'; value?: string }) =>
     request<{ ok: boolean; affected: number }>('/api/tasks/bulk', { method: 'POST', body: JSON.stringify(body) }),
-  deleteTask: (id: string) => request(`/api/tasks/${id}`, { method: 'DELETE' }),
+  deleteTask: (id: string) =>
+    request<{ ok: boolean; id: string; trash_id: string; removed_ids: string[]; detached_ids: string[]; retention_days: number }>(`/api/tasks/${id}`, {
+      method: 'DELETE',
+    }),
+  getTaskTrash: () => request<{ items: TaskTrashItem[]; retention_days: number }>('/api/tasks/trash'),
+  restoreTaskTrash: (trashId: string) => request<{ ok: boolean; task: any; tasks: any[] }>(`/api/tasks/trash/${trashId}/restore`, { method: 'POST' }),
+  purgeTaskTrash: (trashId: string) => request<{ ok: boolean; id: string }>(`/api/tasks/trash/${trashId}`, { method: 'DELETE' }),
+  getTaskTemplates: (kind?: 'task' | 'list') => request<TaskTemplate[]>(`/api/task-templates${kind ? `?kind=${kind}` : ''}`),
+  createTaskTemplate: (body: { name: string; description?: string; visibility?: 'org' | 'private'; source_task_id?: string; source_list_id?: string }) =>
+    request<TaskTemplate>('/api/task-templates', { method: 'POST', body: JSON.stringify(body) }),
+  updateTaskTemplate: (id: string, body: { name?: string; description?: string; visibility?: 'org' | 'private' }) =>
+    request<TaskTemplate>(`/api/task-templates/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteTaskTemplate: (id: string) => request<{ ok: boolean; id: string }>(`/api/task-templates/${id}`, { method: 'DELETE' }),
+  applyTaskTemplate: (id: string, body: { list_id?: string; section_id?: string; due_date?: string; title?: string; name?: string } = {}) =>
+    request<{ task?: any; tasks: any[]; list?: any }>(`/api/task-templates/${id}/apply`, { method: 'POST', body: JSON.stringify(body) }),
   getTaskDetails: (id: string) => request<{ task: any; comments: any[]; activities: any[]; timeLogs: any[] }>(`/api/tasks/${id}/details`),
   getTaskActivities: (id: string) => request<any[]>(`/api/tasks/${id}/activities`),
   addTaskComment: (id: string, bodyOrContent: string | { content: string; mentions?: string[]; attachments?: any[] }) => {
