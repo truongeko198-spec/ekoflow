@@ -188,6 +188,16 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 
+  -- Channels that may open an uploaded chat file: the one it was sent in, plus
+  -- any channel it was forwarded or re-sent to by someone who could open it.
+  CREATE TABLE IF NOT EXISTS file_channel_grants (
+    stored_name TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    granted_by TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (stored_name, channel_id)
+  );
+
   CREATE TABLE IF NOT EXISTS tasks (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -1258,6 +1268,10 @@ ensureColumn('organizations', 'default_locale', "TEXT DEFAULT 'vi'");
 ensureColumn('organizations', 'allowed_domains_json', "TEXT NOT NULL DEFAULT '[]'");
 ensureColumn('organizations', 'domain_join_mode', "TEXT NOT NULL DEFAULT 'approval'");
 ensureColumn('messages', 'thread_root_id', 'TEXT');
+// files.org_id + in_cloud: chat files kept out of Cloud still count toward the company quota.
+// Older rows were all copied into Cloud, so they default to in_cloud = 1.
+ensureColumn('files', 'org_id', 'TEXT');
+ensureColumn('files', 'in_cloud', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('messages', 'is_urgent', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('messages', 'recalled', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('messages', 'forwarded_from_json', 'TEXT');

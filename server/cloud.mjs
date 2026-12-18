@@ -322,16 +322,24 @@ export function getCloudStats(db, orgId = null) {
     db
       .prepare("SELECT COALESCE(SUM(size_bytes), 0) as s FROM huddle_recordings WHERE COALESCE(org_id, 'org-ekotech') = ?")
       .get(orgId)?.s || 0;
+  // Chat files that were not copied into Cloud (private groups, DMs, files sent
+  // outside a chat) still take disk space and count against the company quota.
+  let chatBytes = 0;
+  try {
+    chatBytes =
+      db.prepare('SELECT COALESCE(SUM(size_bytes), 0) as s FROM files WHERE org_id = ? AND in_cloud = 0').get(orgId)?.s || 0;
+  } catch {}
   const orgRow = db.prepare('SELECT plan, storage_quota_bytes FROM organizations WHERE id = ?').get(orgId);
   const quotaBytes = Number(orgRow?.storage_quota_bytes || getPlanStorageQuotaBytes(orgRow?.plan));
   const logicalBytes = logical?.s || 0;
-  const totalUsedBytes = logicalBytes + recBytes;
+  const totalUsedBytes = logicalBytes + recBytes + chatBytes;
   const savedBytes = Math.max(0, logicalBytes - physicalBytes);
   const dedupRatioPct = logicalBytes > 0 ? Math.round((savedBytes / logicalBytes) * 100) : 0;
 
   return {
     logical_bytes: logicalBytes,
     recordings_bytes: recBytes,
+    chat_files_bytes: chatBytes,
     total_used_bytes: totalUsedBytes,
     quota_bytes: quotaBytes,
     physical_bytes: physicalBytes,

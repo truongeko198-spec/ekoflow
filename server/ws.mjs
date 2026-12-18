@@ -927,7 +927,7 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
 
   let scopedChannel = null;
   if (
-    (type.startsWith('message:') || type.startsWith('typing:')) &&
+    (type.startsWith('message:') || type.startsWith('typing:') || type.startsWith('file:')) &&
     payload?.channel_id &&
     wsDeps.db &&
     wsDeps.canAccessChannel
