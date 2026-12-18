@@ -239,7 +239,11 @@
     "rejectBtn": "拒绝",
     "approvedNotice": "已批准新成员加入",
     "rejectedNotice": "已拒绝加入申请",
-    "actionError": "无法处理请求"
+    "actionError": "无法处理请求",
+    "seatsRemaining": "剩余 {{remaining}} 个席位（{{used}}/{{max}} 成员）",
+    "seatsFull": "已无剩余席位（{{used}}/{{max}} 成员）— 请升级套餐后再批准",
+    "seatLimitExceeded": "企业已达当前套餐席位上限（{{used}}/{{max}}），请先扩容席位再批准。",
+    "upgradeSeatsBtn": "升级套餐"
   },
   "storage": {
     "title": "企业内部存储空间 ({{quota}})",
