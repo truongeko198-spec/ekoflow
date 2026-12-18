@@ -2202,6 +2202,12 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_channels_org_type ON channels(org_id, type, created_at);
   CREATE INDEX IF NOT EXISTS idx_messages_channel_time ON messages(channel_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_messages_channel_created_desc ON messages(channel_id, created_at DESC);
+  -- Thread replies: counted for every message shown (reply count, unread replies) and listed
+  -- when a thread opens. Without these each count scanned the whole messages table.
+  CREATE INDEX IF NOT EXISTS idx_messages_thread_root ON messages(thread_root_id) WHERE thread_root_id IS NOT NULL;
+  CREATE INDEX IF NOT EXISTS idx_messages_channel_thread ON messages(channel_id, thread_root_id) WHERE thread_root_id IS NOT NULL;
+  -- Unread counts walk a channel's messages after the last-read rowid.
+  CREATE INDEX IF NOT EXISTS idx_messages_channel_rowid ON messages(channel_id);
   CREATE INDEX IF NOT EXISTS idx_huddle_messages_huddle_time ON huddle_messages(huddle_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_huddle_recordings_huddle_time ON huddle_recordings(huddle_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_tasks_org_due ON tasks(org_id, due_date);
@@ -2954,6 +2960,8 @@ export function checkMessageMentionsUser(content, mentionsRaw, user) {
   return false;
 }
 
+const UNREAD_COUNT_CAP = 1000;
+
 export function enrichChannelForUser(channel, userId) {
   const members = db
     .prepare('SELECT user_id, member_role, muted, notification_mode, pinned_chat, joined_at FROM channel_members WHERE channel_id = ? ORDER BY joined_at ASC')
@@ -2985,21 +2993,39 @@ export function enrichChannelForUser(channel, userId) {
       .get(userId, channel.id);
     const lastReadRowid = Number(cr?.last_read_rowid || 0);
     lastReadAt = cr?.last_read_at || null;
-    const unreadRows = db
-      .prepare(
-        `SELECT rowid, id, sender_id, content, mentions_json FROM messages
-         WHERE channel_id = ?
+    // Count unread in SQL and only pull rows that could mention someone, instead of loading
+    // every unread message into memory (a channel never opened could hold thousands).
+    const unreadWhere = `channel_id = ?
            AND thread_root_id IS NULL
            AND COALESCE(recalled, 0) = 0
            AND COALESCE(msg_type, 'user') != 'system'
            AND sender_id != ?
-           AND rowid > ?`,
-      )
-      .all(channel.id, userId, lastReadRowid);
-    unreadCount = unreadRows.length;
+           AND rowid > ?`;
+    // Badges show 99+ / 999+, so stop counting at UNREAD_COUNT_CAP rather than walking a
+    // channel's whole history for someone who never opened it.
+    unreadCount =
+      db
+        .prepare(`SELECT COUNT(*) AS c FROM (SELECT 1 FROM messages WHERE ${unreadWhere} LIMIT ${UNREAD_COUNT_CAP})`)
+        .get(channel.id, userId, lastReadRowid)?.c || 0;
     if (unreadCount > 0) {
+      // With more than UNREAD_COUNT_CAP unread, only look for mentions in the newest ones.
+      let mentionFloor = lastReadRowid;
+      if (unreadCount >= UNREAD_COUNT_CAP) {
+        const edge = db
+          .prepare('SELECT rowid AS r FROM messages WHERE channel_id = ? AND rowid > ? ORDER BY rowid DESC LIMIT 1 OFFSET ?')
+          .get(channel.id, lastReadRowid, UNREAD_COUNT_CAP - 1);
+        if (edge?.r) mentionFloor = Math.max(lastReadRowid, Number(edge.r) - 1);
+      }
+      const mentionCandidates = db
+        .prepare(
+          `SELECT content, mentions_json FROM messages
+           WHERE ${unreadWhere}
+             AND (COALESCE(mentions_json, '[]') != '[]' OR instr(content, '@') > 0)
+           ORDER BY rowid DESC LIMIT ${UNREAD_COUNT_CAP}`,
+        )
+        .all(channel.id, userId, mentionFloor);
       const userObj = db.prepare('SELECT id, name FROM users WHERE id = ?').get(userId);
-      for (const r of unreadRows) {
+      for (const r of mentionCandidates) {
         if (checkMessageMentionsUser(r.content, r.mentions_json, userObj)) {
           mentionCount += 1;
         }

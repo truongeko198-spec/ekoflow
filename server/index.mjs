@@ -2508,11 +2508,21 @@ app.get('/api/channels/:id/messages', requireAuth, (req, res) => {
     return res.json(list);
   }
 
-  const rows = db.prepare('SELECT rowid, * FROM messages WHERE channel_id = ? AND thread_root_id IS NULL ORDER BY created_at ASC').all(req.params.id);
+  // No limit given: return the newest messages, capped so one request can't pull a whole
+  // channel's history (that took ~20 s for a 3,000-message channel). Older ones page with ?before.
+  const UNPAGED_CAP = 1000;
+  const newestFirst = db
+    .prepare('SELECT rowid, * FROM messages WHERE channel_id = ? AND thread_root_id IS NULL ORDER BY created_at DESC LIMIT ?')
+    .all(req.params.id, UNPAGED_CAP + 1);
+  const capped = newestFirst.length > UNPAGED_CAP;
+  const rows = (capped ? newestFirst.slice(0, UNPAGED_CAP) : newestFirst).reverse();
   const list = rows.map((r) => enrichMessageForUser(r, req.user.id));
-  res.setHeader('X-Total-Count', String(list.length));
-  res.setHeader('X-Has-More', 'false');
-  res.setHeader('X-Next-Cursor', '');
+  const totalCount = capped
+    ? db.prepare('SELECT COUNT(*) AS c FROM messages WHERE channel_id = ? AND thread_root_id IS NULL').get(req.params.id)?.c || list.length
+    : list.length;
+  res.setHeader('X-Total-Count', String(totalCount));
+  res.setHeader('X-Has-More', capped ? 'true' : 'false');
+  res.setHeader('X-Next-Cursor', capped && rows[0]?.created_at ? rows[0].created_at : '');
   res.json(list);
 });
 
