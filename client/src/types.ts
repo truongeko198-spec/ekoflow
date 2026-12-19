@@ -300,6 +300,7 @@ export interface Channel {
   mention_count?: number;
   thread_unread_count?: number;
   notification_mode?: 'all' | 'mentions' | 'mute';
+  muted_until?: string | null;
   draft_content?: string;
   pinned_message_id: string | null;
   created_at: string;

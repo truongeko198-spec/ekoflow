@@ -42,7 +42,14 @@
     "muteChat": "Mute",
     "unmuteChat": "Unmute",
     "channelListAria": "Chat list",
-    "markUnread": "Mark as unread"
+    "markUnread": "Mark as unread",
+    "notifyMenu": "Notification settings",
+    "notifyAll": "All messages",
+    "mute1h": "Mute for 1 hour",
+    "mute8h": "Mute for 8 hours",
+    "mute1d": "Mute for 1 day",
+    "muteForever": "Mute until I turn it back on",
+    "mutedUntil": "Muted until {{time}}"
   },
   "dnd": {
     "title": "Do Not Disturb (DND)",
