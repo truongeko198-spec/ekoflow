@@ -165,14 +165,25 @@ export function createWorkProRouter({ db, broadcast }) {
   });
 
   router.post('/sprints', requireNonGuest, (req, res) => {
-    const { name, goal = '', project_id = 'proj-ekotech', start_date, end_date } = req.body || {};
+    const { name, goal = '', project_id = null, start_date, end_date } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'Vui lòng nhập tên Sprint' });
     if (!ISO_DATE.test(String(start_date)) || !ISO_DATE.test(String(end_date))) return res.status(400).json({ error: 'Ngày bắt đầu/kết thúc không hợp lệ' });
     if (start_date > end_date) return res.status(400).json({ error: 'Ngày kết thúc phải sau ngày bắt đầu' });
+    // The project must belong to this company. Without one, use the company's first project
+    // (it used to default to the demo company's 'proj-ekotech' for everyone).
+    const sprintOrgId = getUserOrgId(req);
+    const project = project_id
+      ? db.prepare("SELECT id FROM task_projects WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(String(project_id), sprintOrgId)
+      : db.prepare("SELECT id FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC LIMIT 1").get(sprintOrgId);
+    if (!project) {
+      return res
+        .status(project_id ? 404 : 400)
+        .json({ error: project_id ? 'Không tìm thấy dự án' : 'Hãy tạo một dự án trước khi tạo Sprint', code: project_id ? 'PROJECT_NOT_FOUND' : 'PROJECT_REQUIRED' });
+    }
     const id = `spr-${uuid().slice(0, 8)}`;
     const status = start_date <= today() && end_date >= today() ? 'active' : 'planned';
     db.prepare('INSERT INTO task_sprints (id, org_id, project_id, name, goal, start_date, end_date, status, created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(
-      id, getUserOrgId(req), project_id, String(name).trim(), String(goal), start_date, end_date, status, new Date().toISOString(),
+      id, sprintOrgId, project.id, String(name).trim(), String(goal), start_date, end_date, status, new Date().toISOString(),
     );
     const sprint = serializeSprint(db.prepare('SELECT * FROM task_sprints WHERE id = ?').get(id));
     broadcast('sprint:updated', sprint, null, { orgId: getUserOrgId(req) });
@@ -670,7 +681,13 @@ export function createWorkProRouter({ db, broadcast }) {
     res.json(rows.map((r) => ({ ...r, options: parseJson(r.options_json, []) })));
   });
 
+  // Custom fields are shared by every task in the company, so only people who manage work
+  // (admins, or roles with task:delete such as managers) may add or remove them.
+  const canManageTaskFields = (req) => hasPermission(db, req.user, '*') || hasPermission(db, req.user, 'task:delete');
+  const TASK_FIELD_DENIED = { error: 'Chỉ quản lý mới được thêm hoặc xóa trường tùy chỉnh', code: 'TASK_FIELD_MANAGE_REQUIRED' };
+
   router.post('/tasks/custom-fields', requireNonGuest, (req, res) => {
+    if (!canManageTaskFields(req)) return res.status(403).json(TASK_FIELD_DENIED);
     const { name, field_type = 'text', options = [] } = req.body || {};
     if (!String(name || '').trim()) return res.status(400).json({ error: 'Vui lòng nhập tên trường' });
     if (!['text', 'number', 'select', 'date', 'checkbox'].includes(field_type)) {
@@ -691,6 +708,7 @@ export function createWorkProRouter({ db, broadcast }) {
   });
 
   router.delete('/tasks/custom-fields/:id', requireNonGuest, (req, res) => {
+    if (!canManageTaskFields(req)) return res.status(403).json(TASK_FIELD_DENIED);
     const info = db.prepare('DELETE FROM task_custom_fields WHERE id = ? AND org_id = ?').run(req.params.id, getUserOrgId(req));
     if (!info.changes) return res.status(404).json({ error: 'Không tìm thấy trường tùy chỉnh' });
     res.json({ ok: true });
