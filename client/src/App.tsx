@@ -355,8 +355,13 @@ function MainWorkspaceApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Muted and archived chats don't count toward the badge (like Telegram); a mention in one still does.
   const unreadTotal = useMemo(
-    () => ws.channels.reduce((sum, c) => sum + (c.unread_count || 0), 0),
+    () =>
+      ws.channels.reduce((sum, c) => {
+        const quiet = c.archived || c.notification_mode === 'mute';
+        return sum + (quiet ? c.mention_count || 0 : c.unread_count || 0);
+      }, 0),
     [ws.channels],
   );
   const unreadNotifCount = useMemo(
@@ -369,6 +374,17 @@ function MainWorkspaceApp() {
     window.ekoflowDesktop
       ?.setBadgeCount?.(desktopBadgeCount)
       .catch((err: unknown) => console.warn('Failed to update taskbar badge count:', err));
+    // Installed web app: the same number on its icon, where the browser supports it.
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (!window.ekoflowDesktop && typeof nav.setAppBadge === 'function') {
+      const p = desktopBadgeCount > 0 ? nav.setAppBadge(desktopBadgeCount) : nav.clearAppBadge?.();
+      p?.catch?.(() => {
+        /* not allowed here (e.g. not installed): ignore */
+      });
+    }
+    // And in the browser tab title, so a background tab shows there is something new.
+    const base = document.title.replace(/^\(\d+\+?\)\s*/, '');
+    document.title = desktopBadgeCount > 0 ? `(${desktopBadgeCount > 99 ? '99+' : desktopBadgeCount}) ${base}` : base;
   }, [desktopBadgeCount]);
   const openTasksCount = useMemo(
     () => ws.tasks.filter((t) => t.status !== 'done').length,
