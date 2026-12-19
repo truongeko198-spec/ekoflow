@@ -2593,7 +2593,14 @@ export function ensureFts5Search() {
         COALESCE(NEW.content, '')
       );
     END;
-    CREATE TRIGGER IF NOT EXISTS trg_fts_messages_au AFTER UPDATE ON messages BEGIN
+    -- Only edits that change what is searchable rewrite the index. Reactions, pins, read marks
+    -- and the like update other columns and must not delete and re-insert two FTS rows each.
+    -- Dropped first so databases created with the old "AFTER UPDATE ON messages" form pick it up.
+    -- Note: fts_messages duplicates messages_fts (same text, same tokenizer; messages_fts also has
+    -- channel_id and a folded column). Its only readers are searchFtsIds('fts_messages') in the
+    -- global search and a row count in platformOps, so it can be retired in a later change.
+    DROP TRIGGER IF EXISTS trg_fts_messages_au;
+    CREATE TRIGGER trg_fts_messages_au AFTER UPDATE OF content, recalled, channel_id ON messages BEGIN
       DELETE FROM fts_messages WHERE id = OLD.id;
       INSERT INTO fts_messages (id, org_id, content)
       SELECT NEW.id, COALESCE((SELECT org_id FROM channels WHERE id = NEW.channel_id), 'org-ekotech'), COALESCE(NEW.content, '')
@@ -2613,7 +2620,8 @@ export function ensureFts5Search() {
         REPLACE(REPLACE(COALESCE(NEW.content, ''), 'đ', 'd'), 'Đ', 'D')
       );
     END;
-    CREATE TRIGGER IF NOT EXISTS trg_messages_fts_au AFTER UPDATE ON messages BEGIN
+    DROP TRIGGER IF EXISTS trg_messages_fts_au;
+    CREATE TRIGGER trg_messages_fts_au AFTER UPDATE OF content, recalled, channel_id ON messages BEGIN
       DELETE FROM messages_fts WHERE id = OLD.id;
       INSERT INTO messages_fts (id, channel_id, org_id, content, content_fold)
       SELECT
