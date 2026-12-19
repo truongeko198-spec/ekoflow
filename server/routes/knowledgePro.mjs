@@ -290,6 +290,9 @@ export function createKnowledgeProRouter({ db, broadcast }) {
       for (const e of entries) {
         if (!['user', 'department', 'group'].includes(e?.subject_type) || !e?.subject_id) return res.status(400).json({ error: 'Đối tượng chia sẻ không hợp lệ' });
         if (!ACCESS_LEVELS.includes(e.access_level)) return res.status(400).json({ error: 'Mức quyền không hợp lệ' });
+        if (e.subject_type === 'user' && !isUserInOrg(db, e.subject_id, doc.org_id || 'org-ekotech')) {
+          return res.status(400).json({ error: 'Người được chia sẻ không thuộc tổ chức này' });
+        }
       }
     }
     const now = new Date().toISOString();
@@ -508,8 +511,16 @@ export function createKnowledgeProRouter({ db, broadcast }) {
   });
 
   router.delete('/links/:id', requireNonGuest, (req, res) => {
-    const info = db.prepare('DELETE FROM entity_links WHERE id = ? AND org_id = ?').run(req.params.id, getUserOrgId(req));
-    if (!info.changes) return res.status(404).json({ error: 'Không tìm thấy liên kết' });
+    const orgId = getUserOrgId(req);
+    const existing = db.prepare('SELECT * FROM entity_links WHERE id = ? AND org_id = ?').get(req.params.id, orgId);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy liên kết' });
+    const canDelete =
+      existing.created_by === req.user.id ||
+      hasPermission(db, req.user, '*') ||
+      (canSeeLinkedEntity(db, existing.source_type, existing.source_id, req.user) &&
+        canSeeLinkedEntity(db, existing.target_type, existing.target_id, req.user));
+    if (!canDelete) return res.status(403).json({ error: 'Bạn không có quyền xóa liên kết này' });
+    db.prepare('DELETE FROM entity_links WHERE id = ? AND org_id = ?').run(req.params.id, orgId);
     res.json({ ok: true });
   });
 

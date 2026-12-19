@@ -196,12 +196,19 @@ export function readVersionRangeBuffer(version, start, end) {
 
 export function streamVersionWithRange(version, mimeType, req, res, { downloadName = null } = {}) {
   const totalSize = version.size_bytes;
+  const effectiveMime = String(mimeType || 'application/octet-stream').trim();
+  const inlineSafe = /^(image\/(png|jpe?g|gif|webp|avif|bmp)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/pdf|text\/plain)$/i.test(effectiveMime);
   res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Content-Type', mimeType || 'application/octet-stream');
+  res.setHeader('Content-Type', effectiveMime);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('ETag', `"${version.full_hash}"`);
 
-  if (downloadName) {
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(downloadName)}`);
+  if (downloadName || !inlineSafe) {
+    const safeDownloadName = downloadName || 'file';
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(safeDownloadName)}`);
+  }
+  if (!inlineSafe) {
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
   }
 
   if (totalSize === 0) {
