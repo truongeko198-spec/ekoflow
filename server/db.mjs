@@ -2375,6 +2375,13 @@ db.exec(`
     PRIMARY KEY (user_id, thread_root_id)
   );
   CREATE INDEX IF NOT EXISTS idx_thread_reads_user_ch ON thread_reads(user_id, channel_id);
+  CREATE TABLE IF NOT EXISTS thread_follows (
+    thread_root_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    following INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (thread_root_id, user_id)
+  );
 
   CREATE TABLE IF NOT EXISTS message_edit_history (
     id TEXT PRIMARY KEY,

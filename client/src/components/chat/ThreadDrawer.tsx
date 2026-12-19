@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Send, MessageSquare } from 'lucide-react';
+import { X, Send, MessageSquare, Bell, BellOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, formatTimeShort } from '../../api';
 import type { ChatMessage, User } from '../../types';
 
@@ -24,6 +25,8 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
   const [replies, setReplies] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
+  const [following, setFollowing] = useState<boolean | null>(null);
+  const { t } = useTranslation('chat');
 
   async function loadThread(id: string) {
     setLoading(true);
@@ -31,6 +34,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
       const res = await api.getThread(id);
       setRoot(res.root);
       setReplies(res.replies || []);
+      setFollowing(typeof res.following === 'boolean' ? res.following : null);
       try {
         await api.markThreadRead(id);
         if (res.root?.channel_id) {
@@ -83,9 +87,34 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
           <MessageSquare className="w-4 h-4 text-[#0052FF]" />
           <span className="text-xs font-extrabold uppercase tracking-wider">Luồng phản hồi (Thread)</span>
         </div>
-        <button onClick={onClose} aria-label="Đóng Thread" data-testid="close-thread-drawer" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {following !== null && root && (
+            <button
+              type="button"
+              data-testid="thread-follow-btn"
+              aria-pressed={following}
+              onClick={async () => {
+                const next = !following;
+                setFollowing(next);
+                try {
+                  await api.setThreadFollow(root.id, next);
+                  onShowNotice?.(next ? t('topics.followOn') : t('topics.followOff'));
+                } catch (err) {
+                  setFollowing(!next);
+                  onShowNotice?.(err instanceof Error ? err.message : t('topics.followFailed'));
+                }
+              }}
+              title={following ? t('topics.unfollow') : t('topics.follow')}
+              className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold hover:bg-[var(--bg-hover)] cursor-pointer"
+            >
+              {following ? <BellOff className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5 text-[#0052FF]" />}
+              {following ? t('topics.unfollow') : t('topics.follow')}
+            </button>
+          )}
+          <button onClick={onClose} aria-label="Đóng Thread" data-testid="close-thread-drawer" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
