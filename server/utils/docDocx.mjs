@@ -32,7 +32,7 @@ function detectImageType(buf, mimeHint = '') {
   return null;
 }
 
-function readBlockImageBuffer({ db, block, uploadsDir }) {
+function readBlockImageBuffer({ db, block, uploadsDir, viewer, orgId, canReadCloudFile, canReadUpload }) {
   const url = String(block?.imageUrl || '');
   if (url.startsWith('data:image/')) {
     const match = /^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/.exec(url);
@@ -44,13 +44,22 @@ function readBlockImageBuffer({ db, block, uploadsDir }) {
   }
   if (block?.fileId && db) {
     try {
-      const file = db.prepare('SELECT current_version_id, mime_type, size_bytes FROM cloud_files WHERE id = ?').get(block.fileId);
-      if (file?.current_version_id && file.size_bytes > 0) {
-        const ver = db.prepare('SELECT * FROM cloud_file_versions WHERE id = ?').get(file.current_version_id);
-        if (ver) {
-          const buf = readVersionRangeBuffer(ver, 0, Math.max(0, Number(ver.size_bytes || file.size_bytes) - 1));
-          const imgType = detectImageType(buf, file.mime_type || block.mimeType);
-          if (imgType && buf.length > 0) return { buf, imgType };
+      const file = db.prepare('SELECT * FROM cloud_files WHERE id = ?').get(block.fileId);
+      if (file) {
+        const allowed = canReadCloudFile
+          ? Boolean(canReadCloudFile(file))
+          : viewer
+            ? false
+            : orgId
+              ? (file.org_id || 'org-ekotech') === orgId && !file.trashed
+              : !file.trashed;
+        if (allowed && file.current_version_id && file.size_bytes > 0) {
+          const ver = db.prepare('SELECT * FROM cloud_file_versions WHERE id = ?').get(file.current_version_id);
+          if (ver) {
+            const buf = readVersionRangeBuffer(ver, 0, Math.max(0, Number(ver.size_bytes || file.size_bytes) - 1));
+            const imgType = detectImageType(buf, file.mime_type || block.mimeType);
+            if (imgType && buf.length > 0) return { buf, imgType };
+          }
         }
       }
     } catch {}
@@ -58,18 +67,21 @@ function readBlockImageBuffer({ db, block, uploadsDir }) {
   if (url.startsWith('/uploads/') && uploadsDir) {
     try {
       const safeName = path.basename(url.replace('/uploads/', '').split('?')[0]);
-      const fullPath = path.join(uploadsDir, safeName);
-      if (fs.existsSync(fullPath)) {
-        const buf = fs.readFileSync(fullPath);
-        const imgType = detectImageType(buf, block.mimeType || safeName);
-        if (imgType && buf.length > 0) return { buf, imgType };
+      const allowed = canReadUpload ? Boolean(canReadUpload(safeName)) : !viewer;
+      if (allowed) {
+        const fullPath = path.join(uploadsDir, safeName);
+        if (fs.existsSync(fullPath)) {
+          const buf = fs.readFileSync(fullPath);
+          const imgType = detectImageType(buf, block.mimeType || safeName);
+          if (imgType && buf.length > 0) return { buf, imgType };
+        }
       }
     } catch {}
   }
   return null;
 }
 
-export async function exportDocToDocxBuffer({ db, doc, uploadsDir }) {
+export async function exportDocToDocxBuffer({ db, doc, uploadsDir, viewer, orgId, canReadCloudFile, canReadUpload }) {
   const title = String(doc?.title || 'Tài liệu không có tiêu đề').trim();
   const blocks = Array.isArray(doc?.blocks) ? doc.blocks : [];
   const children = [
@@ -199,7 +211,7 @@ export async function exportDocToDocxBuffer({ db, doc, uploadsDir }) {
         break;
       }
       case 'image': {
-        const resolved = readBlockImageBuffer({ db, block: b, uploadsDir });
+        const resolved = readBlockImageBuffer({ db, block: b, uploadsDir, viewer, orgId, canReadCloudFile, canReadUpload });
         if (resolved) {
           children.push(
             new Paragraph({

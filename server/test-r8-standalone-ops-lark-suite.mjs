@@ -192,11 +192,19 @@ async function run() {
     });
 
     await step('4. EkoMail Attachments Hub aggregates attachments cleanly across inbox/sent', async () => {
+      const cfRes = await admin.http.post('/api/cloud/files/create-text', {
+        name: 'Hop-dong-Q4-EkoTech.pdf',
+        mime_type: 'application/pdf',
+        content: 'Hop dong Q4 EkoTech',
+        visibility: 'team',
+      });
+      assert.equal(cfRes.status, 201);
+      const cf = cfRes.data.file;
       const mail = await admin.http.post('/api/mail', {
         to_emails: ['giahuy@ekotech.io.vn'],
         subject: 'Gửi hợp đồng đối tác Q4',
         body: 'Đính kèm file hợp đồng.',
-        cloud_files: [{ id: 'cf-r8-1', name: 'Hop-dong-Q4-EkoTech.pdf', size: 245760, mime_type: 'application/pdf' }],
+        cloud_files: [{ id: cf.id, name: cf.name, size: cf.size_bytes, mime_type: cf.mime_type }],
       });
       assert.equal(mail.status, 201);
 

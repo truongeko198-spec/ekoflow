@@ -6,6 +6,7 @@ import { v4 as uuid } from 'uuid';
 import { decryptSecret } from './cryptoVault.mjs';
 import { ensureFreshOAuthAccessToken } from './mailOAuth.mjs';
 import { readVersionRangeBuffer } from './cloud.mjs';
+import { cloudFileAccessLevel } from './utils/cloudAcl.mjs';
 import { parseJson, serializeEmail } from './db.mjs';
 import { applyMailRulesToEmail, extractIcsInvite } from './utils/mailEngine.mjs';
 import { maybeTriggerOooAutoReply } from './routes/larkDesktop.mjs';
@@ -296,21 +297,27 @@ export async function verifySmtpAccount(db, account) {
   }
 }
 
-export function buildCloudAttachments(db, cloudFiles = []) {
+export function buildCloudAttachments(db, cloudFiles = [], opts = {}) {
   if (!Array.isArray(cloudFiles) || cloudFiles.length === 0) return [];
   const attachments = [];
   let totalBytes = 0;
+  const orgId = opts?.orgId || null;
+  const senderUser = opts?.senderUser || null;
 
   for (const item of cloudFiles) {
-    if (!item?.id) continue;
+    const fileId = typeof item === 'string' ? item : item?.id;
+    if (!fileId) continue;
+    const cfRow = db.prepare('SELECT * FROM cloud_files WHERE id = ? AND trashed = 0 LIMIT 1').get(fileId);
+    if (!cfRow) continue;
+    const fileOrgId = cfRow.org_id || 'org-ekotech';
+    if (orgId && fileOrgId !== orgId) continue;
+    if (senderUser && cloudFileAccessLevel(db, cfRow, senderUser, fileOrgId) === null) continue;
     const ver = db
       .prepare(
-        `SELECT cf.name as file_name, cf.mime_type as file_mime, cfv.*
-         FROM cloud_files cf
-         JOIN cloud_file_versions cfv ON cfv.file_id = cf.id AND cfv.version_num = cf.current_version_num
-         WHERE cf.id = ? LIMIT 1`,
+        `SELECT * FROM cloud_file_versions
+         WHERE file_id = ? AND version_num = ? LIMIT 1`,
       )
-      .get(item.id);
+      .get(cfRow.id, cfRow.current_version_num);
     if (!ver) continue;
     const sizeBytes = Number(ver.size_bytes || 0);
     if (totalBytes + sizeBytes > MAX_ATTACHMENT_TOTAL_BYTES) continue;
@@ -319,9 +326,9 @@ export function buildCloudAttachments(db, cloudFiles = []) {
       sizeBytes > 0 ? readVersionRangeBuffer(ver, 0, sizeBytes - 1) : Buffer.alloc(0);
     totalBytes += buf.length;
     attachments.push({
-      filename: item.name || ver.file_name || 'attachment.bin',
+      filename: (typeof item === 'object' ? item.name : null) || cfRow.name || 'attachment.bin',
       content: buf,
-      contentType: item.mime_type || ver.file_mime || 'application/octet-stream',
+      contentType: (typeof item === 'object' ? item.mime_type : null) || cfRow.mime_type || 'application/octet-stream',
     });
   }
   return attachments;
@@ -366,7 +373,9 @@ export async function processOutboxItem(db, broadcast, outboxId) {
     const ccList = parseJson(outbox.cc_emails_json, []);
     const bccList = parseJson(outbox.bcc_emails_json, []);
     const cloudFiles = parseJson(outbox.attachments_json, []);
-    const attachments = buildCloudAttachments(db, cloudFiles);
+    const rawSender = emailRow?.owner_user_id ? db.prepare('SELECT * FROM users WHERE id = ?').get(emailRow.owner_user_id) : null;
+    const senderUser = rawSender ? { ...rawSender, active_org_id: orgId } : null;
+    const attachments = buildCloudAttachments(db, cloudFiles, { orgId, senderUser });
 
     const senderDisplay = account.display_name || emailRow?.from_name || 'EkoMail';
     const fromAddr = account.email_address || emailRow?.from_email;
