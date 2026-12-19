@@ -816,6 +816,7 @@ function MainWorkspaceApp() {
             void startAndOpenCall(channel_id, title);
           }}
           onRefreshChannels={ws.refreshChannels}
+          onMarkUnread={ws.markChannelUnread}
           onReloadMessages={ws.loadMessages}
           hasMoreMessages={Boolean(ws.channelPaging[ws.activeChannelId]?.hasMore)}
           loadingOlderMessages={Boolean(ws.channelPaging[ws.activeChannelId]?.loadingMore)}

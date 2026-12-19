@@ -30,6 +30,7 @@ import {
   Users,
   AlertTriangle,
   CheckCheck,
+  MailOpen,
   Bell,
   BellOff,
   CheckCircle2,
@@ -150,6 +151,7 @@ interface ChatViewProps {
   onNavigateTab: (tab: NavTab) => void;
   onStartHuddle: (channelId: string, title: string) => void;
   onRefreshChannels: () => void;
+  onMarkUnread?: (channelId: string, messageId?: string) => Promise<unknown>;
   onReloadMessages: (channelId: string) => void;
   hasMoreMessages?: boolean;
   loadingOlderMessages?: boolean;
@@ -340,6 +342,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onNavigateTab,
   onStartHuddle,
   onRefreshChannels,
+  onMarkUnread,
   onReloadMessages,
   hasMoreMessages = false,
   loadingOlderMessages = false,
@@ -708,6 +711,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
       showNotice(err instanceof Error ? err.message : t('errors.pinChat'));
     } finally {
       setPinningChannelId(null);
+    }
+  }
+
+  async function markChatUnread(channelId: string, messageId?: string) {
+    if (!onMarkUnread) return;
+    try {
+      await onMarkUnread(channelId, messageId);
+      showNotice(t('actions.markUnreadSuccess'));
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.markUnread'));
     }
   }
 
@@ -1292,7 +1305,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 return (
                   <React.Fragment key={ch.id}>
                     <div
-                      className={`w-full flex items-stretch rounded-xl transition ${
+                      className={`group w-full flex items-stretch rounded-xl transition ${
                         active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--bg-hover)]'
                       }`}
                     >
@@ -1393,6 +1406,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         className="shrink-0 px-1.5 cursor-pointer text-[#0052FF] disabled:opacity-40"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {!unread && !mentionUnread && onMarkUnread && (
+                      <button
+                        type="button"
+                        data-testid={`channel-unread-${ch.id}`}
+                        title={t('sidebar.markUnread')}
+                        aria-label={t('sidebar.markUnread')}
+                        onClick={() => void markChatUnread(ch.id)}
+                        className="shrink-0 px-1.5 cursor-pointer text-[var(--text-muted)] opacity-0 group-hover:opacity-100 focus:opacity-100"
+                      >
+                        <MailOpen className="w-3.5 h-3.5" />
                       </button>
                     )}
                     <button
@@ -2227,6 +2252,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         <button onClick={() => setForwardingMsg(m)} title={t('actions.forward')} className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer">
                           <Forward className="w-3.5 h-3.5" />
                         </button>
+                        {onMarkUnread && !m.thread_root_id && !String(m.id).startsWith('pending-') && (
+                          <button
+                            data-testid="chat-mark-unread-btn"
+                            onClick={() => void markChatUnread(m.channel_id, m.id)}
+                            title={t('actions.markUnreadFromHere')}
+                            className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                          >
+                            <MailOpen className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           data-testid="chat-fav-msg-btn"
                           onClick={async () => {

@@ -687,6 +687,11 @@ export const api = {
     request<any>(`/api/channels/${id}/members/${userId}`, { method: 'PATCH', body: JSON.stringify(body) }),
   removeChannelMember: (id: string, userId: string) =>
     request<any>(`/api/channels/${id}/members/${userId}`, { method: 'DELETE' }),
+  markChannelUnread: (channelId: string, messageId?: string) =>
+    request<{ ok: boolean; channel_id: string; unread_count: number; mention_count: number; last_read_message_id: string | null }>(
+      `/api/channels/${channelId}/mark-unread`,
+      { method: 'POST', body: JSON.stringify(messageId ? { message_id: messageId } : {}) },
+    ),
   markRead: (channelId: string, messageIds?: string[]) =>
     request<{ ok: boolean; count?: number; unread_count?: number; mention_count?: number; last_read_at?: string }>(
       `/api/channels/${channelId}/read`,
