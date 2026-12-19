@@ -6,7 +6,7 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { getUserOrgId, hashPassword, requirePermission, requirePlatformOperator, writeAudit } from '../auth.mjs';
 import { getCloudStats, runGarbageCollect } from '../cloud.mjs';
-import { decryptSecret, encryptSecret } from '../cryptoVault.mjs';
+import { decryptSecret, encryptSecret, secretAad } from '../cryptoVault.mjs';
 import { DATA_DIR, ensureBillingAndAdsDefaults, parseJson, rebuildFts5Index } from '../db.mjs';
 import { getPublicOAuthStatus, upsertOrgOAuthApp } from '../mailOAuth.mjs';
 import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
@@ -378,7 +378,10 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
     }
     const nextAccessKey = access_key_id !== undefined ? String(access_key_id).trim() : existing?.access_key_id || '';
     const nextSecret = secret_access_key
-      ? encryptSecret(String(secret_access_key).trim(), { db })
+      ? encryptSecret(String(secret_access_key).trim(), {
+          db,
+          aad: secretAad('r2_buffer_configs', 'secret_key_enc', orgId),
+        })
       : existing?.secret_key_enc || '';
     const nextTtl = buffer_ttl_hours !== undefined ? Math.max(1, Math.min(720, Number(buffer_ttl_hours) || 24)) : Number(existing?.buffer_ttl_hours || 24);
     const nextMode = web_storage_mode === 'allow_web_cache' ? 'allow_web_cache' : 'read_only_redirect';
@@ -941,7 +944,16 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
     const readVal = (field) =>
       db.prepare('SELECT value FROM bot_settings WHERE key = ?').get(`platform-global:${field}`)?.value || '';
     const turnPassEnc = readVal('rtc_turn_pass');
-    const hasTurnPass = Boolean((turnPassEnc && decryptSecret(turnPassEnc, { db, orgId: 'platform-global', context: 'vault:rtc-turn' })) || process.env.EKOFLOW_TURN_PASS);
+    const hasTurnPass = Boolean(
+      (turnPassEnc &&
+        decryptSecret(turnPassEnc, {
+          db,
+          orgId: 'platform-global',
+          context: 'vault:rtc-turn',
+          aad: secretAad('bot_settings', 'value', 'platform-global:rtc_turn_pass'),
+        })) ||
+        process.env.EKOFLOW_TURN_PASS,
+    );
     res.json({
       turn_url: readVal('rtc_turn_url') || process.env.EKOFLOW_TURN_URL || '',
       turn_user: readVal('rtc_turn_user') || process.env.EKOFLOW_TURN_USER || '',
@@ -978,7 +990,15 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
     if (!turnUrl) {
       upsertGlobal('rtc_turn_pass', '');
     } else if (typeof turnPassRaw === 'string' && turnPassRaw.trim()) {
-      upsertGlobal('rtc_turn_pass', encryptSecret(turnPassRaw.trim(), { db, orgId: 'platform-global', context: 'vault:rtc-turn' }));
+      upsertGlobal(
+        'rtc_turn_pass',
+        encryptSecret(turnPassRaw.trim(), {
+          db,
+          orgId: 'platform-global',
+          context: 'vault:rtc-turn',
+          aad: secretAad('bot_settings', 'value', 'platform-global:rtc_turn_pass'),
+        }),
+      );
     }
     writeAudit(db, {
       actor_id: req.user.id,

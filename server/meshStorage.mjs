@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { v4 as uuid } from 'uuid';
-import { decryptSecret, ensureOrgDek, getOrgDek } from './cryptoVault.mjs';
+import { decryptSecret, ensureOrgDek, getOrgDek, secretAad } from './cryptoVault.mjs';
 import { FREE_STORAGE_QUOTA_BYTES } from './utils/planConfig.mjs';
 import { assertPublicHostAsync, checkOutboundUrl } from './utils/safeOutbound.mjs';
 
@@ -203,7 +203,11 @@ function resolveR2Credentials(db, r2Config) {
   const accessKeyId = (process.env.CF_R2_ACCESS_KEY_ID || r2Config?.access_key_id || '').trim();
   let secretAccessKey = (process.env.CF_R2_SECRET_ACCESS_KEY || '').trim();
   if (!secretAccessKey && r2Config?.secret_key_enc) {
-    secretAccessKey = decryptSecret(r2Config.secret_key_enc, { db }) || '';
+    secretAccessKey =
+      decryptSecret(r2Config.secret_key_enc, {
+        db,
+        aad: secretAad('r2_buffer_configs', 'secret_key_enc', r2Config.org_id || 'org-ekotech'),
+      }) || '';
   }
   const customEndpoint = (process.env.CF_R2_ENDPOINT || r2Config?.endpoint_url || '').trim();
   return { accountId, bucket, accessKeyId, secretAccessKey, customEndpoint };
@@ -1037,6 +1041,58 @@ export async function runProofOfStorageAudit(db, orgId = 'org-ekotech', broadcas
     manifests_healed: healResult.manifests_healed || 0,
     shards_regenerated: healResult.shards_regenerated || 0,
   };
+}
+
+export function rewrapOrgMeshManifests(db, orgId = 'org-ekotech', options = {}) {
+  const oid = orgId || 'org-ekotech';
+  const batchSize = Math.max(1, Math.min(2000, Number(options?.batchSize) || 500));
+  const failedItems = Array.isArray(options?.failedItems) ? options.failedItems : null;
+  const onFailure = typeof options?.onFailure === 'function' ? options.onFailure : null;
+  const activeDek = ensureOrgDek(db, oid);
+  const selectBatch = db.prepare(
+    "SELECT id, org_id, key_envelope_json, org_key_version FROM mesh_manifests WHERE COALESCE(org_id, 'org-ekotech') = ? AND COALESCE(e2ee_mode, 'server') = 'server' AND id > ? ORDER BY id ASC LIMIT ?",
+  );
+  const upd = db.prepare('UPDATE mesh_manifests SET key_envelope_json = ?, org_key_version = ? WHERE id = ?');
+
+  let rewrapped = 0;
+  let lastId = '';
+  while (true) {
+    const rows = selectBatch.all(oid, lastId, batchSize);
+    if (!rows.length) break;
+    lastId = rows[rows.length - 1].id;
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const r of rows) {
+        const rawEnvelope = String(r.key_envelope_json ?? '');
+        let env = null;
+        try {
+          env = rawEnvelope ? JSON.parse(rawEnvelope) : {};
+          if (!env?.wrapped_dek) continue;
+          const rowOrg = r.org_id || oid;
+          const dek = unwrapEnvelopeDek(db, rowOrg, env);
+          env.wrapped_dek = wrapDekWithKek(dek, activeDek.dekBuffer, activeDek.keyVersion);
+          env.org_key_version = activeDek.keyVersion;
+          upd.run(JSON.stringify(env), activeDek.keyVersion, r.id);
+          rewrapped++;
+        } catch (err) {
+          const item = {
+            table: 'mesh_manifests',
+            column: 'key_envelope_json',
+            id: r.id,
+            error: err?.message || String(err),
+          };
+          if (onFailure) onFailure(item);
+          else if (failedItems) failedItems.push(item);
+        }
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      try { db.exec('ROLLBACK'); } catch {}
+      throw err;
+    }
+  }
+  return rewrapped;
 }
 
 export function startMeshHealthWorker(db, broadcast) {

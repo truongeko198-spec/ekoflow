@@ -129,7 +129,7 @@ import { createPulseRouter } from './routes/pulse.mjs';
 import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, serializeNotificationPrefs, startNotificationScheduler } from './pushEngine.mjs';
 import { closeAllSockets, flushAllCollabRooms, sendToUser } from './ws.mjs';
 import { startMeshHealthWorker } from './meshStorage.mjs';
-import { decryptSecret, encryptSecret } from './cryptoVault.mjs';
+import { decryptSecret, encryptSecret, secretAad } from './cryptoVault.mjs';
 import {
   getInfraReadinessReport,
   initReadyInfrastructure,
@@ -249,6 +249,7 @@ import { GeminiError } from './utils/gemini.mjs';
 import { ensureLinkPreviewTable, getLinkPreviewCached } from './utils/linkPreview.mjs';
 import {
   getOrgGeminiCipher,
+  getOrgGeminiKeyRow,
   getTranslateDictionaryMode,
   isPlausibleGeminiKey,
   setOrgGeminiCipher,
@@ -3312,7 +3313,11 @@ app.patch('/api/bot/settings', requirePermission(db, '*'), (req, res) => {
   if (keyVal && !isPlausibleGeminiKey(keyVal)) {
     return res.status(400).json({ error: 'Khóa Gemini không đúng định dạng', code: 'GEMINI_KEY_INVALID' });
   }
-  setOrgGeminiCipher(db, orgId, keyVal ? encryptSecret(keyVal, { db, orgId }) : null);
+  setOrgGeminiCipher(
+    db,
+    orgId,
+    keyVal ? encryptSecret(keyVal, { db, orgId, aad: secretAad('bot_settings', 'value', `${orgId}:gemini_api_key`) }) : null,
+  );
   writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'bot.settings_update', target_type: 'bot', detail: { has_gemini_key: Boolean(keyVal) } });
   res.json({ has_gemini_key: Boolean(keyVal) });
 });
@@ -9363,12 +9368,17 @@ app.post('/api/translate', requireAuth, async (req, res) => {
 
   const orgId = getUserOrgId(req);
   const dictionaryMode = isTranslateDictionaryMode(orgId);
-  const gemCipher = getOrgGeminiKey(orgId);
+  const gemRow = getOrgGeminiKeyRow(db, orgId);
+  const gemCipher = gemRow?.value || '';
   let aiError = null;
 
   if (gemCipher) {
     try {
-      const gemKey = decryptSecret(gemCipher, { db, orgId });
+      const gemKey = decryptSecret(gemCipher, {
+        db,
+        orgId,
+        aad: secretAad('bot_settings', 'value', gemRow.key || `${orgId}:gemini_api_key`),
+      });
       const translated = await translateWithGemini({ apiKey: gemKey, text, targetLang });
       return res.json({ translated, source: 'gemini', target_lang: targetLang });
     } catch (err) {

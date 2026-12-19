@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid';
 import { canAccessChannel, parseJson, searchFtsIds } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
 import { docAccessLevel } from './knowledgePro.mjs';
-import { decryptSecret, encryptSecret } from '../cryptoVault.mjs';
+import { decryptSecret, encryptSecret, secretAad } from '../cryptoVault.mjs';
 import { deliverSingleWebhook } from '../utils/webhooks.mjs';
 import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { runUnifiedGlobalSearch } from '../utils/searchEngine.mjs';
@@ -46,7 +46,11 @@ const PUBLIC_POLICY_KEYS = ['watermark_enabled', 'dlp_block_guest_download', 'dl
 function serializeHook(db, row, revealSecret = false) {
   if (!row) return null;
   const { secret, ...rest } = row;
-  const plainSecret = decryptSecret(secret, { db, orgId: row.org_id || 'org-ekotech' });
+  const plainSecret = decryptSecret(secret, {
+    db,
+    orgId: row.org_id || 'org-ekotech',
+    aad: secretAad('enterprise_webhooks', 'secret', row.id),
+  });
   return {
     ...rest,
     enabled: Boolean(row.enabled),
@@ -95,7 +99,11 @@ export function createPlatformEnterpriseRouter({ db }) {
     const id = `whk-${uuid().slice(0, 8)}`;
     const orgId = getUserOrgId(req);
     const rawSecret = `whsec_${crypto.randomBytes(18).toString('hex')}`;
-    const storedSecret = encryptSecret(rawSecret, { db, orgId });
+    const storedSecret = encryptSecret(rawSecret, {
+      db,
+      orgId,
+      aad: secretAad('enterprise_webhooks', 'secret', id),
+    });
     const now = new Date().toISOString();
     db.prepare(
       'INSERT INTO enterprise_webhooks (id, org_id, name, url, secret, events_json, enabled, last_status, last_triggered_at, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -118,7 +126,11 @@ export function createPlatformEnterpriseRouter({ db }) {
       return res.status(400).json({ error: 'Danh sách sự kiện không hợp lệ' });
     }
     const secret = rotate_secret
-      ? encryptSecret(`whsec_${crypto.randomBytes(18).toString('hex')}`, { db, orgId })
+      ? encryptSecret(`whsec_${crypto.randomBytes(18).toString('hex')}`, {
+          db,
+          orgId,
+          aad: secretAad('enterprise_webhooks', 'secret', hook.id),
+        })
       : hook.secret;
     db.prepare('UPDATE enterprise_webhooks SET name = ?, url = ?, events_json = ?, enabled = ?, secret = ?, updated_at = ? WHERE id = ?').run(
       name ? String(name).trim() : hook.name,

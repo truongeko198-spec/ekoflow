@@ -5,7 +5,7 @@
  */
 
 function readSetting(db, key) {
-  return db.prepare('SELECT value, updated_at FROM bot_settings WHERE key = ?').get(key) || null;
+  return db.prepare('SELECT key, value, updated_at FROM bot_settings WHERE key = ?').get(key) || null;
 }
 
 function writeSetting(db, key, value) {

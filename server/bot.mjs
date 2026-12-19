@@ -1,12 +1,12 @@
 import { v4 as uuid } from 'uuid';
 import { getCloudStats } from './cloud.mjs';
 import { formatJsonSafe } from './bot_helpers.mjs';
-import { decryptSecret } from './cryptoVault.mjs';
+import { decryptSecret, secretAad } from './cryptoVault.mjs';
 import { generateGeminiText } from './utils/gemini.mjs';
 import { cloudFileAccessLevel } from './utils/cloudAcl.mjs';
 import { filterVisibleTasks } from './utils/taskAccess.mjs';
 import { canViewApproval } from './db.mjs';
-import { getOrgGeminiCipher } from './utils/orgAiSettings.mjs';
+import { getOrgGeminiKeyRow } from './utils/orgAiSettings.mjs';
 
 export function shouldTriggerBot(channel, content = '') {
   if (!channel) return false;
@@ -209,12 +209,17 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
   }
   // 8. Help / Fallback (Optional Gemini API)
   else {
-    const geminiCipher = !isPersonal && !isGuest ? getOrgGeminiCipher(db, orgId) : '';
+    const geminiKeyRow = !isPersonal && !isGuest ? getOrgGeminiKeyRow(db, orgId) : null;
+    const geminiCipher = geminiKeyRow?.value || '';
     let aiText = null;
     if (geminiCipher && prompt && !lower.includes('help') && !lower.includes('hướng dẫn')) {
       const stats = getCloudStats(db, orgId);
       const taskCount = db.prepare("SELECT COUNT(*) as c FROM tasks WHERE status != 'done' AND COALESCE(org_id, 'org-ekotech') = ?").get(orgId)?.c || 0;
-      const plainKey = decryptSecret(geminiCipher, { db, orgId });
+      const plainKey = decryptSecret(geminiCipher, {
+        db,
+        orgId,
+        aad: secretAad('bot_settings', 'value', geminiKeyRow?.key || `${orgId}:gemini_api_key`),
+      });
       aiText = await tryGeminiReply(
         plainKey,
         prompt,
