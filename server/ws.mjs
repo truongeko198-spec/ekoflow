@@ -462,6 +462,40 @@ export function getRtcStats() {
   };
 }
 
+// On shutdown: save every live Doc/Sheet/Base room that still has a pending save, so the
+// last couple of seconds of typing are not lost when the server restarts.
+export function flushAllCollabRooms() {
+  let saved = 0;
+  for (const [roomKey, room] of collabRooms) {
+    if (!room?.saveTimer) continue;
+    clearTimeout(room.saveTimer);
+    room.saveTimer = null;
+    persistCollabRoom(roomKey, room);
+    saved += 1;
+  }
+  return saved;
+}
+
+// Tell connected apps the server is restarting (1012), so they reconnect instead of hanging.
+export function closeAllSockets(code = 1012, reason = 'server_restart') {
+  if (!wss) return 0;
+  let n = 0;
+  for (const client of wss.clients) {
+    try {
+      client.close(code, reason);
+      n += 1;
+    } catch {}
+  }
+  setTimeout(() => {
+    for (const client of wss.clients) {
+      try {
+        client.terminate();
+      } catch {}
+    }
+  }, 1500).unref?.();
+  return n;
+}
+
 export function attachWebSocket(server, deps = {}) {
   wsDeps = {
     db: deps.db || null,
