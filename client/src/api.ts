@@ -681,6 +681,8 @@ export const api = {
   blockContact: (userId: string) => request<{ ok: boolean; blocked: boolean }>(`/api/contacts/${userId}/block`, { method: 'POST' }),
   unblockContact: (userId: string) => request<{ ok: boolean; blocked: boolean }>(`/api/contacts/${userId}/block`, { method: 'DELETE' }),
   updateChannel: (id: string, body: any) => request<any>(`/api/channels/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  setChannelAutoDelete: (id: string, seconds: number) =>
+    request<any>(`/api/channels/${id}/auto-delete`, { method: 'PATCH', body: JSON.stringify({ seconds }) }),
   addChannelMembers: (id: string, user_ids: string[]) =>
     request<any>(`/api/channels/${id}/members`, { method: 'POST', body: JSON.stringify({ user_ids }) }),
   updateChannelMember: (id: string, userId: string, body: any) =>

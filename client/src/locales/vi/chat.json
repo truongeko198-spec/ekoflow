@@ -401,5 +401,16 @@
     "retry": "Thử lại",
     "preview": "Nghe lại trước khi gửi",
     "download": "Tải bản ghi âm"
+  },
+  "autoDelete": {
+    "title": "Tự xóa tin nhắn",
+    "never": "Không tự xóa",
+    "day": "Sau 1 ngày",
+    "week": "Sau 7 ngày",
+    "month": "Sau 30 ngày",
+    "hint": "Tin cũ hơn mốc này sẽ bị xóa với mọi người. Tin đã ghim được giữ lại.",
+    "on": "Đã bật tự xóa tin nhắn",
+    "off": "Đã tắt tự xóa tin nhắn",
+    "failed": "Không đổi được chế độ tự xóa"
   }
 }

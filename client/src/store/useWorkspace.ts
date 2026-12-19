@@ -666,6 +666,16 @@ export function useWorkspace() {
               }
               break;
             }
+            case 'message:expired':
+              if (payload?.channel_id && Array.isArray(payload?.ids)) {
+                const gone = new Set<string>(payload.ids);
+                setMessagesByChannel((prev) => {
+                  const existing = prev[payload.channel_id];
+                  if (!existing) return prev;
+                  return { ...prev, [payload.channel_id]: existing.filter((m) => !gone.has(m.id)) };
+                });
+              }
+              break;
             case 'message:deleted':
               setMessagesByChannel((prev) => {
                 const existing = prev[payload.channel_id];

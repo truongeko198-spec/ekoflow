@@ -407,5 +407,16 @@
     "retry": "Try again",
     "preview": "Listen before sending",
     "download": "Download recording"
+  },
+  "autoDelete": {
+    "title": "Auto-delete messages",
+    "never": "Never",
+    "day": "After 1 day",
+    "week": "After 7 days",
+    "month": "After 30 days",
+    "hint": "Messages older than this are deleted for everyone. Pinned messages stay.",
+    "on": "Auto-delete turned on",
+    "off": "Auto-delete turned off",
+    "failed": "Could not change auto-delete"
   }
 }

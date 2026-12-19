@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   X,
   UserPlus,
@@ -80,6 +81,7 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
   const members = channel.members || [];
   const memberIds = useMemo(() => new Set(members.map((m) => m.user_id)), [members]);
   const myMem = members.find((m) => m.user_id === currentUserId);
+  const { t } = useTranslation('chat');
   const canManage = isGlobalAdmin || ['owner', 'admin'].includes(myMem?.member_role || '');
 
   const nonMembers = useMemo(() => {
@@ -596,6 +598,37 @@ export const GroupMembersDrawer: React.FC<GroupMembersDrawerProps> = ({
                 })}
               </div>
             </div>
+
+            {(channel.type === 'dm' || canManage) && channel.id !== 'dm-ekobot' && (
+              <div className="studio-card rounded-lg p-3 space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+                  {t('autoDelete.title')}
+                </div>
+                <select
+                  value={channel.auto_delete_seconds || 0}
+                  data-testid="auto-delete-select"
+                  onChange={async (e) => {
+                    const seconds = Number(e.target.value);
+                    try {
+                      await api.setChannelAutoDelete(channel.id, seconds);
+                      onChannelUpdated();
+                      showDrawerNotice(seconds ? t('autoDelete.on') : t('autoDelete.off'));
+                    } catch (err) {
+                      showDrawerNotice(err instanceof Error ? err.message : t('autoDelete.failed'));
+                    }
+                  }}
+                  className="studio-input w-full rounded px-2 py-1 text-xs"
+                >
+                  <option value={0}>{t('autoDelete.never')}</option>
+                  <option value={86400}>{t('autoDelete.day')}</option>
+                  <option value={604800}>{t('autoDelete.week')}</option>
+                  <option value={2592000}>{t('autoDelete.month')}</option>
+                </select>
+                <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  {t('autoDelete.hint')}
+                </div>
+              </div>
+            )}
 
             {canManage && channel.type === 'channel' && (
               <form
