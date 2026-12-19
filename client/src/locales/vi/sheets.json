@@ -235,6 +235,7 @@
     "synced": "Đã đồng bộ bảng tính trực tuyến",
     "conflict409": "Bảng tính trên máy chủ đã thay đổi khi bạn ngoại tuyến. Hãy lưu thành bản sao hoặc ghi đè bản mới nhất.",
     "conflict403": "Bạn không còn quyền ghi đè lên bảng tính gốc sau khi có mạng lại. Bạn có thể lưu bản sửa ngoại tuyến thành một bản sao mới.",
+    "conflictRejected": "Máy chủ không nhận bản sửa ngoại tuyến của bảng tính này (mã {{status}}), có thể bảng đã bị xóa. Bản sửa vẫn được giữ trên máy: hãy lưu thành bản sao.",
     "saveAsCopy": "Lưu thành bản sao",
     "overwrite": "Ghi đè",
     "copySuffix": "Bản sao ngoại tuyến",

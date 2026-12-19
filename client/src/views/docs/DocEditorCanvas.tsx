@@ -1193,7 +1193,9 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
             <span>
               {offlineConflict.conflict.status === 403
                 ? t('editor.offline.conflict403')
-                : t('editor.offline.conflict409')}
+                : offlineConflict.conflict.status === 409
+                  ? t('editor.offline.conflict409')
+                  : t('editor.offline.conflictRejected', { status: offlineConflict.conflict.status })}
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">

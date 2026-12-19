@@ -19,8 +19,18 @@ export interface OfflineOutboxItem {
   conflict?: OfflineOutboxConflict;
 }
 
+// Statuses that only mean "not now": keep the item and try again on the next flush.
+// 401 is here so an expired session never throws queued edits away.
+export function isRetryLaterStatus(status?: number): boolean {
+  return !status || status === 401 || status === 408 || status === 425 || status === 429 || status >= 500;
+}
+
+// A Doc/Sheet edit the server refused (409 changed meanwhile, 403 no longer allowed, 404 deleted,
+// 400/413/422 not accepted) is never dropped: it stays in the outbox marked as a conflict until the
+// user saves it as a copy or overwrites.
 export function isSyncConflictStatus(kind: OfflineOutboxItem['kind'], status?: number): boolean {
-  return (kind === 'doc:patch' || kind === 'sheet:patch') && (status === 409 || status === 403);
+  if (kind !== 'doc:patch' && kind !== 'sheet:patch') return false;
+  return Number(status) >= 400 && Number(status) < 500 && !isRetryLaterStatus(status);
 }
 
 export function mergeOfflinePatchPayload(
@@ -262,7 +272,7 @@ export async function processOutboxQueue(ops: {
       await ops.execItem(item);
       await removeFn(item.id);
     } catch (err: any) {
-      if (!err?.status) break; // still offline
+      if (isRetryLaterStatus(err?.status)) break; // offline, signed out or server busy: keep everything
       if (isSyncConflictStatus(item.kind, err.status)) {
         const conflict: OfflineOutboxConflict = {
           status: Number(err.status),
@@ -274,7 +284,7 @@ export async function processOutboxQueue(ops: {
         continue;
       }
       if (err.status >= 400 && err.status < 500) {
-        await removeFn(item.id); // drop non-conflict client validation failure
+        await removeFn(item.id); // chat/attendance the server rejected for good
       }
     }
   }

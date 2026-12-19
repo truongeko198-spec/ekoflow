@@ -1949,7 +1949,9 @@ export const SheetView: React.FC<SheetViewProps> = ({
                     <span>
                       {offlineConflict.conflict.status === 403
                         ? t('offline.conflict403')
-                        : t('offline.conflict409')}
+                        : offlineConflict.conflict.status === 409
+                          ? t('offline.conflict409')
+                          : t('offline.conflictRejected', { status: offlineConflict.conflict.status })}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

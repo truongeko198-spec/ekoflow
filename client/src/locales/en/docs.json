@@ -111,6 +111,7 @@
       "synced": "Document synced online",
       "conflict409": "This document changed on the server while you were offline. Save your changes as a copy or overwrite the server version.",
       "conflict403": "You no longer have permission to overwrite the original document. Save your offline edits as a new copy instead.",
+      "conflictRejected": "The server did not accept your offline edits to this document (code {{status}}); it may have been deleted. Your edits are kept on this device: save them as a copy.",
       "saveAsCopy": "Save as copy",
       "overwrite": "Overwrite",
       "copySuffix": "Offline copy",

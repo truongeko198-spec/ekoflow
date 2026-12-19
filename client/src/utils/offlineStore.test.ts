@@ -207,3 +207,45 @@ test('processOutboxQueue keeps doc:patch and sheet:patch on 409/403 conflicts in
   assert.equal(await countOutbox(), 0);
   void markOutboxConflict;
 });
+
+test('processOutboxQueue never drops offline Doc/Sheet edits: 404/413 become conflicts, 401 keeps the whole queue', async () => {
+  installMockIndexedDB();
+
+  await upsertEntityOutboxItem('doc:patch', 'doc-deleted', { title: 'Offline title', expected_version: 3 });
+  await upsertEntityOutboxItem('sheet:patch', 'sheet-big', { title: 'Huge paste', expected_version: 1 });
+
+  const conflicts: any[] = [];
+  await processOutboxQueue({
+    execItem: async (item) => {
+      if (item.entity_id === 'doc-deleted') throw Object.assign(new Error('Not found'), { status: 404 });
+      if (item.entity_id === 'sheet-big') throw Object.assign(new Error('Too large'), { status: 413 });
+    },
+    onConflict: (item, conflict) => conflicts.push({ id: item.entity_id, status: conflict.status }),
+  });
+  assert.deepEqual(
+    conflicts.sort((a, b) => a.id.localeCompare(b.id)),
+    [
+      { id: 'doc-deleted', status: 404 },
+      { id: 'sheet-big', status: 413 },
+    ],
+  );
+  assert.equal(await countOutbox(), 2);
+  assert.equal((await getEntityOutboxItem('doc:patch', 'doc-deleted'))?.payload?.title, 'Offline title');
+  assert.equal((await getEntityOutboxItem('doc:patch', 'doc-deleted'))?.conflict?.status, 404);
+
+  // Expired session: nothing is removed or marked, the flush just stops and tries again later.
+  installMockIndexedDB();
+  await upsertEntityOutboxItem('doc:patch', 'doc-a', { title: 'A', expected_version: 1 });
+  await upsertEntityOutboxItem('sheet:patch', 'sheet-b', { title: 'B', expected_version: 1 });
+  let calls = 0;
+  await processOutboxQueue({
+    execItem: async () => {
+      calls += 1;
+      throw Object.assign(new Error('Unauthorized'), { status: 401 });
+    },
+  });
+  assert.equal(calls, 1, 'stops at the first 401');
+  assert.equal(await countOutbox(), 2);
+  assert.equal((await getEntityOutboxItem('doc:patch', 'doc-a'))?.conflict, undefined);
+  assert.equal((await getEntityOutboxItem('sheet:patch', 'sheet-b'))?.conflict, undefined);
+});
