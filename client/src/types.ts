@@ -320,6 +320,7 @@ export interface Channel {
   is_personal?: boolean;
   channel_mode?: 'standard' | 'announcement' | 'forum';
   slow_mode_seconds?: number;
+  auto_delete_seconds?: number;
   pin_policy?: 'all' | 'admins';
   dm_peer?: { id: string; name: string; avatar_initials: string; avatar_color: string; vibe_emoji?: string; status?: string } | null;
 }

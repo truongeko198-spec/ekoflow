@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { startDataRetention } from './utils/dataRetention.mjs';
 import { runDueChatReminders } from './utils/chatReminders.mjs';
+import { AUTO_DELETE_CHOICES, describeAutoDelete, runAutoDeleteMessages } from './utils/chatAutoDelete.mjs';
 import { compressResponses, staticCompressed } from './utils/httpCompression.mjs';
 import os from 'node:os';
 import path from 'node:path';
@@ -2104,6 +2105,35 @@ function isOrgAdminForChannel(req, ch) {
   return (ch.org_id || 'org-ekotech') !== PERSONAL_CHANNEL_ORG && hasPermission(db, req.user, '*');
 }
 const SLOW_MODE_CHOICES = new Set([0, 5, 10, 30, 60, 300, 900, 3600]);
+
+// Disappearing messages for one chat. In a DM either person may set it (both see a notice);
+// in a group only its managers may.
+app.patch('/api/channels/:id/auto-delete', requireAuth, (req, res) => {
+  const access = requireChannelAccess(db, req.user, req.params.id, canAccessChannel);
+  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  const ch = access.channel;
+  const seconds = Number(req.body?.seconds);
+  if (!AUTO_DELETE_CHOICES.has(seconds)) {
+    return res.status(400).json({ error: 'Thời gian tự xóa không hợp lệ (tắt, 1 ngày, 7 ngày hoặc 30 ngày)', code: 'AUTO_DELETE_INVALID' });
+  }
+  const isMember = Boolean(db.prepare('SELECT 1 FROM channel_members WHERE channel_id = ? AND user_id = ?').get(ch.id, req.user.id));
+  const allowed = ch.type === 'dm' ? isMember : isChannelManager(req.user, ch);
+  if (!allowed) return res.status(403).json({ error: 'Chỉ quản trị nhóm mới đổi được chế độ tự xóa tin nhắn' });
+  if (seconds === Number(ch.auto_delete_seconds || 0)) {
+    return res.json(enrichChannelForUser(ch, req.user.id));
+  }
+  db.prepare('UPDATE channels SET auto_delete_seconds = ? WHERE id = ?').run(seconds, ch.id);
+  writeAudit(db, { actor_id: req.user.id, org_id: ch.org_id, action: 'channel.auto_delete', target_type: 'channel', target_id: ch.id, detail: { seconds } });
+  insertSystemMessage(
+    ch.id,
+    seconds
+      ? `${req.user.name} đã bật tự xóa tin nhắn sau ${describeAutoDelete(seconds)}. Tin đã ghim được giữ lại.`
+      : `${req.user.name} đã tắt tự xóa tin nhắn.`,
+  );
+  const updated = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(ch.id), req.user.id);
+  broadcast('channel:updated', updated, null, { orgId: updated?.org_id || getUserOrgId(req) });
+  res.json(updated);
+});
 // Group owners/admins and company admins skip slow mode and may pin when pins are admin-only.
 function isChannelManager(user, ch) {
   if ((ch.org_id || 'org-ekotech') !== PERSONAL_CHANNEL_ORG && hasPermission(db, user, '*')) return true;
@@ -9545,6 +9575,7 @@ server.listen(PORT, LISTEN_HOST, () => {
       const okrRem = runScheduledOkrReminders({ db, broadcast, createNotification });
       purgeExpiredTaskTrash(db);
       runDueChatReminders({ db, broadcast, createNotification });
+      runAutoDeleteMessages({ db, broadcast });
       recordReminderWorkerTick(
         logs.length + (taskRem?.fired_task_reminders || 0) + (taskRem?.fired_subtask_reminders || 0) + (okrRem?.reminded_count || 0),
       );
