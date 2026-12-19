@@ -1881,7 +1881,7 @@ function resolveMessageMentions(channel, senderId, content, explicitMentions = [
   return { mentionIds: [...mentionSet], hasAll, memberRows };
 }
 
-function notifyMessageRecipients({ channel, sender, content, mentions = [], isUrgent = false, isSilent = false, orgId = null, messageId = null }) {
+function notifyMessageRecipients({ channel, sender, content, mentions = [], isUrgent = false, isSilent = false, orgId = null, messageId = null, threadRootId = null }) {
   if (isSilent || !channel || !sender) return;
   const msgOrgId = orgId || channel.org_id || 'org-ekotech';
   // Personal DMs aren't tied to a company: file the notification under the recipient's open org.
@@ -1890,6 +1890,20 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
   const memberRows = getChannelActiveMembers(channel, msgOrgId);
   const mentionSet = new Set(Array.isArray(mentions) ? mentions : []);
   const mentionsAll = mentionSet.has('all') || Boolean(isUrgent);
+  // A reply in a thread only concerns the people in that thread (who started it or replied),
+  // like Slack, instead of pinging the whole channel.
+  let threadPeople = null;
+  if (threadRootId) {
+    threadPeople = new Set(
+      db
+        .prepare(
+          `SELECT sender_id FROM messages WHERE id = ?
+           UNION SELECT sender_id FROM messages WHERE thread_root_id = ?`,
+        )
+        .all(threadRootId, threadRootId)
+        .map((r) => r.sender_id),
+    );
+  }
 
   for (const m of memberRows) {
     if (!m?.id || m.id === sender.id || m.id === 'u-ekobot') continue;
@@ -1902,6 +1916,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
 
     const isMentioned = mentionsAll || mentionSet.has(m.id);
     if (mode === 'mentions' && !isMentioned) continue;
+    if (threadPeople && !isMentioned && !threadPeople.has(m.id)) continue;
 
     // Respect user DND schedule and temporary DND window unless urgent
     const prefs = getUserNotificationPrefs(db, m.id);
@@ -1912,6 +1927,22 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
     }
 
     const msgMeta = messageId ? { channel_id: channel.id, message_id: messageId } : { channel_id: channel.id };
+    if (threadPeople && !isMentioned) {
+      createNotification(db, broadcast, {
+        user_id: m.id,
+        org_id: notifyOrgId,
+        type: 'chat',
+        title: channel.type === 'dm' ? `${sender.name} trả lời trong chủ đề` : `Trả lời mới trong chủ đề ở #${channel.name}`,
+        body: `${sender.name}: ${previewText}`,
+        target_tab: 'chat',
+        target_type: 'message',
+        target_id: channel.id,
+        urgent: false,
+        meta: { ...msgMeta, thread_root_id: threadRootId },
+        group: { key: `thread:${threadRootId}`, titleMany: (n) => `${n} trả lời mới trong một chủ đề ở #${channel.name}` },
+      });
+      continue;
+    }
     if (channel.type === 'dm') {
       createNotification(db, broadcast, {
         user_id: m.id,
@@ -2885,6 +2916,7 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     isSilent: Boolean(is_silent),
     orgId: msgOrgId,
     messageId: insertedRow.id,
+    threadRootId: thread_root_id || null,
   });
 
   // Trigger @EkoBot if invoked
