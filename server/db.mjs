@@ -1288,6 +1288,8 @@ ensureColumn('users', 'locale_explicit', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('notification_preferences', 'show_preview', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('reminders', 'fired_at', 'TEXT');
 ensureColumn('reminders', 'message_id', 'TEXT');
+ensureColumn('notifications', 'group_key', 'TEXT');
+db.exec('CREATE INDEX IF NOT EXISTS idx_notifications_group ON notifications (user_id, group_key, is_read)');
 ensureColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'has_password', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'timezone', 'TEXT');

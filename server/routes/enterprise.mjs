@@ -61,6 +61,7 @@ export function createNotification(
     urgent = false,
     dedup_key = null,
     meta = {},
+    group = null,
   },
 ) {
   if (!user_id || !title) return null;
@@ -72,6 +73,43 @@ export function createNotification(
     if (insDedup.changes === 0) return null;
   }
 
+  // Grouped chat notifications: while one for the same chat is still unread, fold the new
+  // message into it ("5 tin nhắn mới trong #team") instead of adding another row.
+  if (group?.key) {
+    const since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
+    const prev = db
+      .prepare(
+        `SELECT * FROM notifications
+         WHERE user_id = ? AND group_key = ? AND is_read = 0 AND created_at > ?
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .get(user_id, String(group.key), since);
+    if (prev) {
+      const prevMeta = parseJson(prev.meta_json, {});
+      const count = Number(prevMeta.grouped_count || 1) + 1;
+      const nextMeta = { ...prevMeta, ...(meta && typeof meta === 'object' ? meta : {}), grouped_count: count };
+      const nextTitle = typeof group.titleMany === 'function' ? String(group.titleMany(count)) : String(title);
+      db.prepare('UPDATE notifications SET title = ?, body = ?, meta_json = ?, created_at = ? WHERE id = ?').run(
+        nextTitle,
+        String(body || ''),
+        JSON.stringify(nextMeta),
+        now,
+        prev.id,
+      );
+      const row = db.prepare('SELECT * FROM notifications WHERE id = ?').get(prev.id);
+      const formattedGroup = {
+        ...row,
+        is_read: false,
+        urgent: Boolean(row.urgent),
+        snoozed_until: row.snoozed_until || null,
+        meta: nextMeta,
+      };
+      broadcast?.('notification:created', formattedGroup, null, { orgId: row.org_id || 'org-ekotech', userId: user_id });
+      dispatchWebPush(db, user_id, formattedGroup).catch(() => {});
+      return formattedGroup;
+    }
+  }
+
   const id = `ntf-${uuid().slice(0, 8)}`;
   let resolvedOrgId = org_id;
   if (!resolvedOrgId) {
@@ -81,7 +119,7 @@ export function createNotification(
   const resolvedTargetType = target_type || inferTargetType(target_tab, type, target_id);
   const metaJson = JSON.stringify(meta && typeof meta === 'object' ? meta : {});
   db.prepare(
-    'INSERT INTO notifications (id, org_id, user_id, type, title, body, target_tab, target_type, target_id, is_read, urgent, meta_json, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'INSERT INTO notifications (id, org_id, user_id, type, title, body, target_tab, target_type, target_id, is_read, urgent, meta_json, created_at, group_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
   ).run(
     id,
     resolvedOrgId,
@@ -96,6 +134,7 @@ export function createNotification(
     urgent ? 1 : 0,
     metaJson,
     now,
+    group?.key ? String(group.key) : null,
   );
 
   const created = db.prepare('SELECT * FROM notifications WHERE id = ?').get(id);

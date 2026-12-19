@@ -1952,6 +1952,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
         target_id: channel.id,
         urgent: false,
         meta: msgMeta,
+        group: { key: `chat:${channel.id}`, titleMany: (n) => `${n} tin nhắn mới trong #${channel.name}` },
       });
     }
   }
