@@ -384,5 +384,19 @@
     "daysAgo": "Active {{n}} days ago",
     "longAgo": "Active over a week ago",
     "recently": "Active recently"
+  },
+  "voice": {
+    "record": "Record a voice message",
+    "stopAttach": "Stop and attach recording",
+    "cancel": "Discard recording",
+    "unsupported": "This device cannot record audio.",
+    "denied": "Microphone access is off. Open Permissions & Devices to allow it.",
+    "noMic": "No microphone found.",
+    "micBusy": "Another app is using the microphone.",
+    "failed": "Could not use the microphone.",
+    "openPermissions": "Open permission settings",
+    "retry": "Try again",
+    "preview": "Listen before sending",
+    "download": "Download recording"
   }
 }

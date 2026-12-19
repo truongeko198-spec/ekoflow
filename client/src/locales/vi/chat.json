@@ -378,5 +378,19 @@
     "daysAgo": "Hoạt động {{n}} ngày trước",
     "longAgo": "Hoạt động hơn một tuần trước",
     "recently": "Hoạt động gần đây"
+  },
+  "voice": {
+    "record": "Ghi âm tin nhắn thoại",
+    "stopAttach": "Dừng và đính kèm ghi âm",
+    "cancel": "Hủy ghi âm",
+    "unsupported": "Thiết bị chưa hỗ trợ ghi âm.",
+    "denied": "Chưa cấp quyền micro. Hãy mở Quyền & Thiết bị để cho phép.",
+    "noMic": "Không tìm thấy micro trên máy.",
+    "micBusy": "Micro đang được ứng dụng khác dùng.",
+    "failed": "Không thể dùng micro để ghi âm.",
+    "openPermissions": "Mở cài đặt quyền",
+    "retry": "Thử lại",
+    "preview": "Nghe lại trước khi gửi",
+    "download": "Tải bản ghi âm"
   }
 }

@@ -907,7 +907,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       ...prev,
       ...arr.map((file) => ({
         file,
-        previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+        previewUrl: file.type.startsWith('image/') || file.type.startsWith('audio/') ? URL.createObjectURL(file) : undefined,
       })),
     ]);
   }
@@ -2252,8 +2252,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
             const imageFiles = (m.attachments || []).filter((f) => f.mime_type.startsWith('image/'));
             // Videos sent with a still frame show it inline; older videos stay as file rows.
             const videoFiles = (m.attachments || []).filter((f) => f.mime_type.startsWith('video/') && f.thumb_url);
+            // Voice notes and other audio play right in the chat.
+            const audioFiles = (m.attachments || []).filter((f) => f.mime_type.startsWith('audio/'));
             const otherFiles = (m.attachments || []).filter(
-              (f) => !f.mime_type.startsWith('image/') && !(f.mime_type.startsWith('video/') && f.thumb_url),
+              (f) =>
+                !f.mime_type.startsWith('image/') &&
+                !f.mime_type.startsWith('audio/') &&
+                !(f.mime_type.startsWith('video/') && f.thumb_url),
             );
             const readCount = (m.read_by || []).filter((uid) => uid !== m.sender_id).length;
 
@@ -2709,6 +2714,32 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       </div>
                     )}
 
+                    {audioFiles.length > 0 && !m.recalled && (
+                      <div className="mt-1.5 space-y-1">
+                        {audioFiles.map((f) => (
+                          <div key={f.id} className="studio-card rounded-lg p-1.5 flex items-center gap-1.5 max-w-xs">
+                            <audio
+                              src={f.url}
+                              controls
+                              preload="metadata"
+                              data-testid="msg-voice-player"
+                              className="h-8 w-full min-w-0"
+                              aria-label={f.original_name}
+                            />
+                            <a
+                              href={`${f.url}?download=1`}
+                              download={f.original_name}
+                              title={t('voice.download')}
+                              aria-label={t('voice.download')}
+                              className="shrink-0 p-1"
+                            >
+                              <Download className="w-3.5 h-3.5 text-[#0052FF]" />
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     {otherFiles.length > 0 && !m.recalled && (
                       <div className="mt-1.5 space-y-1">
                         {otherFiles.map((f) => (
@@ -2874,6 +2905,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div className="mx-4 mb-2 p-2.5 rounded-lg studio-card flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
               <span>{t('stream.stagedCount', { count: stagedFiles.length + stagedCloudFiles.length })}</span>
+              {stagedFiles
+                .filter((sf) => sf.file.type.startsWith('audio/') && sf.previewUrl)
+                .map((sf) => (
+                  <audio
+                    key={sf.previewUrl}
+                    src={sf.previewUrl}
+                    controls
+                    preload="metadata"
+                    data-testid="staged-voice-preview"
+                    className="h-8 max-w-[240px]"
+                    aria-label={t('voice.preview')}
+                  />
+                ))}
               {stagedCloudFiles.map((cf) => (
                 <span key={cf.id} className="px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[#0052FF] text-[11px]">
                   {cf.name}

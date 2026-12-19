@@ -378,5 +378,19 @@
     "daysAgo": "{{n}} 天前在线",
     "longAgo": "一周多前在线",
     "recently": "最近在线"
+  },
+  "voice": {
+    "record": "录制语音消息",
+    "stopAttach": "停止并附加录音",
+    "cancel": "放弃录音",
+    "unsupported": "此设备不支持录音。",
+    "denied": "未授予麦克风权限，请在权限与设备中允许。",
+    "noMic": "未找到麦克风。",
+    "micBusy": "麦克风正被其他应用使用。",
+    "failed": "无法使用麦克风录音。",
+    "openPermissions": "打开权限设置",
+    "retry": "重试",
+    "preview": "发送前试听",
+    "download": "下载录音"
   }
 }
