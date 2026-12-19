@@ -1,6 +1,6 @@
 import express from 'express';
 import { v4 as uuid } from 'uuid';
-import { requireAuth, VALID_LOCALES, writeAudit } from '../auth.mjs';
+import { getUserOrgId, requireAuth, VALID_LOCALES, writeAudit } from '../auth.mjs';
 import { ensureOrgDek } from '../cryptoVault.mjs';
 import { normalizePhoneNumber, parseJson, provisionStartupStarterKit } from '../db.mjs';
 import { getPlanStorageQuotaBytes } from '../utils/planConfig.mjs';
@@ -440,7 +440,13 @@ export function createOrgRouter({ db, broadcast }) {
   });
 
   router.delete('/members/:userId', requireAuth, (req, res) => {
-    const orgId = String(req.query?.org_id || req.user.active_org_id || 'org-ekotech').trim();
+    // Công ty luôn là công ty đang hoạt động của người gọi, không lấy từ query.
+    const orgId = getUserOrgId(req);
+    if (!orgId) return res.status(400).json({ error: 'Bạn chưa chọn tổ chức đang hoạt động' });
+    const requestedOrgId = String(req.query?.org_id || '').trim();
+    if (requestedOrgId && requestedOrgId !== orgId) {
+      return res.status(403).json({ error: 'Chỉ được xóa thành viên trong tổ chức bạn đang hoạt động' });
+    }
     const actorMembership = db
       .prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?')
       .get(orgId, req.user.id);

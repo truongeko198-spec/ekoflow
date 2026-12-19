@@ -35,7 +35,7 @@ async function waitForHealth() {
 }
 
 function spawnServer() {
-  return spawn('node', ['server/index.mjs'], {
+  const child = spawn('node', ['server/index.mjs'], {
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -48,6 +48,16 @@ function spawnServer() {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  // Đọc hết log của server, nếu không bộ đệm pipe đầy và server treo (Windows).
+  let serverErr = '';
+  child.stdout.on('data', () => {});
+  child.stderr.on('data', (d) => {
+    serverErr = (serverErr + d.toString()).slice(-4000);
+  });
+  child.on('exit', (code) => {
+    if (code && serverErr) console.error(serverErr);
+  });
+  return child;
 }
 
 async function stopServer(proc) {
@@ -299,6 +309,9 @@ try {
     } finally {
       db.close();
     }
+    // linhchi phải chuyển sang Org B thì mới thao tác được trong Org B
+    const linhchiSwitch = await linhchiApi('POST', '/api/orgs/switch', { org_id: orgB.id });
+    assert.equal(linhchiSwitch.status, 200, linhchiSwitch.text);
     // Now linhchi (promoted to admin) tries to delete giahuy (founder) -> MUST be 400!
     const rmFounder = await linhchiApi('DELETE', `/api/orgs/members/${giahuy.user.id}?org_id=${encodeURIComponent(orgB.id)}`);
     assert.equal(rmFounder.status, 400, rmFounder.text);
@@ -313,6 +326,65 @@ try {
     }
     const rmDemoted = await giahuyApi('DELETE', `/api/orgs/members/${linhchi.user.id}?org_id=${encodeURIComponent(orgB.id)}`);
     assert.equal(rmDemoted.status, 200, rmDemoted.text);
+  });
+
+  await step('6. Security: DELETE /api/orgs/members/:userId only acts inside the caller\'s active org (getUserOrgId), never the query org', async () => {
+    const giahuy = await login('giahuy@ekotech.io.vn');
+    const giahuyApi = makeClient(giahuy.token);
+    const linhchi = await login('linhchi@ekotech.io.vn');
+    const linhchiApi = makeClient(linhchi.token);
+
+    const orgCRes = await giahuyApi('POST', '/api/orgs', { name: 'R44 Org C' });
+    assert.equal(orgCRes.status, 201, orgCRes.text);
+    const orgC = orgCRes.json.organization;
+    await giahuyApi('POST', '/api/orgs/switch', { org_id: orgC.id });
+    const joinC = async (userApi) => {
+      const r = await userApi('POST', '/api/orgs/join', { org_code: orgC.org_code });
+      if (r.status === 202 && r.json?.request?.id) {
+        const dec = await giahuyApi('POST', `/api/admin/join-requests/${r.json.request.id}/decide`, { decision: 'approved' });
+        assert.equal(dec.status, 200, dec.text);
+        return;
+      }
+      assert.equal(r.status, 200, r.text);
+    };
+    await joinC(linhchiApi);
+    const { DatabaseSync } = await import('node:sqlite');
+    const inC = (userId) => {
+      const d = new DatabaseSync(TMP_DB);
+      try {
+        return Boolean(d.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgC.id, userId));
+      } finally {
+        d.close();
+      }
+    };
+
+    // Admin công ty A (minhanh, đang ở org-ekotech) xóa thành viên công ty C: bị chặn, thành viên vẫn còn trong C
+    await adminApi('POST', '/api/orgs/switch', { org_id: 'org-ekotech' });
+    const viaQuery = await adminApi('DELETE', `/api/orgs/members/${linhchi.user.id}?org_id=${encodeURIComponent(orgC.id)}`);
+    assert.equal(viaQuery.status, 403, viaQuery.text);
+    assert.ok(inC(linhchi.user.id), 'linhchi phải còn trong Org C');
+
+    // Không truyền query: chỉ xóa trong công ty A, không đụng membership ở công ty C
+    const noQuery = await adminApi('DELETE', `/api/orgs/members/${linhchi.user.id}`);
+    assert.ok([200, 404].includes(noQuery.status), noQuery.text);
+    assert.ok(inC(linhchi.user.id), 'xóa ở công ty A không được làm mất membership ở Org C');
+
+    // minhanh vào C với vai trò thành viên thường, chuyển sang C: dù là admin ở công ty A vẫn không xóa được ai trong C
+    await joinC(adminApi);
+    const sw = await adminApi('POST', '/api/orgs/switch', { org_id: orgC.id });
+    assert.equal(sw.status, 200, sw.text);
+    const asPlainMember = await adminApi('DELETE', `/api/orgs/members/${linhchi.user.id}`);
+    assert.equal(asPlainMember.status, 403, asPlainMember.text);
+    // Đang ở C mà trỏ query về công ty A (nơi là admin): cũng bị chặn
+    const pointBack = await adminApi('DELETE', `/api/orgs/members/${linhchi.user.id}?org_id=org-ekotech`);
+    assert.equal(pointBack.status, 403, pointBack.text);
+    assert.ok(inC(linhchi.user.id), 'linhchi vẫn phải còn trong Org C');
+
+    // Admin thật của C xóa được
+    const ok = await giahuyApi('DELETE', `/api/orgs/members/${linhchi.user.id}`);
+    assert.equal(ok.status, 200, ok.text);
+    assert.ok(!inC(linhchi.user.id));
+    await adminApi('POST', '/api/orgs/switch', { org_id: 'org-ekotech' });
   });
 
   console.log(`\nALL R44 TESTS PASSED (${passed}/${passed})`);
