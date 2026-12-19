@@ -1216,7 +1216,11 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
     if (listId) scopedTaskList = wsDeps.db.prepare('SELECT * FROM task_lists WHERE id = ?').get(listId) || null;
   }
 
+  // Chat events follow their chat's company. Callers sometimes pass the sender's open company,
+  // which for a personal DM (not tied to a company) kept the other person from getting it live.
+  const chatScopedEvent = Boolean(scopedChannel) && /^(message|typing|file|topic):/.test(type);
   const targetOrgId =
+    (chatScopedEvent ? scopedChannel.org_id || 'org-ekotech' : null) ||
     options?.orgId ||
     payload?.org_id ||
     payload?.active_org_id ||
