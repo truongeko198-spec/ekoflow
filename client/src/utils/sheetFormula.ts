@@ -28,7 +28,16 @@ export function colLetterToIndex(letters: string): number {
 export const COLS: string[] = Array.from({ length: COLS_COUNT }, (_, i) => colIndexToLetter(i));
 
 export type SheetLocale = 'vi' | 'en';
-export type SheetFormulaError = '#DIV/0!' | '#REF!' | '#NAME?' | '#VALUE!' | '#N/A' | '#CIRCULAR!' | '#NUM!';
+export type SheetFormulaError =
+  | '#DIV/0!'
+  | '#REF!'
+  | '#NAME?'
+  | '#VALUE!'
+  | '#N/A'
+  | '#CIRCULAR!'
+  | '#NUM!'
+  | '#SPILL!'
+  | '#CALC!';
 
 const FORMULA_ERRORS = new Set<string>([
   '#DIV/0!',
@@ -38,6 +47,8 @@ const FORMULA_ERRORS = new Set<string>([
   '#N/A',
   '#CIRCULAR!',
   '#NUM!',
+  '#SPILL!',
+  '#CALC!',
   '#NULL!',
   '#ERR!',
 ]);
@@ -46,11 +57,32 @@ export function isFormulaError(val: unknown): val is SheetFormulaError {
   return typeof val === 'string' && FORMULA_ERRORS.has(val.trim().toUpperCase());
 }
 
+export interface SpillEntry {
+  value: SheetVal;
+  anchor: string;
+  rowOffset: number;
+  colOffset: number;
+}
+
+export interface SpillAnchorInfo {
+  rows: number;
+  cols: number;
+  endCoord: string;
+  error?: '#SPILL!';
+}
+
+export interface SheetSpillMap {
+  spilledCells: Record<string, SpillEntry>;
+  anchors: Record<string, SpillAnchorInfo>;
+  anchorValues: Record<string, SheetVal>;
+}
+
 export interface SheetEvalOptions {
   sheetsByName?: Record<string, Record<string, SheetCell>>;
   currentSheetName?: string;
   locale?: SheetLocale;
   now?: Date;
+  spillMap?: SheetSpillMap;
 }
 
 export function parseCellRefWithLocks(
@@ -555,9 +587,9 @@ function tokenizeFormula(formula: string, locale: SheetLocale): Token[] {
       continue;
     }
 
-    // Error literal (#DIV/0!, #REF!, #NAME?, #VALUE!, #N/A, #CIRCULAR!, etc.)
+    // Error literal (#DIV/0!, #REF!, #NAME?, #VALUE!, #N/A, #CIRCULAR!, #SPILL!, #CALC!, etc.)
     if (ch === '#') {
-      const errM = src.slice(i).match(/^#(?:DIV\/0!|NAME\?|VALUE!|REF!|CIRCULAR!|N\/A|NUM!|NULL!|ERR!)/i);
+      const errM = src.slice(i).match(/^#(?:DIV\/0!|NAME\?|VALUE!|REF!|CIRCULAR!|SPILL!|CALC!|N\/A|NUM!|NULL!|ERR!)/i);
       if (errM) {
         tokens.push({ type: 'ERROR', value: errM[0].toUpperCase() });
         i += errM[0].length;
@@ -912,6 +944,8 @@ interface EvalContext {
   locale: SheetLocale;
   now?: Date;
   visited: Set<string>;
+  readSpillMapsBySheet?: Map<string, SheetSpillMap>;
+  skipSpillLookup?: boolean;
 }
 
 function resolveSheetCells(ctx: EvalContext, sheetName?: string): Record<string, SheetCell> | null {
@@ -935,6 +969,52 @@ function findExactSheetName(ctx: EvalContext, sheetName?: string): string {
   return sheetName;
 }
 
+const EMPTY_SPILL_MAP: SheetSpillMap = { spilledCells: {}, anchors: {}, anchorValues: {} };
+const DYNAMIC_ARRAY_FN_RE = /\b(?:UNIQUE|FILTER|SORT)\s*\(/i;
+const singleSheetSpillCache = new WeakMap<Record<string, SheetCell>, Map<string, SheetSpillMap>>();
+
+function getOrComputeSpillMap(
+  targetCells: Record<string, SheetCell>,
+  sheetName: string,
+  ctx: EvalContext,
+): SheetSpillMap {
+  if (ctx.readSpillMapsBySheet) {
+    const existing = ctx.readSpillMapsBySheet.get(sheetName);
+    if (existing) return existing;
+    if (ctx.skipSpillLookup) return EMPTY_SPILL_MAP;
+  } else if (ctx.skipSpillLookup) {
+    return EMPTY_SPILL_MAP;
+  }
+
+  const sheetCount = Object.keys(ctx.sheetsByName).length;
+  const cacheKey = `${ctx.locale}::${sheetName}`;
+  if (sheetCount <= 1) {
+    const byKey = singleSheetSpillCache.get(targetCells);
+    const hit = byKey?.get(cacheKey);
+    if (hit) return hit;
+  }
+
+  const computed = computeSheetSpills(targetCells, {
+    sheetsByName: ctx.sheetsByName,
+    currentSheetName: sheetName,
+    locale: ctx.locale,
+    now: ctx.now,
+  });
+
+  if (ctx.readSpillMapsBySheet) {
+    ctx.readSpillMapsBySheet.set(sheetName, computed);
+  }
+  if (sheetCount <= 1) {
+    let byKey = singleSheetSpillCache.get(targetCells);
+    if (!byKey) {
+      byKey = new Map();
+      singleSheetSpillCache.set(targetCells, byKey);
+    }
+    byKey.set(cacheKey, computed);
+  }
+  return computed;
+}
+
 function evalCellRaw(
   coord: string,
   targetCells: Record<string, SheetCell>,
@@ -948,6 +1028,16 @@ function evalCellRaw(
   if (ctx.visited.has(visitKey)) return '#CIRCULAR!';
 
   const raw = targetCells[normCoord]?.v;
+  if (!ctx.skipSpillLookup) {
+    const spillMap = getOrComputeSpillMap(targetCells, sheetName, ctx);
+    if ((raw === undefined || raw === null || raw === '') && spillMap.spilledCells[normCoord]) {
+      return spillMap.spilledCells[normCoord].value;
+    }
+    if (Object.prototype.hasOwnProperty.call(spillMap.anchorValues, normCoord)) {
+      return spillMap.anchorValues[normCoord];
+    }
+  }
+
   if (raw === undefined || raw === null || raw === '') return '';
   if (isFormulaError(raw)) return raw.trim().toUpperCase() as SheetFormulaError;
 
@@ -1017,10 +1107,25 @@ function compareSheetVals(a: SheetVal, b: SheetVal, locale: SheetLocale): number
 }
 
 interface MatrixRange {
+  kind: 'matrix';
   rows: number;
   cols: number;
   values: SheetVal[][]; // [r][c]
   flat: SheetVal[];
+}
+
+function isMatrixRange(v: unknown): v is MatrixRange {
+  return typeof v === 'object' && v !== null && (v as MatrixRange).kind === 'matrix';
+}
+
+function makeMatrixRange(values: SheetVal[][]): MatrixRange {
+  const rows = values.length;
+  const cols = rows > 0 ? values[0].length : 0;
+  const flat: SheetVal[] = [];
+  for (const row of values) {
+    for (const v of row) flat.push(v);
+  }
+  return { kind: 'matrix', rows, cols, values, flat };
 }
 
 function resolveRangeMatrix(node: AstNode, ctx: EvalContext): MatrixRange | SheetFormulaError {
@@ -1048,18 +1153,19 @@ function resolveRangeMatrix(node: AstNode, ctx: EvalContext): MatrixRange | Shee
       }
       values.push(rowArr);
     }
-    return { rows: r2 - r1 + 1, cols: c2 - c1 + 1, values, flat };
+    return { kind: 'matrix', rows: r2 - r1 + 1, cols: c2 - c1 + 1, values, flat };
   }
   if (node.kind === 'cell') {
     const targetCells = resolveSheetCells(ctx, node.sheetName);
     if (!targetCells) return '#REF!';
     const targetSheet = findExactSheetName(ctx, node.sheetName);
     const v = evalCellRaw(node.coord, targetCells, targetSheet, ctx);
-    return { rows: 1, cols: 1, values: [[v]], flat: [v] };
+    return { kind: 'matrix', rows: 1, cols: 1, values: [[v]], flat: [v] };
   }
-  const single = evalAstValue(node, ctx);
-  if (isFormulaError(single)) return single;
-  return { rows: 1, cols: 1, values: [[single]], flat: [single] };
+  const dyn = evalAstDynamic(node, ctx);
+  if (isMatrixRange(dyn)) return dyn;
+  if (isFormulaError(dyn)) return dyn;
+  return { kind: 'matrix', rows: 1, cols: 1, values: [[dyn]], flat: [dyn] };
 }
 
 function matchesCriteria(cellVal: SheetVal, criteria: SheetVal, locale: SheetLocale): boolean {
@@ -1150,7 +1256,17 @@ function collectNumericFromArgs(
       }
       continue;
     }
-    const val = evalAstValue(arg, ctx);
+    const val = evalAstDynamic(arg, ctx);
+    if (isMatrixRange(val)) {
+      for (const v of val.flat) {
+        if (isFormulaError(v)) {
+          if (!opts.allowErrors) return { numbers: [], error: v };
+          continue;
+        }
+        if (typeof v === 'number') numbers.push(v);
+      }
+      continue;
+    }
     if (isFormulaError(val)) return { numbers: [], error: val };
     if (val === '') continue;
     const n = toNumberOrError(val, ctx.locale, false);
@@ -1158,6 +1274,385 @@ function collectNumericFromArgs(
     numbers.push(n);
   }
   return { numbers, error: null };
+}
+
+function applyBinaryOp(op: string, l: SheetVal, r: SheetVal, locale: SheetLocale): SheetVal {
+  if (isFormulaError(l)) return l;
+  if (isFormulaError(r)) return r;
+
+  if (op === '&') {
+    return toDisplayString(l) + toDisplayString(r);
+  }
+
+  if (['=', '<>', '!=', '<', '<=', '>', '>='].includes(op)) {
+    const cmp = compareSheetVals(l, r, locale);
+    if (op === '=') return cmp === 0;
+    if (op === '<>' || op === '!=') return cmp !== 0;
+    if (op === '<') return cmp < 0;
+    if (op === '<=') return cmp <= 0;
+    if (op === '>') return cmp > 0;
+    return cmp >= 0;
+  }
+
+  const ln = toNumberOrError(l, locale, true);
+  if (isFormulaError(ln)) return ln;
+  const rn = toNumberOrError(r, locale, true);
+  if (isFormulaError(rn)) return rn;
+
+  if (op === '+') return ln + rn;
+  if (op === '-') return ln - rn;
+  if (op === '*') return ln * rn;
+  if (op === '/') {
+    if (rn === 0) return '#DIV/0!';
+    return ln / rn;
+  }
+  if (op === '^') {
+    const res = Math.pow(ln, rn);
+    return Number.isFinite(res) ? res : '#VALUE!';
+  }
+  return '#VALUE!';
+}
+
+function normalizeUniqueCellKey(val: SheetVal): string {
+  if (typeof val === 'number') return `N:${val}`;
+  if (typeof val === 'boolean') return `B:${val}`;
+  return `S:${String(val ?? '').toLowerCase()}`;
+}
+
+function compareSortCellValues(a: SheetVal, b: SheetVal, order: 1 | -1, locale: SheetLocale): number {
+  const blankA = a === '' || a === null || a === undefined;
+  const blankB = b === '' || b === null || b === undefined;
+  if (blankA && blankB) return 0;
+  if (blankA) return 1; // Blanks always last
+  if (blankB) return -1;
+
+  const rank = (v: SheetVal): number => {
+    if (isFormulaError(v)) return 3;
+    if (typeof v === 'boolean') return 2;
+    if (typeof v === 'number') return 0;
+    return 1;
+  };
+  const rA = rank(a);
+  const rB = rank(b);
+  if (rA !== rB) {
+    return (rA - rB) * order;
+  }
+  if (rA === 0) {
+    const na = a as number;
+    const nb = b as number;
+    return na === nb ? 0 : (na < nb ? -1 : 1) * order;
+  }
+  if (rA === 2) {
+    const ba = a ? 1 : 0;
+    const bb = b ? 1 : 0;
+    return (ba - bb) * order;
+  }
+  const sa = toDisplayString(a);
+  const sb = toDisplayString(b);
+  const la = sa.toLowerCase();
+  const lb = sb.toLowerCase();
+  if (la === lb) return 0;
+  const cmp = la.localeCompare(lb, locale === 'vi' ? 'vi' : 'en');
+  if (cmp !== 0) return (cmp < 0 ? -1 : 1) * order;
+  return (la < lb ? -1 : 1) * order;
+}
+
+function isOmittedArg(node: AstNode | undefined): boolean {
+  return !node || (node.kind === 'string' && node.value === '');
+}
+
+function evalDynamicArrayCall(name: string, args: AstNode[], ctx: EvalContext): SheetVal | MatrixRange | undefined {
+  const fn = name.toUpperCase();
+
+  if (fn === 'UNIQUE') {
+    if (args.length < 1 || args.length > 3) return '#VALUE!';
+    const arr = resolveRangeMatrix(args[0], ctx);
+    if (typeof arr === 'string') return arr;
+    if (arr.flat.includes('#CIRCULAR!')) return '#CIRCULAR!';
+
+    let byCol = false;
+    if (args.length >= 2 && !isOmittedArg(args[1])) {
+      const b = toBooleanOrError(evalAstValue(args[1], ctx), ctx.locale);
+      if (isFormulaError(b)) return b;
+      byCol = b;
+    }
+    let exactlyOnce = false;
+    if (args.length >= 3 && !isOmittedArg(args[2])) {
+      const b = toBooleanOrError(evalAstValue(args[2], ctx), ctx.locale);
+      if (isFormulaError(b)) return b;
+      exactlyOnce = b;
+    }
+
+    if (!byCol) {
+      const order: string[] = [];
+      const entries = new Map<string, { row: SheetVal[]; count: number }>();
+      for (let r = 0; r < arr.rows; r += 1) {
+        const row = arr.values[r];
+        const key = row.map(normalizeUniqueCellKey).join('\u0000');
+        const hit = entries.get(key);
+        if (hit) {
+          hit.count += 1;
+        } else {
+          order.push(key);
+          entries.set(key, { row: [...row], count: 1 });
+        }
+      }
+      const outRows: SheetVal[][] = [];
+      for (const key of order) {
+        const item = entries.get(key)!;
+        if (exactlyOnce && item.count !== 1) continue;
+        outRows.push(item.row);
+      }
+      return outRows.length === 0 ? '#CALC!' : makeMatrixRange(outRows);
+    }
+
+    const order: string[] = [];
+    const entries = new Map<string, { col: SheetVal[]; count: number }>();
+    for (let c = 0; c < arr.cols; c += 1) {
+      const col = arr.values.map((row) => row[c]);
+      const key = col.map(normalizeUniqueCellKey).join('\u0000');
+      const hit = entries.get(key);
+      if (hit) {
+        hit.count += 1;
+      } else {
+        order.push(key);
+        entries.set(key, { col, count: 1 });
+      }
+    }
+    const keptCols: SheetVal[][] = [];
+    for (const key of order) {
+      const item = entries.get(key)!;
+      if (exactlyOnce && item.count !== 1) continue;
+      keptCols.push(item.col);
+    }
+    if (keptCols.length === 0) return '#CALC!';
+    const outRows = Array.from({ length: arr.rows }, (_, r) => keptCols.map((col) => col[r]));
+    return makeMatrixRange(outRows);
+  }
+
+  if (fn === 'FILTER') {
+    if (args.length < 2 || args.length > 3) return '#VALUE!';
+    const arr = resolveRangeMatrix(args[0], ctx);
+    if (typeof arr === 'string') return arr;
+    if (arr.flat.includes('#CIRCULAR!')) return '#CIRCULAR!';
+    const include = resolveRangeMatrix(args[1], ctx);
+    if (typeof include === 'string') return include;
+    if (include.flat.includes('#CIRCULAR!')) return '#CIRCULAR!';
+
+    const verticalMatch = include.cols === 1 && include.rows === arr.rows;
+    const horizontalMatch = !verticalMatch && include.rows === 1 && include.cols === arr.cols;
+    if (!verticalMatch && !horizontalMatch) return '#VALUE!';
+
+    const mask: boolean[] = [];
+    for (const rawCond of include.flat) {
+      if (isFormulaError(rawCond)) return rawCond;
+      const b = toBooleanOrError(rawCond, ctx.locale);
+      if (isFormulaError(b)) return b;
+      mask.push(b);
+    }
+
+    if (verticalMatch) {
+      const outRows: SheetVal[][] = [];
+      for (let r = 0; r < arr.rows; r += 1) {
+        if (mask[r]) outRows.push([...arr.values[r]]);
+      }
+      if (outRows.length > 0) return makeMatrixRange(outRows);
+    } else {
+      const keptCols: number[] = [];
+      for (let c = 0; c < arr.cols; c += 1) {
+        if (mask[c]) keptCols.push(c);
+      }
+      if (keptCols.length > 0) {
+        const outRows = arr.values.map((row) => keptCols.map((c) => row[c]));
+        return makeMatrixRange(outRows);
+      }
+    }
+
+    if (args.length >= 3 && !isOmittedArg(args[2])) {
+      return evalAstDynamic(args[2], ctx);
+    }
+    return '#CALC!';
+  }
+
+  if (fn === 'SORT') {
+    if (args.length < 1 || args.length > 4) return '#VALUE!';
+    const arr = resolveRangeMatrix(args[0], ctx);
+    if (typeof arr === 'string') return arr;
+    if (arr.flat.includes('#CIRCULAR!')) return '#CIRCULAR!';
+
+    let byCol = false;
+    if (args.length >= 4 && !isOmittedArg(args[3])) {
+      const b = toBooleanOrError(evalAstValue(args[3], ctx), ctx.locale);
+      if (isFormulaError(b)) return b;
+      byCol = b;
+    }
+
+    let sortIndex = 1;
+    if (args.length >= 2 && !isOmittedArg(args[1])) {
+      const si = toNumberOrError(evalAstValue(args[1], ctx), ctx.locale, false);
+      if (isFormulaError(si)) return si;
+      if (!Number.isInteger(si)) return '#VALUE!';
+      sortIndex = si;
+    }
+    const maxDim = byCol ? arr.rows : arr.cols;
+    if (sortIndex < 1 || sortIndex > maxDim) return '#VALUE!';
+
+    let sortOrder: 1 | -1 = 1;
+    if (args.length >= 3 && !isOmittedArg(args[2])) {
+      const rawOrder = evalAstValue(args[2], ctx);
+      if (isFormulaError(rawOrder)) return rawOrder;
+      if (typeof rawOrder === 'boolean') {
+        sortOrder = rawOrder ? 1 : -1;
+      } else {
+        const ordNum = toNumberOrError(rawOrder, ctx.locale, false);
+        if (isFormulaError(ordNum)) return ordNum;
+        if (ordNum === 1) sortOrder = 1;
+        else if (ordNum === -1) sortOrder = -1;
+        else return '#VALUE!';
+      }
+    }
+
+    if (!byCol) {
+      const indexed = arr.values.map((row, idx) => ({ row: [...row], idx }));
+      indexed.sort((a, b) => {
+        const cmp = compareSortCellValues(a.row[sortIndex - 1], b.row[sortIndex - 1], sortOrder, ctx.locale);
+        return cmp !== 0 ? cmp : a.idx - b.idx;
+      });
+      return makeMatrixRange(indexed.map((item) => item.row));
+    }
+
+    const indexed = Array.from({ length: arr.cols }, (_, c) => ({
+      col: arr.values.map((row) => row[c]),
+      idx: c,
+    }));
+    indexed.sort((a, b) => {
+      const cmp = compareSortCellValues(a.col[sortIndex - 1], b.col[sortIndex - 1], sortOrder, ctx.locale);
+      return cmp !== 0 ? cmp : a.idx - b.idx;
+    });
+    const outRows = Array.from({ length: arr.rows }, (_, r) => indexed.map((item) => item.col[r]));
+    return makeMatrixRange(outRows);
+  }
+
+  return undefined;
+}
+
+function broadcastBinaryMatrices(
+  op: string,
+  left: SheetVal | MatrixRange,
+  right: SheetVal | MatrixRange,
+  locale: SheetLocale,
+): SheetVal | MatrixRange {
+  if (!isMatrixRange(left) && !isMatrixRange(right)) {
+    return applyBinaryOp(op, left, right, locale);
+  }
+  const lm = isMatrixRange(left) ? left : makeMatrixRange([[left]]);
+  const rm = isMatrixRange(right) ? right : makeMatrixRange([[right]]);
+
+  const rows = Math.max(lm.rows, rm.rows);
+  const cols = Math.max(lm.cols, rm.cols);
+  const compatibleRows = (lm.rows === rows || lm.rows === 1) && (rm.rows === rows || rm.rows === 1);
+  const compatibleCols = (lm.cols === cols || lm.cols === 1) && (rm.cols === cols || rm.cols === 1);
+  if (!compatibleRows || !compatibleCols) return '#VALUE!';
+
+  const outRows: SheetVal[][] = [];
+  for (let r = 0; r < rows; r += 1) {
+    const lr = lm.rows === 1 ? 0 : r;
+    const rr = rm.rows === 1 ? 0 : r;
+    const rowArr: SheetVal[] = [];
+    for (let c = 0; c < cols; c += 1) {
+      const lc = lm.cols === 1 ? 0 : c;
+      const rc = rm.cols === 1 ? 0 : c;
+      rowArr.push(applyBinaryOp(op, lm.values[lr][lc], rm.values[rr][rc], locale));
+    }
+    outRows.push(rowArr);
+  }
+  return makeMatrixRange(outRows);
+}
+
+function evalAstDynamic(node: AstNode, ctx: EvalContext): SheetVal | MatrixRange {
+  switch (node.kind) {
+    case 'range':
+      return resolveRangeMatrix(node, ctx);
+    case 'unary': {
+      const inner = evalAstDynamic(node.arg, ctx);
+      if (!isMatrixRange(inner)) {
+        const n = toNumberOrError(inner, ctx.locale, true);
+        if (isFormulaError(n)) return n;
+        return node.op === '-' ? -n : n;
+      }
+      return makeMatrixRange(
+        inner.values.map((row) =>
+          row.map((cell) => {
+            const n = toNumberOrError(cell, ctx.locale, true);
+            if (isFormulaError(n)) return n;
+            return node.op === '-' ? -n : n;
+          }),
+        ),
+      );
+    }
+    case 'percent': {
+      const inner = evalAstDynamic(node.arg, ctx);
+      if (!isMatrixRange(inner)) {
+        const n = toNumberOrError(inner, ctx.locale, true);
+        if (isFormulaError(n)) return n;
+        return n / 100;
+      }
+      return makeMatrixRange(
+        inner.values.map((row) =>
+          row.map((cell) => {
+            const n = toNumberOrError(cell, ctx.locale, true);
+            if (isFormulaError(n)) return n;
+            return n / 100;
+          }),
+        ),
+      );
+    }
+    case 'binary': {
+      const l = evalAstDynamic(node.left, ctx);
+      if (!isMatrixRange(l) && isFormulaError(l)) return l;
+      const r = evalAstDynamic(node.right, ctx);
+      if (!isMatrixRange(r) && isFormulaError(r)) return r;
+      return broadcastBinaryMatrices(node.op, l, r, ctx.locale);
+    }
+    case 'call': {
+      const dynRes = evalDynamicArrayCall(node.name, node.args, ctx);
+      if (dynRes !== undefined) return dynRes;
+      const fn = node.name.toUpperCase();
+      if (fn === 'NOT' && node.args.length === 1) {
+        const inner = evalAstDynamic(node.args[0], ctx);
+        if (isMatrixRange(inner)) {
+          return makeMatrixRange(
+            inner.values.map((row) =>
+              row.map((cell) => {
+                const b = toBooleanOrError(cell, ctx.locale);
+                return isFormulaError(b) ? b : !b;
+              }),
+            ),
+          );
+        }
+        const b = toBooleanOrError(inner, ctx.locale);
+        return isFormulaError(b) ? b : !b;
+      }
+      if (fn === 'IF' && node.args.length >= 2) {
+        const condVal = evalAstValue(node.args[0], ctx);
+        if (isFormulaError(condVal)) return condVal;
+        const condBool = toBooleanOrError(condVal, ctx.locale);
+        if (isFormulaError(condBool)) return condBool;
+        if (condBool) return evalAstDynamic(node.args[1], ctx);
+        return node.args.length >= 3 ? evalAstDynamic(node.args[2], ctx) : false;
+      }
+      if (fn === 'IFERROR' && node.args.length >= 1) {
+        const primary = evalAstDynamic(node.args[0], ctx);
+        if (!isMatrixRange(primary) && isFormulaError(primary)) {
+          return node.args.length >= 2 ? evalAstDynamic(node.args[1], ctx) : '';
+        }
+        return primary;
+      }
+      return evalFunctionCall(node.name, node.args, ctx);
+    }
+    default:
+      return evalAstValue(node, ctx);
+  }
 }
 
 function evalAstValue(node: AstNode, ctx: EvalContext): SheetVal {
@@ -1193,44 +1688,16 @@ function evalAstValue(node: AstNode, ctx: EvalContext): SheetVal {
     }
     case 'binary': {
       const l = evalAstValue(node.left, ctx);
-      if (isFormulaError(l)) return l;
       const r = evalAstValue(node.right, ctx);
-      if (isFormulaError(r)) return r;
-
-      if (node.op === '&') {
-        return toDisplayString(l) + toDisplayString(r);
-      }
-
-      if (['=', '<>', '!=', '<', '<=', '>', '>='].includes(node.op)) {
-        const cmp = compareSheetVals(l, r, ctx.locale);
-        if (node.op === '=') return cmp === 0;
-        if (node.op === '<>' || node.op === '!=') return cmp !== 0;
-        if (node.op === '<') return cmp < 0;
-        if (node.op === '<=') return cmp <= 0;
-        if (node.op === '>') return cmp > 0;
-        return cmp >= 0;
-      }
-
-      const ln = toNumberOrError(l, ctx.locale, true);
-      if (isFormulaError(ln)) return ln;
-      const rn = toNumberOrError(r, ctx.locale, true);
-      if (isFormulaError(rn)) return rn;
-
-      if (node.op === '+') return ln + rn;
-      if (node.op === '-') return ln - rn;
-      if (node.op === '*') return ln * rn;
-      if (node.op === '/') {
-        if (rn === 0) return '#DIV/0!';
-        return ln / rn;
-      }
-      if (node.op === '^') {
-        const res = Math.pow(ln, rn);
-        return Number.isFinite(res) ? res : '#VALUE!';
-      }
-      return '#VALUE!';
+      return applyBinaryOp(node.op, l, r, ctx.locale);
     }
-    case 'call':
+    case 'call': {
+      const dynRes = evalDynamicArrayCall(node.name, node.args, ctx);
+      if (dynRes !== undefined) {
+        return isMatrixRange(dynRes) ? (dynRes.values[0]?.[0] ?? '') : dynRes;
+      }
       return evalFunctionCall(node.name, node.args, ctx);
+    }
   }
 }
 
@@ -1262,10 +1729,9 @@ function evalFunctionCall(name: string, args: AstNode[], ctx: EvalContext): Shee
     const isAnd = fn === 'AND';
     let sawBool = false;
     for (const arg of args) {
-      if (arg.kind === 'range') {
-        const m = resolveRangeMatrix(arg, ctx);
-        if (typeof m === 'string') return m;
-        for (const v of m.flat) {
+      const dyn = arg.kind === 'range' || arg.kind === 'cell' ? resolveRangeMatrix(arg, ctx) : evalAstDynamic(arg, ctx);
+      if (isMatrixRange(dyn)) {
+        for (const v of dyn.flat) {
           if (isFormulaError(v)) return v;
           if (v === '') continue;
           const b = toBooleanOrError(v, ctx.locale);
@@ -1275,7 +1741,7 @@ function evalFunctionCall(name: string, args: AstNode[], ctx: EvalContext): Shee
           if (!isAnd && b) return true;
         }
       } else {
-        const v = evalAstValue(arg, ctx);
+        const v = dyn;
         if (isFormulaError(v)) return v;
         if (v === '') continue;
         const b = toBooleanOrError(v, ctx.locale);
@@ -1332,15 +1798,15 @@ function evalFunctionCall(name: string, args: AstNode[], ctx: EvalContext): Shee
   if (fn === 'COUNTA') {
     let count = 0;
     for (const arg of args) {
-      if (arg.kind === 'range' || arg.kind === 'cell') {
-        const m = resolveRangeMatrix(arg, ctx);
-        if (typeof m === 'string') return m;
+      const m = arg.kind === 'range' || arg.kind === 'cell' ? resolveRangeMatrix(arg, ctx) : evalAstDynamic(arg, ctx);
+      if (isMatrixRange(m)) {
         for (const v of m.flat) {
           if (v !== '' && v !== null && v !== undefined) count += 1;
         }
+      } else if ((arg.kind === 'range' || arg.kind === 'cell') && isFormulaError(m)) {
+        return m;
       } else {
-        const v = evalAstValue(arg, ctx);
-        if (v !== '' && v !== null && v !== undefined) count += 1;
+        if (m !== '' && m !== null && m !== undefined) count += 1;
       }
     }
     return count;
@@ -2521,6 +2987,128 @@ function evalExtraFunction(fn: string, args: AstNode[], ctx: EvalContext): Sheet
   }
 }
 
+export function computeSheetSpills(
+  cells: Record<string, SheetCell>,
+  options?: SheetEvalOptions,
+): SheetSpillMap {
+  const locale: SheetLocale = options?.locale === 'en' ? 'en' : 'vi';
+  const currentSheetName = options?.currentSheetName || '__default__';
+  const sheetsByName = options?.sheetsByName || { [currentSheetName]: cells };
+
+  const candidates: { coord: string; row: number; col: number; formula: string }[] = [];
+  for (const [coord, cell] of Object.entries(cells)) {
+    const raw = cell?.v;
+    if (typeof raw !== 'string' || !raw.startsWith('=')) continue;
+    if (!DYNAMIC_ARRAY_FN_RE.test(raw)) continue;
+    const p = parseCellRef(coord);
+    if (!p) continue;
+    const norm = `${colIndexToLetter(p.col)}${p.row}`;
+    candidates.push({ coord: norm, row: p.row, col: p.col, formula: raw });
+  }
+  if (candidates.length === 0) {
+    return { spilledCells: {}, anchors: {}, anchorValues: {} };
+  }
+  candidates.sort((a, b) => (a.row !== b.row ? a.row - b.row : a.col - b.col));
+
+  const parsedCandidates = candidates.map((cand) => ({
+    ...cand,
+    ast: new FormulaParser(tokenizeFormula(cand.formula, locale)).parse(),
+  }));
+
+  let prevSpillMap: SheetSpillMap = { spilledCells: {}, anchors: {}, anchorValues: {} };
+  let prevSig = '';
+
+  for (let pass = 0; pass < 6; pass += 1) {
+    const nextMap: SheetSpillMap = { spilledCells: {}, anchors: {}, anchorValues: {} };
+    const readMap = new Map<string, SheetSpillMap>([[currentSheetName, prevSpillMap]]);
+
+    for (const cand of parsedCandidates) {
+      const visitKey = `${currentSheetName}!${cand.coord}`;
+      const subCtx: EvalContext = {
+        cells,
+        currentSheetName,
+        sheetsByName,
+        locale,
+        now: options?.now,
+        visited: new Set([visitKey]),
+        readSpillMapsBySheet: readMap,
+        skipSpillLookup: pass === 0,
+      };
+      const result = evalAstDynamic(cand.ast, subCtx);
+      if (!isMatrixRange(result)) {
+        nextMap.anchorValues[cand.coord] = result;
+        continue;
+      }
+
+      const endCol = cand.col + result.cols - 1;
+      const endRow = cand.row + result.rows - 1;
+      const outOfBounds = result.rows <= 0 || result.cols <= 0 || endCol >= COLS_COUNT || endRow > ROWS;
+      const safeEndCoord = outOfBounds
+        ? cand.coord
+        : `${colIndexToLetter(endCol)}${endRow}`;
+
+      let blocked = outOfBounds;
+      if (!blocked) {
+        for (let dr = 0; dr < result.rows && !blocked; dr += 1) {
+          for (let dc = 0; dc < result.cols; dc += 1) {
+            if (dr === 0 && dc === 0) continue;
+            const dest = `${colIndexToLetter(cand.col + dc)}${cand.row + dr}`;
+            const existingRaw = cells[dest]?.v;
+            if (existingRaw !== undefined && existingRaw !== null && existingRaw !== '') {
+              blocked = true;
+              break;
+            }
+            if (
+              Object.prototype.hasOwnProperty.call(nextMap.spilledCells, dest) ||
+              Object.prototype.hasOwnProperty.call(nextMap.anchorValues, dest)
+            ) {
+              blocked = true;
+              break;
+            }
+          }
+        }
+      }
+
+      if (blocked) {
+        nextMap.anchorValues[cand.coord] = '#SPILL!';
+        nextMap.anchors[cand.coord] = {
+          rows: result.rows,
+          cols: result.cols,
+          endCoord: safeEndCoord,
+          error: '#SPILL!',
+        };
+        continue;
+      }
+
+      nextMap.anchors[cand.coord] = {
+        rows: result.rows,
+        cols: result.cols,
+        endCoord: safeEndCoord,
+      };
+      nextMap.anchorValues[cand.coord] = result.values[0]?.[0] ?? '';
+      for (let dr = 0; dr < result.rows; dr += 1) {
+        for (let dc = 0; dc < result.cols; dc += 1) {
+          if (dr === 0 && dc === 0) continue;
+          const dest = `${colIndexToLetter(cand.col + dc)}${cand.row + dr}`;
+          nextMap.spilledCells[dest] = {
+            value: result.values[dr]?.[dc] ?? '',
+            anchor: cand.coord,
+            rowOffset: dr,
+            colOffset: dc,
+          };
+        }
+      }
+    }
+
+    const sig = JSON.stringify([nextMap.anchorValues, nextMap.spilledCells, nextMap.anchors]);
+    prevSpillMap = nextMap;
+    if (sig === prevSig) break;
+    prevSig = sig;
+  }
+
+  return prevSpillMap;
+}
+
 export function evaluateCell(
   coord: string,
   cells: Record<string, SheetCell>,
@@ -2537,6 +3125,10 @@ export function evaluateCell(
 
   const locale: SheetLocale = options?.locale === 'en' ? 'en' : 'vi';
   const currentSheetName = options?.currentSheetName || '__default__';
+  const readSpillMapsBySheet = new Map<string, SheetSpillMap>();
+  if (options?.spillMap) {
+    readSpillMapsBySheet.set(currentSheetName, options.spillMap);
+  }
   const ctx: EvalContext = {
     cells,
     currentSheetName,
@@ -2544,6 +3136,7 @@ export function evaluateCell(
     locale,
     now: options?.now,
     visited,
+    readSpillMapsBySheet,
   };
 
   const parsed = parseCellRef(coord);

@@ -51,6 +51,7 @@ import {
   COLS,
   ROWS,
   colIndexToLetter,
+  computeSheetSpills,
   deleteColAt,
   deleteRowAt,
   evaluateCell,
@@ -185,6 +186,9 @@ export const SheetView: React.FC<SheetViewProps> = ({
       { label: 'XLOOKUP', snippet: '=XLOOKUP(A2,A1:A10,C1:C10,"")', desc: t('fx.presets.xlookup.desc') },
       { label: 'INDEX/MATCH', snippet: '=INDEX(C2:C10,MATCH(A2,A2:A10,0))', desc: t('fx.presets.indexMatch.desc') },
       { label: 'TEXTJOIN', snippet: '=TEXTJOIN(", ",TRUE,A2:A5)', desc: t('fx.presets.textjoin.desc') },
+      { label: 'UNIQUE', snippet: '=UNIQUE(A2:A10)', desc: t('fx.presets.unique.desc') },
+      { label: 'FILTER', snippet: '=FILTER(A2:C10,C2:C10>0)', desc: t('fx.presets.filter.desc') },
+      { label: 'SORT', snippet: '=SORT(A2:C10,2,-1)', desc: t('fx.presets.sort.desc') },
       { label: 'TODAY', snippet: '=TODAY()', desc: t('fx.presets.today.desc') },
       { label: 'EOMONTH', snippet: '=EOMONTH(TODAY(),0)', desc: t('fx.presets.eomonth.desc') },
       { label: 'NETWORKDAYS', snippet: '=NETWORKDAYS(A2,B2)', desc: t('fx.presets.networkdays.desc') },
@@ -340,20 +344,49 @@ export const SheetView: React.FC<SheetViewProps> = ({
     return map;
   }, [tabs]);
 
+  const spillMap = useMemo(
+    () =>
+      computeSheetSpills(cells, {
+        sheetsByName,
+        currentSheetName: currentTab?.name || '',
+        locale: sheetLocale,
+      }),
+    [cells, sheetsByName, currentTab?.name, sheetLocale],
+  );
+
   const evalOptions = useMemo<SheetEvalOptions>(
     () => ({
       sheetsByName,
       currentSheetName: currentTab?.name || '',
       locale: sheetLocale,
+      spillMap,
     }),
-    [sheetsByName, currentTab?.name, sheetLocale],
+    [sheetsByName, currentTab?.name, sheetLocale, spillMap],
   );
+
+  const selectedSpill = spillMap.spilledCells[selectedCoord] || null;
+  const activeSpillBox = useMemo(() => {
+    const anchor = spillMap.anchors[selectedCoord]
+      ? selectedCoord
+      : spillMap.spilledCells[selectedCoord]?.anchor || null;
+    if (!anchor) return null;
+    const info = spillMap.anchors[anchor];
+    if (!info || info.error) return null;
+    const aRef = parseCellRef(anchor);
+    const eRef = parseCellRef(info.endCoord);
+    if (!aRef || !eRef) return null;
+    return { anchor, r1: aRef.row, r2: eRef.row, c1: aRef.col, c2: eRef.col };
+  }, [spillMap, selectedCoord]);
 
   const visibleRowNumbers = useMemo(() => {
     const q = filterQuery.trim().toLowerCase();
     if (!q || !filterCol) return ALL_ROW_NUMBERS;
     const populatedRows = new Set<number>([1]);
     for (const coord of Object.keys(cells)) {
+      const p = parseCellRef(coord);
+      if (p) populatedRows.add(p.row);
+    }
+    for (const coord of Object.keys(spillMap.spilledCells)) {
       const p = parseCellRef(coord);
       if (p) populatedRows.add(p.row);
     }
@@ -577,7 +610,9 @@ export const SheetView: React.FC<SheetViewProps> = ({
           if (typeof val === 'number' && Number.isFinite(val)) nums.push(val);
         }
       } else {
-        for (const coord of Object.keys(cells)) {
+        const seenCoords = new Set<string>(Object.keys(cells));
+        for (const sc of Object.keys(spillMap.spilledCells)) seenCoords.add(sc);
+        for (const coord of seenCoords) {
           const p = parseCellRef(coord);
           if (!p) continue;
           if (p.col >= selectionRange.c1 && p.col <= selectionRange.c2 && p.row >= selectionRange.r1 && p.row <= selectionRange.r2) {
@@ -599,7 +634,9 @@ export const SheetView: React.FC<SheetViewProps> = ({
     if (!parsed) return null;
     const colLetter = COLS[parsed.col];
     const nums: number[] = [];
-    for (const coord of Object.keys(cells)) {
+    const seenCoords = new Set<string>(Object.keys(cells));
+    for (const sc of Object.keys(spillMap.spilledCells)) seenCoords.add(sc);
+    for (const coord of seenCoords) {
       const p = parseCellRef(coord);
       if (!p || p.col !== parsed.col) continue;
       const val = evaluateCell(coord, cells, evalOptions);
@@ -613,7 +650,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
       sum,
       avg: sum / nums.length,
     };
-  }, [selectedCoord, selectionRange, cells, evalOptions, t]);
+  }, [selectedCoord, selectionRange, cells, spillMap, evalOptions, t]);
 
   function syncTabOrderAndMetaToYjs(nextDoc: SpreadsheetDoc) {
     try {
@@ -1153,7 +1190,9 @@ export const SheetView: React.FC<SheetViewProps> = ({
 
   function handleAutoFitCol(colLetter: string) {
     let maxLen = 4;
-    for (const coord of Object.keys(cells)) {
+    const seenCoords = new Set<string>(Object.keys(cells));
+    for (const sc of Object.keys(spillMap.spilledCells)) seenCoords.add(sc);
+    for (const coord of seenCoords) {
       const p = parseCellRef(coord);
       if (!p || COLS[p.col] !== colLetter) continue;
       const val = evaluateCell(coord, cells, evalOptions);
@@ -1169,7 +1208,9 @@ export const SheetView: React.FC<SheetViewProps> = ({
     const q = findQuery.trim().toLowerCase();
     if (!findOpen || !q) return [] as string[];
     const entries: { coord: string; row: number; col: number }[] = [];
-    for (const coord of Object.keys(cells)) {
+    const seenCoords = new Set<string>(Object.keys(cells));
+    for (const sc of Object.keys(spillMap.spilledCells)) seenCoords.add(sc);
+    for (const coord of seenCoords) {
       const p = parseCellRef(coord);
       if (!p) continue;
       const raw = String(cells[coord]?.v ?? '');
@@ -1180,7 +1221,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
     }
     entries.sort((a, b) => (a.row !== b.row ? a.row - b.row : a.col - b.col));
     return entries.map((e) => e.coord);
-  }, [findOpen, findQuery, cells, evalOptions]);
+  }, [findOpen, findQuery, cells, spillMap, evalOptions]);
 
   const findMatchSet = useMemo(() => new Set(findMatches), [findMatches]);
 
@@ -1366,7 +1407,9 @@ export const SheetView: React.FC<SheetViewProps> = ({
     if (!doc) return;
     let maxRow = 1;
     let maxCol = 0;
-    for (const coord of Object.keys(cells)) {
+    const seenCoords = new Set<string>(Object.keys(cells));
+    for (const sc of Object.keys(spillMap.spilledCells)) seenCoords.add(sc);
+    for (const coord of seenCoords) {
       const p = parseCellRef(coord);
       if (!p) continue;
       if (p.row > maxRow) maxRow = p.row;
@@ -2334,7 +2377,11 @@ export const SheetView: React.FC<SheetViewProps> = ({
                       focusGrid();
                     }
                   }}
-                  placeholder={t('formulaBar.placeholder')}
+                  placeholder={
+                    !cells[selectedCoord]?.v && selectedSpill
+                      ? cells[selectedSpill.anchor]?.v || t('formulaBar.placeholder')
+                      : t('formulaBar.placeholder')
+                  }
                   className="flex-1 bg-transparent outline-none text-xs font-num min-w-0"
                 />
                 <span
@@ -2524,6 +2571,12 @@ export const SheetView: React.FC<SheetViewProps> = ({
                       const isNeutralGray = bgLower === '#f3f2ee' || bgLower === '#f3f4f6' || bgLower === '#f8fafc';
                       const isSoftBlue = bgLower === '#eef4ff' || bgLower === '#f5f8fe';
                       const isInRange = selectedCoordSet.has(coord);
+                      const isInActiveSpill = activeSpillBox
+                        ? r >= activeSpillBox.r1 &&
+                          r <= activeSpillBox.r2 &&
+                          colIdx >= activeSpillBox.c1 &&
+                          colIdx <= activeSpillBox.c2
+                        : false;
                       const isFillAnchor = !isEdit && r === selectionRange.r2 && colIdx === selectionRange.c2;
                       const isInFillPreview = fillPreviewRange
                         ? r >= fillPreviewRange.r1 &&
@@ -2650,6 +2703,8 @@ export const SheetView: React.FC<SheetViewProps> = ({
                                 ? 'inset 0 0 0 2px rgba(245, 158, 11, 0.75)'
                                 : isInRange && !isSel && selectedCoordSet.size > 1
                                 ? 'inset 0 0 0 9999px rgba(0, 82, 255, 0.08)'
+                                : isInActiveSpill && !isSel
+                                ? 'inset 0 0 0 1px rgba(0, 82, 255, 0.28)'
                                 : isInFillPreview && !isInRange
                                 ? 'inset 0 0 0 1px rgba(0, 82, 255, 0.7)'
                                 : undefined,
