@@ -78,6 +78,7 @@ import {
 import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
 import { baseAccessLevel, canViewBase, canEditBase, canManageBase, BASE_VIEW_ERROR, BASE_EDIT_ERROR } from './utils/baseAccess.mjs';
+import { hydrateComputedRecords } from './utils/baseCompute.mjs';
 import { createEnterpriseRouter, createNotification } from './routes/enterprise.mjs';
 import { recordAdminPrivateAccess, recordAdminPrivateListing } from './utils/adminPrivateAccess.mjs';
 import { createOrgRouter } from './routes/orgs.mjs';
@@ -7337,8 +7338,9 @@ app.post('/api/base/tables', requireAuth, (req, res) => {
     .run(`vw-${id}-all`, id, 'Tất cả', 'grid', JSON.stringify({ rowHeight: 'medium', hiddenFields: [], filters: [], sorts: [] }), 0, now);
   db.prepare('INSERT INTO base_views (id,table_id,name,view_type,config_json,sort_order,created_at) VALUES (?,?,?,?,?,?,?)')
     .run(`vw-${id}-kan`, id, 'Chờ kiểm tra', 'kanban', JSON.stringify({ rowHeight: 'medium', hiddenFields: [], filters: [], sorts: [] }), 1, now);
-  const table = serializeBaseTable(db.prepare('SELECT * FROM base_tables WHERE id = ?').get(id));
-  broadcast('base:updated', { tableId: id }, null, { orgId });
+  const rawCreated = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(id);
+  const table = { ...serializeBaseTable(rawCreated), my_access: baseAccessLevel(db, rawCreated, req.user), visibility: rawCreated.visibility || 'org', org_access: rawCreated.org_access || 'edit' };
+  broadcast('base:updated', { tableId: id }, null, { orgId, baseRow: rawCreated });
   res.status(201).json(table);
 });
 
@@ -7372,8 +7374,9 @@ app.patch('/api/base/tables/:id', requireAuth, (req, res) => {
       nextVersion,
       req.params.id,
     );
-  const updated = serializeBaseTable(db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id));
-  broadcast('base:updated', { tableId: req.params.id }, null, { orgId });
+  const rawUpdated = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+  const updated = { ...serializeBaseTable(rawUpdated), my_access: baseAccessLevel(db, rawUpdated, req.user), visibility: rawUpdated.visibility || 'org', org_access: rawUpdated.org_access || 'edit' };
+  broadcast('base:updated', { tableId: req.params.id }, null, { orgId, baseRow: rawUpdated });
   res.json(updated);
 });
 
@@ -7498,38 +7501,55 @@ app.post('/api/base/tables/:id/import-csv', requireAuth, (req, res) => {
   const inserted = [];
   let skipped = 0;
 
-  for (const dataRow of matrix.slice(1)) {
-    const values = {};
-    let hasValue = false;
-    mapped.forEach((field, colIdx) => {
-      if (!field) return;
-      const rawVal = String(dataRow[colIdx] ?? '').trim();
-      if (rawVal === '') return;
-      hasValue = true;
-      if (['number', 'currency_vnd', 'percent', 'rating', 'progress'].includes(field.type)) {
-        const cleanedNum = Number(rawVal.replace(/[,\s₫%]/g, ''));
-        values[field.id] = Number.isFinite(cleanedNum) ? cleanedNum : 0;
-      } else if (field.type === 'checkbox') {
-        values[field.id] = ['true', '1', 'yes', 'có', 'x'].includes(rawVal.toLowerCase());
-      } else if (field.type === 'multi_select') {
-        values[field.id] = rawVal.split(/[|;,]/).map((s) => s.trim()).filter(Boolean);
-      } else {
-        values[field.id] = rawVal;
+  const SYSTEM_READONLY_CSV_TYPES = new Set([
+    'lookup',
+    'rollup',
+    'formula',
+    'auto_number',
+    'created_by',
+    'updated_by',
+    'created_at',
+    'updated_at',
+  ]);
+  db.exec('BEGIN');
+  try {
+    for (const dataRow of matrix.slice(1)) {
+      const values = {};
+      let hasValue = false;
+      mapped.forEach((field, colIdx) => {
+        if (!field || SYSTEM_READONLY_CSV_TYPES.has(field.type)) return;
+        const rawVal = String(dataRow[colIdx] ?? '').trim();
+        if (rawVal === '') return;
+        hasValue = true;
+        if (['number', 'currency_vnd', 'percent', 'rating', 'progress'].includes(field.type)) {
+          const cleanedNum = Number(rawVal.replace(/[,\s₫%]/g, ''));
+          values[field.id] = Number.isFinite(cleanedNum) ? cleanedNum : 0;
+        } else if (field.type === 'checkbox') {
+          values[field.id] = ['true', '1', 'yes', 'có', 'x'].includes(rawVal.toLowerCase());
+        } else if (field.type === 'multi_select') {
+          values[field.id] = rawVal.split(/[|;,]/).map((s) => s.trim()).filter(Boolean);
+        } else {
+          values[field.id] = rawVal;
+        }
+      });
+      if (!hasValue) {
+        skipped += 1;
+        continue;
       }
-    });
-    if (!hasValue) {
-      skipped += 1;
-      continue;
+      const id = `rec-${uuid().slice(0, 8)}`;
+      maxPos += 1;
+      const autoNum = nextBaseAutoNumber(db, req.params.id);
+      db.prepare('INSERT INTO base_records (id,table_id,values_json,position,auto_number,created_by,updated_by,updated_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(id, req.params.id, JSON.stringify(values), maxPos, autoNum, req.user.id, req.user.id, now, now);
+      inserted.push(serializeBaseRecord(db.prepare('SELECT * FROM base_records WHERE id = ?').get(id)));
     }
-    const id = `rec-${uuid().slice(0, 8)}`;
-    maxPos += 1;
-    const autoNum = nextBaseAutoNumber(db, req.params.id);
-    db.prepare('INSERT INTO base_records (id,table_id,values_json,position,auto_number,created_by,updated_by,updated_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(id, req.params.id, JSON.stringify(values), maxPos, autoNum, req.user.id, req.user.id, now, now);
-    inserted.push(serializeBaseRecord(db.prepare('SELECT * FROM base_records WHERE id = ?').get(id)));
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
   }
 
-  broadcast('base:updated', { tableId: req.params.id }, null, { orgId });
+  broadcast('base:updated', { tableId: req.params.id }, null, { orgId, baseRow: rawTable });
   res.status(201).json({ ok: true, imported: inserted.length, skipped, records: inserted });
 });
 
@@ -7721,9 +7741,25 @@ app.get('/api/base/tables/:id/export/csv', requireAuth, (req, res) => {
     return res.status(404).json({ error: BASE_VIEW_ERROR });
   }
   const table = serializeBaseTable(rawTable);
-  const records = db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC').all(req.params.id).map(serializeBaseRecord);
+  const tblOrgId = rawTable.org_id || 'org-ekotech';
+  const rawRecords = db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC').all(req.params.id).map(serializeBaseRecord);
+  const records = hydrateComputedRecords(table, rawRecords, (targetTableId) => {
+    const target = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(String(targetTableId || ''));
+    if (!target || (target.org_id || 'org-ekotech') !== tblOrgId || !canViewBase(db, target, req.user)) return [];
+    return db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL').all(target.id).map(serializeBaseRecord);
+  });
   const usersMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const formatCsvVal = (v) => {
+    if (v === null || v === undefined) return '';
+    if (Array.isArray(v)) return v.map((item) => formatCsvVal(item)).filter(Boolean).join(', ');
+    if (typeof v === 'object') return String(v.label || v.name || v.title || v.url || JSON.stringify(v));
+    return String(v);
+  };
+  const esc = (v) => {
+    let s = formatCsvVal(v);
+    if (/^[\s]*[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
   const headers = table.fields.map((f) => f.name);
   const lines = [headers.map(esc).join(',')];
   for (const r of records) {
@@ -7731,7 +7767,7 @@ app.get('/api/base/tables/:id/export/csv', requireAuth, (req, res) => {
       table.fields
         .map((f) => {
           const val = r.values[f.id];
-          if (f.type === 'person') return usersMap.get(val) || val || '';
+          if (f.type === 'person' || f.type === 'created_by' || f.type === 'updated_by') return usersMap.get(val) || val || '';
           if (f.type === 'checkbox') return val ? 'Có' : 'Không';
           return val ?? '';
         })
@@ -8991,7 +9027,26 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.use(errorHandler);
 
 const server = http.createServer(app);
-attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, canViewApproval, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta, serializeTask });
+attachWebSocket(server, {
+  db,
+  validateSessionToken,
+  canAccessChannel,
+  canViewTask,
+  canViewApproval,
+  docAccessLevel,
+  sheetAccessLevel,
+  baseAccessLevel,
+  canViewBase,
+  maskEventForViewer,
+  canViewTaskList: (d, user, listRow) => Boolean(getTaskListRole(d, listRow, user)),
+  canViewAllAttendance: (user, orgId) => hasPermission(db, { ...user, active_org_id: orgId }, 'attendance:view_all'),
+  onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }),
+  serializeDoc,
+  serializeSpreadsheet,
+  encryptField,
+  docBroadcastMeta,
+  serializeTask,
+});
 
 let opsServer = null;
 const activeIntervals = [];

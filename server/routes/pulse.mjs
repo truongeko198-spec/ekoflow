@@ -108,7 +108,7 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
       if (!ruleTable || !canViewBase(db, ruleTable, req.user)) continue;
       const fields = parseJson(rule.fields_json, []);
       const recs = db
-        .prepare('SELECT * FROM base_records WHERE table_id = ? LIMIT 40')
+        .prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL LIMIT 40')
         .all(rule.table_id)
         .map(serializeBaseRecord);
       for (const r of recs) {

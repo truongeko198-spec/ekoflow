@@ -724,6 +724,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const orgId = getUserOrgId(req);
     const tbl = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
     if (!tbl || (tbl.org_id || 'org-ekotech') !== orgId || !canViewBase(db, tbl, req.user)) return res.status(404).json({ error: 'Không tìm thấy bảng Base' });
+    if (!canEditBase(db, tbl, req.user)) return res.status(403).json({ error: 'Bạn không có quyền xem cấu hình tự động hóa của bảng này' });
     const rows = db.prepare('SELECT * FROM base_automations WHERE table_id = ? ORDER BY created_at DESC').all(req.params.id);
     res.json(
       rows.map((a) => ({

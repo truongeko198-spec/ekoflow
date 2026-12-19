@@ -58,7 +58,7 @@ export function canSeeLinkedEntity(db, type, id, user) {
     }
     case 'base_record': {
       const bt = db
-        .prepare('SELECT bt.* FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.id = ?')
+        .prepare('SELECT bt.* FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.id = ? AND r.deleted_at IS NULL')
         .get(id);
       return Boolean(bt && inOrg(bt) && baseAccessLevel(db, bt, user));
     }
@@ -112,7 +112,7 @@ export function resolveEntityForOrg(db, type, id, orgId) {
           `SELECT r.id, r.values_json, bt.name as table_name
            FROM base_records r
            JOIN base_tables bt ON bt.id = r.table_id
-           WHERE r.id = ? AND COALESCE(bt.org_id, 'org-ekotech') = ?`,
+           WHERE r.id = ? AND r.deleted_at IS NULL AND COALESCE(bt.org_id, 'org-ekotech') = ?`,
         )
         .get(id, oid);
       if (!br) return null;
@@ -538,7 +538,7 @@ export function createKnowledgeProRouter({ db, broadcast }) {
       pushIf('approval', a.id, a.title, 'approvals', 'Phê duyệt');
     }
     for (const r of db
-      .prepare("SELECT r.id, r.values_json, bt.name as table_name FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE COALESCE(bt.org_id, 'org-ekotech') = ? ORDER BY r.updated_at DESC LIMIT 15")
+      .prepare("SELECT r.id, r.values_json, bt.name as table_name FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.deleted_at IS NULL AND COALESCE(bt.org_id, 'org-ekotech') = ? ORDER BY r.updated_at DESC LIMIT 15")
       .all(orgId)) {
       let val = '';
       try {

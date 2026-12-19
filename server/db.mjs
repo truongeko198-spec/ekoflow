@@ -8,6 +8,7 @@ import { generateEkoTechBannerPng, getCloudStats, ingestBufferAsFile } from './c
 import { evaluateWorkflowGraph, compileLegacyStepsToGraph } from './utils/workflowEngine.mjs';
 import { FREE_STORAGE_QUOTA_BYTES, getPlanStorageQuotaBytes } from './utils/planConfig.mjs';
 import { filterVisibleTasks } from './utils/taskAccess.mjs';
+import { baseAccessLevel } from './utils/baseAccess.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -5729,12 +5730,21 @@ export function getBootstrapData(currentUser = null, permissions = []) {
           const vis = s.visibility || 'org';
           return vis !== 'private' && vis !== 'restricted';
         });
-  const baseTables = isGuest
-    ? []
-    : db
-        .prepare("SELECT * FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
-        .all(activeOrgId)
-        .map(serializeBaseTable);
+  const baseTables = db
+    .prepare("SELECT * FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
+    .all(activeOrgId)
+    .reduce((acc, t) => {
+      const lvl = baseAccessLevel(db, t, currentUser);
+      if (lvl) {
+        acc.push({
+          ...serializeBaseTable(t),
+          my_access: lvl,
+          visibility: t.visibility || 'org',
+          org_access: t.org_access || 'edit',
+        });
+      }
+      return acc;
+    }, []);
 
   const orgRow =
     db.prepare('SELECT * FROM organizations WHERE id = ?').get(activeOrgId) ||
