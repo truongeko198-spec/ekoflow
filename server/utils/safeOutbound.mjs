@@ -59,14 +59,23 @@ export function checkOutboundHost(rawHost, { allowPrivateEnv = 'EKOFLOW_ALLOW_PR
 
 /**
  * Resolve hostname via DNS and reject any private/loopback/link-local address.
+ *
+ * On success the result also says where to connect: `connectHost` is the address that was
+ * checked and `servername` the name to give TLS (SNI and certificate). Connect to `connectHost`,
+ * not to the name again: a second lookup can answer with a different, internal address
+ * (DNS rebinding). `servername` is undefined for an IP literal, which has no SNI.
  */
 export async function assertPublicHostAsync(rawHost, { allowPrivateEnv = 'EKOFLOW_ALLOW_PRIVATE_WEBHOOKS' } = {}) {
   const checked = checkOutboundHost(rawHost, { allowPrivateEnv });
   if (!checked.ok) return checked;
-  if (process.env[allowPrivateEnv] === '1') return checked;
-  if (net.isIP(checked.host)) {
+  const literal = Boolean(net.isIP(checked.host));
+  // Private targets allowed by the operator: nothing to pin, connect by name.
+  if (process.env[allowPrivateEnv] === '1') {
+    return { ...checked, connectHost: checked.host, servername: literal ? undefined : checked.host };
+  }
+  if (literal) {
     return isPublicAddress(checked.host)
-      ? checked
+      ? { ...checked, connectHost: checked.host, servername: undefined }
       : { ok: false, error: PRIVATE_TARGET_ERROR };
   }
   try {
@@ -77,7 +86,7 @@ export async function assertPublicHostAsync(rawHost, { allowPrivateEnv = 'EKOFLO
     if (list.some((a) => !isPublicAddress(a.address))) {
       return { ok: false, error: PRIVATE_TARGET_ERROR };
     }
-    return { ok: true, host: checked.host, addresses: list };
+    return { ok: true, host: checked.host, addresses: list, connectHost: list[0].address, servername: checked.host };
   } catch {
     return { ok: false, error: 'Không phân giải được tên miền máy chủ' };
   }
