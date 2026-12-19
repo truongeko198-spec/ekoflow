@@ -369,5 +369,14 @@
       "1h": "Sau 1 giờ",
       "tomorrow": "9 giờ sáng mai"
     }
+  },
+  "presence": {
+    "online": "Đang hoạt động",
+    "justNow": "Vừa hoạt động",
+    "minutesAgo": "Hoạt động {{n}} phút trước",
+    "hoursAgo": "Hoạt động {{n}} giờ trước",
+    "daysAgo": "Hoạt động {{n}} ngày trước",
+    "longAgo": "Hoạt động hơn một tuần trước",
+    "recently": "Hoạt động gần đây"
   }
 }

@@ -149,7 +149,8 @@
     "checkResult": "检查完成：{{overdue}} 项已逾期，{{dueSoon}} 项今日到期，{{calendar}} 个日程。",
     "showPreview": "在通知中显示消息内容",
     "hiddenPreviewBody": "你有一条新通知",
-    "hiddenCallBody": "你有来电"
+    "hiddenCallBody": "你有来电",
+    "showLastSeen": "允许他人看到我的在线状态"
   },
   "appearance": {
     "themeTitle": "外观模式",

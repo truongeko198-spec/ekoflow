@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { decorateChatStream } from '../utils/chatTimeline';
 import { sortChatChannels } from '../utils/chatList';
 import { Trans, useTranslation } from 'react-i18next';
+import { presenceKind, usePresence } from '../store/presence';
 import type { TFunction } from 'i18next';
 import {
   Hash,
@@ -790,6 +791,34 @@ export const ChatView: React.FC<ChatViewProps> = ({
     return sortChatChannels(rows);
   }, [channels, sidebarTab, channelQuery, activeChatFolderId, chatFolders]);
 
+  // Real presence (who has EkoFlow open) for DM partners in the list and the open DM.
+  const dmPeerIdOf = (ch: Channel | undefined | null): string | null => {
+    if (!ch || ch.type !== 'dm' || ch.id === 'dm-ekobot') return null;
+    return ch.members?.find((m) => m.user_id !== currentUserId)?.user_id || (ch as any).dm_peer?.id || null;
+  };
+  const activeDmPeerId = dmPeerIdOf(activeChannel);
+  const presence = usePresence([activeDmPeerId, ...filteredChannels.slice(0, 80).map((c) => dmPeerIdOf(c))]);
+  const activePresenceText = (() => {
+    const pk = activeDmPeerId ? presenceKind(presence.get(activeDmPeerId)) : null;
+    if (!pk) return null;
+    switch (pk.kind) {
+      case 'hidden':
+        return t('presence.recently');
+      case 'online':
+        return t('presence.online');
+      case 'justNow':
+        return t('presence.justNow');
+      case 'minutes':
+        return t('presence.minutesAgo', { n: pk.n });
+      case 'hours':
+        return t('presence.hoursAgo', { n: pk.n });
+      case 'days':
+        return t('presence.daysAgo', { n: pk.n });
+      default:
+        return t('presence.longAgo');
+    }
+  })();
+
   const visibleMessages = useMemo(() => {
     const sourceList = activeTopicId && topicMessages ? topicMessages : messages;
     return sourceList.filter((m) => {
@@ -1363,7 +1392,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                             <Lock className="w-2.5 h-2.5" strokeWidth={2.2} />
                           </span>
                         )}
-                        {dmUser && dmUser.status === 'online' && (
+                        {dmUser && presence.get(dmUser.id)?.online && (
                           <span
                             title={t('sidebar.onlineTitle')}
                             className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#0F9D76] ring-2 ring-white"
@@ -1580,7 +1609,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 )}
               </div>
               <div className="min-w-0 flex-1 flex items-center gap-1.5">
-                <h2 className="text-[14px] font-bold truncate leading-none">{activeChannel?.name}</h2>
+                <div className="min-w-0 flex flex-col gap-0.5">
+                  <h2 className="text-[14px] font-bold truncate leading-none">{activeChannel?.name}</h2>
+                  {activePresenceText && (
+                    <span
+                      className={`text-[11px] leading-none truncate ${presence.get(activeDmPeerId || '')?.online ? 'text-[#0F9D76] font-semibold' : ''}`}
+                      style={presence.get(activeDmPeerId || '')?.online ? undefined : { color: 'var(--text-muted)' }}
+                    >
+                      {activePresenceText}
+                    </span>
+                  )}
+                </div>
                 {activeChannel?.visibility === 'private' && (
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] shrink-0" style={{ color: 'var(--text-muted)' }}>
                     {t('header.privateBadge')}

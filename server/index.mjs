@@ -203,6 +203,7 @@ import {
   resetSheetYjsRoom,
   syncSheetMetaToLiveYjs,
   disconnectUserSockets,
+  isUserOnline,
 } from './ws.mjs';
 import { isCompanyMember, isMultiCompanyUser, otherCompanyIds, MULTI_ORG_MESSAGE } from './utils/orgMembership.mjs';
 import { migrateAllLegacyDocsToYjs, normalizeDocBlocks } from './utils/docYjs.mjs';
@@ -1798,6 +1799,45 @@ app.patch('/api/users/me/timezone', requireAuth, (req, res) => {
   const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
   broadcast('user:updated', updated, null, { orgId: updated?.active_org_id || getUserOrgId(req) });
   res.json({ ok: true, timezone: tz, effective_timezone: resolveUserTimeZone(updated), user: updated });
+});
+
+// Live presence for a few people at once (chat headers, member lists). Only people who share a
+// company or a conversation with the viewer are answered, and someone who hides their activity
+// always reads as unknown to others.
+app.get('/api/presence', requireAuth, (req, res) => {
+  const ids = [...new Set(String(req.query.ids || '').split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 200);
+  if (!ids.length) return res.json({ items: [] });
+  const orgId = getUserOrgId(req);
+  const viewerId = req.user.id;
+  const sharesDm = db.prepare(
+    `SELECT 1 FROM channel_members a JOIN channel_members b ON b.channel_id = a.channel_id
+     WHERE a.user_id = ? AND b.user_id = ? LIMIT 1`,
+  );
+  const items = [];
+  for (const id of ids) {
+    const u = db.prepare('SELECT id, last_seen_at, show_last_seen FROM users WHERE id = ?').get(id);
+    if (!u) continue;
+    if (id !== viewerId && !isCompanyMember(db, id, orgId) && !sharesDm.get(viewerId, id)) continue;
+    const hidden = id !== viewerId && Number(u.show_last_seen ?? 1) === 0;
+    if (hidden) {
+      items.push({ user_id: id, online: false, last_seen_at: null, hidden: true });
+      continue;
+    }
+    const online = isUserOnline(id);
+    items.push({ user_id: id, online, last_seen_at: online ? null : u.last_seen_at || null, hidden: false });
+  }
+  res.json({ items });
+});
+
+app.patch('/api/users/me/privacy', requireAuth, (req, res) => {
+  const { show_last_seen } = req.body || {};
+  if (typeof show_last_seen !== 'boolean') return res.status(400).json({ error: 'Thiếu lựa chọn', code: 'INVALID_PRIVACY' });
+  db.prepare('UPDATE users SET show_last_seen = ? WHERE id = ?').run(show_last_seen ? 1 : 0, req.user.id);
+  const updated = sanitizeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
+  broadcast('presence:update', { user_id: req.user.id, online: show_last_seen ? isUserOnline(req.user.id) : false, last_seen_at: null, hidden: !show_last_seen }, null, {
+    orgId: updated?.active_org_id || getUserOrgId(req),
+  });
+  res.json({ ok: true, user: updated });
 });
 
 app.patch('/api/users/:id/vibe', requireAuth, (req, res) => {

@@ -154,6 +154,8 @@ export function sanitizeUser(u, effectiveLocale = null) {
     must_change_password: Boolean(rest.must_change_password),
     is_platform_admin: Boolean(rest.is_platform_admin),
     totp_enabled: Boolean(rest.totp_enabled),
+    show_last_seen: rest.show_last_seen === undefined ? true : Number(rest.show_last_seen) !== 0,
+    last_seen_at: rest.show_last_seen !== undefined && Number(rest.show_last_seen) === 0 ? null : rest.last_seen_at ?? null,
   };
 }
 

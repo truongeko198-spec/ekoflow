@@ -687,6 +687,12 @@ export const api = {
     request<any>(`/api/channels/${id}/members/${userId}`, { method: 'PATCH', body: JSON.stringify(body) }),
   removeChannelMember: (id: string, userId: string) =>
     request<any>(`/api/channels/${id}/members/${userId}`, { method: 'DELETE' }),
+  getPresence: (ids: string[]) =>
+    request<{ items: { user_id: string; online: boolean; last_seen_at: string | null; hidden?: boolean }[] }>(
+      `/api/presence?ids=${encodeURIComponent(ids.join(','))}`,
+    ),
+  updatePrivacy: (body: { show_last_seen: boolean }) =>
+    request<{ ok: boolean; user: any }>('/api/users/me/privacy', { method: 'PATCH', body: JSON.stringify(body) }),
   markChannelUnread: (channelId: string, messageId?: string) =>
     request<{ ok: boolean; channel_id: string; unread_count: number; mention_count: number; last_read_message_id: string | null }>(
       `/api/channels/${channelId}/mark-unread`,
