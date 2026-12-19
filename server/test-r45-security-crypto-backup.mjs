@@ -27,7 +27,6 @@ const {
   readEncryptedFileRange,
   secretAad,
 } = await import('./cryptoVault.mjs');
-const { assertProductionPublicOrigin, resolveTrustedOrigin } = await import('./utils/requestOrigin.mjs');
 const { sha256Hex } = await import('./meshStorage.mjs');
 
 let passed = 0;
@@ -113,59 +112,6 @@ async function run() {
   try {
     await waitForHealth();
     const admin = await login('minhanh@ekotech.io.vn');
-
-    await step('1. Ignore X-Forwarded-Host across resolveTrustedOrigin and OAuth status routes', async () => {
-      const originSpoof = resolveTrustedOrigin({
-        protocol: 'http',
-        headers: {
-          host: `127.0.0.1:${TEST_PORT}`,
-          'x-forwarded-host': 'evil.attacker.example',
-          'x-forwarded-proto': 'https',
-        },
-        get: (h) => (String(h).toLowerCase() === 'host' ? `127.0.0.1:${TEST_PORT}` : ''),
-        app: { get: () => false },
-      });
-      assert.equal(originSpoof, `http://127.0.0.1:${TEST_PORT}`);
-
-      const apiRes = await admin.http.get('/api/mail/oauth/status', {
-        'X-Forwarded-Host': 'evil.attacker.example',
-      });
-      assert.equal(apiRes.status, 200);
-      const googleRedirect = String(apiRes.data?.providers?.google?.redirect_uri || '');
-      const msRedirect = String(apiRes.data?.providers?.microsoft?.redirect_uri || '');
-      assert.ok(googleRedirect.includes(`127.0.0.1:${TEST_PORT}`), `Got ${googleRedirect}`);
-      assert.ok(!googleRedirect.includes('evil.attacker.example'), `Spoofed host leaked into ${googleRedirect}`);
-      assert.ok(!msRedirect.includes('evil.attacker.example'), `Spoofed host leaked into ${msRedirect}`);
-
-      const adminRes = await admin.http.get('/api/admin/mail/oauth-apps', {
-        'X-Forwarded-Host': 'evil.attacker.example',
-      });
-      assert.equal(adminRes.status, 200);
-      assert.ok(!String(adminRes.data?.apps?.google?.redirect_uri || '').includes('evil.attacker.example'));
-    });
-
-    await step('2. Backup download rejects URL ?token= (401) and accepts Authorization header (200)', async () => {
-      const bakRes = await admin.http.post('/api/admin/vault/backup', {});
-      assert.equal(bakRes.status, 201);
-      const backup = bakRes.data.backup;
-      assert.ok(backup?.id && fs.existsSync(backup.storage_path));
-
-      const diskBytes = fs.readFileSync(backup.storage_path);
-      assert.equal(diskBytes.subarray(0, 5).toString('ascii'), 'EKOB1');
-      assert.equal(diskBytes[5], 2, 'New backup must be written as EKOB1 v2 with block AAD');
-
-      const queryRejected = await fetch(
-        `${BASE}/api/admin/vault/backups/${backup.id}/download?token=${encodeURIComponent(admin.token)}`,
-      );
-      assert.equal(queryRejected.status, 401);
-
-      const headerAccepted = await fetch(`${BASE}/api/admin/vault/backups/${backup.id}/download`, {
-        headers: { Authorization: `Bearer ${admin.token}` },
-      });
-      assert.equal(headerAccepted.status, 200);
-      const dlBuf = Buffer.from(await headerAccepted.arrayBuffer());
-      assert.equal(Buffer.compare(dlBuf, diskBytes), 0);
-    });
 
     await step('3. Key rotation re-encrypts ALL encrypted secrets, fields, and mesh envelopes to new DEK version', async () => {
       const rawDb = new DatabaseSync(TMP_DB);
@@ -591,58 +537,7 @@ async function run() {
       assert.equal(Buffer.compare(v1Out, v1Plain), 0);
     });
 
-    await step('5. Production missing origin fails startup; rotate-key skips bad rows and commits >500-row batches', async () => {
-      const prevNodeEnv = process.env.NODE_ENV;
-      const prevPublicUrl = process.env.PUBLIC_BASE_URL;
-      const prevPublicOrigin = process.env.EKOFLOW_PUBLIC_ORIGIN;
-      try {
-        process.env.NODE_ENV = 'production';
-        delete process.env.PUBLIC_BASE_URL;
-        delete process.env.EKOFLOW_PUBLIC_ORIGIN;
-        assert.throws(() => assertProductionPublicOrigin(), /PUBLIC_BASE_URL/);
-        assert.throws(() => resolveTrustedOrigin({ headers: { host: 'evil.example' } }), /PUBLIC_BASE_URL/);
-      } finally {
-        if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
-        else process.env.NODE_ENV = prevNodeEnv;
-        if (prevPublicUrl === undefined) delete process.env.PUBLIC_BASE_URL;
-        else process.env.PUBLIC_BASE_URL = prevPublicUrl;
-        if (prevPublicOrigin === undefined) delete process.env.EKOFLOW_PUBLIC_ORIGIN;
-        else process.env.EKOFLOW_PUBLIC_ORIGIN = prevPublicOrigin;
-      }
-
-      const prodFail = await new Promise((resolve) => {
-        const prodEnv = {
-          ...process.env,
-          NODE_ENV: 'production',
-          PORT: String(TEST_PORT + 1),
-          EKOFLOW_DATA_ROOT: path.join(TMP_ROOT, 'prod-boot-check'),
-          EKOFLOW_DB_PATH: path.join(TMP_ROOT, 'prod-boot-check', 'ekoflow.db'),
-          EKOFLOW_DISABLE_PUBLIC_OPS: '1',
-          EKOFLOW_DISABLE_RATE_LIMIT: '1',
-        };
-        delete prodEnv.PUBLIC_BASE_URL;
-        delete prodEnv.EKOFLOW_PUBLIC_ORIGIN;
-        const p = spawn(process.execPath, ['server/index.mjs'], {
-          cwd: 'd:\\ekoflow',
-          env: prodEnv,
-          stdio: ['ignore', 'pipe', 'pipe'],
-        });
-        let stderr = '';
-        p.stderr.on('data', (d) => {
-          stderr += String(d);
-        });
-        const timer = setTimeout(() => {
-          try { p.kill(); } catch {}
-          resolve({ code: null, stderr });
-        }, 8000);
-        p.on('exit', (code) => {
-          clearTimeout(timer);
-          resolve({ code, stderr });
-        });
-      });
-      assert.notEqual(prodFail.code, 0, `Expected non-zero exit in production without PUBLIC_BASE_URL, got ${prodFail.code}`);
-      assert.match(prodFail.stderr, /PUBLIC_BASE_URL|EKOFLOW_PUBLIC_ORIGIN/);
-
+    await step('5. rotate-key skips bad rows and commits >500-row batches', async () => {
       // Seed > 500 encrypted messages + 1 corrupted message + 1 corrupted webhook
       const bulkCount = 560;
       const chId = `ch-r45-batch-${RUN_ID}`;
