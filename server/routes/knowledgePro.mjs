@@ -58,7 +58,7 @@ export function canSeeLinkedEntity(db, type, id, user) {
     }
     case 'base_record': {
       const bt = db
-        .prepare('SELECT bt.* FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.id = ?')
+        .prepare('SELECT bt.* FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.id = ? AND r.deleted_at IS NULL')
         .get(id);
       return Boolean(bt && inOrg(bt) && baseAccessLevel(db, bt, user));
     }
@@ -112,7 +112,7 @@ export function resolveEntityForOrg(db, type, id, orgId) {
           `SELECT r.id, r.values_json, bt.name as table_name
            FROM base_records r
            JOIN base_tables bt ON bt.id = r.table_id
-           WHERE r.id = ? AND COALESCE(bt.org_id, 'org-ekotech') = ?`,
+           WHERE r.id = ? AND r.deleted_at IS NULL AND COALESCE(bt.org_id, 'org-ekotech') = ?`,
         )
         .get(id, oid);
       if (!br) return null;
@@ -290,6 +290,9 @@ export function createKnowledgeProRouter({ db, broadcast }) {
       for (const e of entries) {
         if (!['user', 'department', 'group'].includes(e?.subject_type) || !e?.subject_id) return res.status(400).json({ error: 'Đối tượng chia sẻ không hợp lệ' });
         if (!ACCESS_LEVELS.includes(e.access_level)) return res.status(400).json({ error: 'Mức quyền không hợp lệ' });
+        if (e.subject_type === 'user' && !isUserInOrg(db, e.subject_id, doc.org_id || 'org-ekotech')) {
+          return res.status(400).json({ error: 'Người được chia sẻ không thuộc tổ chức này' });
+        }
       }
     }
     const now = new Date().toISOString();
@@ -508,8 +511,16 @@ export function createKnowledgeProRouter({ db, broadcast }) {
   });
 
   router.delete('/links/:id', requireNonGuest, (req, res) => {
-    const info = db.prepare('DELETE FROM entity_links WHERE id = ? AND org_id = ?').run(req.params.id, getUserOrgId(req));
-    if (!info.changes) return res.status(404).json({ error: 'Không tìm thấy liên kết' });
+    const orgId = getUserOrgId(req);
+    const existing = db.prepare('SELECT * FROM entity_links WHERE id = ? AND org_id = ?').get(req.params.id, orgId);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy liên kết' });
+    const canDelete =
+      existing.created_by === req.user.id ||
+      hasPermission(db, req.user, '*') ||
+      (canSeeLinkedEntity(db, existing.source_type, existing.source_id, req.user) &&
+        canSeeLinkedEntity(db, existing.target_type, existing.target_id, req.user));
+    if (!canDelete) return res.status(403).json({ error: 'Bạn không có quyền xóa liên kết này' });
+    db.prepare('DELETE FROM entity_links WHERE id = ? AND org_id = ?').run(req.params.id, orgId);
     res.json({ ok: true });
   });
 
@@ -538,7 +549,7 @@ export function createKnowledgeProRouter({ db, broadcast }) {
       pushIf('approval', a.id, a.title, 'approvals', 'Phê duyệt');
     }
     for (const r of db
-      .prepare("SELECT r.id, r.values_json, bt.name as table_name FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE COALESCE(bt.org_id, 'org-ekotech') = ? ORDER BY r.updated_at DESC LIMIT 15")
+      .prepare("SELECT r.id, r.values_json, bt.name as table_name FROM base_records r JOIN base_tables bt ON bt.id = r.table_id WHERE r.deleted_at IS NULL AND COALESCE(bt.org_id, 'org-ekotech') = ? ORDER BY r.updated_at DESC LIMIT 15")
       .all(orgId)) {
       let val = '';
       try {

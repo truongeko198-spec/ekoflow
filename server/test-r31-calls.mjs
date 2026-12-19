@@ -295,13 +295,16 @@ async function run() {
       assert.equal(usage1.data.relay_quota_bytes, FIVE_GB);
       assert.equal(usage1.data.relay_exceeded, false);
 
-      // Push over 5 GB monthly relay limit
-      const repOver = await admin.req('POST', '/api/rtc/relay-usage', {
-        huddle_id: startHud.data.id,
-        bytes_sent: FIVE_GB,
-        bytes_received: 0,
-      });
-      assert.equal(repOver.status, 200);
+      // Push over 5 GB monthly relay limit using 20 reports of 256 MB (respects per-request cap)
+      let repOver = null;
+      for (let i = 0; i < 20; i++) {
+        repOver = await admin.req('POST', '/api/rtc/relay-usage', {
+          huddle_id: startHud.data.id,
+          bytes_sent: 256 * 1024 * 1024,
+          bytes_received: 0,
+        });
+        assert.equal(repOver.status, 200);
+      }
       assert.equal(repOver.data.exceeded, true);
 
       const cfgAfter = await admin.req('GET', '/api/rtc/config');

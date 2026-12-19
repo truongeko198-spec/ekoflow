@@ -276,6 +276,7 @@ export interface CloudStats {
   file_count: number;
   version_count: number;
   recording_bytes?: number;
+  office_bytes?: number;
   total_used_bytes?: number;
   quota_bytes?: number;
 }

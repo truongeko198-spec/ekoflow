@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
-import { getUserOrgId, isPlatformOperator, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
+import { getUserOrgId, hasPermission, isPlatformOperator, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
 import { ensureBillingAndAdsDefaults, withTransaction } from '../db.mjs';
 
 export const FREE_SEAT_LIMIT = 15;
@@ -129,9 +129,13 @@ export function createBillingRouter({ db, broadcast }) {
   }
 
   router.get('/summary', requireAuth, (req, res) => {
+    if (req.user.role_key === 'guest') {
+      return res.status(403).json({ error: 'Tài khoản khách không có quyền xem thông tin gói cước' });
+    }
     const orgId = getUserOrgId(req);
     const orgRow = db.prepare('SELECT id, name, org_code, plan, max_users FROM organizations WHERE id = ?').get(orgId);
     if (!orgRow) return res.status(404).json({ error: 'Không tìm thấy tổ chức' });
+    const isAdmin = hasPermission(db, req.user, '*');
 
     const sub =
       db.prepare('SELECT * FROM org_subscriptions WHERE org_id = ?').get(orgId) || {
@@ -149,9 +153,12 @@ export function createBillingRouter({ db, broadcast }) {
     const settings = getSettings();
     const activeUsers = countOrgActiveUsers(db, orgId);
     const maxUsers = Number(orgRow.max_users || sub.seats_limit || FREE_SEAT_LIMIT);
-    const invoices = db
-      .prepare('SELECT * FROM billing_invoices WHERE org_id = ? ORDER BY created_at DESC LIMIT 20')
-      .all(orgId);
+    const invoices = isAdmin
+      ? db.prepare('SELECT * FROM billing_invoices WHERE org_id = ? ORDER BY created_at DESC LIMIT 20').all(orgId)
+      : [];
+    const safeSub = isAdmin
+      ? sub
+      : { ...sub, card_brand: '', card_last4: '', payment_method: 'none' };
 
     res.json({
       org: orgRow,
@@ -159,7 +166,7 @@ export function createBillingRouter({ db, broadcast }) {
       max_users: maxUsers,
       free_seat_limit: FREE_SEAT_LIMIT,
       requires_upgrade: activeUsers >= maxUsers,
-      subscription: sub,
+      subscription: safeSub,
       pricing: {
         monthly_usd: PRICE_MONTHLY_USD,
         annual_usd: PRICE_ANNUAL_USD,

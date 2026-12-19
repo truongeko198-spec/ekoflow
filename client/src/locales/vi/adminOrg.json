@@ -239,7 +239,11 @@
     "rejectBtn": "Từ chối",
     "approvedNotice": "Đã phê duyệt thành viên mới",
     "rejectedNotice": "Đã từ chối yêu cầu tham gia",
-    "actionError": "Không thể xử lý yêu cầu"
+    "actionError": "Không thể xử lý yêu cầu",
+    "seatsRemaining": "Còn trống {{remaining}} chỗ ({{used}}/{{max}} thành viên)",
+    "seatsFull": "Đã hết chỗ trống ({{used}}/{{max}} thành viên) — cần nâng cấp gói để duyệt thêm",
+    "seatLimitExceeded": "Công ty đã hết chỗ theo gói hiện tại ({{used}}/{{max}}). Vui lòng nâng cấp thêm chỗ trước khi duyệt.",
+    "upgradeSeatsBtn": "Nâng cấp gói"
   },
   "storage": {
     "title": "Bộ nhớ nội bộ công ty ({{quota}})",

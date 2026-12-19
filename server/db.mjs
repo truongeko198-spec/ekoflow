@@ -8,6 +8,7 @@ import { generateEkoTechBannerPng, getCloudStats, ingestBufferAsFile } from './c
 import { evaluateWorkflowGraph, compileLegacyStepsToGraph } from './utils/workflowEngine.mjs';
 import { FREE_STORAGE_QUOTA_BYTES, getPlanStorageQuotaBytes } from './utils/planConfig.mjs';
 import { filterVisibleTasks } from './utils/taskAccess.mjs';
+import { baseAccessLevel } from './utils/baseAccess.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -2236,6 +2237,20 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_calendar_org_date ON calendar_events(org_id, event_date);
   CREATE INDEX IF NOT EXISTS idx_calendar_org_start ON calendar_events(org_id, start_at);
   CREATE INDEX IF NOT EXISTS idx_calendar_room_start ON calendar_events(org_id, room_id, start_at);
+  CREATE INDEX IF NOT EXISTS idx_files_stored_name ON files(stored_name);
+  CREATE INDEX IF NOT EXISTS idx_files_org_in_cloud ON files(org_id, in_cloud);
+  CREATE INDEX IF NOT EXISTS idx_base_records_table_del_pos ON base_records(table_id, deleted_at, position);
+  CREATE INDEX IF NOT EXISTS idx_cloud_files_org_trashed_upd ON cloud_files(org_id, trashed, updated_at);
+  CREATE INDEX IF NOT EXISTS idx_cloud_files_folder ON cloud_files(folder_id);
+  CREATE INDEX IF NOT EXISTS idx_cloud_file_versions_file_num ON cloud_file_versions(file_id, version_num);
+  CREATE INDEX IF NOT EXISTS idx_cloud_shares_file ON cloud_shares(file_id);
+  CREATE INDEX IF NOT EXISTS idx_approvals_org_status_created ON approvals(org_id, status, created_at);
+  CREATE INDEX IF NOT EXISTS idx_approval_steps_approval_order ON approval_steps(approval_id, step_order);
+  CREATE INDEX IF NOT EXISTS idx_approval_steps_approver ON approval_steps(approver_id);
+  CREATE INDEX IF NOT EXISTS idx_channel_members_user ON channel_members(user_id);
+  CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+  CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+  CREATE INDEX IF NOT EXISTS idx_huddles_org_active_started ON huddles(org_id, active, started_at);
 
   CREATE TABLE IF NOT EXISTS meeting_rooms (
     id TEXT PRIMARY KEY,
@@ -5683,9 +5698,16 @@ export function getBootstrapData(currentUser = null, permissions = []) {
           );
         })
         .map(serializeDoc);
+  const accessibleChannelIds = new Set(channels.map((c) => c.id));
   const files = db
     .prepare("SELECT * FROM files WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC")
-    .all(activeOrgId);
+    .all(activeOrgId)
+    .filter((f) => {
+      if (!currentUser) return false;
+      if (f.uploader_id === currentUser.id) return true;
+      if (f.channel_id) return accessibleChannelIds.has(f.channel_id);
+      return !isGuest && (currentUser.role_key === 'admin' || currentUser.is_platform_admin);
+    });
   const standups = isGuest
     ? []
     : db.prepare("SELECT * FROM standups WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC").all(activeOrgId);
@@ -5727,14 +5749,41 @@ export function getBootstrapData(currentUser = null, permissions = []) {
         .filter((s) => {
           if (!currentUser || s.owner_id === currentUser.id || currentUser.role_key === 'admin') return true;
           const vis = s.visibility || 'org';
-          return vis !== 'private' && vis !== 'restricted';
+          if (vis !== 'private' && vis !== 'restricted') return true;
+          try {
+            if (
+              db
+                .prepare("SELECT 1 FROM sheet_permissions WHERE sheet_id = ? AND subject_type = 'user' AND subject_id = ? LIMIT 1")
+                .get(s.id, currentUser.id)
+            ) {
+              return true;
+            }
+            if (
+              currentUser.department &&
+              db
+                .prepare("SELECT 1 FROM sheet_permissions WHERE sheet_id = ? AND subject_type = 'department' AND lower(subject_id) = lower(?) LIMIT 1")
+                .get(s.id, String(currentUser.department).trim())
+            ) {
+              return true;
+            }
+          } catch {}
+          return false;
         });
-  const baseTables = isGuest
-    ? []
-    : db
-        .prepare("SELECT * FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
-        .all(activeOrgId)
-        .map(serializeBaseTable);
+  const baseTables = db
+    .prepare("SELECT * FROM base_tables WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
+    .all(activeOrgId)
+    .reduce((acc, t) => {
+      const lvl = baseAccessLevel(db, t, currentUser);
+      if (lvl) {
+        acc.push({
+          ...serializeBaseTable(t),
+          my_access: lvl,
+          visibility: t.visibility || 'org',
+          org_access: t.org_access || 'edit',
+        });
+      }
+      return acc;
+    }, []);
 
   const orgRow =
     db.prepare('SELECT * FROM organizations WHERE id = ?').get(activeOrgId) ||

@@ -782,6 +782,14 @@ export function createWorkflowsRouter({ db, broadcast }) {
             return { ok: false, error: 'Bạn không có quyền cấu hình tự động đăng tin vào kênh này' };
           }
         }
+      } else if (node.type === 'action_base') {
+        const tid = String(node.table_id || '').trim();
+        if (tid) {
+          const tbl = db.prepare("SELECT * FROM base_tables WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(tid, orgId);
+          if (!tbl || !canEditBase(db, tbl, user)) {
+            return { ok: false, error: 'Bạn không có quyền cấu hình tự động ghi dữ liệu vào bảng Base này' };
+          }
+        }
       }
       if (Array.isArray(node.branches)) {
         for (const br of node.branches) {
@@ -930,7 +938,14 @@ export function createWorkflowsRouter({ db, broadcast }) {
         const table = node.table_id
           ? db.prepare("SELECT * FROM base_tables WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(node.table_id, orgId)
           : null;
-        if (table) {
+        const canWriteTarget =
+          table &&
+          ((table.visibility || 'org') === 'org' && (table.org_access || 'edit') === 'edit'
+            ? true
+            : requester
+              ? canEditBase(db, table, { ...requester, active_org_id: orgId })
+              : false);
+        if (canWriteTarget) {
           const mapping = node.field_mapping && typeof node.field_mapping === 'object' ? node.field_mapping : {};
           const values = {};
           for (const [colId, tpl] of Object.entries(mapping)) {
@@ -1087,7 +1102,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
       req.user.id,
       now,
     );
-    writeAudit(db, { actor_id: req.user.id, action: 'workflow.create', target_type: 'approval_workflow', target_id: id, detail: { name } });
+    writeAudit(db, { actor_id: req.user.id, org_id: getUserOrgId(req), action: 'workflow.create', target_type: 'approval_workflow', target_id: id, detail: { name } });
     res.status(201).json(serializeWorkflow(db.prepare('SELECT * FROM approval_workflows WHERE id = ?').get(id)));
   });
 
@@ -1211,8 +1226,14 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (!ISO.test(String(start_date || '')) || !ISO.test(String(end_date || '')) || start_date > end_date) {
       return res.status(400).json({ error: 'Khoảng ngày ủy quyền không hợp lệ' });
     }
-    const target = db.prepare('SELECT id, name FROM users WHERE id = ? AND active = 1').get(delegate_to_id);
-    if (!target) return res.status(404).json({ error: 'Không tìm thấy nhân sự được ủy quyền' });
+    const target = db.prepare('SELECT id, name, role_key FROM users WHERE id = ? AND active = 1').get(delegate_to_id);
+    if (!target || target.id === 'u-ekobot' || !isUserInOrg(db, delegate_to_id, orgId)) {
+      return res.status(404).json({ error: 'Không tìm thấy nhân sự được ủy quyền trong tổ chức' });
+    }
+    const memRole = db.prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, delegate_to_id)?.role_key;
+    if ((memRole || target.role_key) === 'guest') {
+      return res.status(400).json({ error: 'Không thể ủy quyền phê duyệt cho tài khoản khách' });
+    }
     const id = `del-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
     db.prepare(
@@ -1220,6 +1241,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
     ).run(id, orgId, req.user.id, delegate_to_id, start_date, end_date, String(note).slice(0, 300), 1, now);
     createNotification(db, broadcast, {
       user_id: delegate_to_id,
+      org_id: orgId,
       type: 'approval',
       title: `${req.user.name} đã ủy quyền phê duyệt cho bạn`,
       body: `Hiệu lực từ ${start_date} đến ${end_date}${note ? ` · ${String(note).slice(0, 60)}` : ''}`,
@@ -1982,21 +2004,35 @@ export function createWorkflowsRouter({ db, broadcast }) {
     return hydrateFlow(approval.id, user);
   }
 
-  function runApprovalSlaCheck(nowIso = getEffectiveNowIso()) {
+  function runApprovalSlaCheck(nowIso = getEffectiveNowIso(), orgId = null) {
     const nowMs = Date.parse(nowIso);
     if (Number.isNaN(nowMs)) return { warned: 0, escalated: 0 };
-    const overdueSteps = db
-      .prepare(
-        `SELECT s.*, a.org_id, a.title, a.requester_id, a.channel_id, a.total_steps
-         FROM approval_steps s
-         JOIN approvals a ON s.approval_id = a.id
-         WHERE a.status = 'pending'
-           AND s.step_order = a.current_step
-           AND s.status = 'pending'
-           AND s.sla_hours > 0
-           AND s.due_at IS NOT NULL`,
-      )
-      .all();
+    const overdueSteps = orgId
+      ? db
+          .prepare(
+            `SELECT s.*, a.org_id, a.title, a.requester_id, a.channel_id, a.total_steps
+             FROM approval_steps s
+             JOIN approvals a ON s.approval_id = a.id
+             WHERE a.status = 'pending'
+               AND COALESCE(a.org_id, 'org-ekotech') = ?
+               AND s.step_order = a.current_step
+               AND s.status = 'pending'
+               AND s.sla_hours > 0
+               AND s.due_at IS NOT NULL`,
+          )
+          .all(orgId)
+      : db
+          .prepare(
+            `SELECT s.*, a.org_id, a.title, a.requester_id, a.channel_id, a.total_steps
+             FROM approval_steps s
+             JOIN approvals a ON s.approval_id = a.id
+             WHERE a.status = 'pending'
+               AND s.step_order = a.current_step
+               AND s.status = 'pending'
+               AND s.sla_hours > 0
+               AND s.due_at IS NOT NULL`,
+          )
+          .all();
 
     let warned = 0;
     let escalated = 0;
@@ -2104,8 +2140,12 @@ export function createWorkflowsRouter({ db, broadcast }) {
   });
 
   router.post('/approvals/check-sla', requireAuth, (req, res) => {
+    if (!hasPermission(db, req.user, '*') && !req.user.is_platform_admin) {
+      return res.status(403).json({ error: 'Chỉ quản trị viên mới được chạy kiểm tra SLA' });
+    }
     const effectiveNow = getEffectiveNowIso(req.body?.now);
-    const result = runApprovalSlaCheck(effectiveNow);
+    const scopeOrgId = req.user.is_platform_admin && req.body?.all_orgs ? null : getUserOrgId(req);
+    const result = runApprovalSlaCheck(effectiveNow, scopeOrgId);
     res.json({ ok: true, now: effectiveNow, ...result });
   });
 
@@ -2581,6 +2621,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (approval.requester_id !== req.user.id) {
       createNotification(db, broadcast, {
         user_id: approval.requester_id,
+        org_id: approval.org_id || getUserOrgId(req),
         type: 'comment',
         title: `Bình luận mới: ${approval.title}`,
         body: `${req.user.name}: ${content.slice(0, 80)}`,
@@ -2682,6 +2723,24 @@ export function createWorkflowsRouter({ db, broadcast }) {
     const mode = req.body?.mode === 'carryover' ? 'carryover' : 'monthly';
     const year = Number(req.body?.year) || currentYear();
     const now = getEffectiveNowIso(req.body?.now);
+    const vnParts = toVnDateParts(now);
+    const month = Math.min(12, Math.max(1, Number(req.body?.month) || Number(vnParts.workDate.slice(5, 7)) || 1));
+    const periodKey = `${year}-${String(month).padStart(2, '0')}`;
+    const force = Boolean(req.body?.force);
+
+    if (mode === 'monthly' && !force) {
+      const alreadyRan = db
+        .prepare("SELECT id FROM audit_logs WHERE org_id = ? AND action = 'attendance.leave_accrue_monthly' AND target_id = ? LIMIT 1")
+        .get(orgId, periodKey);
+      if (alreadyRan) {
+        return res.status(409).json({
+          error: `Đã chạy cộng dồn phép cho tháng ${periodKey}. Truyền force=true nếu muốn cộng lại.`,
+          code: 'LEAVE_ACCRUE_ALREADY_RAN',
+          period: periodKey,
+        });
+      }
+    }
+
     const staff = db
       .prepare(
         `SELECT id FROM users
@@ -2718,7 +2777,15 @@ export function createWorkflowsRouter({ db, broadcast }) {
         updatedCount += 1;
       }
     }
-    res.json({ ok: true, mode, year, updated_count: updatedCount, updated: updatedCount });
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: orgId,
+      action: mode === 'monthly' ? 'attendance.leave_accrue_monthly' : 'attendance.leave_carryover',
+      target_type: 'leave_balance',
+      target_id: mode === 'monthly' ? periodKey : String(year),
+      detail: { mode, year, month: mode === 'monthly' ? month : undefined, force, updated_count: updatedCount },
+    });
+    res.json({ ok: true, mode, year, month: mode === 'monthly' ? month : undefined, period: mode === 'monthly' ? periodKey : String(year), updated_count: updatedCount, updated: updatedCount });
   });
 
   // ---------- Leave balances ----------

@@ -108,7 +108,7 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
       if (!ruleTable || !canViewBase(db, ruleTable, req.user)) continue;
       const fields = parseJson(rule.fields_json, []);
       const recs = db
-        .prepare('SELECT * FROM base_records WHERE table_id = ? LIMIT 40')
+        .prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL LIMIT 40')
         .all(rule.table_id)
         .map(serializeBaseRecord);
       for (const r of recs) {
@@ -418,11 +418,15 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
 
     const targets = [];
 
-    const overdueTasks = db
-      .prepare(
-        "SELECT id, title, assignee_id, due_date FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND status != 'done' AND due_date IS NOT NULL AND due_date != '' AND due_date < ? LIMIT 10",
-      )
-      .all(orgId, todayVnIso);
+    const overdueTasks = filterVisibleTasks(
+      db,
+      req.user,
+      db
+        .prepare(
+          "SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND status != 'done' AND due_date IS NOT NULL AND due_date != '' AND due_date < ? LIMIT 10",
+        )
+        .all(orgId, todayVnIso),
+    );
 
     for (const t of overdueTasks) {
       if (!t.assignee_id || recentNudges.has(t.id)) continue;
@@ -454,9 +458,10 @@ export function createPulseRouter({ db, broadcast, createNotification }) {
 
     const pendingApprovals = db
       .prepare(
-        "SELECT id, title, current_step FROM approvals WHERE COALESCE(org_id, 'org-ekotech') = ? AND status = 'pending' LIMIT 10",
+        "SELECT * FROM approvals WHERE COALESCE(org_id, 'org-ekotech') = ? AND status = 'pending' LIMIT 10",
       )
-      .all(orgId);
+      .all(orgId)
+      .filter((ap) => canViewApproval(req.user, ap));
     for (const ap of pendingApprovals) {
       if (recentNudges.has(ap.id)) continue;
       const st = db

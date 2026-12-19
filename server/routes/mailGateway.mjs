@@ -3,6 +3,7 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { getUserOrgId, hasPermission, parseCookies, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
 import { encryptSecret } from '../cryptoVault.mjs';
+import { checkOutboundHost } from '../utils/safeOutbound.mjs';
 import { parseJson } from '../db.mjs';
 import {
   MAIL_PROVIDER_PRESETS,
@@ -154,6 +155,14 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
     if (!cfg.email_address || !cfg.email_address.includes('@')) {
       return res.status(400).json({ error: 'Địa chỉ Email không hợp lệ' });
     }
+    if (cfg.smtp_host) {
+      const c = checkOutboundHost(cfg.smtp_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
+    if (cfg.imap_host) {
+      const c = checkOutboundHost(cfg.imap_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
 
     const rawAppPass = b.app_password !== undefined ? String(b.app_password) : '';
     const rawSmtpPass = b.smtp_pass !== undefined ? String(b.smtp_pass) : rawAppPass;
@@ -239,6 +248,14 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
 
     const b = req.body || {};
     const cfg = resolveServerSettings(b, existing);
+    if (cfg.smtp_host) {
+      const c = checkOutboundHost(cfg.smtp_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
+    if (cfg.imap_host) {
+      const c = checkOutboundHost(cfg.imap_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
     const rawAppPass = b.app_password ? String(b.app_password) : '';
     const smtpPassEnc =
       b.smtp_pass !== undefined
@@ -498,6 +515,14 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
     if (!emailAddress || !emailAddress.includes('@')) {
       return res.status(400).json({ error: 'Địa chỉ Email cổng gửi/nhận không hợp lệ' });
     }
+    if (String(b.smtp_host || '').trim()) {
+      const c = checkOutboundHost(String(b.smtp_host).trim(), { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
+    if (String(b.imap_host || '').trim()) {
+      const c = checkOutboundHost(String(b.imap_host).trim(), { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
 
     const id = `macc-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
@@ -562,6 +587,16 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy cấu hình cổng Email' });
 
     const b = req.body || {};
+    const nextSmtpHost = b.smtp_host ?? existing.smtp_host;
+    const nextImapHost = b.imap_host ?? existing.imap_host;
+    if (String(nextSmtpHost || '').trim()) {
+      const c = checkOutboundHost(String(nextSmtpHost).trim(), { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
+    if (String(nextImapHost || '').trim()) {
+      const c = checkOutboundHost(String(nextImapHost).trim(), { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+      if (!c.ok) return res.status(400).json({ error: c.error, code: 'MAIL_HOST_BLOCKED' });
+    }
     const now = new Date().toISOString();
     const smtpPassEnc =
       b.smtp_pass !== undefined

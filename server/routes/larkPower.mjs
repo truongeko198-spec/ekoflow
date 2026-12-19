@@ -652,10 +652,19 @@ export function createLarkPowerRouter({ db, broadcast, createNotification }) {
   });
 
   // ================= 6. CALENDAR EVENT CHECK-IN & LINKED CHAT GROUP =================
+  function canAccessCalendarEvent(ev, user) {
+    if (!ev || !user) return false;
+    const attendees = parseJson(ev.attendees_json, []);
+    const isParticipant = ev.creator_id === user.id || (Array.isArray(attendees) && attendees.includes(user.id));
+    if (user.role_key === 'guest') return isParticipant;
+    if ((ev.visibility === 'private' || ev.visibility === 'busy_only') && !isParticipant) return false;
+    return true;
+  }
+
   router.get('/calendar/:id/checkins', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
-    const ev = db.prepare("SELECT id FROM calendar_events WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
-    if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện lịch' });
+    const ev = db.prepare("SELECT * FROM calendar_events WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
+    if (!ev || !canAccessCalendarEvent(ev, req.user)) return res.status(404).json({ error: 'Không tìm thấy sự kiện lịch' });
     const rows = db
       .prepare(
         `SELECT c.event_id, c.user_id, c.checked_in_at, u.name, u.avatar_initials, u.avatar_color
@@ -671,7 +680,7 @@ export function createLarkPowerRouter({ db, broadcast, createNotification }) {
   router.post('/calendar/:id/checkin', requireAuth, (req, res) => {
     const orgId = getUserOrgId(req);
     const ev = db.prepare("SELECT * FROM calendar_events WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(req.params.id, orgId);
-    if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện lịch' });
+    if (!ev || !canAccessCalendarEvent(ev, req.user)) return res.status(404).json({ error: 'Không tìm thấy sự kiện lịch' });
 
     const now = new Date().toISOString();
     db.prepare('INSERT OR IGNORE INTO calendar_checkins (event_id, user_id, checked_in_at) VALUES (?,?,?)').run(

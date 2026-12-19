@@ -239,7 +239,11 @@
     "rejectBtn": "Reject",
     "approvedNotice": "Approved member join request",
     "rejectedNotice": "Rejected join request",
-    "actionError": "Unable to process request"
+    "actionError": "Unable to process request",
+    "seatsRemaining": "{{remaining}} seats remaining ({{used}}/{{max}} members)",
+    "seatsFull": "No seats remaining ({{used}}/{{max}} members) — upgrade plan to approve more",
+    "seatLimitExceeded": "Your company has reached its seat limit ({{used}}/{{max}}). Please upgrade seats before approving.",
+    "upgradeSeatsBtn": "Upgrade plan"
   },
   "storage": {
     "title": "Company Internal Storage ({{quota}})",

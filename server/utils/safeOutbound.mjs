@@ -27,6 +27,62 @@ function stripBrackets(host) {
   return String(host || '').replace(/^\[|\]$/g, '');
 }
 
+function isInternalHostName(host) {
+  const h = stripBrackets(host).toLowerCase();
+  return (
+    h === 'localhost' ||
+    h.endsWith('.localhost') ||
+    h.endsWith('.local') ||
+    h.endsWith('.internal') ||
+    h.endsWith('.lan') ||
+    h === 'metadata.google.internal'
+  );
+}
+
+/**
+ * Validate a raw hostname or IP literal (e.g. SMTP/IMAP host).
+ */
+export function checkOutboundHost(rawHost, { allowPrivateEnv = 'EKOFLOW_ALLOW_PRIVATE_WEBHOOKS' } = {}) {
+  const host = stripBrackets(String(rawHost || '').trim()).toLowerCase();
+  if (!host) return { ok: false, error: 'Địa chỉ máy chủ không hợp lệ' };
+  if (host.length > 253 || /[\s/\\?#@]/.test(host)) {
+    return { ok: false, error: 'Địa chỉ máy chủ không hợp lệ' };
+  }
+  const allowPrivate = process.env[allowPrivateEnv] === '1';
+  if (!allowPrivate) {
+    if (isInternalHostName(host) || (net.isIP(host) && !isPublicAddress(host))) {
+      return { ok: false, error: PRIVATE_TARGET_ERROR };
+    }
+  }
+  return { ok: true, host };
+}
+
+/**
+ * Resolve hostname via DNS and reject any private/loopback/link-local address.
+ */
+export async function assertPublicHostAsync(rawHost, { allowPrivateEnv = 'EKOFLOW_ALLOW_PRIVATE_WEBHOOKS' } = {}) {
+  const checked = checkOutboundHost(rawHost, { allowPrivateEnv });
+  if (!checked.ok) return checked;
+  if (process.env[allowPrivateEnv] === '1') return checked;
+  if (net.isIP(checked.host)) {
+    return isPublicAddress(checked.host)
+      ? checked
+      : { ok: false, error: PRIVATE_TARGET_ERROR };
+  }
+  try {
+    const list = await dns.promises.lookup(checked.host, { all: true, verbatim: true });
+    if (!Array.isArray(list) || !list.length) {
+      return { ok: false, error: 'Không phân giải được tên miền máy chủ' };
+    }
+    if (list.some((a) => !isPublicAddress(a.address))) {
+      return { ok: false, error: PRIVATE_TARGET_ERROR };
+    }
+    return { ok: true, host: checked.host, addresses: list };
+  } catch {
+    return { ok: false, error: 'Không phân giải được tên miền máy chủ' };
+  }
+}
+
 // Quick check when a URL is saved. The real guard runs again at send time after DNS.
 export function checkOutboundUrl(raw) {
   let u;

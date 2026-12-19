@@ -196,12 +196,19 @@ export function readVersionRangeBuffer(version, start, end) {
 
 export function streamVersionWithRange(version, mimeType, req, res, { downloadName = null } = {}) {
   const totalSize = version.size_bytes;
+  const effectiveMime = String(mimeType || 'application/octet-stream').trim();
+  const inlineSafe = /^(image\/(png|jpe?g|gif|webp|avif|bmp)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/pdf|text\/plain)$/i.test(effectiveMime);
   res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Content-Type', mimeType || 'application/octet-stream');
+  res.setHeader('Content-Type', effectiveMime);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('ETag', `"${version.full_hash}"`);
 
-  if (downloadName) {
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(downloadName)}`);
+  if (downloadName || !inlineSafe) {
+    const safeDownloadName = downloadName || 'file';
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(safeDownloadName)}`);
+  }
+  if (!inlineSafe) {
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
   }
 
   if (totalSize === 0) {
@@ -310,12 +317,16 @@ export function getCloudStats(db, orgId = null) {
   let chunkCount = 0;
   if (uniqueHashes.size > 0) {
     const hashesArr = [...uniqueHashes];
-    const placeholders = hashesArr.map(() => '?').join(',');
-    const physRow = db
-      .prepare(`SELECT COALESCE(SUM(size_bytes), 0) as s, COUNT(*) as c FROM cloud_chunks WHERE hash IN (${placeholders}) AND ref_count > 0`)
-      .get(...hashesArr);
-    physicalBytes = physRow?.s || 0;
-    chunkCount = physRow?.c || 0;
+    const BATCH_SIZE = 400;
+    for (let i = 0; i < hashesArr.length; i += BATCH_SIZE) {
+      const batch = hashesArr.slice(i, i + BATCH_SIZE);
+      const placeholders = batch.map(() => '?').join(',');
+      const physRow = db
+        .prepare(`SELECT COALESCE(SUM(size_bytes), 0) as s, COUNT(*) as c FROM cloud_chunks WHERE hash IN (${placeholders}) AND ref_count > 0`)
+        .get(...batch);
+      physicalBytes += physRow?.s || 0;
+      chunkCount += physRow?.c || 0;
+    }
   }
 
   const recBytes =
@@ -329,10 +340,11 @@ export function getCloudStats(db, orgId = null) {
     chatBytes =
       db.prepare('SELECT COALESCE(SUM(size_bytes), 0) as s FROM files WHERE org_id = ? AND in_cloud = 0').get(orgId)?.s || 0;
   } catch {}
+  const officeBytes = getOrgOfficeBytes(db, orgId);
   const orgRow = db.prepare('SELECT plan, storage_quota_bytes FROM organizations WHERE id = ?').get(orgId);
   const quotaBytes = Number(orgRow?.storage_quota_bytes || getPlanStorageQuotaBytes(orgRow?.plan));
   const logicalBytes = logical?.s || 0;
-  const totalUsedBytes = logicalBytes + recBytes + chatBytes;
+  const totalUsedBytes = logicalBytes + recBytes + chatBytes + officeBytes;
   const savedBytes = Math.max(0, logicalBytes - physicalBytes);
   const dedupRatioPct = logicalBytes > 0 ? Math.round((savedBytes / logicalBytes) * 100) : 0;
 
@@ -340,6 +352,7 @@ export function getCloudStats(db, orgId = null) {
     logical_bytes: logicalBytes,
     recordings_bytes: recBytes,
     chat_files_bytes: chatBytes,
+    office_bytes: officeBytes,
     total_used_bytes: totalUsedBytes,
     quota_bytes: quotaBytes,
     physical_bytes: physicalBytes,
@@ -387,9 +400,8 @@ export function assertOrgStorageQuota(db, orgId, incomingBytes = 0) {
   const orgRow = db.prepare('SELECT plan, storage_quota_bytes FROM organizations WHERE id = ?').get(cleanOrgId);
   const quotaBytes = Number(orgRow?.storage_quota_bytes || getPlanStorageQuotaBytes(orgRow?.plan));
   const stats = getCloudStats(db, cleanOrgId);
-  const fileBytes = Number(stats?.total_used_bytes ?? stats?.logical_bytes ?? 0);
-  const officeBytes = getOrgOfficeBytes(db, cleanOrgId);
-  const usedBytes = fileBytes + officeBytes;
+  const officeBytes = Number(stats?.office_bytes ?? getOrgOfficeBytes(db, cleanOrgId));
+  const usedBytes = Number(stats?.total_used_bytes ?? (stats?.logical_bytes || 0) + officeBytes);
   const addBytes = Math.max(0, Number(incomingBytes) || 0);
   const nextBytes = usedBytes + addBytes;
   if (nextBytes > quotaBytes) {

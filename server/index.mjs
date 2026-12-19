@@ -78,6 +78,7 @@ import {
 import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
 import { baseAccessLevel, canViewBase, canEditBase, canManageBase, BASE_VIEW_ERROR, BASE_EDIT_ERROR } from './utils/baseAccess.mjs';
+import { hydrateComputedRecords } from './utils/baseCompute.mjs';
 import { createEnterpriseRouter, createNotification } from './routes/enterprise.mjs';
 import { recordAdminPrivateAccess, recordAdminPrivateListing } from './utils/adminPrivateAccess.mjs';
 import { createOrgRouter } from './routes/orgs.mjs';
@@ -386,10 +387,7 @@ function grantAttachmentsToChannel(user, attachments, channelId) {
   }
 }
 
-app.get('/uploads/:storedName', requireAuth, (req, res) => {
-  const safeName = path.basename(req.params.storedName);
-  const fullPath = path.join(UPLOADS_DIR, safeName);
-  if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Không tìm thấy tệp' });
+function canUserReadUploadFile(user, orgId, safeName) {
   let fileRec = db.prepare('SELECT original_name, mime_type, uploader_id, channel_id FROM files WHERE stored_name = ?').get(safeName);
   let aclName = safeName;
   if (!fileRec) {
@@ -406,31 +404,43 @@ app.get('/uploads/:storedName', requireAuth, (req, res) => {
       };
     }
   }
-  if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin) {
-    const chat = chatUploadAccess(req.user, aclName, fileRec);
-    if (chat === false) return res.status(404).json({ error: 'Không tìm thấy tệp' });
-  }
-  // Keep other uploads inside the company: the uploader must belong to the viewer's active org.
-  if (fileRec?.uploader_id && fileRec.uploader_id !== req.user.id && !req.user.is_platform_admin && chatUploadAccess(req.user, aclName, fileRec) === null) {
-    const orgId = getUserOrgId(req);
-    let sameOrg = false;
-    try {
-      sameOrg = Boolean(
-        orgId &&
-          db
-            .prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ? LIMIT 1')
-            .get(orgId, fileRec.uploader_id),
-      );
-      // Attachments stay visible in their channel even after the uploader leaves the company.
-      if (!sameOrg && orgId && fileRec.channel_id) {
-        const ch = db.prepare('SELECT org_id FROM channels WHERE id = ?').get(fileRec.channel_id);
-        sameOrg = Boolean(ch && (ch.org_id || 'org-ekotech') === orgId);
+  if (!fileRec) return { allowed: false, fileRec: null, aclName };
+  if (fileRec.uploader_id && fileRec.uploader_id !== user.id && !user.is_platform_admin) {
+    const chat = chatUploadAccess(user, aclName, fileRec);
+    if (chat === false) return { allowed: false, fileRec, aclName };
+    if (chat === null) {
+      let sameOrg = false;
+      try {
+        sameOrg = Boolean(
+          orgId &&
+            db
+              .prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ? LIMIT 1')
+              .get(orgId, fileRec.uploader_id),
+        );
+        // Attachments stay visible in their channel even after the uploader leaves the company.
+        if (!sameOrg && orgId && fileRec.channel_id) {
+          const ch = db.prepare('SELECT org_id FROM channels WHERE id = ?').get(fileRec.channel_id);
+          sameOrg = Boolean(ch && (ch.org_id || 'org-ekotech') === orgId);
+        }
+      } catch {
+        sameOrg = true; // membership table not ready (very old DB): keep previous behaviour
       }
-    } catch {
-      sameOrg = true; // membership table not ready (very old DB): keep previous behaviour
+      if (!sameOrg) return { allowed: false, fileRec, aclName };
     }
-    if (!sameOrg) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   }
+  return { allowed: true, fileRec, aclName };
+}
+
+app.get('/uploads/:storedName', requireAuth, (req, res) => {
+  const safeName = path.basename(req.params.storedName);
+  const fullPath = path.join(UPLOADS_DIR, safeName);
+  if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Không tìm thấy tệp' });
+  const orgId = getUserOrgId(req);
+  if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
+    return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });
+  }
+  const { allowed, fileRec } = canUserReadUploadFile(req.user, orgId, safeName);
+  if (!allowed && fileRec) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   if (fileRec?.mime_type) res.setHeader('Content-Type', fileRec.mime_type);
   // Uploaded files are user content served from the app's own origin. Only plain media and
   // PDF may open inline; anything else (HTML, SVG, JS...) is forced to download and sandboxed
@@ -927,6 +937,11 @@ const sharePasswordFailures = new Map();
         .prepare("SELECT * FROM cloud_folders WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
         .get(cleanParent, orgId);
       if (!parentRow) return res.status(404).json({ error: 'Thư mục cha không tồn tại trong tổ chức' });
+      if (cloudFolderAccessLevel(db, parentRow, req.user, orgId) !== 'edit') {
+        return res.status(403).json({ error: 'Bạn không có quyền tạo thư mục con trong thư mục này' });
+      }
+    } else if (req.user.role_key === 'guest') {
+      return res.status(403).json({ error: 'Tài khoản khách không thể tạo thư mục gốc' });
     }
     const vis = ['team', 'private', 'guest'].includes(visibility) ? visibility : 'team';
     const id = `fld-${uuid().slice(0, 8)}`;
@@ -958,9 +973,14 @@ const sharePasswordFailures = new Map();
         .prepare("SELECT * FROM cloud_folders WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
         .get(nextParent, orgId);
       if (!parentRow) return res.status(404).json({ error: 'Thư mục đích không tồn tại' });
+      if (cloudFolderAccessLevel(db, parentRow, req.user, orgId) !== 'edit') {
+        return res.status(403).json({ error: 'Bạn không có quyền di chuyển vào thư mục này' });
+      }
       if (isFolderDescendant(db, nextParent, existing.id, orgId)) {
         return res.status(400).json({ error: 'Không thể di chuyển thư mục vào chính nó hoặc thư mục con của nó' });
       }
+    } else if (req.user.role_key === 'guest') {
+      return res.status(403).json({ error: 'Tài khoản khách không thể chuyển thư mục ra thư mục gốc' });
     }
     const nextVis = b.visibility && ['team', 'workspace', 'restricted', 'private', 'guest'].includes(b.visibility) ? b.visibility : existing.visibility;
     db.prepare('UPDATE cloud_folders SET name = ?, parent_id = ?, visibility = ? WHERE id = ?').run(
@@ -1018,6 +1038,18 @@ app.post('/api/cloud/uploads/init', requirePermission(db, 'cloud:upload'), (req,
   if (!name?.trim() || !Array.isArray(chunk_hashes)) {
     return res.status(400).json({ error: 'Thiếu thông tin tệp hoặc danh sách chunk_hashes' });
   }
+  const cleanFolderId = String(folder_id || 'fld-root').trim() || 'fld-root';
+  if (cleanFolderId !== 'fld-root') {
+    const targetFld = db
+      .prepare("SELECT * FROM cloud_folders WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
+      .get(cleanFolderId, orgId);
+    if (!targetFld) return res.status(404).json({ error: 'Thư mục đích không tồn tại' });
+    if (cloudFolderAccessLevel(db, targetFld, req.user, orgId) !== 'edit') {
+      return res.status(403).json({ error: 'Bạn không có quyền tải tệp lên thư mục này' });
+    }
+  } else if (req.user.role_key === 'guest') {
+    return res.status(403).json({ error: 'Tài khoản khách không thể tải tệp lên thư mục gốc' });
+  }
   if (file_id) {
     const existingTarget = getOrgCloudFile(file_id, orgId);
     if (!existingTarget) return res.status(404).json({ error: 'Không tìm thấy tệp để cập nhật phiên bản' });
@@ -1037,11 +1069,28 @@ app.post('/api/cloud/uploads/init', requirePermission(db, 'cloud:upload'), (req,
     throw err;
   }
 
+  // Only mark chunks as deduplicated if they belong to a non-trashed file in the same org
+  // that this user is allowed to read (prevents cross-org chunk existence oracle).
+  const accessibleOrgChunkHashes = new Set();
+  const orgVersions = db
+    .prepare(
+      `SELECT cf.*, cfv.chunk_hashes_json
+       FROM cloud_file_versions cfv
+       JOIN cloud_files cf ON cf.id = cfv.file_id
+       WHERE COALESCE(cf.org_id, 'org-ekotech') = ? AND cf.trashed = 0`,
+    )
+    .all(orgId);
+  for (const row of orgVersions) {
+    if (cloudFileAccessLevel(db, row, req.user, orgId) === null) continue;
+    for (const h of parseJson(row.chunk_hashes_json, [])) {
+      accessibleOrgChunkHashes.add(h);
+    }
+  }
+
   const existingChunkHashes = [];
   const receivedIndices = [];
   chunk_hashes.forEach((h, idx) => {
-    const dbChunk = db.prepare('SELECT hash FROM cloud_chunks WHERE hash = ?').get(h);
-    if (dbChunk && chunkExists(h)) {
+    if (accessibleOrgChunkHashes.has(h) && chunkExists(h)) {
       existingChunkHashes.push(h);
       receivedIndices.push(idx);
     }
@@ -1055,7 +1104,7 @@ app.post('/api/cloud/uploads/init', requirePermission(db, 'cloud:upload'), (req,
     sessionId,
     orgId,
     file_id,
-    folder_id,
+    cleanFolderId,
     name.trim(),
     mime_type,
     Number(size_bytes) || 0,
@@ -1080,6 +1129,7 @@ app.post('/api/cloud/uploads/init', requirePermission(db, 'cloud:upload'), (req,
 app.get('/api/cloud/uploads/:sessionId', requireAuth, (req, res) => {
   const s = db.prepare('SELECT * FROM cloud_upload_sessions WHERE id = ?').get(req.params.sessionId);
   if (!s || (s.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy phiên upload' });
+  if (s.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền truy cập phiên upload này' });
   res.json({
     sessionId: s.id,
     receivedIndices: parseJson(s.received_indices_json, []),
@@ -1094,6 +1144,7 @@ app.put(
   (req, res) => {
     const sess = db.prepare('SELECT * FROM cloud_upload_sessions WHERE id = ?').get(req.params.sessionId);
     if (!sess || (sess.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy phiên upload' });
+    if (sess.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền tải chunk vào phiên upload này' });
 
     const idx = Number(req.params.index);
     const expectedHashes = parseJson(sess.chunk_hashes_json, []);
@@ -1123,12 +1174,30 @@ app.post('/api/cloud/uploads/:sessionId/complete', requirePermission(db, 'cloud:
   const orgId = getUserOrgId(req);
   const sess = db.prepare('SELECT * FROM cloud_upload_sessions WHERE id = ?').get(req.params.sessionId);
   if (!sess || (sess.org_id || 'org-ekotech') !== orgId) return res.status(404).json({ error: 'Không tìm thấy phiên upload' });
+  if (sess.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền hoàn tất phiên upload này' });
 
   const chunkHashes = parseJson(sess.chunk_hashes_json, []);
+  let actualSizeBytes = 0;
   for (const h of chunkHashes) {
     if (!chunkExists(h)) {
       return res.status(400).json({ error: `Thiếu chunk ${h.slice(0, 8)} trên đĩa` });
     }
+    const chRow = db.prepare('SELECT size_bytes FROM cloud_chunks WHERE hash = ?').get(h);
+    actualSizeBytes += Number(chRow?.size_bytes || 0);
+  }
+  const effectiveSizeBytes = Math.max(Number(sess.size_bytes || 0), actualSizeBytes);
+  try {
+    assertOrgStorageQuota(db, orgId, effectiveSizeBytes);
+  } catch (err) {
+    if (err?.status === 413 || err?.status === 403) {
+      return res.status(err.status).json({
+        error: err.message,
+        code: err.code,
+        quota_bytes: err.quota_bytes,
+        used_bytes: err.used_bytes,
+      });
+    }
+    throw err;
   }
 
   // Compute full hash across all chunks
@@ -1211,8 +1280,12 @@ app.get('/api/cloud/files/:id/content', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const file = getOrgCloudFile(req.params.id, orgId);
   if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
-  if (cloudFileAccessLevel(db, file, req.user, orgId) === null) {
+  const level = cloudFileAccessLevel(db, file, req.user, orgId);
+  if (level === null) {
     return res.status(403).json({ error: 'Bạn không có quyền xem tệp này' });
+  }
+  if (Number(file.trashed) === 1 && (req.user.role_key === 'guest' || level !== 'edit')) {
+    return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
   }
   if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
     return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });
@@ -1229,8 +1302,12 @@ app.get('/api/cloud/files/:id/versions', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const file = getOrgCloudFile(req.params.id, orgId);
   if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp' });
-  if (cloudFileAccessLevel(db, file, req.user, orgId) === null) {
+  const level = cloudFileAccessLevel(db, file, req.user, orgId);
+  if (level === null) {
     return res.status(403).json({ error: 'Bạn không có quyền xem phiên bản tệp này' });
+  }
+  if (Number(file.trashed) === 1 && (req.user.role_key === 'guest' || level !== 'edit')) {
+    return res.status(404).json({ error: 'Không tìm thấy tệp' });
   }
   const versions = db.prepare('SELECT * FROM cloud_file_versions WHERE file_id = ? ORDER BY version_num DESC').all(file.id).map((v) => ({
     ...v,
@@ -1243,6 +1320,18 @@ app.post('/api/cloud/files/create-text', requirePermission(db, 'cloud:upload'), 
   const orgId = getUserOrgId(req);
   const { name, folder_id = 'fld-root', content = '', mime_type = 'text/markdown', visibility = 'team' } = req.body || {};
   if (!name?.trim()) return res.status(400).json({ error: 'Thiếu tên tệp' });
+  const cleanFolderId = String(folder_id || 'fld-root').trim() || 'fld-root';
+  if (cleanFolderId !== 'fld-root') {
+    const targetFld = db
+      .prepare("SELECT * FROM cloud_folders WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
+      .get(cleanFolderId, orgId);
+    if (!targetFld) return res.status(404).json({ error: 'Thư mục đích không tồn tại' });
+    if (cloudFolderAccessLevel(db, targetFld, req.user, orgId) !== 'edit') {
+      return res.status(403).json({ error: 'Bạn không có quyền tạo tệp trong thư mục này' });
+    }
+  } else if (req.user.role_key === 'guest') {
+    return res.status(403).json({ error: 'Tài khoản khách không thể tạo tệp ở thư mục gốc' });
+  }
   const vis = req.user.role_key === 'guest' ? 'guest' : ['team', 'private', 'guest'].includes(visibility) ? visibility : 'team';
   const buf = Buffer.from(content, 'utf8');
   try {
@@ -1255,7 +1344,7 @@ app.post('/api/cloud/files/create-text', requirePermission(db, 'cloud:upload'), 
   }
   const { file, version } = ingestBufferAsFile(db, {
     name: name.trim(),
-    folder_id,
+    folder_id: cleanFolderId,
     mime_type,
     buffer: buf,
     owner_id: req.user.id,
@@ -1344,9 +1433,11 @@ app.patch('/api/cloud/files/:id', requirePermission(db, 'cloud:edit'), (req, res
         .prepare("SELECT * FROM cloud_folders WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
         .get(cleanFid, orgId);
       if (!targetFld) return res.status(404).json({ error: 'Thư mục đích không tồn tại' });
-      if (cloudFolderAccessLevel(db, targetFld, req.user, orgId) === null) {
+      if (cloudFolderAccessLevel(db, targetFld, req.user, orgId) !== 'edit') {
         return res.status(403).json({ error: 'Không có quyền chuyển tệp vào thư mục này' });
       }
+    } else if (req.user.role_key === 'guest') {
+      return res.status(403).json({ error: 'Tài khoản khách không thể chuyển tệp ra thư mục gốc' });
     }
     folder_id = cleanFid;
   }
@@ -1391,6 +1482,9 @@ app.post('/api/cloud/trash/restore-all', requirePermission(db, 'cloud:edit'), (r
 });
 
 app.post('/api/cloud/trash/purge-expired', requireAuth, (req, res) => {
+  if (!hasPermission(db, req.user, '*') && !req.user.is_platform_admin) {
+    return res.status(403).json({ error: 'Chỉ Quản trị viên mới được dọn tệp quá hạn trong thùng rác' });
+  }
   const orgId = getUserOrgId(req);
   const allowSimNow =
     req.body?.now &&
@@ -1488,6 +1582,9 @@ function handleCloudPermissionsRoutes(resourceType) {
       return res.status(400).json({ error: 'Quyền chia sẻ phải là view hoặc edit' });
     }
     const cleanTarget = String(target_id).trim();
+    if (target_type === 'user' && !isUserInOrg(db, cleanTarget, orgId)) {
+      return res.status(400).json({ error: 'Người được chia sẻ không thuộc tổ chức này' });
+    }
     const id = `cperm-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
     db.prepare(
@@ -4715,6 +4812,9 @@ app.post('/api/docs/import/docx', requirePermission(db, 'notes:write'), docxUplo
 
 app.get('/api/docs/:id/export/docx', requireAuth, async (req, res) => {
   const orgId = getUserOrgId(req);
+  if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
+    return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });
+  }
   const existing = db.prepare('SELECT * FROM docs WHERE id = ?').get(req.params.id);
   if (!existing || existing.deleted_at || (existing.org_id || 'org-ekotech') !== orgId || !docAccessLevel(existing, req.user, db)) {
     return res.status(404).json({ error: 'Không tìm thấy tài liệu' });
@@ -4722,7 +4822,18 @@ app.get('/api/docs/:id/export/docx', requireAuth, async (req, res) => {
   const doc = serializeDoc(existing);
   const liveBlocks = getLiveDocBlocks({ orgId, docId: existing.id });
   const exportDoc = liveBlocks ? { ...doc, blocks: liveBlocks } : doc;
-  const buf = await exportDocToDocxBuffer({ db, doc: exportDoc, uploadsDir: UPLOADS_DIR });
+  const buf = await exportDocToDocxBuffer({
+    db,
+    doc: exportDoc,
+    uploadsDir: UPLOADS_DIR,
+    viewer: req.user,
+    orgId,
+    canReadCloudFile: (cf) =>
+      (cf.org_id || 'org-ekotech') === orgId &&
+      Number(cf.trashed || 0) === 0 &&
+      cloudFileAccessLevel(db, cf, req.user, orgId) !== null,
+    canReadUpload: (safeName) => canUserReadUploadFile(req.user, orgId, safeName).allowed,
+  });
   const slug = String(exportDoc.title || 'ekodocs')
     .toLowerCase()
     .replace(/[^a-z0-9\u00c0-\u1ef9]+/gi, '-')
@@ -5321,7 +5432,7 @@ function resolveOpenShiftObj(openRow, userRow) {
   return resolveShiftForDate(db, userRow, grpCtx?.group || null, workDate).shift;
 }
 
-function autoCloseStaleOpenShifts({ userId = null, nowIso = new Date().toISOString() } = {}) {
+function autoCloseStaleOpenShifts({ userId = null, orgId = null, nowIso = new Date().toISOString() } = {}) {
   const nowMs = Date.parse(nowIso);
   if (Number.isNaN(nowMs)) return 0;
   const rows = userId
@@ -5334,15 +5445,26 @@ function autoCloseStaleOpenShifts({ userId = null, nowIso = new Date().toISOStri
            ORDER BY checked_in_at ASC`,
         )
         .all(userId)
-    : db
-        .prepare(
-          `SELECT * FROM checkins
-           WHERE checked_out_at IS NULL
-             AND COALESCE(missing_checkout, 0) = 0
-             AND mode NOT IN ('leave', 'leave_half')
-           ORDER BY checked_in_at ASC`,
-        )
-        .all();
+    : orgId
+      ? db
+          .prepare(
+            `SELECT * FROM checkins
+             WHERE checked_out_at IS NULL
+               AND COALESCE(org_id, 'org-ekotech') = ?
+               AND COALESCE(missing_checkout, 0) = 0
+               AND mode NOT IN ('leave', 'leave_half')
+             ORDER BY checked_in_at ASC`,
+          )
+          .all(orgId)
+      : db
+          .prepare(
+            `SELECT * FROM checkins
+             WHERE checked_out_at IS NULL
+               AND COALESCE(missing_checkout, 0) = 0
+               AND mode NOT IN ('leave', 'leave_half')
+             ORDER BY checked_in_at ASC`,
+          )
+          .all();
 
   let closed = 0;
   for (const open of rows) {
@@ -5381,8 +5503,12 @@ const staleShiftTimer = setInterval(() => {
 if (typeof staleShiftTimer.unref === 'function') staleShiftTimer.unref();
 
 app.post('/api/attendance/auto-close-stale', requireAuth, (req, res) => {
+  if (!hasPermission(db, req.user, '*') && !hasPermission(db, req.user, 'attendance:manage') && !req.user.is_platform_admin) {
+    return res.status(403).json({ error: 'Chỉ quản trị viên mới được tự động đóng ca quên check-out' });
+  }
   const now = getEffectiveAttNowIso(req.body?.now);
-  const closed = autoCloseStaleOpenShifts({ nowIso: now });
+  const scopeOrgId = req.user.is_platform_admin && req.body?.all_orgs ? null : getUserOrgId(req);
+  const closed = autoCloseStaleOpenShifts({ orgId: scopeOrgId, nowIso: now });
   res.json({ ok: true, now, closed });
 });
 
@@ -5874,7 +6000,7 @@ app.post('/api/kudos', requireAuth, (req, res) => {
   res.status(201).json({ kudos: created, recipient });
 });
 
-app.post('/api/deals', requireAuth, (req, res) => {
+app.post('/api/deals', requireNonGuest, (req, res) => {
   const { brand_name, campaign_title, value_vnd = 0, stage = 'lead', koc_count = 10, deadline = '' } = req.body || {};
   if (!brand_name?.trim() || !campaign_title?.trim()) return res.status(400).json({ error: 'Thiếu thông tin deal' });
   const id = `deal-${uuid().slice(0, 8)}`;
@@ -5885,7 +6011,7 @@ app.post('/api/deals', requireAuth, (req, res) => {
   res.status(201).json(created);
 });
 
-app.patch('/api/deals/:id', requireAuth, (req, res) => {
+app.patch('/api/deals/:id', requireNonGuest, (req, res) => {
   const existing = db.prepare('SELECT * FROM deals WHERE id = ?').get(req.params.id);
   if (!existing || (existing.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy deal' });
   const b = req.body || {};
@@ -5952,7 +6078,7 @@ app.post('/api/reminders', requireAuth, (req, res) => {
 
 app.patch('/api/reminders/:id/done', requireAuth, (req, res) => {
   const existing = db.prepare('SELECT * FROM reminders WHERE id = ?').get(req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy nhắc việc' });
+  if (!existing || existing.user_id !== req.user.id) return res.status(404).json({ error: 'Không tìm thấy nhắc việc' });
   const done = req.body?.done !== undefined ? (req.body.done ? 1 : 0) : (existing.done ? 0 : 1);
   db.prepare('UPDATE reminders SET done = ? WHERE id = ?').run(done, req.params.id);
   const updated = db.prepare('SELECT * FROM reminders WHERE id = ?').get(req.params.id);
@@ -6364,6 +6490,20 @@ app.post('/api/mail', requireAuth, async (req, res) => {
   const tid = thread_id || `thr-${uuid().slice(0, 6)}`;
   const now = new Date().toISOString();
   const orgId = getUserOrgId(req);
+  if (Array.isArray(cloud_files) && cloud_files.length > 0) {
+    for (const item of cloud_files) {
+      const fileId = typeof item === 'string' ? item : item?.id;
+      if (!fileId) return res.status(403).json({ error: 'Tệp đính kèm EkoDrive không hợp lệ' });
+      const cf = db.prepare('SELECT * FROM cloud_files WHERE id = ? AND trashed = 0').get(String(fileId));
+      if (
+        !cf ||
+        (cf.org_id || 'org-ekotech') !== orgId ||
+        cloudFileAccessLevel(db, cf, req.user, orgId) === null
+      ) {
+        return res.status(403).json({ error: 'Bạn không có quyền đính kèm tệp EkoDrive này' });
+      }
+    }
+  }
   const cleanText = String(body || '');
   const snippet = cleanText.replace(/\s+/g, ' ').trim().slice(0, 120);
   const isScheduled = folder !== 'drafts' && Boolean(scheduled_at);
@@ -6407,8 +6547,8 @@ app.post('/api/mail', requireAuth, async (req, res) => {
       resolvedSenderAccId = acc.id;
       fromEmail = acc.email_address;
       fromName = cleanFromName || acc.display_name || req.user.name;
-    } else {
-      fromEmail = cleanFromEmail;
+    } else if (cleanFromEmail.toLowerCase() === String(req.user.email || '').toLowerCase()) {
+      fromEmail = req.user.email;
       fromName = cleanFromName || req.user.name;
     }
   }
@@ -7337,8 +7477,9 @@ app.post('/api/base/tables', requireAuth, (req, res) => {
     .run(`vw-${id}-all`, id, 'Tất cả', 'grid', JSON.stringify({ rowHeight: 'medium', hiddenFields: [], filters: [], sorts: [] }), 0, now);
   db.prepare('INSERT INTO base_views (id,table_id,name,view_type,config_json,sort_order,created_at) VALUES (?,?,?,?,?,?,?)')
     .run(`vw-${id}-kan`, id, 'Chờ kiểm tra', 'kanban', JSON.stringify({ rowHeight: 'medium', hiddenFields: [], filters: [], sorts: [] }), 1, now);
-  const table = serializeBaseTable(db.prepare('SELECT * FROM base_tables WHERE id = ?').get(id));
-  broadcast('base:updated', { tableId: id }, null, { orgId });
+  const rawCreated = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(id);
+  const table = { ...serializeBaseTable(rawCreated), my_access: baseAccessLevel(db, rawCreated, req.user), visibility: rawCreated.visibility || 'org', org_access: rawCreated.org_access || 'edit' };
+  broadcast('base:updated', { tableId: id }, null, { orgId, baseRow: rawCreated });
   res.status(201).json(table);
 });
 
@@ -7372,8 +7513,9 @@ app.patch('/api/base/tables/:id', requireAuth, (req, res) => {
       nextVersion,
       req.params.id,
     );
-  const updated = serializeBaseTable(db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id));
-  broadcast('base:updated', { tableId: req.params.id }, null, { orgId });
+  const rawUpdated = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(req.params.id);
+  const updated = { ...serializeBaseTable(rawUpdated), my_access: baseAccessLevel(db, rawUpdated, req.user), visibility: rawUpdated.visibility || 'org', org_access: rawUpdated.org_access || 'edit' };
+  broadcast('base:updated', { tableId: req.params.id }, null, { orgId, baseRow: rawUpdated });
   res.json(updated);
 });
 
@@ -7498,38 +7640,55 @@ app.post('/api/base/tables/:id/import-csv', requireAuth, (req, res) => {
   const inserted = [];
   let skipped = 0;
 
-  for (const dataRow of matrix.slice(1)) {
-    const values = {};
-    let hasValue = false;
-    mapped.forEach((field, colIdx) => {
-      if (!field) return;
-      const rawVal = String(dataRow[colIdx] ?? '').trim();
-      if (rawVal === '') return;
-      hasValue = true;
-      if (['number', 'currency_vnd', 'percent', 'rating', 'progress'].includes(field.type)) {
-        const cleanedNum = Number(rawVal.replace(/[,\s₫%]/g, ''));
-        values[field.id] = Number.isFinite(cleanedNum) ? cleanedNum : 0;
-      } else if (field.type === 'checkbox') {
-        values[field.id] = ['true', '1', 'yes', 'có', 'x'].includes(rawVal.toLowerCase());
-      } else if (field.type === 'multi_select') {
-        values[field.id] = rawVal.split(/[|;,]/).map((s) => s.trim()).filter(Boolean);
-      } else {
-        values[field.id] = rawVal;
+  const SYSTEM_READONLY_CSV_TYPES = new Set([
+    'lookup',
+    'rollup',
+    'formula',
+    'auto_number',
+    'created_by',
+    'updated_by',
+    'created_at',
+    'updated_at',
+  ]);
+  db.exec('BEGIN');
+  try {
+    for (const dataRow of matrix.slice(1)) {
+      const values = {};
+      let hasValue = false;
+      mapped.forEach((field, colIdx) => {
+        if (!field || SYSTEM_READONLY_CSV_TYPES.has(field.type)) return;
+        const rawVal = String(dataRow[colIdx] ?? '').trim();
+        if (rawVal === '') return;
+        hasValue = true;
+        if (['number', 'currency_vnd', 'percent', 'rating', 'progress'].includes(field.type)) {
+          const cleanedNum = Number(rawVal.replace(/[,\s₫%]/g, ''));
+          values[field.id] = Number.isFinite(cleanedNum) ? cleanedNum : 0;
+        } else if (field.type === 'checkbox') {
+          values[field.id] = ['true', '1', 'yes', 'có', 'x'].includes(rawVal.toLowerCase());
+        } else if (field.type === 'multi_select') {
+          values[field.id] = rawVal.split(/[|;,]/).map((s) => s.trim()).filter(Boolean);
+        } else {
+          values[field.id] = rawVal;
+        }
+      });
+      if (!hasValue) {
+        skipped += 1;
+        continue;
       }
-    });
-    if (!hasValue) {
-      skipped += 1;
-      continue;
+      const id = `rec-${uuid().slice(0, 8)}`;
+      maxPos += 1;
+      const autoNum = nextBaseAutoNumber(db, req.params.id);
+      db.prepare('INSERT INTO base_records (id,table_id,values_json,position,auto_number,created_by,updated_by,updated_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(id, req.params.id, JSON.stringify(values), maxPos, autoNum, req.user.id, req.user.id, now, now);
+      inserted.push(serializeBaseRecord(db.prepare('SELECT * FROM base_records WHERE id = ?').get(id)));
     }
-    const id = `rec-${uuid().slice(0, 8)}`;
-    maxPos += 1;
-    const autoNum = nextBaseAutoNumber(db, req.params.id);
-    db.prepare('INSERT INTO base_records (id,table_id,values_json,position,auto_number,created_by,updated_by,updated_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(id, req.params.id, JSON.stringify(values), maxPos, autoNum, req.user.id, req.user.id, now, now);
-    inserted.push(serializeBaseRecord(db.prepare('SELECT * FROM base_records WHERE id = ?').get(id)));
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
   }
 
-  broadcast('base:updated', { tableId: req.params.id }, null, { orgId });
+  broadcast('base:updated', { tableId: req.params.id }, null, { orgId, baseRow: rawTable });
   res.status(201).json({ ok: true, imported: inserted.length, skipped, records: inserted });
 });
 
@@ -7721,9 +7880,25 @@ app.get('/api/base/tables/:id/export/csv', requireAuth, (req, res) => {
     return res.status(404).json({ error: BASE_VIEW_ERROR });
   }
   const table = serializeBaseTable(rawTable);
-  const records = db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC').all(req.params.id).map(serializeBaseRecord);
+  const tblOrgId = rawTable.org_id || 'org-ekotech';
+  const rawRecords = db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC').all(req.params.id).map(serializeBaseRecord);
+  const records = hydrateComputedRecords(table, rawRecords, (targetTableId) => {
+    const target = db.prepare('SELECT * FROM base_tables WHERE id = ?').get(String(targetTableId || ''));
+    if (!target || (target.org_id || 'org-ekotech') !== tblOrgId || !canViewBase(db, target, req.user)) return [];
+    return db.prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL').all(target.id).map(serializeBaseRecord);
+  });
   const usersMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const formatCsvVal = (v) => {
+    if (v === null || v === undefined) return '';
+    if (Array.isArray(v)) return v.map((item) => formatCsvVal(item)).filter(Boolean).join(', ');
+    if (typeof v === 'object') return String(v.label || v.name || v.title || v.url || JSON.stringify(v));
+    return String(v);
+  };
+  const esc = (v) => {
+    let s = formatCsvVal(v);
+    if (/^[\s]*[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
   const headers = table.fields.map((f) => f.name);
   const lines = [headers.map(esc).join(',')];
   for (const r of records) {
@@ -7731,7 +7906,7 @@ app.get('/api/base/tables/:id/export/csv', requireAuth, (req, res) => {
       table.fields
         .map((f) => {
           const val = r.values[f.id];
-          if (f.type === 'person') return usersMap.get(val) || val || '';
+          if (f.type === 'person' || f.type === 'created_by' || f.type === 'updated_by') return usersMap.get(val) || val || '';
           if (f.type === 'checkbox') return val ? 'Có' : 'Không';
           return val ?? '';
         })
@@ -8991,7 +9166,26 @@ if (fs.existsSync(CLIENT_DIST)) {
 app.use(errorHandler);
 
 const server = http.createServer(app);
-attachWebSocket(server, { db, validateSessionToken, canAccessChannel, canViewTask, canViewApproval, docAccessLevel, sheetAccessLevel, onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }), serializeDoc, serializeSpreadsheet, encryptField, docBroadcastMeta, serializeTask });
+attachWebSocket(server, {
+  db,
+  validateSessionToken,
+  canAccessChannel,
+  canViewTask,
+  canViewApproval,
+  docAccessLevel,
+  sheetAccessLevel,
+  baseAccessLevel,
+  canViewBase,
+  maskEventForViewer,
+  canViewTaskList: (d, user, listRow) => Boolean(getTaskListRole(d, listRow, user)),
+  canViewAllAttendance: (user, orgId) => hasPermission(db, { ...user, active_org_id: orgId }, 'attendance:view_all'),
+  onCollabJoin: ({ kind, row, user, canWrite }) => recordAdminPrivateAccess(db, { kind, row, user, mode: canWrite ? 'edit' : 'view', via: 'collab', notify: notifyAdminPrivateEdit }),
+  serializeDoc,
+  serializeSpreadsheet,
+  encryptField,
+  docBroadcastMeta,
+  serializeTask,
+});
 
 let opsServer = null;
 const activeIntervals = [];
