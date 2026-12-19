@@ -1285,6 +1285,7 @@ ensureColumn('users', 'is_platform_admin', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'dnd_until', 'TEXT');
 ensureColumn('users', 'locale', "TEXT DEFAULT 'vi'");
 ensureColumn('users', 'locale_explicit', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('notification_preferences', 'show_preview', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'has_password', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'timezone', 'TEXT');

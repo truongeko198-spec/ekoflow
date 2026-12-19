@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, apiUrl, getAuthToken, getSavedAccounts, getServerBaseUrl, setAuthToken, upsertSavedAccount, wsUrl } from '../api';
-import { setAppLocale, type AppLocale } from '../i18n';
+import i18n, { setAppLocale, type AppLocale } from '../i18n';
 import { setAppTimeZone } from '../utils/fmt';
 import {
   clearOfflineCaches,
@@ -835,9 +835,10 @@ export function useWorkspace() {
                   }
                   if (prefs?.desktop_enabled !== false) {
                     const isMention = payload.type === 'mention';
+                    const hidePreview = prefs?.show_preview === false;
                     showBrowserNotificationIfHidden({
-                      title: payload.title,
-                      body: payload.body,
+                      title: hidePreview ? 'EkoFlow' : payload.title,
+                      body: hidePreview ? i18n.t('settings:notifications.hiddenPreviewBody') : payload.body,
                       target_tab: payload.target_tab,
                       target_id: payload.target_id,
                       target_type: payload.target_type,
@@ -861,9 +862,10 @@ export function useWorkspace() {
                 if (!prefs?.mute_calls) {
                   setIncomingCall(payload);
                   if (prefs?.desktop_enabled !== false) {
+                    const hideCaller = prefs?.show_preview === false;
                     showBrowserNotificationIfHidden({
-                      title: `Cuộc gọi đến từ ${payload.caller_name}`,
-                      body: payload.title,
+                      title: hideCaller ? 'EkoFlow' : `Cuộc gọi đến từ ${payload.caller_name}`,
+                      body: hideCaller ? i18n.t('settings:notifications.hiddenCallBody') : payload.title,
                       target_tab: 'meetings',
                       target_id: payload.huddle_id,
                       urgent: true,
