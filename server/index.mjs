@@ -2393,6 +2393,23 @@ function markChannelReadForUser(req, res) {
        last_read_rowid = MAX(channel_reads.last_read_rowid, excluded.last_read_rowid)`,
   ).run(req.user.id, ch.id, lastReadMessageId, lastReadAt, targetRowid);
 
+  // Reading the chat also clears its chat and mention notifications, so the bell doesn't keep
+  // counting what the person has just read.
+  const clearedNotes = db
+    .prepare(
+      `SELECT id FROM notifications
+       WHERE user_id = ? AND target_id = ? AND type IN ('chat', 'mention') AND is_read = 0`,
+    )
+    .all(req.user.id, ch.id)
+    .map((r) => r.id);
+  if (clearedNotes.length) {
+    db.prepare(
+      `UPDATE notifications SET is_read = 1
+       WHERE user_id = ? AND target_id = ? AND type IN ('chat', 'mention') AND is_read = 0`,
+    ).run(req.user.id, ch.id);
+    sendToUser(req.user.id, 'notifications:read', { ids: clearedNotes });
+  }
+
   // Per-message read receipt ONLY for visible message IDs supplied by client (avoid bulk inserting entire channel)
   let newlyMarked = 0;
   const requestedIds = Array.isArray(req.body?.message_ids)

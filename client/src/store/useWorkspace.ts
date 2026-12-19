@@ -816,6 +816,12 @@ export function useWorkspace() {
             case 'lingo:updated':
               window.dispatchEvent(new CustomEvent('ekoflow:lingo-updated'));
               break;
+            case 'notifications:read':
+              if (Array.isArray(payload?.ids) && payload.ids.length) {
+                const readIds = new Set<string>(payload.ids);
+                setNotifications((prev) => prev.map((n) => (readIds.has(n.id) ? { ...n, is_read: true } : n)));
+              }
+              break;
             case 'notification:created':
               if (payload?.user_id === currentUser?.id) {
                 // A grouped chat notification comes back with the same id: move it to the top, updated.
