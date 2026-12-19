@@ -3,6 +3,10 @@ import { getCloudStats } from './cloud.mjs';
 import { formatJsonSafe } from './bot_helpers.mjs';
 import { decryptSecret } from './cryptoVault.mjs';
 import { generateGeminiText } from './utils/gemini.mjs';
+import { cloudFileAccessLevel } from './utils/cloudAcl.mjs';
+import { filterVisibleTasks } from './utils/taskAccess.mjs';
+import { canViewApproval } from './db.mjs';
+import { getOrgGeminiCipher } from './utils/orgAiSettings.mjs';
 
 export function shouldTriggerBot(channel, content = '') {
   if (!channel) return false;
@@ -35,6 +39,11 @@ async function tryGeminiReply(apiKey, prompt, contextText) {
 export async function handleBotReply(db, { channelId, user, content, broadcast }) {
   const prompt = cleanPrompt(content);
   const lower = prompt.toLowerCase();
+  const botChRow = channelId ? db.prepare('SELECT org_id FROM channels WHERE id = ?').get(channelId) : null;
+  const orgId = botChRow?.org_id || user?.active_org_id || 'org-ekotech';
+  const scopedUser = user ? { ...user, active_org_id: orgId } : null;
+  const isGuest = scopedUser?.role_key === 'guest';
+  const isPersonal = orgId === 'personal';
 
   let title = 'EkoBot Trợ lý Nội bộ';
   let summary = '';
@@ -48,23 +57,27 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
 
   // 1. Tạo task trực tiếp: "@bot tạo task <tiêu đề>"
   if (/^(tạo|thêm|giao)\s+task\s+(.+)/i.test(prompt)) {
-    const m = prompt.match(/^(?:tạo|thêm|giao)\s+task\s+(.+)/i);
-    const taskTitle = m?.[1]?.trim() || 'Công việc từ EkoBot';
-    const taskId = `task-${uuid().slice(0, 8)}`;
-    const now = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO tasks (id,title,description,status,priority,assignee_id,due_date,tags_json,subtasks_json,source_channel_id,source_message_id,estimate_hours,position,created_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(taskId, taskTitle, `Tạo nhanh qua @EkoBot bởi ${user.name}`, 'todo', 'high', user.id, new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), JSON.stringify(['EkoBot']), '[]', channelId, null, 2, 0, now);
-    const createdTask = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId);
-    const botChRow = channelId ? db.prepare('SELECT org_id FROM channels WHERE id = ?').get(channelId) : null;
-    broadcast('task:created', { ...createdTask, tags: ['EkoBot'], subtasks: [] }, null, {
-      orgId: botChRow?.org_id || user?.active_org_id || 'org-ekotech',
-    });
+    if (isPersonal || isGuest) {
+      title = 'Không có quyền thực hiện lệnh này';
+      summary = isPersonal ? 'Lệnh tạo công việc chỉ khả dụng trong kênh công ty.' : 'Tài khoản khách không thể tạo công việc qua @EkoBot.';
+    } else {
+      const m = prompt.match(/^(?:tạo|thêm|giao)\s+task\s+(.+)/i);
+      const taskTitle = m?.[1]?.trim() || 'Công việc từ EkoBot';
+      const taskId = `task-${uuid().slice(0, 8)}`;
+      const now = new Date().toISOString();
+      db.prepare(
+        `INSERT INTO tasks (id,org_id,title,description,status,priority,assignee_id,created_by,due_date,tags_json,subtasks_json,source_channel_id,source_message_id,estimate_hours,position,created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ).run(taskId, orgId, taskTitle, `Tạo nhanh qua @EkoBot bởi ${user.name}`, 'todo', 'high', user.id, user.id, new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), JSON.stringify(['EkoBot']), '[]', channelId, null, 2, 0, now);
+      const createdTask = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId);
+      broadcast('task:created', { ...createdTask, tags: ['EkoBot'], subtasks: [] }, null, {
+        orgId,
+      });
 
-    title = 'Đã tạo Task mới từ lệnh Chat';
-    summary = `Đã giao việc "${taskTitle}" cho ${user.name} (Ưu tiên: High).`;
-    items = [`Mã Task: ${taskId}`, `Kênh nguồn: #${channelId}`, 'Đã đồng bộ lên bảng Kanban Tasks'];
+      title = 'Đã tạo Task mới từ lệnh Chat';
+      summary = `Đã giao việc "${taskTitle}" cho ${user.name} (Ưu tiên: High).`;
+      items = [`Mã Task: ${taskId}`, `Kênh nguồn: #${channelId}`, 'Đã đồng bộ lên bảng Kanban Tasks'];
+    }
   }
   // 2. Đặt nhắc việc: "@bot nhắc <nội dung>"
   else if (/^nhắc(\s+việc)?\s+(.+)/i.test(prompt)) {
@@ -104,67 +117,104 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
   }
   // 4. Thống kê Local Cloud / Tìm file
   else if (lower.includes('cloud') || lower.includes('tìm file') || lower.includes('file') || lower.includes('tệp') || lower.includes('lưu trữ')) {
-    const stats = getCloudStats(db);
-    const searchMatch = prompt.match(/tìm\s+(?:file|tệp)\s+(.+)/i);
-    if (searchMatch?.[1]) {
-      const q = searchMatch[1].trim().toLowerCase();
-      const matched = db.prepare('SELECT * FROM cloud_files WHERE trashed = 0').all()
-        .filter((f) => f.name.toLowerCase().includes(q));
-      title = `Kết quả tìm tệp "${searchMatch[1].trim()}"`;
-      summary = `Tìm thấy ${matched.length} tệp trên EkoDrive.`;
-      items = matched.slice(0, 6).map((f) => `${f.name} · v${f.current_version_num} · ${formatBytesBot(f.size_bytes)}`);
+    if (isPersonal || isGuest) {
+      title = 'Không có quyền truy cập';
+      summary = 'Lệnh EkoDrive chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
     } else {
-      const latest = db.prepare('SELECT * FROM cloud_files WHERE trashed = 0 ORDER BY updated_at DESC LIMIT 4').all();
-      title = 'Thống kê lưu trữ EkoDrive';
-      summary = `Đang lưu ${stats.file_count} tệp (${stats.version_count} phiên bản) trên không gian lưu trữ công ty.`;
-      items = [
-        `Dung lượng tổng: ${formatBytesBot(stats.logical_bytes)} | Thực tế sử dụng: ${formatBytesBot(stats.physical_bytes)}`,
-        `Dung lượng tiết kiệm nhờ chống trùng lặp: ${formatBytesBot(stats.saved_bytes)} (${stats.dedup_ratio_pct}%)`,
-        ...latest.map((f) => `Mới cập nhật: ${f.name} (v${f.current_version_num})`),
-      ];
+      const stats = getCloudStats(db, orgId);
+      const accessibleFiles = db
+        .prepare("SELECT * FROM cloud_files WHERE trashed = 0 AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
+        .all(orgId)
+        .filter((f) => cloudFileAccessLevel(db, f, scopedUser, orgId) !== null);
+      const searchMatch = prompt.match(/tìm\s+(?:file|tệp)\s+(.+)/i);
+      if (searchMatch?.[1]) {
+        const q = searchMatch[1].trim().toLowerCase();
+        const matched = accessibleFiles.filter((f) => f.name.toLowerCase().includes(q));
+        title = `Kết quả tìm tệp "${searchMatch[1].trim()}"`;
+        summary = `Tìm thấy ${matched.length} tệp bạn có quyền xem trên EkoDrive.`;
+        items = matched.slice(0, 6).map((f) => `${f.name} · v${f.current_version_num} · ${formatBytesBot(f.size_bytes)}`);
+      } else {
+        const latest = accessibleFiles.slice(0, 4);
+        title = 'Thống kê lưu trữ EkoDrive';
+        summary = `Đang lưu ${stats.file_count} tệp (${stats.version_count} phiên bản) trên không gian lưu trữ công ty.`;
+        items = [
+          `Dung lượng tổng: ${formatBytesBot(stats.logical_bytes)} | Thực tế sử dụng: ${formatBytesBot(stats.physical_bytes)}`,
+          `Dung lượng tiết kiệm nhờ chống trùng lặp: ${formatBytesBot(stats.saved_bytes)} (${stats.dedup_ratio_pct}%)`,
+          ...latest.map((f) => `Mới cập nhật: ${f.name} (v${f.current_version_num})`),
+        ];
+      }
     }
   }
   // 5. Chấm công / Điểm danh
   else if (lower.includes('chấm công') || lower.includes('check-in') || lower.includes('checkin') || lower.includes('ai chưa') || lower.includes('điểm danh')) {
-    const internalUsers = db.prepare("SELECT * FROM users WHERE active = 1 AND role_key != 'guest' AND id != 'u-ekobot'").all();
-    const activeShifts = db.prepare('SELECT * FROM checkins WHERE checked_out_at IS NULL').all();
-    const checkedIds = new Set(activeShifts.map((c) => c.user_id));
-    const checkedUsers = internalUsers.filter((u) => checkedIds.has(u.id));
-    const missingUsers = internalUsers.filter((u) => !checkedIds.has(u.id));
+    if (isPersonal || isGuest) {
+      title = 'Không có quyền truy cập';
+      summary = 'Lệnh chấm công chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
+    } else {
+      const internalUsers = db
+        .prepare(
+          `SELECT u.* FROM users u
+           JOIN organization_members om ON om.user_id = u.id
+           WHERE om.org_id = ? AND u.active = 1 AND om.role_key != 'guest' AND u.id != 'u-ekobot'`,
+        )
+        .all(orgId);
+      const activeShifts = db
+        .prepare("SELECT * FROM checkins WHERE checked_out_at IS NULL AND COALESCE(org_id, 'org-ekotech') = ?")
+        .all(orgId);
+      const checkedIds = new Set(activeShifts.map((c) => c.user_id));
+      const checkedUsers = internalUsers.filter((u) => checkedIds.has(u.id));
+      const missingUsers = internalUsers.filter((u) => !checkedIds.has(u.id));
 
-    title = 'Báo cáo Chấm công Hôm nay';
-    summary = `${checkedUsers.length}/${internalUsers.length} nhân sự nội bộ đang trong ca làm việc.`;
-    items = [
-      `Đã check-in: ${checkedUsers.map((u) => u.name).join(', ') || 'Chưa có'}`,
-      `Chưa check-in: ${missingUsers.map((u) => u.name).join(', ') || 'Đầy đủ 100%'}`,
-    ];
+      title = 'Báo cáo Chấm công Hôm nay';
+      summary = `${checkedUsers.length}/${internalUsers.length} nhân sự nội bộ đang trong ca làm việc.`;
+      items = [
+        `Đã check-in: ${checkedUsers.map((u) => u.name).join(', ') || 'Chưa có'}`,
+        `Chưa check-in: ${missingUsers.map((u) => u.name).join(', ') || 'Đầy đủ 100%'}`,
+      ];
+    }
   }
   // 6. Việc cần làm / Task trễ hạn
   else if (lower.includes('task') || lower.includes('việc') || lower.includes('trễ') || lower.includes('tiến độ')) {
-    const openTasks = db.prepare("SELECT * FROM tasks WHERE status != 'done' ORDER BY created_at DESC").all();
-    const urgent = openTasks.filter((t) => t.priority === 'urgent' || t.priority === 'high');
-    title = `Tiến độ Công việc (${openTasks.length} việc đang mở)`;
-    summary = `Có ${urgent.length} việc ưu tiên Cao/Khẩn cấp cần chú ý.`;
-    items = openTasks.slice(0, 5).map((t) => {
-      const u = db.prepare('SELECT name FROM users WHERE id = ?').get(t.assignee_id);
-      return `[${t.status}] ${t.title} — ${u?.name || 'Chưa giao'} (Hạn: ${t.due_date || 'Chưa đặt'})`;
-    });
+    if (isPersonal || isGuest) {
+      title = 'Không có quyền truy cập';
+      summary = 'Lệnh công việc chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
+    } else {
+      const rawOpen = db
+        .prepare("SELECT * FROM tasks WHERE status != 'done' AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC")
+        .all(orgId);
+      const openTasks = filterVisibleTasks(db, scopedUser, rawOpen);
+      const urgent = openTasks.filter((t) => t.priority === 'urgent' || t.priority === 'high');
+      title = `Tiến độ Công việc (${openTasks.length} việc đang mở)`;
+      summary = `Có ${urgent.length} việc ưu tiên Cao/Khẩn cấp cần chú ý.`;
+      items = openTasks.slice(0, 5).map((t) => {
+        const u = db.prepare('SELECT name FROM users WHERE id = ?').get(t.assignee_id);
+        return `[${t.status}] ${t.title} — ${u?.name || 'Chưa giao'} (Hạn: ${t.due_date || 'Chưa đặt'})`;
+      });
+    }
   }
   // 7. Phê duyệt
   else if (lower.includes('duyệt') || lower.includes('đề xuất')) {
-    const pending = db.prepare("SELECT * FROM approvals WHERE status = 'pending'").all();
-    title = `Phiếu Phê duyệt đang chờ (${pending.length})`;
-    summary = pending.length ? 'Các đề xuất cần Manager/Admin xử lý:' : 'Hiện không có phiếu nào chờ duyệt.';
-    items = pending.map((a) => `${a.title} (${a.type})`);
+    if (isPersonal || isGuest) {
+      title = 'Không có quyền truy cập';
+      summary = 'Lệnh phê duyệt chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
+    } else {
+      const pending = db
+        .prepare("SELECT * FROM approvals WHERE status = 'pending' AND COALESCE(org_id, 'org-ekotech') = ?")
+        .all(orgId)
+        .filter((a) => canViewApproval(scopedUser, a));
+      title = `Phiếu Phê duyệt đang chờ (${pending.length})`;
+      summary = pending.length ? 'Các đề xuất bạn có quyền xem đang chờ xử lý:' : 'Hiện không có phiếu nào chờ duyệt.';
+      items = pending.map((a) => `${a.title} (${a.type})`);
+    }
   }
   // 8. Help / Fallback (Optional Gemini API)
   else {
-    const geminiSetting = db.prepare("SELECT value FROM bot_settings WHERE key = 'gemini_api_key'").get();
+    const geminiCipher = !isPersonal && !isGuest ? getOrgGeminiCipher(db, orgId) : '';
     let aiText = null;
-    if (geminiSetting?.value && prompt && !lower.includes('help') && !lower.includes('hướng dẫn')) {
-      const stats = getCloudStats(db);
-      const taskCount = db.prepare("SELECT COUNT(*) as c FROM tasks WHERE status != 'done'").get()?.c || 0;
-      const plainKey = decryptSecret(geminiSetting.value, { db });
+    if (geminiCipher && prompt && !lower.includes('help') && !lower.includes('hướng dẫn')) {
+      const stats = getCloudStats(db, orgId);
+      const taskCount = db.prepare("SELECT COUNT(*) as c FROM tasks WHERE status != 'done' AND COALESCE(org_id, 'org-ekotech') = ?").get(orgId)?.c || 0;
+      const plainKey = decryptSecret(geminiCipher, { db, orgId });
       aiText = await tryGeminiReply(
         plainKey,
         prompt,

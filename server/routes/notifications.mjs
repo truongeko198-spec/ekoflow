@@ -82,6 +82,9 @@ export function createNotificationsRouter({ db, broadcast, createNotification })
   });
 
   router.post('/notifications/run-checks', requireAuth, (req, res) => {
+    if (!hasPermission(db, req.user, '*') && !req.user.is_platform_admin) {
+      return res.status(403).json({ error: 'Chỉ quản trị viên mới được kích hoạt kiểm tra thông báo hệ thống' });
+    }
     let nowDate = new Date();
     const rawNow = req.body?.now;
     if (rawNow && (process.env.EKOFLOW_DISABLE_RATE_LIMIT === '1' || hasPermission(db, req.user, '*'))) {

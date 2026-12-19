@@ -2,7 +2,7 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { canAccessChannel, enrichMessageForUser, parseJson, serializeCalendarEvent } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
-import { requireOrgRow } from '../utils/guards.mjs';
+import { isUserInOrg, requireOrgRow } from '../utils/guards.mjs';
 import { expandEventsInRange, maskEventForViewer, vnDayEndUtcMs, vnDayStartUtcMs } from '../utils/calendarEngine.mjs';
 import { applyMailRulesToEmail } from '../utils/mailEngine.mjs';
 import { normalizeTimeZone, resolveUserTimeZone } from '../utils/timezones.mjs';
@@ -208,12 +208,13 @@ export function createCommsProRouter({ db, broadcast }) {
     const busyByUser = {};
     const people = [];
     for (const uid of userIds) {
+      if (!isUserInOrg(db, uid, orgId)) continue;
       const u = db.prepare('SELECT id, name, avatar_color FROM users WHERE id = ? AND active = 1').get(uid);
       if (!u) continue;
       const busy = busyFor(uid, date, req.user.id, orgId, viewerTz);
       const onLeave = db
-        .prepare("SELECT 1 FROM approvals WHERE requester_id = ? AND type = 'leave' AND status = 'approved' AND date_range LIKE ?")
-        .get(uid, `%${date}%`);
+        .prepare("SELECT 1 FROM approvals WHERE requester_id = ? AND COALESCE(org_id, 'org-ekotech') = ? AND type = 'leave' AND status = 'approved' AND date_range LIKE ?")
+        .get(uid, orgId, `%${date}%`);
       if (onLeave) busy.push({ start: 0, end: 24 * 60, title: 'Nghỉ phép', event_id: null });
       busyByUser[uid] = busy;
       people.push({
@@ -241,13 +242,19 @@ export function createCommsProRouter({ db, broadcast }) {
     res.json({ date, timezone: viewerTz, duration, people, free_slots: findFreeSlots(busyByUser, { duration }) });
   });
 
+  function canViewCalendarEventDetails(ev, user) {
+    if (!ev || !user) return false;
+    const attendees = parseJson(ev.attendees_json, []);
+    const isParticipant = ev.creator_id === user.id || (Array.isArray(attendees) && attendees.includes(user.id));
+    if (user.role_key === 'guest') return isParticipant;
+    if ((ev.visibility === 'private' || ev.visibility === 'busy_only') && !isParticipant) return false;
+    return true;
+  }
+
   router.get('/calendar/:id/rsvps', requireAuth, (req, res) => {
     const ev = requireOrgRow(db, 'calendar_events', req.params.id, getUserOrgId(req));
-    if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
+    if (!ev || !canViewCalendarEventDetails(ev, req.user)) return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
     const attendees = parseJson(ev.attendees_json, []);
-    if (req.user.role_key === 'guest' && ev.creator_id !== req.user.id && !attendees.includes(req.user.id)) {
-      return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
-    }
     const rsvps = db.prepare('SELECT * FROM calendar_rsvps WHERE event_id = ?').all(ev.id);
     res.json(attendees.map((uid) => {
       const r = rsvps.find((x) => x.user_id === uid);
@@ -286,8 +293,9 @@ export function createCommsProRouter({ db, broadcast }) {
   });
 
   router.post('/calendar/:id/meeting-minutes', requireNonGuest, (req, res) => {
-    const ev = requireOrgRow(db, 'calendar_events', req.params.id, getUserOrgId(req));
-    if (!ev) return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
+    const orgId = getUserOrgId(req);
+    const ev = requireOrgRow(db, 'calendar_events', req.params.id, orgId);
+    if (!ev || !canViewCalendarEventDetails(ev, req.user)) return res.status(404).json({ error: 'Không tìm thấy sự kiện' });
     if (ev.minutes_doc_id && db.prepare('SELECT id FROM docs WHERE id = ?').get(ev.minutes_doc_id)) {
       return res.json({ doc_id: ev.minutes_doc_id, created: false, event: serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(ev.id)) });
     }
@@ -319,9 +327,9 @@ export function createCommsProRouter({ db, broadcast }) {
     );
     for (const uid of attendees) {
       if (uid === req.user.id) continue;
-      createNotification(db, broadcast, { user_id: uid, type: 'doc', title: `Biên bản họp đã sẵn sàng: ${ev.title}`, body: `${req.user.name} đã tạo biên bản, bạn có thể cùng chỉnh sửa.`, target_tab: 'notes', target_id: docId });
+      createNotification(db, broadcast, { user_id: uid, org_id: orgId, type: 'doc', title: `Biên bản họp đã sẵn sàng: ${ev.title}`, body: `${req.user.name} đã tạo biên bản, bạn có thể cùng chỉnh sửa.`, target_tab: 'notes', target_id: docId });
     }
-    writeAudit(db, { actor_id: req.user.id, action: 'meeting.minutes', target_type: 'event', target_id: ev.id, detail: { title: ev.title } });
+    writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'meeting.minutes', target_type: 'event', target_id: ev.id, detail: { title: ev.title } });
     const event = serializeCalendarEvent(db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(ev.id));
     broadcast('calendar:updated', event, null, { orgId: event.org_id || getUserOrgId(req) });
     res.status(201).json({ doc_id: docId, created: true, event });
