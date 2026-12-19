@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 
 // R77: links and OAuth callbacks never take their address from spoofable proxy headers.
@@ -99,7 +98,7 @@ async function run() {
     });
 
     await step('2. The helper trusts proxy headers only when told to, and PUBLIC_BASE_URL wins', async () => {
-      const { getPublicOrigin } = await import(pathToFileURL(path.join(process.cwd(), 'utils', 'requestOrigin.mjs')).href);
+      const { getPublicOrigin } = await import(new URL('./utils/requestOrigin.mjs', import.meta.url).href);
       const req = (headers, protocol = 'http') => ({
         headers,
         protocol,
