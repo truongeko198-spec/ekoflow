@@ -1292,6 +1292,7 @@ ensureColumn('notifications', 'group_key', 'TEXT');
 db.exec('CREATE INDEX IF NOT EXISTS idx_notifications_group ON notifications (user_id, group_key, is_read)');
 db.exec('CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions (user_id)');
 ensureColumn('users', 'last_seen_at', 'TEXT');
+ensureColumn('channel_members', 'archived_at', 'TEXT');
 ensureColumn('users', 'show_last_seen', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'has_password', 'INTEGER NOT NULL DEFAULT 1');
@@ -3039,7 +3040,7 @@ const UNREAD_COUNT_CAP = 1000;
 
 export function enrichChannelForUser(channel, userId) {
   const members = db
-    .prepare('SELECT user_id, member_role, muted, notification_mode, muted_until, pinned_chat, joined_at FROM channel_members WHERE channel_id = ? ORDER BY joined_at ASC')
+    .prepare('SELECT user_id, member_role, muted, notification_mode, muted_until, pinned_chat, archived_at, joined_at FROM channel_members WHERE channel_id = ? ORDER BY joined_at ASC')
     .all(channel.id);
   const myMem = members.find((m) => m.user_id === userId);
   // A timed mute ("for 1 hour") ends by itself once its time passes.
@@ -3141,6 +3142,7 @@ export function enrichChannelForUser(channel, userId) {
     muted: notifMode === 'mute',
     muted_until: mutedUntil,
     pinned_chat: Boolean(myMem?.pinned_chat),
+    archived: Boolean(myMem?.archived_at),
     draft_content: draftContent,
     last_message_preview: lastPreview,
     last_message_at: lastMsg?.created_at || channel.created_at,

@@ -51,7 +51,13 @@
     "mute8h": "Mute for 8 hours",
     "mute1d": "Mute for 1 day",
     "muteForever": "Mute until I turn it back on",
-    "mutedUntil": "Muted until {{time}}"
+    "mutedUntil": "Muted until {{time}}",
+    "archiveChat": "Archive chat",
+    "unarchiveChat": "Unarchive",
+    "archivedNotice": "Archived. A new message brings it back unless the chat is muted.",
+    "unarchivedNotice": "Chat moved back to the main list",
+    "archivedChats": "Archived ({{count}})",
+    "backFromArchive": "Back to main list"
   },
   "dnd": {
     "title": "Do Not Disturb (DND)",
@@ -309,7 +315,8 @@
     "approvalAction": "Could not process approval",
     "clipboardUnsupported": "Browser does not support automatic clipboard copy",
     "copyFailed": "Could not copy message text",
-    "markUnread": "Could not mark as unread"
+    "markUnread": "Could not mark as unread",
+    "archiveChat": "Could not archive the chat"
   },
   "contacts": {
     "tab": "Friends",

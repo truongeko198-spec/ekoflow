@@ -1955,6 +1955,12 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
   const notifyOrgId = msgOrgId === PERSONAL_CHANNEL_ORG ? null : msgOrgId;
   const previewText = String(content || '').trim().slice(0, 120) || 'Đã gửi một tệp đính kèm';
   expireTimedMutes(channel.id);
+  // A new message brings an archived chat back to the list, unless the chat is muted.
+  db.prepare(
+    `UPDATE channel_members SET archived_at = NULL
+     WHERE channel_id = ? AND archived_at IS NOT NULL AND user_id != ?
+       AND COALESCE(notification_mode, CASE WHEN muted = 1 THEN 'mute' ELSE 'all' END) != 'mute'`,
+  ).run(channel.id, sender.id);
   const memberRows = getChannelActiveMembers(channel, msgOrgId);
   const mentionSet = new Set(Array.isArray(mentions) ? mentions : []);
   const mentionsAll = mentionSet.has('all') || Boolean(isUrgent);
@@ -2354,7 +2360,11 @@ app.patch('/api/channels/:id/members/:userId', requireAuth, (req, res) => {
   const b = req.body || {};
   const wantsSelfPrefs =
     targetId === req.user.id &&
-    (b.muted !== undefined || b.pinned_chat !== undefined || b.notification_mode !== undefined || b.mute_minutes !== undefined);
+    (b.muted !== undefined ||
+      b.pinned_chat !== undefined ||
+      b.notification_mode !== undefined ||
+      b.mute_minutes !== undefined ||
+      b.archived !== undefined);
   // Saving your own preferences may join a channel you can already open (a public
   // channel), never a private group or someone else's DM.
   if (wantsSelfPrefs && !canAccessChannel(ch, req.user)) {
@@ -2387,16 +2397,21 @@ app.patch('/api/channels/:id/members/:userId', requireAuth, (req, res) => {
       nextMutedUntil = existing.muted_until || null;
     }
     const nextMuted = nextMode === 'mute' ? 1 : 0;
+    // Archiving tucks a chat away from the main list; it comes back by itself when a new
+    // message arrives, unless the chat is muted.
+    const nextArchivedAt =
+      b.archived !== undefined ? (b.archived ? new Date().toISOString() : null) : existing?.archived_at || null;
     if (!existing) {
-      db.prepare('INSERT INTO channel_members (channel_id,user_id,member_role,muted,notification_mode,muted_until,pinned_chat,joined_at) VALUES (?,?,?,?,?,?,?,?)')
-        .run(ch.id, targetId, 'member', nextMuted, nextMode, nextMutedUntil, b.pinned_chat ? 1 : 0, new Date().toISOString());
+      db.prepare('INSERT INTO channel_members (channel_id,user_id,member_role,muted,notification_mode,muted_until,pinned_chat,archived_at,joined_at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(ch.id, targetId, 'member', nextMuted, nextMode, nextMutedUntil, b.pinned_chat ? 1 : 0, nextArchivedAt, new Date().toISOString());
     } else {
-      db.prepare('UPDATE channel_members SET muted = ?, notification_mode = ?, muted_until = ?, pinned_chat = ? WHERE channel_id = ? AND user_id = ?')
+      db.prepare('UPDATE channel_members SET muted = ?, notification_mode = ?, muted_until = ?, pinned_chat = ?, archived_at = ? WHERE channel_id = ? AND user_id = ?')
         .run(
           nextMuted,
           nextMode,
           nextMutedUntil,
           b.pinned_chat !== undefined ? (b.pinned_chat ? 1 : 0) : existing.pinned_chat,
+          nextArchivedAt,
           ch.id,
           targetId,
         );

@@ -51,7 +51,13 @@
     "mute8h": "Tắt 8 giờ",
     "mute1d": "Tắt 1 ngày",
     "muteForever": "Tắt tới khi bật lại",
-    "mutedUntil": "Đang tắt thông báo tới {{time}}"
+    "mutedUntil": "Đang tắt thông báo tới {{time}}",
+    "archiveChat": "Lưu trữ cuộc trò chuyện",
+    "unarchiveChat": "Bỏ lưu trữ",
+    "archivedNotice": "Đã lưu trữ. Có tin mới thì cuộc trò chuyện sẽ quay lại, trừ khi đã tắt thông báo.",
+    "unarchivedNotice": "Đã đưa cuộc trò chuyện về danh sách chính",
+    "archivedChats": "Đã lưu trữ ({{count}})",
+    "backFromArchive": "Quay lại danh sách chính"
   },
   "dnd": {
     "title": "Không làm phiền (DND)",
@@ -303,7 +309,8 @@
     "approvalAction": "Không thể xử lý phê duyệt",
     "clipboardUnsupported": "Trình duyệt không hỗ trợ sao chép tự động",
     "copyFailed": "Không thể sao chép nội dung",
-    "markUnread": "Không thể đánh dấu chưa đọc"
+    "markUnread": "Không thể đánh dấu chưa đọc",
+    "archiveChat": "Không lưu trữ được cuộc trò chuyện"
   },
   "contacts": {
     "tab": "Bạn bè",
