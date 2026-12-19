@@ -1,3 +1,4 @@
+import { getPublicOrigin } from '../utils/requestOrigin.mjs';
 import crypto from 'node:crypto';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
@@ -398,11 +399,7 @@ export function createAuthRouter({ db }) {
   function resolveGoogleRedirectUri(req) {
     const explicit = String(process.env.GOOGLE_REDIRECT_URI || '').trim();
     if (explicit) return explicit;
-    const pubBase = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
-    if (pubBase) return `${pubBase}/api/auth/google/callback`;
-    const proto = req.headers['x-forwarded-proto'] ? String(req.headers['x-forwarded-proto']).split(',')[0].trim() : req.protocol || 'http';
-    const host = req.get('host') || 'localhost:3840';
-    return `${proto}://${host}/api/auth/google/callback`;
+    return `${getPublicOrigin(req)}/api/auth/google/callback`;
   }
 
   async function verifyGoogleIdToken(idToken, googleClientId) {

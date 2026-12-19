@@ -1,3 +1,4 @@
+import { getPublicOrigin } from '../utils/requestOrigin.mjs';
 import crypto from 'node:crypto';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
@@ -28,9 +29,7 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
   const router = express.Router();
 
   function getRequestOrigin(req) {
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3840').split(',')[0].trim();
-    return `${proto}://${host}`;
+    return getPublicOrigin(req);
   }
 
   function binderCookie(req, name, value, maxAgeSec) {

@@ -1,3 +1,4 @@
+import { getPublicOrigin } from '../utils/requestOrigin.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -998,16 +999,12 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
 
   // Global Default 1-Click OAuth2 Apps (Google & Microsoft) managed centrally by EkoTech Ops
   router.get('/mail/oauth-apps', (req, res) => {
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3840').split(',')[0].trim();
-    const origin = `${proto}://${host}`;
+    const origin = getPublicOrigin(req);
     res.json({ apps: getPublicOAuthStatus(db, 'platform-global', origin) });
   });
 
   router.put('/mail/oauth-apps/:provider', (req, res) => {
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3840').split(',')[0].trim();
-    const origin = `${proto}://${host}`;
+    const origin = getPublicOrigin(req);
     const provider = String(req.params.provider || '').trim();
     try {
       const saved = upsertOrgOAuthApp(db, 'platform-global', provider, req.body || {});
