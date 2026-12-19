@@ -133,7 +133,12 @@
     "create": "Tạo",
     "cancel": "Hủy",
     "addBtn": "Chủ đề",
-    "createdNotice": "Đã tạo chủ đề \"{{title}}\""
+    "createdNotice": "Đã tạo chủ đề \"{{title}}\"",
+    "follow": "Theo dõi",
+    "unfollow": "Bỏ theo dõi",
+    "followOn": "Bạn sẽ được báo khi có trả lời mới",
+    "followOff": "Bạn sẽ không được báo trả lời mới, trừ khi được nhắc tên",
+    "followFailed": "Không đổi được chế độ theo dõi"
   },
   "pinned": {
     "label": "Ghim:",

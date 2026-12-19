@@ -133,7 +133,12 @@
     "create": "创建",
     "cancel": "取消",
     "addBtn": "话题",
-    "createdNotice": "已创建话题「{{title}}」"
+    "createdNotice": "已创建话题「{{title}}」",
+    "follow": "关注",
+    "unfollow": "取消关注",
+    "followOn": "有新回复时会通知你",
+    "followOff": "除非被提及，否则不会通知新回复",
+    "followFailed": "无法更改关注状态"
   },
   "pinned": {
     "label": "置顶：",

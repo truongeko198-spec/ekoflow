@@ -133,7 +133,12 @@
     "create": "Create",
     "cancel": "Cancel",
     "addBtn": "Topic",
-    "createdNotice": "Created topic \"{{title}}\""
+    "createdNotice": "Created topic \"{{title}}\"",
+    "follow": "Follow",
+    "unfollow": "Unfollow",
+    "followOn": "You will be notified of new replies",
+    "followOff": "You will not be notified of new replies unless mentioned",
+    "followFailed": "Could not change following"
   },
   "pinned": {
     "label": "Pinned:",

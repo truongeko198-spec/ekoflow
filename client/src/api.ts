@@ -793,6 +793,8 @@ export const api = {
   },
   getMessageHistory: (messageId: string) => request<any>(`/api/messages/${messageId}/history`),
   getThread: (messageId: string) => request<any>(`/api/messages/${messageId}/thread`),
+  setThreadFollow: (messageId: string, follow: boolean) =>
+    request<{ ok: boolean; following: boolean }>(`/api/messages/${messageId}/thread-follow`, { method: 'POST', body: JSON.stringify({ follow }) }),
   sendMessage: (channelId: string, body: any) =>
     request(`/api/channels/${channelId}/messages`, { method: 'POST', body: JSON.stringify(body) }),
   patchMessage: (id: string, body: any) =>

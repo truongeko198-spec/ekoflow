@@ -1980,6 +1980,11 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
         .all(threadRootId, threadRootId)
         .map((r) => r.sender_id),
     );
+    // People can follow a thread they never wrote in, or stop following one they did.
+    for (const f of db.prepare('SELECT user_id, following FROM thread_follows WHERE thread_root_id = ?').all(threadRootId)) {
+      if (f.following) threadPeople.add(f.user_id);
+      else threadPeople.delete(f.user_id);
+    }
   }
 
   // Load everyone's notification settings in one go instead of two queries per member
@@ -2933,7 +2938,29 @@ app.get('/api/messages/:id/thread', requireAuth, (req, res) => {
   if (!canAccessChannel(ch, req.user)) return res.status(403).json({ error: 'Không có quyền truy cập' });
   const replies = db.prepare('SELECT rowid, * FROM messages WHERE thread_root_id = ? ORDER BY created_at ASC').all(rootRow.id)
     .map((r) => enrichMessageForUser(r, req.user.id));
-  res.json({ root: enrichMessageForUser(rootRow, req.user.id), replies });
+  res.json({ root: enrichMessageForUser(rootRow, req.user.id), replies, following: isFollowingThread(rootRow, req.user.id) });
+});
+
+// Whether replies in this thread notify the person: those who wrote in it do, unless they
+// stopped following; anyone else does once they follow it.
+function isFollowingThread(rootRow, userId) {
+  const f = db.prepare('SELECT following FROM thread_follows WHERE thread_root_id = ? AND user_id = ?').get(rootRow.id, userId);
+  if (f) return Boolean(f.following);
+  if (rootRow.sender_id === userId) return true;
+  return Boolean(db.prepare('SELECT 1 FROM messages WHERE thread_root_id = ? AND sender_id = ? LIMIT 1').get(rootRow.id, userId));
+}
+
+app.post('/api/messages/:id/thread-follow', requireAuth, (req, res) => {
+  const rootRow = db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.id);
+  if (!rootRow || rootRow.thread_root_id) return res.status(404).json({ error: 'Không tìm thấy tin nhắn gốc' });
+  const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(rootRow.channel_id);
+  if (!ch || !canAccessChannel(ch, req.user)) return res.status(404).json({ error: 'Không tìm thấy tin nhắn gốc' });
+  if (typeof req.body?.follow !== 'boolean') return res.status(400).json({ error: 'Thiếu lựa chọn theo dõi', code: 'INVALID_FOLLOW' });
+  db.prepare(
+    `INSERT INTO thread_follows (thread_root_id, user_id, following, updated_at) VALUES (?,?,?,?)
+     ON CONFLICT(thread_root_id, user_id) DO UPDATE SET following = excluded.following, updated_at = excluded.updated_at`,
+  ).run(rootRow.id, req.user.id, req.body.follow ? 1 : 0, new Date().toISOString());
+  res.json({ ok: true, following: req.body.follow });
 });
 
 // Long enough for a detailed update, short enough that one message can't bloat every chat load.
@@ -3068,6 +3095,15 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
   if (thread_root_id) {
     const rootRow = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(thread_root_id);
     if (rootRow) broadcast('message:updated', serializeMessageForBroadcast(rootRow), null, { orgId: msgOrgId });
+  }
+
+  // Writing in a thread you had stopped following follows it again.
+  if (thread_root_id) {
+    db.prepare('UPDATE thread_follows SET following = 1, updated_at = ? WHERE thread_root_id = ? AND user_id = ? AND following = 0').run(
+      new Date().toISOString(),
+      thread_root_id,
+      req.user.id,
+    );
   }
 
   // Push / In-app Notifications respecting channel notification_mode & user DND
