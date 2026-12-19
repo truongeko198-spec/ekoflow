@@ -207,8 +207,17 @@ export function getInfraReadinessReport({ db, dataDir }) {
   };
 }
 
-export function registerGracefulShutdown({ server, opsServer = null, db, intervals = [] }) {
+export function registerGracefulShutdown({ server, opsServer = null, db, intervals = [], beforeClose = [], timeoutMs = 8000 }) {
   let shuttingDown = false;
+  function finish(code) {
+    try {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch {}
+    try {
+      db.close();
+    } catch {}
+    process.exit(code);
+  }
   function shutdown() {
     if (shuttingDown) return;
     shuttingDown = true;
@@ -217,15 +226,37 @@ export function registerGracefulShutdown({ server, opsServer = null, db, interva
         if (t) clearInterval(t);
       } catch {}
     }
-    try {
-      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-    } catch {}
-    try {
-      if (opsServer && typeof opsServer.close === 'function') opsServer.close();
-    } catch {}
-    try {
-      if (server && typeof server.close === 'function') server.close();
-    } catch {}
+    // Save live edits and tell connected apps first, while the database is still open.
+    for (const fn of beforeClose) {
+      try {
+        fn();
+      } catch {}
+    }
+    const hardStop = setTimeout(() => finish(0), timeoutMs);
+    hardStop.unref?.();
+    let pending = 0;
+    const done = () => {
+      pending -= 1;
+      if (pending <= 0) {
+        clearTimeout(hardStop);
+        finish(0);
+      }
+    };
+    for (const srv of [server, opsServer]) {
+      if (!srv || typeof srv.close !== 'function') continue;
+      pending += 1;
+      try {
+        srv.close(done);
+        // Idle keep-alive connections would otherwise hold the server open.
+        srv.closeIdleConnections?.();
+      } catch {
+        done();
+      }
+    }
+    if (pending === 0) {
+      clearTimeout(hardStop);
+      finish(0);
+    }
   }
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);

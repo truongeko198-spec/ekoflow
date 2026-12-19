@@ -126,7 +126,7 @@ import { createLarkDesktopRouter, maybeTriggerOooAutoReply } from './routes/lark
 import { createLarkPowerRouter } from './routes/larkPower.mjs';
 import { createPulseRouter } from './routes/pulse.mjs';
 import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, startNotificationScheduler } from './pushEngine.mjs';
-import { sendToUser } from './ws.mjs';
+import { closeAllSockets, flushAllCollabRooms, sendToUser } from './ws.mjs';
 import { startMeshHealthWorker } from './meshStorage.mjs';
 import { decryptSecret, encryptSecret } from './cryptoVault.mjs';
 import {
@@ -9279,4 +9279,10 @@ if (Number.isFinite(OPS_PORT) && OPS_PORT > 0 && OPS_PORT !== PORT) {
   });
 }
 
-registerGracefulShutdown({ server, opsServer, db, intervals: activeIntervals });
+registerGracefulShutdown({
+  server,
+  opsServer,
+  db,
+  intervals: activeIntervals,
+  beforeClose: [flushAllCollabRooms, () => closeAllSockets(1012, 'server_restart')],
+});
