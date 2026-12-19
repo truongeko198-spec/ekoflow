@@ -589,11 +589,10 @@ export function useWorkspace() {
               if (!msg.thread_root_id) {
                 const isViewingChannel =
                   activeChannelRef.current === msg.channel_id && activeTabRef.current === 'chat';
+                // Only what the server kept in mentions: a blocked broad mention (big group,
+                // regular member) has no "all" there and must not bump the mention badge.
                 const mentionsMe =
-                  Boolean(meId) &&
-                  ((msg.mentions || []).includes(meId!) ||
-                    (msg.mentions || []).includes('all') ||
-                    String(msg.content || '').toLowerCase().includes('@all'));
+                  Boolean(meId) && ((msg.mentions || []).includes(meId!) || (msg.mentions || []).includes('all'));
 
                 setChannels((prev) =>
                   prev.map((c) => {

@@ -3029,9 +3029,10 @@ export function checkMessageMentionsUser(content, mentionsRaw, user) {
   if (!user) return false;
   const mentions = Array.isArray(mentionsRaw) ? mentionsRaw : parseJson(mentionsRaw, []);
   if (mentions.includes(user.id) || mentions.includes('all')) return true;
+  // A broad mention counts only when the server kept "all" in mentions_json. In a big group a
+  // regular member's broad mention is blocked (nobody is pinged), so its text alone must not count.
   const lower = String(content || '').toLowerCase();
   if (!lower) return false;
-  if (lower.includes('@all') || lower.includes('@mọi người')) return true;
   const lowerName = String(user.name || '').toLowerCase().trim();
   if (lowerName && lower.includes(`@${lowerName}`)) return true;
   const lastWord = lowerName.split(/\s+/).pop();
