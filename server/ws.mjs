@@ -35,6 +35,11 @@ let wsDeps = {
   canAccessChannel: null,
   docAccessLevel: null,
   sheetAccessLevel: null,
+  baseAccessLevel: null,
+  canViewBase: null,
+  maskEventForViewer: null,
+  canViewTaskList: null,
+  canViewAllAttendance: null,
   serializeDoc: null,
   serializeSpreadsheet: null,
   encryptField: null,
@@ -339,13 +344,22 @@ function authorizeCollabJoin(socket, roomType, entityId) {
       return { allowed: true, canWrite, orgId };
     }
   } else if (roomType === 'base') {
-    const row = wsDeps.db.prepare('SELECT id, org_id FROM base_tables WHERE id = ?').get(entityId);
+    const row = wsDeps.db.prepare('SELECT * FROM base_tables WHERE id = ?').get(entityId);
     if (!row) {
       return { allowed: false, error: 'Bảng Base không tồn tại' };
     }
     if ((row.org_id || 'org-ekotech') !== orgId) {
       return { allowed: false, error: 'Bảng Base không thuộc tổ chức của bạn' };
     }
+    if (wsDeps.baseAccessLevel) {
+      const level = wsDeps.baseAccessLevel(wsDeps.db, row, user);
+      if (!level) {
+        return { allowed: false, error: 'Bạn không có quyền truy cập bảng Base này' };
+      }
+      const canWrite = (level === 'edit' || level === 'owner') && user?.role_key !== 'guest';
+      return { allowed: true, canWrite, orgId };
+    }
+    return { allowed: false, error: 'Không thể xác minh quyền truy cập bảng Base' };
   }
   return { allowed: true, canWrite: user?.role_key !== 'guest', orgId };
 }
@@ -458,6 +472,11 @@ export function attachWebSocket(server, deps = {}) {
     docAccessLevel: deps.docAccessLevel || null,
     onCollabJoin: deps.onCollabJoin || null,
     sheetAccessLevel: deps.sheetAccessLevel || null,
+    baseAccessLevel: deps.baseAccessLevel || null,
+    canViewBase: deps.canViewBase || null,
+    maskEventForViewer: deps.maskEventForViewer || null,
+    canViewTaskList: deps.canViewTaskList || null,
+    canViewAllAttendance: deps.canViewAllAttendance || null,
     serializeDoc: deps.serializeDoc || null,
     serializeSpreadsheet: deps.serializeSpreadsheet || null,
     encryptField: deps.encryptField || null,
@@ -536,11 +555,15 @@ export function attachWebSocket(server, deps = {}) {
         }
 
         if (msg.type === 'typing:start' || msg.type === 'typing:stop') {
+          const chId = msg.payload?.channel_id;
+          if (!chId || !wsDeps.db || !wsDeps.canAccessChannel) return;
+          const chRow = wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(chId);
+          if (!chRow || !wsDeps.canAccessChannel(chRow, socket.user)) return;
           broadcast(
             msg.type,
             { ...(msg.payload || {}), userId: socket.userId },
             socket,
-            { orgId: socket.user?.active_org_id || 'org-ekotech' },
+            { orgId: chRow.org_id || socket.user?.active_org_id || 'org-ekotech' },
           );
           return;
         }
@@ -981,7 +1004,7 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
 
   let scopedChannel = null;
   if (
-    (type.startsWith('message:') || type.startsWith('typing:') || type.startsWith('file:')) &&
+    (type.startsWith('message:') || type.startsWith('typing:') || type.startsWith('file:') || type.startsWith('topic:')) &&
     payload?.channel_id &&
     wsDeps.db &&
     wsDeps.canAccessChannel
@@ -1042,6 +1065,29 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
     if (approvalId) scopedApproval = wsDeps.db.prepare('SELECT * FROM approvals WHERE id = ?').get(approvalId) || null;
   }
 
+  const isBaseEvent = type.startsWith('base:');
+  let scopedBase = options?.baseRow || null;
+  if (isBaseEvent && !scopedBase && wsDeps.db) {
+    const baseId = payload?.tableId || payload?.table_id || payload?.id;
+    if (baseId) scopedBase = wsDeps.db.prepare('SELECT * FROM base_tables WHERE id = ?').get(baseId) || null;
+  }
+
+  const isCalendarEvent = type.startsWith('calendar:');
+  let scopedCalendar = options?.eventRow || null;
+  if (isCalendarEvent && !scopedCalendar && wsDeps.db) {
+    const eventId = payload?.id || payload?.event_id;
+    if (eventId) scopedCalendar = wsDeps.db.prepare('SELECT * FROM calendar_events WHERE id = ?').get(eventId) || null;
+  }
+
+  const isCheckinEvent = type === 'checkin:updated';
+
+  const isTaskListEvent = type.startsWith('task_list:');
+  let scopedTaskList = options?.taskListRow || null;
+  if (isTaskListEvent && type !== 'task_list:deleted' && !scopedTaskList && wsDeps.db) {
+    const listId = payload?.id || payload?.list_id;
+    if (listId) scopedTaskList = wsDeps.db.prepare('SELECT * FROM task_lists WHERE id = ?').get(listId) || null;
+  }
+
   const targetOrgId =
     options?.orgId ||
     payload?.org_id ||
@@ -1049,6 +1095,9 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
     scopedChannel?.org_id ||
     scopedDoc?.org_id ||
     scopedSheet?.org_id ||
+    scopedBase?.org_id ||
+    scopedCalendar?.org_id ||
+    scopedTaskList?.org_id ||
     null;
 
   // Personal DMs (contacts outside a shared company) are not tied to an org:
@@ -1088,6 +1137,50 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
       // Fail closed: without the row or the check we can't tell who may see it.
       if (!scopedApproval || !wsDeps.canViewApproval) continue;
       if (!wsDeps.canViewApproval(client.user, scopedApproval)) continue;
+    }
+    if (isBaseEvent) {
+      if (!scopedBase || !wsDeps.canViewBase) continue;
+      if (!wsDeps.canViewBase(wsDeps.db, scopedBase, client.user)) continue;
+    }
+    if (isCalendarEvent) {
+      if (scopedCalendar) {
+        const attendees = safeParseJson(scopedCalendar.attendees_json, []);
+        const isParticipant =
+          scopedCalendar.creator_id === client.userId ||
+          (Array.isArray(attendees) && attendees.includes(client.userId));
+        if (client.user?.role_key === 'guest' && !isParticipant) continue;
+        if (scopedCalendar.visibility === 'private' && !isParticipant) continue;
+        if (scopedCalendar.visibility === 'busy_only' && !isParticipant) {
+          if (wsDeps.maskEventForViewer) {
+            const masked = wsDeps.maskEventForViewer({ ...payload, attendees }, client.userId);
+            client.send(JSON.stringify({ type, payload: masked, ts: Date.now() }));
+          }
+          continue;
+        }
+      } else if (client.user?.role_key === 'guest') {
+        continue;
+      }
+    }
+    if (isCheckinEvent) {
+      const checkinUserId = payload?.user_id;
+      const isSelf = checkinUserId && client.userId === checkinUserId;
+      const canViewAll =
+        client.user?.role_key !== 'guest' &&
+        wsDeps.canViewAllAttendance &&
+        wsDeps.canViewAllAttendance(client.user, targetOrgId || client.user?.active_org_id || 'org-ekotech');
+      if (!isSelf && !canViewAll) continue;
+    }
+    if (isTaskListEvent) {
+      if (type === 'task_list:deleted') {
+        if (client.user?.role_key === 'guest') continue;
+        client.send(JSON.stringify({ type, payload: { id: payload?.id || payload?.list_id }, ts: Date.now() }));
+        continue;
+      }
+      if (!scopedTaskList || !wsDeps.canViewTaskList) continue;
+      if (!wsDeps.canViewTaskList(wsDeps.db, client.user, scopedTaskList)) continue;
+    }
+    if (type.startsWith('topic:') && scopedChannel && wsDeps.canAccessChannel && !wsDeps.canAccessChannel(scopedChannel, client.user)) {
+      continue;
     }
     if (scopedTask && !wsDeps.canViewTask(wsDeps.db, client.user, scopedTask)) {
       if (hiddenTaskPacket) client.send(hiddenTaskPacket);

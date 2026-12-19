@@ -373,13 +373,19 @@ export const BaseView: React.FC<BaseViewProps> = ({
   }
 
   async function saveViewConfig(nextCfg: BaseViewConfig) {
-    if (!activeView || activeView.id === 'fallback') return;
+    if (!activeView || activeView.id === 'fallback' || activeTable?.my_access === 'view') return;
     const merged = { ...cfg, ...nextCfg };
     setViews((prev) => prev.map((v) => (v.id === activeView.id ? { ...v, config: merged } : v)));
-    await api.patchBaseView(activeView.id, { config: merged });
+    try {
+      await api.patchBaseView(activeView.id, { config: merged });
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t('errors.saveCell'));
+    }
   }
 
   async function updateFieldVal(recordId: string, fieldId: string, value: any, recordUndo = true) {
+    if (activeTable?.my_access === 'view') return;
+    const prevSnapshot = records;
     const targetRec = records.find((r) => r.id === recordId);
     const prevVal = targetRec?.values?.[fieldId];
     if (recordUndo && prevVal !== value) {
@@ -397,6 +403,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
         setRecords(refreshed.records || []);
       }
     } catch (err: unknown) {
+      setRecords(prevSnapshot);
       showToast(err instanceof Error ? err.message : t('errors.saveCell'));
     }
   }
@@ -418,7 +425,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
   }
 
   async function handleAddRecord() {
-    if (!activeTable) return;
+    if (!activeTable || activeTable.my_access === 'view') return;
     const defaults: Record<string, any> = {};
     fields.forEach((f, idx) => {
       if (f.defaultValue !== undefined) {
@@ -433,8 +440,12 @@ export const BaseView: React.FC<BaseViewProps> = ({
         defaults[f.id] = 0;
       }
     });
-    const rec = await api.createBaseRecord(activeTable.id, defaults);
-    setRecords((prev) => [...prev, rec]);
+    try {
+      const rec = await api.createBaseRecord(activeTable.id, defaults);
+      setRecords((prev) => [...prev, rec]);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t('errors.saveCell'));
+    }
   }
 
   async function handleDuplicateRecord(recordId: string) {
@@ -879,16 +890,18 @@ export const BaseView: React.FC<BaseViewProps> = ({
                 className="hidden"
                 onChange={handleImportCsvFile}
               />
-              <button
-                type="button"
-                data-testid="base-import-csv-btn"
-                onClick={() => baseCsvInputRef.current?.click()}
-                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border text-xs font-semibold items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer"
-                style={{ borderColor: 'var(--border-subtle)' }}
-                title={t('header.importCsvTitle')}
-              >
-                <Upload className="w-3.5 h-3.5" /> {t('header.importCsv')}
-              </button>
+              {activeTable.my_access !== 'view' && (
+                <button
+                  type="button"
+                  data-testid="base-import-csv-btn"
+                  onClick={() => baseCsvInputRef.current?.click()}
+                  className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border text-xs font-semibold items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                  title={t('header.importCsvTitle')}
+                >
+                  <Upload className="w-3.5 h-3.5" /> {t('header.importCsv')}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => api.downloadBaseCsv(activeTable.id)}
@@ -950,18 +963,22 @@ export const BaseView: React.FC<BaseViewProps> = ({
                         {viewIcon(vw.view_type)}
                         <span>{vw.name}</span>
                       </button>
-                      {active && views.length > 1 && vw.id !== 'fallback' && (
+                      {active && views.length > 1 && vw.id !== 'fallback' && activeTable.my_access !== 'view' && (
                         <button
                           type="button"
                           data-testid={`base-delete-view-${vw.id}`}
                           title={t('views.deleteViewTitle')}
                           onClick={async (e) => {
                             e.stopPropagation();
-                            await api.deleteBaseView(vw.id);
-                            const remaining = views.filter((v) => v.id !== vw.id);
-                            setViews(remaining);
-                            if (remaining[0]) setActiveViewId(remaining[0].id);
-                            showToast(t('toast.viewDeleted', { name: vw.name }));
+                            try {
+                              await api.deleteBaseView(vw.id);
+                              const remaining = views.filter((v) => v.id !== vw.id);
+                              setViews(remaining);
+                              if (remaining[0]) setActiveViewId(remaining[0].id);
+                              showToast(t('toast.viewDeleted', { name: vw.name }));
+                            } catch (err: unknown) {
+                              showToast(err instanceof Error ? err.message : t('errors.saveCell'));
+                            }
                           }}
                           className="pr-2 pl-0.5 py-1 text-[11px] opacity-60 hover:opacity-100 text-[#DC2626] cursor-pointer"
                         >
@@ -972,17 +989,19 @@ export const BaseView: React.FC<BaseViewProps> = ({
                   );
                 })}
 
-                <div className="relative">
-                  <button
-                    type="button"
-                    data-testid="base-add-view-btn"
-                    onClick={() => setToolPopover(toolPopover === 'addView' ? null : 'addView')}
-                    className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
-                    title={t('views.addViewTitle')}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                {activeTable.my_access !== 'view' && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      data-testid="base-add-view-btn"
+                      onClick={() => setToolPopover(toolPopover === 'addView' ? null : 'addView')}
+                      className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
+                      title={t('views.addViewTitle')}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Crisp 1-Row Icon-First Enterprise Toolbar matching Image 1–4 */}
@@ -991,38 +1010,42 @@ export const BaseView: React.FC<BaseViewProps> = ({
                 style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-canvas)' }}
               >
                 <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
-                  <button
-                    type="button"
-                    data-testid="base-add-record-btn"
-                    onClick={handleAddRecord}
-                    className="px-2.5 py-1 rounded-md text-[#0052FF] hover:bg-[var(--accent-soft)] font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t('toolbar.addRecord')}</span>
-                  </button>
+                  {activeTable.my_access !== 'view' && (
+                    <>
+                      <button
+                        type="button"
+                        data-testid="base-add-record-btn"
+                        onClick={handleAddRecord}
+                        className="px-2.5 py-1 rounded-md text-[#0052FF] hover:bg-[var(--accent-soft)] font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t('toolbar.addRecord')}</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    data-testid="base-add-field-btn"
-                    onClick={(e) => {
-                      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                      setToolPopover(null);
-                      setFieldConfigModal({
-                        mode: 'create',
-                        anchorRect: {
-                          left: rect.left,
-                          top: rect.top,
-                          bottom: rect.bottom,
-                          right: rect.right,
-                        },
-                      });
-                    }}
-                    title={t('toolbar.addFieldTitle')}
-                    className="px-2 py-1 rounded-md text-[#0052FF] hover:bg-[var(--accent-soft)] font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{t('toolbar.addField')}</span>
-                  </button>
+                      <button
+                        type="button"
+                        data-testid="base-add-field-btn"
+                        onClick={(e) => {
+                          const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                          setToolPopover(null);
+                          setFieldConfigModal({
+                            mode: 'create',
+                            anchorRect: {
+                              left: rect.left,
+                              top: rect.top,
+                              bottom: rect.bottom,
+                              right: rect.right,
+                            },
+                          });
+                        }}
+                        title={t('toolbar.addFieldTitle')}
+                        className="px-2 py-1 rounded-md text-[#0052FF] hover:bg-[var(--accent-soft)] font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{t('toolbar.addField')}</span>
+                      </button>
+                    </>
+                  )}
 
                   {selectedIds.length > 0 && (
                     <button

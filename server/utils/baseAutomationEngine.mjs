@@ -1,5 +1,6 @@
 import { v4 as uuid } from 'uuid';
 import { postJsonSafely } from './safeOutbound.mjs';
+import { isUserInOrg } from './guards.mjs';
 import { canAccessChannel, parseJson, serializeBaseRecord, serializeBaseTable, toVnDateParts } from '../db.mjs';
 import { autoLinkEntities } from '../routes/knowledgePro.mjs';
 
@@ -148,7 +149,9 @@ export function executeBaseRuleActions({
     if (act.type === 'remind_notify') {
       const explicitTargets = Array.isArray(act.notify_user_ids) ? act.notify_user_ids.filter(Boolean) : [];
       const fallbackTarget = actorUser?.id || tableRow.owner_id;
-      const targets = explicitTargets.length > 0 ? explicitTargets : fallbackTarget ? [fallbackTarget] : [];
+      const targets = (explicitTargets.length > 0 ? explicitTargets : fallbackTarget ? [fallbackTarget] : []).filter((uid) =>
+        isUserInOrg(db, uid, orgId),
+      );
       const msgBody =
         interpolateBaseRecordTemplate(act.template, record, fields, tableRow) ||
         `Nhắc việc từ bảng "${tableRow.name}": ${fallbackVal}`;
@@ -174,7 +177,8 @@ export function executeBaseRuleActions({
       const renderedTitle =
         interpolateBaseRecordTemplate(act.title_template || act.template, record, fields, tableRow) ||
         `[Base · ${tableRow.name}] ${String(fallbackVal).slice(0, 80)}`;
-      const assigneeId = act.assignee_id || actorUser?.id || tableRow.owner_id || 'u-minhanh';
+      const rawAssigneeId = act.assignee_id || actorUser?.id || tableRow.owner_id || 'u-minhanh';
+      const assigneeId = isUserInOrg(db, rawAssigneeId, orgId) ? rawAssigneeId : tableRow.owner_id;
 
       db.prepare(
         'INSERT INTO tasks (id,org_id,title,description,status,priority,assignee_id,due_date,tags_json,subtasks_json,cloud_files_json,project_id,estimate_hours,actual_minutes,position,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -225,14 +229,15 @@ export function executeBaseRuleActions({
       }
     } else if (act.type === 'send_email') {
       const uids = Array.isArray(act.to_user_ids) ? act.to_user_ids.filter(Boolean) : [];
-      const targets =
+      const targets = (
         uids.length > 0
           ? uids
           : actorUser?.id
           ? [actorUser.id]
           : tableRow.owner_id
           ? [tableRow.owner_id]
-          : [];
+          : []
+      ).filter((uid) => isUserInOrg(db, uid, orgId));
       const userRows = targets.length
         ? db
             .prepare(`SELECT id, email, name FROM users WHERE id IN (${targets.map(() => '?').join(',')}) AND active = 1`)

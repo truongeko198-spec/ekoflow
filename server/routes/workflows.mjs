@@ -782,6 +782,14 @@ export function createWorkflowsRouter({ db, broadcast }) {
             return { ok: false, error: 'Bạn không có quyền cấu hình tự động đăng tin vào kênh này' };
           }
         }
+      } else if (node.type === 'action_base') {
+        const tid = String(node.table_id || '').trim();
+        if (tid) {
+          const tbl = db.prepare("SELECT * FROM base_tables WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(tid, orgId);
+          if (!tbl || !canEditBase(db, tbl, user)) {
+            return { ok: false, error: 'Bạn không có quyền cấu hình tự động ghi dữ liệu vào bảng Base này' };
+          }
+        }
       }
       if (Array.isArray(node.branches)) {
         for (const br of node.branches) {
@@ -930,7 +938,14 @@ export function createWorkflowsRouter({ db, broadcast }) {
         const table = node.table_id
           ? db.prepare("SELECT * FROM base_tables WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(node.table_id, orgId)
           : null;
-        if (table) {
+        const canWriteTarget =
+          table &&
+          ((table.visibility || 'org') === 'org' && (table.org_access || 'edit') === 'edit'
+            ? true
+            : requester
+              ? canEditBase(db, table, { ...requester, active_org_id: orgId })
+              : false);
+        if (canWriteTarget) {
           const mapping = node.field_mapping && typeof node.field_mapping === 'object' ? node.field_mapping : {};
           const values = {};
           for (const [colId, tpl] of Object.entries(mapping)) {
