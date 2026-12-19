@@ -2968,11 +2968,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div ref={streamEndRef} />
         </div>
 
-        {typingUserIds.filter((id) => id !== currentUserId).length > 0 && (
-          <div className="px-6 py-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {t('stream.typing')}
-          </div>
-        )}
+        {(() => {
+          const names = typingUserIds
+            .filter((id) => id !== currentUserId)
+            .map((id) => users.find((u) => u.id === id)?.name)
+            .filter(Boolean) as string[];
+          if (!names.length) return null;
+          return (
+            <div className="px-6 py-1 text-[11px]" style={{ color: 'var(--text-muted)' }} aria-live="polite">
+              {names.length === 1
+                ? t('stream.typingOne', { name: names[0] })
+                : t('stream.typingMany', { name: names[0], count: names.length - 1 })}
+            </div>
+          );
+        })()}
 
         {uploading && (
           <div className="mx-4 mb-2 p-2.5 rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[#0052FF] flex justify-between">

@@ -176,6 +176,8 @@
     "loadingOlder": "正在加载历史消息...",
     "loadOlder": "加载更早消息",
     "typing": "正在输入...",
+    "typingOne": "{{name}} 正在输入...",
+    "typingMany": "{{name}} 等 {{count}} 人正在输入...",
     "uploading": "正在上传文件... {{percent}}%",
     "cancel": "取消",
     "stagedCount": "已选 {{count}} 个附件",

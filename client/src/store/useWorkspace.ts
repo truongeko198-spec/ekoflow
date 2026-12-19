@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, apiUrl, getAuthToken, getSavedAccounts, getServerBaseUrl, setAuthToken, upsertSavedAccount, wsUrl } from '../api';
 import i18n, { setAppLocale, type AppLocale } from '../i18n';
+
+// "Typing" indicator: a peer stays listed this long after their last typing:start, and we
+// resend our own start at most this often while the user keeps typing.
+const TYPING_TTL_MS = 6000;
+const TYPING_RESEND_MS = 2500;
 import { setAppTimeZone } from '../utils/fmt';
 import {
   clearOfflineCaches,
@@ -175,6 +180,32 @@ export function useWorkspace() {
   const [liveToasts, setLiveToasts] = useState<NotificationItem[]>([]);
   const [incomingCall, setIncomingCall] = useState<IncomingCallPayload | null>(null);
   const [typingByChannel, setTypingByChannel] = useState<Record<string, string[]>>({});
+  // Who is typing where. A typing:start keeps someone listed for TYPING_TTL_MS; a typing:stop,
+  // a message from them, or the timer removes them (a lost "stop" never leaves them stuck).
+  const typingTimersRef = useRef<Map<string, number>>(new Map());
+  const lastTypingSentRef = useRef<{ channelId: string; at: number; active: boolean } | null>(null);
+  const setTyping = useCallback((channelId: string, userId: string, active: boolean) => {
+    const key = `${channelId}|${userId}`;
+    const timers = typingTimersRef.current;
+    const prevTimer = timers.get(key);
+    if (prevTimer) window.clearTimeout(prevTimer);
+    timers.delete(key);
+    if (active) {
+      timers.set(
+        key,
+        window.setTimeout(() => {
+          timers.delete(key);
+          setTypingByChannel((prev) => ({ ...prev, [channelId]: (prev[channelId] || []).filter((id) => id !== userId) }));
+        }, TYPING_TTL_MS),
+      );
+    }
+    setTypingByChannel((prev) => {
+      const list = prev[channelId] || [];
+      const has = list.includes(userId);
+      if (active === has) return prev;
+      return { ...prev, [channelId]: active ? [...list, userId] : list.filter((id) => id !== userId) };
+    });
+  }, []);
   const [wsConnected, setWsConnected] = useState(false);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -557,8 +588,16 @@ export function useWorkspace() {
             case 'cloud:updated':
               refreshCloud();
               break;
+            case 'typing:start':
+            case 'typing:stop': {
+              const chId = payload?.channel_id;
+              const uid = payload?.userId;
+              if (chId && uid && uid !== currentUserRef.current?.id) setTyping(chId, uid, type === 'typing:start');
+              break;
+            }
             case 'message:created': {
               const msg: ChatMessage = payload;
+              if (msg?.channel_id && msg.sender_id) setTyping(msg.channel_id, msg.sender_id, false);
               const meId = currentUserRef.current?.id;
               const isMine = Boolean(meId && msg.sender_id === meId);
               const isSystemMsg = msg.msg_type === 'system';
@@ -1324,11 +1363,19 @@ export function useWorkspace() {
 
   const sendTyping = useCallback(
     (channelId: string, typing: boolean) => {
-      if (wsRef.current?.readyState === 1 && currentUser) {
+      if (wsRef.current?.readyState === 1 && currentUser && channelId) {
+        // The composer reports on every keystroke; send a start at most every TYPING_RESEND_MS
+        // (the server drops faster ones anyway) and a stop only after a start.
+        const now = Date.now();
+        const last = lastTypingSentRef.current;
+        const sameChannel = last?.channelId === channelId;
+        if (typing && sameChannel && last!.active && now - last!.at < TYPING_RESEND_MS) return;
+        if (!typing && !(sameChannel && last!.active)) return;
+        lastTypingSentRef.current = { channelId, at: now, active: typing };
         wsRef.current.send(
           JSON.stringify({
             type: typing ? 'typing:start' : 'typing:stop',
-            payload: { channelId, userId: currentUser.id },
+            payload: { channel_id: channelId },
           }),
         );
       }
