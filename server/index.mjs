@@ -1831,6 +1831,16 @@ function insertSystemMessage(channelId, content) {
 
 const VALID_NOTIFICATION_MODES = new Set(['all', 'mentions', 'mute']);
 
+// Timed mutes end on their own: put those chats back to normal before deciding who to notify.
+function expireTimedMutes(channelId) {
+  try {
+    db.prepare(
+      `UPDATE channel_members SET notification_mode = 'all', muted = 0, muted_until = NULL
+       WHERE channel_id = ? AND muted_until IS NOT NULL AND muted_until <= ?`,
+    ).run(channelId, new Date().toISOString());
+  } catch {}
+}
+
 function getChannelActiveMembers(channel, orgId) {
   const explicit = db
     .prepare(
@@ -1887,6 +1897,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
   // Personal DMs aren't tied to a company: file the notification under the recipient's open org.
   const notifyOrgId = msgOrgId === PERSONAL_CHANNEL_ORG ? null : msgOrgId;
   const previewText = String(content || '').trim().slice(0, 120) || 'Đã gửi một tệp đính kèm';
+  expireTimedMutes(channel.id);
   const memberRows = getChannelActiveMembers(channel, msgOrgId);
   const mentionSet = new Set(Array.isArray(mentions) ? mentions : []);
   const mentionsAll = mentionSet.has('all') || Boolean(isUrgent);
@@ -2267,7 +2278,9 @@ app.patch('/api/channels/:id/members/:userId', requireAuth, (req, res) => {
   const targetId = req.params.userId;
   const orgId = getUserOrgId(req);
   const b = req.body || {};
-  const wantsSelfPrefs = targetId === req.user.id && (b.muted !== undefined || b.pinned_chat !== undefined || b.notification_mode !== undefined);
+  const wantsSelfPrefs =
+    targetId === req.user.id &&
+    (b.muted !== undefined || b.pinned_chat !== undefined || b.notification_mode !== undefined || b.mute_minutes !== undefined);
   // Saving your own preferences may join a channel you can already open (a public
   // channel), never a private group or someone else's DM.
   if (wantsSelfPrefs && !canAccessChannel(ch, req.user)) {
@@ -2287,15 +2300,28 @@ app.patch('/api/channels/:id/members/:userId', requireAuth, (req, res) => {
     } else if (b.muted !== undefined) {
       nextMode = b.muted ? 'mute' : 'all';
     }
+    // mute_minutes: mute for a while (1 hour, 8 hours, a day...), then come back on by itself.
+    let nextMutedUntil = null;
+    if (b.mute_minutes !== undefined && b.mute_minutes !== null) {
+      const minutes = Number(b.mute_minutes);
+      if (!Number.isFinite(minutes) || minutes < 1 || minutes > 60 * 24 * 30) {
+        return res.status(400).json({ error: 'Thời gian tắt thông báo không hợp lệ (1 phút tới 30 ngày)' });
+      }
+      nextMode = 'mute';
+      nextMutedUntil = new Date(Date.now() + Math.round(minutes) * 60_000).toISOString();
+    } else if (b.notification_mode === undefined && b.muted === undefined && existing?.notification_mode === 'mute') {
+      nextMutedUntil = existing.muted_until || null;
+    }
     const nextMuted = nextMode === 'mute' ? 1 : 0;
     if (!existing) {
-      db.prepare('INSERT INTO channel_members (channel_id,user_id,member_role,muted,notification_mode,pinned_chat,joined_at) VALUES (?,?,?,?,?,?,?)')
-        .run(ch.id, targetId, 'member', nextMuted, nextMode, b.pinned_chat ? 1 : 0, new Date().toISOString());
+      db.prepare('INSERT INTO channel_members (channel_id,user_id,member_role,muted,notification_mode,muted_until,pinned_chat,joined_at) VALUES (?,?,?,?,?,?,?,?)')
+        .run(ch.id, targetId, 'member', nextMuted, nextMode, nextMutedUntil, b.pinned_chat ? 1 : 0, new Date().toISOString());
     } else {
-      db.prepare('UPDATE channel_members SET muted = ?, notification_mode = ?, pinned_chat = ? WHERE channel_id = ? AND user_id = ?')
+      db.prepare('UPDATE channel_members SET muted = ?, notification_mode = ?, muted_until = ?, pinned_chat = ? WHERE channel_id = ? AND user_id = ?')
         .run(
           nextMuted,
           nextMode,
+          nextMutedUntil,
           b.pinned_chat !== undefined ? (b.pinned_chat ? 1 : 0) : existing.pinned_chat,
           ch.id,
           targetId,
@@ -3240,6 +3266,7 @@ function notifyReactionToAuthor(message, channel, reactor, emoji) {
     const authorId = message.sender_id;
     if (!authorId || authorId === reactor.id || authorId === 'u-ekobot') return;
     if (message.msg_type === 'system' || Number(message.recalled || 0)) return;
+    expireTimedMutes(channel.id);
     const member = db.prepare('SELECT notification_mode, muted FROM channel_members WHERE channel_id = ? AND user_id = ?').get(channel.id, authorId);
     if (channel.type !== 'channel' || member) {
       const mode = member?.notification_mode || (member?.muted ? 'mute' : 'all');

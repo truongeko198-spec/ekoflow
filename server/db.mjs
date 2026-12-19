@@ -2393,6 +2393,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_message_drafts_user_org ON message_drafts(user_id, org_id);
 `);
 ensureColumn('channel_members', 'notification_mode', "TEXT NOT NULL DEFAULT 'all'");
+ensureColumn('channel_members', 'muted_until', 'TEXT');
 ensureColumn('scheduled_messages', 'error_reason', 'TEXT');
 ensureColumn('email_signatures', 'account_id', 'TEXT');
 ensureColumn('email_signatures', 'apply_on_reply', 'INTEGER NOT NULL DEFAULT 1');
@@ -3035,15 +3036,19 @@ const UNREAD_COUNT_CAP = 1000;
 
 export function enrichChannelForUser(channel, userId) {
   const members = db
-    .prepare('SELECT user_id, member_role, muted, notification_mode, pinned_chat, joined_at FROM channel_members WHERE channel_id = ? ORDER BY joined_at ASC')
+    .prepare('SELECT user_id, member_role, muted, notification_mode, muted_until, pinned_chat, joined_at FROM channel_members WHERE channel_id = ? ORDER BY joined_at ASC')
     .all(channel.id);
   const myMem = members.find((m) => m.user_id === userId);
-  const notifMode =
-    myMem?.notification_mode && ['all', 'mentions', 'mute'].includes(myMem.notification_mode)
+  // A timed mute ("for 1 hour") ends by itself once its time passes.
+  const muteExpired = Boolean(myMem?.muted_until && Date.parse(myMem.muted_until) <= Date.now());
+  const notifMode = muteExpired
+    ? 'all'
+    : myMem?.notification_mode && ['all', 'mentions', 'mute'].includes(myMem.notification_mode)
       ? myMem.notification_mode
       : myMem?.muted
       ? 'mute'
       : 'all';
+  const mutedUntil = !muteExpired && notifMode === 'mute' ? myMem?.muted_until || null : null;
   const lastMsg = db
     .prepare('SELECT content, msg_type, recalled, created_at FROM messages WHERE channel_id = ? AND thread_root_id IS NULL ORDER BY created_at DESC LIMIT 1')
     .get(channel.id);
@@ -3131,6 +3136,7 @@ export function enrichChannelForUser(channel, userId) {
     thread_unread_count: threadUnreadCount,
     notification_mode: notifMode,
     muted: notifMode === 'mute',
+    muted_until: mutedUntil,
     pinned_chat: Boolean(myMem?.pinned_chat),
     draft_content: draftContent,
     last_message_preview: lastPreview,

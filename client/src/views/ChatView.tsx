@@ -379,6 +379,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [forwardingMsg, setForwardingMsg] = useState<ChatMessage | null>(null);
   const [remindMenuFor, setRemindMenuFor] = useState<string | null>(null);
+  const [notifyMenuFor, setNotifyMenuFor] = useState<string | null>(null);
   const [cloudPickerOpen, setCloudPickerOpen] = useState(false);
   const [readsMsgId, setReadsMsgId] = useState<string | null>(null);
   const [taskFromMsg, setTaskFromMsg] = useState<ChatMessage | null>(null);
@@ -757,14 +758,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
     }
   }
 
-  async function cycleChatNotify(ch: { id: string; notification_mode?: string; muted?: boolean }) {
+  // all / mentions only / mute for a while / mute until turned back on
+  async function setChatNotify(ch: { id: string }, choice: 'all' | 'mentions' | 'mute' | number) {
     if (mutingChannelId) return;
-    const order = ['all', 'mentions', 'mute'] as const;
-    const current = (ch.notification_mode || (ch.muted ? 'mute' : 'all')) as (typeof order)[number];
-    const next = order[(Math.max(0, order.indexOf(current)) + 1) % order.length];
+    setNotifyMenuFor(null);
     setMutingChannelId(ch.id);
     try {
-      await api.updateChannelMember(ch.id, currentUserId, { notification_mode: next });
+      await api.updateChannelMember(
+        ch.id,
+        currentUserId,
+        typeof choice === 'number' ? { mute_minutes: choice } : { notification_mode: choice },
+      );
       await onRefreshChannels();
     } catch (err) {
       showNotice(err instanceof Error ? err.message : t('errors.muteChat'));
@@ -1451,18 +1455,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     >
                       <Pin className={`w-3.5 h-3.5 ${ch.pinned_chat ? 'text-[#0052FF]' : 'opacity-35'}`} />
                     </button>
+                    <span className="relative inline-flex shrink-0">
                     <button
                       type="button"
                       data-testid={`channel-notify-${ch.id}`}
                       title={
-                        chNotifMode === 'mute'
-                          ? t('sidebar.unmuteChat')
-                          : chNotifMode === 'mentions'
-                            ? t('sidebar.muteChat')
-                            : t('sidebar.mentionsOnlyAction')
+                        chNotifMode === 'mute' && ch.muted_until
+                          ? t('sidebar.mutedUntil', { time: formatTimeShort(ch.muted_until) })
+                          : t('sidebar.notifyMenu')
                       }
+                      aria-haspopup="menu"
+                      aria-expanded={notifyMenuFor === ch.id}
                       disabled={mutingChannelId === ch.id}
-                      onClick={() => void cycleChatNotify(ch)}
+                      onClick={() => setNotifyMenuFor(notifyMenuFor === ch.id ? null : ch.id)}
                       className="shrink-0 px-1.5 cursor-pointer disabled:opacity-40"
                     >
                       {chNotifMode === 'mute' ? (
@@ -1473,6 +1478,36 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         <Bell className="w-3.5 h-3.5 opacity-35" />
                       )}
                     </button>
+                    {notifyMenuFor === ch.id && (
+                      <span
+                        role="menu"
+                        className="absolute right-0 top-full mt-1 z-30 flex flex-col min-w-[180px] rounded-lg border shadow-lg py-1 text-xs"
+                        style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+                      >
+                        {(
+                          [
+                            ['all', t('sidebar.notifyAll')],
+                            ['mentions', t('sidebar.mentionsOnlyAction')],
+                            [60, t('sidebar.mute1h')],
+                            [480, t('sidebar.mute8h')],
+                            [1440, t('sidebar.mute1d')],
+                            ['mute', t('sidebar.muteForever')],
+                          ] as const
+                        ).map(([choice, label]) => (
+                          <button
+                            key={String(choice)}
+                            type="button"
+                            role="menuitem"
+                            data-testid={`channel-notify-${ch.id}-${choice}`}
+                            onClick={() => void setChatNotify(ch, choice)}
+                            className="text-left px-3 py-1.5 hover:bg-[var(--bg-hover)] cursor-pointer"
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </span>
+                    )}
+                    </span>
                     </div>
 
                     {renderAdAfterThis && (

@@ -42,7 +42,14 @@
     "muteChat": "Tắt thông báo",
     "unmuteChat": "Bật lại thông báo",
     "channelListAria": "Danh sách kênh",
-    "markUnread": "Đánh dấu chưa đọc"
+    "markUnread": "Đánh dấu chưa đọc",
+    "notifyMenu": "Cài đặt thông báo",
+    "notifyAll": "Nhận mọi tin nhắn",
+    "mute1h": "Tắt 1 giờ",
+    "mute8h": "Tắt 8 giờ",
+    "mute1d": "Tắt 1 ngày",
+    "muteForever": "Tắt tới khi bật lại",
+    "mutedUntil": "Đang tắt thông báo tới {{time}}"
   },
   "dnd": {
     "title": "Không làm phiền (DND)",
