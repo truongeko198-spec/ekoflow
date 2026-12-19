@@ -8,7 +8,8 @@
     "allLabel": "all (Thông báo cả nhóm)",
     "botLabel": "bot (EkoBot Trợ lý)",
     "hereLabel": "Mọi người đang online",
-    "broadBlocked": "Nhóm đông người: chỉ quản trị nhóm mới nhắc được @all hoặc @here. Tin đã gửi nhưng không báo cho mọi người."
+    "broadBlocked": "Nhóm đông người: chỉ quản trị nhóm mới nhắc được @all hoặc @here. Tin đã gửi nhưng không báo cho mọi người.",
+    "jumpNext": "Tới tin nhắc tên bạn chưa đọc"
   },
   "sidebar": {
     "title": "Trò chuyện",
