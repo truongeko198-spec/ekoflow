@@ -126,7 +126,7 @@ import { createAdsRouter } from './routes/ads.mjs';
 import { createLarkDesktopRouter, maybeTriggerOooAutoReply } from './routes/larkDesktop.mjs';
 import { createLarkPowerRouter } from './routes/larkPower.mjs';
 import { createPulseRouter } from './routes/pulse.mjs';
-import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, startNotificationScheduler } from './pushEngine.mjs';
+import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, serializeNotificationPrefs, startNotificationScheduler } from './pushEngine.mjs';
 import { closeAllSockets, flushAllCollabRooms, sendToUser } from './ws.mjs';
 import { startMeshHealthWorker } from './meshStorage.mjs';
 import { decryptSecret, encryptSecret } from './cryptoVault.mjs';
@@ -1844,7 +1844,7 @@ function expireTimedMutes(channelId) {
 function getChannelActiveMembers(channel, orgId) {
   const explicit = db
     .prepare(
-      `SELECT u.id, u.name, cm.notification_mode, cm.muted
+      `SELECT u.id, u.name, u.dnd_until, cm.notification_mode, cm.muted
        FROM channel_members cm
        JOIN users u ON u.id = cm.user_id
        WHERE cm.channel_id = ? AND u.active != 0 AND u.id != 'u-ekobot'`,
@@ -1855,7 +1855,7 @@ function getChannelActiveMembers(channel, orgId) {
   }
   return db
     .prepare(
-      `SELECT u.id, u.name, 'all' as notification_mode, 0 as muted
+      `SELECT u.id, u.name, u.dnd_until, 'all' as notification_mode, 0 as muted
        FROM users u
        WHERE u.active != 0 AND u.id != 'u-ekobot' AND COALESCE(u.active_org_id, 'org-ekotech') = ?`,
     )
@@ -1916,6 +1916,20 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
     );
   }
 
+  // Load everyone's notification settings in one go instead of two queries per member
+  // (a busy company channel can have hundreds of members).
+  const prefsById = new Map();
+  const memberIds = memberRows.map((r) => r?.id).filter(Boolean);
+  for (let i = 0; i < memberIds.length; i += 500) {
+    const chunk = memberIds.slice(i, i + 500);
+    const rows = db
+      .prepare(`SELECT * FROM notification_preferences WHERE user_id IN (${chunk.map(() => '?').join(',')})`)
+      .all(...chunk);
+    for (const row of rows) prefsById.set(row.user_id, serializeNotificationPrefs(row, row.user_id));
+  }
+  const nowMs = Date.now();
+  const nowDate = new Date(nowMs);
+
   for (const m of memberRows) {
     if (!m?.id || m.id === sender.id || m.id === 'u-ekobot') continue;
     const mode = VALID_NOTIFICATION_MODES.has(m.notification_mode)
@@ -1930,10 +1944,9 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
     if (threadPeople && !isMentioned && !threadPeople.has(m.id)) continue;
 
     // Respect user DND schedule and temporary DND window unless urgent
-    const prefs = getUserNotificationPrefs(db, m.id);
-    const userDndRow = db.prepare('SELECT dnd_until FROM users WHERE id = ?').get(m.id);
-    const timedDndActive = Boolean(userDndRow?.dnd_until && new Date(userDndRow.dnd_until).getTime() > Date.now());
-    if ((isDndActive(prefs) || timedDndActive) && !isUrgent) {
+    const prefs = prefsById.get(m.id) || serializeNotificationPrefs(null, m.id);
+    const timedDndActive = Boolean(m.dnd_until && new Date(m.dnd_until).getTime() > nowMs);
+    if ((isDndActive(prefs, nowDate) || timedDndActive) && !isUrgent) {
       continue;
     }
 
