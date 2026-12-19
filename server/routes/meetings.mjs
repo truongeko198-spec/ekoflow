@@ -504,6 +504,8 @@ export function createMeetingsRouter({
     if (!match) {
       return res.status(404).json({ error: 'Không tìm thấy phòng họp đang diễn ra với mã này' });
     }
+    const access = canAccessHuddle(db, match, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     if (isHuddleExpired(match)) {
       closeExpiredHuddle(match);
       return res.status(410).json({ error: expiredMessage(match) });
@@ -579,8 +581,12 @@ export function createMeetingsRouter({
   router.post('/api/huddles/:id/leave', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const rawParticipants = parseJson(existing.participants_json, []);
+    if (!rawParticipants.includes(req.user.id)) {
+      return res.status(403).json({ error: 'Bạn không ở trong phòng họp này' });
+    }
     const orgId = existing.org_id || 'org-ekotech';
-    const participants = parseJson(existing.participants_json, []).filter((uid) => uid !== req.user.id);
+    const participants = rawParticipants.filter((uid) => uid !== req.user.id);
     const states = parseJson(existing.status_json, {});
     delete states[req.user.id];
 
@@ -1263,21 +1269,29 @@ export function createMeetingsRouter({
     const orgId = resolveOrgId(req);
     const rawSent = Number(req.body?.bytes_sent ?? 0);
     const rawRecv = Number(req.body?.bytes_received ?? 0);
-    const maxReportBytes = 50 * 1024 * 1024 * 1024;
+    const maxReportBytes = 256 * 1024 * 1024; // 256 MB per report
     if (!Number.isFinite(rawSent) || !Number.isFinite(rawRecv) || rawSent < 0 || rawRecv < 0) {
       return res.status(400).json({ error: 'Số byte relay không hợp lệ', code: 'INVALID_RELAY_BYTES' });
     }
-    const bytesSent = Math.min(maxReportBytes, Math.round(rawSent));
-    const bytesReceived = Math.min(maxReportBytes, Math.round(rawRecv));
-    const totalBytes = bytesSent + bytesReceived;
     const huddleId = req.body?.huddle_id ? String(req.body.huddle_id).trim() : null;
-
-    if (huddleId) {
-      const hud = db.prepare("SELECT id FROM huddles WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(huddleId, orgId);
-      if (!hud) {
-        return res.status(404).json({ error: 'Không tìm thấy phòng họp', code: 'HUDDLE_NOT_FOUND' });
-      }
+    if (!huddleId) {
+      return res.status(400).json({ error: 'Thiếu mã phòng họp', code: 'HUDDLE_REQUIRED' });
     }
+    const hud = db.prepare("SELECT * FROM huddles WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(huddleId, orgId);
+    if (!hud) {
+      return res.status(404).json({ error: 'Không tìm thấy phòng họp', code: 'HUDDLE_NOT_FOUND' });
+    }
+    const hudParticipants = parseJson(hud.participants_json, []);
+    const isMember = hud.host_id === req.user.id || (Array.isArray(hudParticipants) && hudParticipants.includes(req.user.id));
+    if (!isMember) {
+      return res.status(403).json({ error: 'Bạn không thuộc phòng họp này', code: 'FORBIDDEN' });
+    }
+    if (rawSent > maxReportBytes || rawRecv > maxReportBytes) {
+      return res.status(400).json({ error: 'Số byte relay vượt giới hạn cho phép mỗi lần báo cáo (256 MB)', code: 'RELAY_BYTES_TOO_LARGE' });
+    }
+    const bytesSent = Math.round(rawSent);
+    const bytesReceived = Math.round(rawRecv);
+    const totalBytes = bytesSent + bytesReceived;
 
     const nowMs = Date.now();
     const monthKey = vnMonthKey(nowMs);
@@ -1332,6 +1346,7 @@ export function createMeetingsRouter({
     const updated = loadSavedRtcConfig(orgId);
     writeAudit(db, {
       actor_id: req.user.id,
+      org_id: orgId,
       action: 'admin.rtc_config_update',
       target_type: 'organization',
       target_id: orgId,
@@ -1354,6 +1369,8 @@ export function createMeetingsRouter({
   router.get('/api/huddles/:id/rtc-status', requireAuth, (req, res) => {
     const existing = getOrgHuddle(req, req.params.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const activePeers = getRoomPeers(req.params.id);
     res.json({
       huddle_id: req.params.id,

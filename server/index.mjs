@@ -5321,7 +5321,7 @@ function resolveOpenShiftObj(openRow, userRow) {
   return resolveShiftForDate(db, userRow, grpCtx?.group || null, workDate).shift;
 }
 
-function autoCloseStaleOpenShifts({ userId = null, nowIso = new Date().toISOString() } = {}) {
+function autoCloseStaleOpenShifts({ userId = null, orgId = null, nowIso = new Date().toISOString() } = {}) {
   const nowMs = Date.parse(nowIso);
   if (Number.isNaN(nowMs)) return 0;
   const rows = userId
@@ -5334,15 +5334,26 @@ function autoCloseStaleOpenShifts({ userId = null, nowIso = new Date().toISOStri
            ORDER BY checked_in_at ASC`,
         )
         .all(userId)
-    : db
-        .prepare(
-          `SELECT * FROM checkins
-           WHERE checked_out_at IS NULL
-             AND COALESCE(missing_checkout, 0) = 0
-             AND mode NOT IN ('leave', 'leave_half')
-           ORDER BY checked_in_at ASC`,
-        )
-        .all();
+    : orgId
+      ? db
+          .prepare(
+            `SELECT * FROM checkins
+             WHERE checked_out_at IS NULL
+               AND COALESCE(org_id, 'org-ekotech') = ?
+               AND COALESCE(missing_checkout, 0) = 0
+               AND mode NOT IN ('leave', 'leave_half')
+             ORDER BY checked_in_at ASC`,
+          )
+          .all(orgId)
+      : db
+          .prepare(
+            `SELECT * FROM checkins
+             WHERE checked_out_at IS NULL
+               AND COALESCE(missing_checkout, 0) = 0
+               AND mode NOT IN ('leave', 'leave_half')
+             ORDER BY checked_in_at ASC`,
+          )
+          .all();
 
   let closed = 0;
   for (const open of rows) {
@@ -5381,8 +5392,12 @@ const staleShiftTimer = setInterval(() => {
 if (typeof staleShiftTimer.unref === 'function') staleShiftTimer.unref();
 
 app.post('/api/attendance/auto-close-stale', requireAuth, (req, res) => {
+  if (!hasPermission(db, req.user, '*') && !hasPermission(db, req.user, 'attendance:manage') && !req.user.is_platform_admin) {
+    return res.status(403).json({ error: 'Chỉ quản trị viên mới được tự động đóng ca quên check-out' });
+  }
   const now = getEffectiveAttNowIso(req.body?.now);
-  const closed = autoCloseStaleOpenShifts({ nowIso: now });
+  const scopeOrgId = req.user.is_platform_admin && req.body?.all_orgs ? null : getUserOrgId(req);
+  const closed = autoCloseStaleOpenShifts({ orgId: scopeOrgId, nowIso: now });
   res.json({ ok: true, now, closed });
 });
 
@@ -5874,7 +5889,7 @@ app.post('/api/kudos', requireAuth, (req, res) => {
   res.status(201).json({ kudos: created, recipient });
 });
 
-app.post('/api/deals', requireAuth, (req, res) => {
+app.post('/api/deals', requireNonGuest, (req, res) => {
   const { brand_name, campaign_title, value_vnd = 0, stage = 'lead', koc_count = 10, deadline = '' } = req.body || {};
   if (!brand_name?.trim() || !campaign_title?.trim()) return res.status(400).json({ error: 'Thiếu thông tin deal' });
   const id = `deal-${uuid().slice(0, 8)}`;
@@ -5885,7 +5900,7 @@ app.post('/api/deals', requireAuth, (req, res) => {
   res.status(201).json(created);
 });
 
-app.patch('/api/deals/:id', requireAuth, (req, res) => {
+app.patch('/api/deals/:id', requireNonGuest, (req, res) => {
   const existing = db.prepare('SELECT * FROM deals WHERE id = ?').get(req.params.id);
   if (!existing || (existing.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy deal' });
   const b = req.body || {};
@@ -5952,7 +5967,7 @@ app.post('/api/reminders', requireAuth, (req, res) => {
 
 app.patch('/api/reminders/:id/done', requireAuth, (req, res) => {
   const existing = db.prepare('SELECT * FROM reminders WHERE id = ?').get(req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Không tìm thấy nhắc việc' });
+  if (!existing || existing.user_id !== req.user.id) return res.status(404).json({ error: 'Không tìm thấy nhắc việc' });
   const done = req.body?.done !== undefined ? (req.body.done ? 1 : 0) : (existing.done ? 0 : 1);
   db.prepare('UPDATE reminders SET done = ? WHERE id = ?').run(done, req.params.id);
   const updated = db.prepare('SELECT * FROM reminders WHERE id = ?').get(req.params.id);
@@ -6407,8 +6422,8 @@ app.post('/api/mail', requireAuth, async (req, res) => {
       resolvedSenderAccId = acc.id;
       fromEmail = acc.email_address;
       fromName = cleanFromName || acc.display_name || req.user.name;
-    } else {
-      fromEmail = cleanFromEmail;
+    } else if (cleanFromEmail.toLowerCase() === String(req.user.email || '').toLowerCase()) {
+      fromEmail = req.user.email;
       fromName = cleanFromName || req.user.name;
     }
   }

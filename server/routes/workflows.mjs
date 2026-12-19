@@ -1087,7 +1087,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
       req.user.id,
       now,
     );
-    writeAudit(db, { actor_id: req.user.id, action: 'workflow.create', target_type: 'approval_workflow', target_id: id, detail: { name } });
+    writeAudit(db, { actor_id: req.user.id, org_id: getUserOrgId(req), action: 'workflow.create', target_type: 'approval_workflow', target_id: id, detail: { name } });
     res.status(201).json(serializeWorkflow(db.prepare('SELECT * FROM approval_workflows WHERE id = ?').get(id)));
   });
 
@@ -1211,8 +1211,14 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (!ISO.test(String(start_date || '')) || !ISO.test(String(end_date || '')) || start_date > end_date) {
       return res.status(400).json({ error: 'Khoảng ngày ủy quyền không hợp lệ' });
     }
-    const target = db.prepare('SELECT id, name FROM users WHERE id = ? AND active = 1').get(delegate_to_id);
-    if (!target) return res.status(404).json({ error: 'Không tìm thấy nhân sự được ủy quyền' });
+    const target = db.prepare('SELECT id, name, role_key FROM users WHERE id = ? AND active = 1').get(delegate_to_id);
+    if (!target || target.id === 'u-ekobot' || !isUserInOrg(db, delegate_to_id, orgId)) {
+      return res.status(404).json({ error: 'Không tìm thấy nhân sự được ủy quyền trong tổ chức' });
+    }
+    const memRole = db.prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, delegate_to_id)?.role_key;
+    if ((memRole || target.role_key) === 'guest') {
+      return res.status(400).json({ error: 'Không thể ủy quyền phê duyệt cho tài khoản khách' });
+    }
     const id = `del-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
     db.prepare(
@@ -1220,6 +1226,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
     ).run(id, orgId, req.user.id, delegate_to_id, start_date, end_date, String(note).slice(0, 300), 1, now);
     createNotification(db, broadcast, {
       user_id: delegate_to_id,
+      org_id: orgId,
       type: 'approval',
       title: `${req.user.name} đã ủy quyền phê duyệt cho bạn`,
       body: `Hiệu lực từ ${start_date} đến ${end_date}${note ? ` · ${String(note).slice(0, 60)}` : ''}`,
@@ -1982,21 +1989,35 @@ export function createWorkflowsRouter({ db, broadcast }) {
     return hydrateFlow(approval.id, user);
   }
 
-  function runApprovalSlaCheck(nowIso = getEffectiveNowIso()) {
+  function runApprovalSlaCheck(nowIso = getEffectiveNowIso(), orgId = null) {
     const nowMs = Date.parse(nowIso);
     if (Number.isNaN(nowMs)) return { warned: 0, escalated: 0 };
-    const overdueSteps = db
-      .prepare(
-        `SELECT s.*, a.org_id, a.title, a.requester_id, a.channel_id, a.total_steps
-         FROM approval_steps s
-         JOIN approvals a ON s.approval_id = a.id
-         WHERE a.status = 'pending'
-           AND s.step_order = a.current_step
-           AND s.status = 'pending'
-           AND s.sla_hours > 0
-           AND s.due_at IS NOT NULL`,
-      )
-      .all();
+    const overdueSteps = orgId
+      ? db
+          .prepare(
+            `SELECT s.*, a.org_id, a.title, a.requester_id, a.channel_id, a.total_steps
+             FROM approval_steps s
+             JOIN approvals a ON s.approval_id = a.id
+             WHERE a.status = 'pending'
+               AND COALESCE(a.org_id, 'org-ekotech') = ?
+               AND s.step_order = a.current_step
+               AND s.status = 'pending'
+               AND s.sla_hours > 0
+               AND s.due_at IS NOT NULL`,
+          )
+          .all(orgId)
+      : db
+          .prepare(
+            `SELECT s.*, a.org_id, a.title, a.requester_id, a.channel_id, a.total_steps
+             FROM approval_steps s
+             JOIN approvals a ON s.approval_id = a.id
+             WHERE a.status = 'pending'
+               AND s.step_order = a.current_step
+               AND s.status = 'pending'
+               AND s.sla_hours > 0
+               AND s.due_at IS NOT NULL`,
+          )
+          .all();
 
     let warned = 0;
     let escalated = 0;
@@ -2104,8 +2125,12 @@ export function createWorkflowsRouter({ db, broadcast }) {
   });
 
   router.post('/approvals/check-sla', requireAuth, (req, res) => {
+    if (!hasPermission(db, req.user, '*') && !req.user.is_platform_admin) {
+      return res.status(403).json({ error: 'Chỉ quản trị viên mới được chạy kiểm tra SLA' });
+    }
     const effectiveNow = getEffectiveNowIso(req.body?.now);
-    const result = runApprovalSlaCheck(effectiveNow);
+    const scopeOrgId = req.user.is_platform_admin && req.body?.all_orgs ? null : getUserOrgId(req);
+    const result = runApprovalSlaCheck(effectiveNow, scopeOrgId);
     res.json({ ok: true, now: effectiveNow, ...result });
   });
 
@@ -2581,6 +2606,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (approval.requester_id !== req.user.id) {
       createNotification(db, broadcast, {
         user_id: approval.requester_id,
+        org_id: approval.org_id || getUserOrgId(req),
         type: 'comment',
         title: `Bình luận mới: ${approval.title}`,
         body: `${req.user.name}: ${content.slice(0, 80)}`,

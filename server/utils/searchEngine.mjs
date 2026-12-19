@@ -642,6 +642,7 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
     for (const rawEv of candidates) {
       const ev = serializeCalendarEvent(rawEv);
       const isParticipant = ev.creator_id === req.user.id || (Array.isArray(ev.attendees) && ev.attendees.includes(req.user.id));
+      if (isGuest && !isParticipant) continue;
       if ((ev.visibility === 'private' || ev.visibility === 'busy_only') && !isParticipant) continue;
       legacy.events.push(ev);
       results.push({

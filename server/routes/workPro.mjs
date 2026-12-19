@@ -203,7 +203,7 @@ export function createWorkProRouter({ db, broadcast }) {
     const unfinished = db.prepare("SELECT id FROM tasks WHERE sprint_id = ? AND status != 'done'").all(sp.id);
     db.prepare("UPDATE tasks SET sprint_id = ? WHERE sprint_id = ? AND status != 'done'").run(rollover_to, sp.id);
     db.prepare("UPDATE task_sprints SET status = 'completed' WHERE id = ?").run(sp.id);
-    writeAudit(db, { actor_id: req.user.id, action: 'sprint.complete', target_type: 'sprint', target_id: sp.id, detail: { moved: unfinished.length, rollover_to } });
+    writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'sprint.complete', target_type: 'sprint', target_id: sp.id, detail: { moved: unfinished.length, rollover_to } });
     for (const t of unfinished) broadcast('task:updated', serializeTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(t.id)), null, { orgId });
     const sprint = serializeSprint(db.prepare('SELECT * FROM task_sprints WHERE id = ?').get(sp.id));
     broadcast('sprint:updated', sprint, null, { orgId });
@@ -239,10 +239,19 @@ export function createWorkProRouter({ db, broadcast }) {
   }
 
   router.get('/tasks/dependencies/all', requireAuth, (req, res) => {
+    const orgId = getUserOrgId(req);
     const rows = db
       .prepare('SELECT d.task_id, d.depends_on_task_id, t.status as blocker_status FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_task_id WHERE d.org_id = ?')
-      .all(getUserOrgId(req));
-    res.json(rows);
+      .all(orgId);
+    const taskCache = new Map();
+    const canSee = (tid) => {
+      if (taskCache.has(tid)) return taskCache.get(tid);
+      const t = db.prepare('SELECT * FROM tasks WHERE id = ?').get(tid);
+      const ok = Boolean(t && canViewTask(db, req.user, t));
+      taskCache.set(tid, ok);
+      return ok;
+    };
+    res.json(rows.filter((r) => canSee(r.task_id) && canSee(r.depends_on_task_id)));
   });
 
   router.get('/tasks/:id/dependencies', requireAuth, (req, res) => {
@@ -293,8 +302,9 @@ export function createWorkProRouter({ db, broadcast }) {
   });
 
   // Guard: block moving a task to "done" while blockers are unfinished (registered before legacy PATCH /tasks/:id).
-  router.patch('/tasks/:id', (req, res, next) => {
-    if (req.user && !requireOrgRow(db, 'tasks', req.params.id, getUserOrgId(req))) {
+  router.patch('/tasks/:id', requireAuth, (req, res, next) => {
+    const existingTask = requireOrgRow(db, 'tasks', req.params.id, getUserOrgId(req));
+    if (!existingTask || !canViewTask(db, req.user, existingTask)) {
       return res.status(404).json({ error: 'Không tìm thấy công việc' });
     }
     if (req.body?.status === 'done' && req.query.force !== '1') {
@@ -647,7 +657,7 @@ export function createWorkProRouter({ db, broadcast }) {
         .prepare("SELECT 1 FROM task_dependencies d JOIN tasks t ON t.id = d.depends_on_task_id WHERE d.task_id = ? AND t.status != 'done'")
         .get(dep.id);
       if (!stillBlocked && dep.assignee_id) {
-        createNotification(db, broadcast, { user_id: dep.assignee_id, type: 'task', title: `Đã có thể bắt đầu: ${dep.title}`, body: 'Các việc chặn trước đó đã hoàn thành.', target_tab: 'tasks', target_id: dep.id });
+        createNotification(db, broadcast, { user_id: dep.assignee_id, org_id: blocker.org_id || getUserOrgId(req), type: 'task', title: `Đã có thể bắt đầu: ${dep.title}`, body: 'Các việc chặn trước đó đã hoàn thành.', target_tab: 'tasks', target_id: dep.id });
         notified += 1;
       }
     }
@@ -847,7 +857,7 @@ export function createWorkProRouter({ db, broadcast }) {
   // ---------- CRM Deal Activities & Weighted Forecast ----------
   const STAGE_WEIGHTS = { lead: 15, proposal: 40, negotiation: 70, won: 100 };
 
-  router.get('/deals/forecast', requireAuth, (req, res) => {
+  router.get('/deals/forecast', requireNonGuest, (req, res) => {
     const orgId = getUserOrgId(req);
     const deals = db.prepare('SELECT * FROM deals WHERE org_id = ?').all(orgId);
     let totalRaw = 0;
@@ -871,7 +881,7 @@ export function createWorkProRouter({ db, broadcast }) {
     res.json({ total_raw_vnd: totalRaw, total_weighted_vnd: totalWeighted, won_vnd: wonVnd, open_count: openCount, by_stage: byStage });
   });
 
-  router.get('/deals/:id/activities', requireAuth, (req, res) => {
+  router.get('/deals/:id/activities', requireNonGuest, (req, res) => {
     const deal = db.prepare('SELECT id FROM deals WHERE id = ? AND org_id = ?').get(req.params.id, getUserOrgId(req));
     if (!deal) return res.status(404).json({ error: 'Không tìm thấy cơ hội kinh doanh' });
     const rows = db.prepare('SELECT * FROM deal_activities WHERE deal_id = ? ORDER BY created_at DESC LIMIT 50').all(deal.id);

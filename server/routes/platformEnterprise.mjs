@@ -100,7 +100,7 @@ export function createPlatformEnterpriseRouter({ db }) {
     db.prepare(
       'INSERT INTO enterprise_webhooks (id, org_id, name, url, secret, events_json, enabled, last_status, last_triggered_at, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
     ).run(id, orgId, String(name).trim(), String(url), storedSecret, JSON.stringify(evs), 1, null, null, req.user.id, now, now);
-    writeAudit(db, { actor_id: req.user.id, action: 'webhook.create', target_type: 'webhook', target_id: id, detail: { name, url } });
+    writeAudit(db, { actor_id: req.user.id, org_id: getUserOrgId(req), action: 'webhook.create', target_type: 'webhook', target_id: id, detail: { name, url } });
     res.status(201).json(serializeHook(db, db.prepare('SELECT * FROM enterprise_webhooks WHERE id = ?').get(id), true));
   });
 
@@ -168,15 +168,19 @@ export function createPlatformEnterpriseRouter({ db }) {
     }
     if (perms.includes('*')) return res.status(400).json({ error: 'Vai trò tùy chỉnh không được có toàn quyền' });
     db.prepare('INSERT INTO role_permissions (role_key, label, permissions_json, org_id, is_system) VALUES (?,?,?,?,0)').run(key, String(label).trim(), JSON.stringify(perms), getUserOrgId(req));
-    writeAudit(db, { actor_id: req.user.id, action: 'role.create', target_type: 'role', target_id: key, detail: { label, perms } });
+    writeAudit(db, { actor_id: req.user.id, org_id: getUserOrgId(req), action: 'role.create', target_type: 'role', target_id: key, detail: { label, perms } });
     res.status(201).json({ role_key: key, label: String(label).trim(), permissions: perms, is_system: false });
   });
 
   router.delete('/admin/roles/:roleKey', admin, (req, res) => {
+    const orgId = getUserOrgId(req);
     const role = db.prepare('SELECT * FROM role_permissions WHERE role_key = ?').get(req.params.roleKey);
-    if (!role) return res.status(404).json({ error: 'Không tìm thấy vai trò' });
+    if (!role || (role.org_id && role.org_id !== orgId && !role.is_system)) return res.status(404).json({ error: 'Không tìm thấy vai trò' });
     if (role.is_system || ['admin', 'manager', 'member', 'guest'].includes(role.role_key)) {
       return res.status(400).json({ error: 'Không thể xoá vai trò mặc định của hệ thống' });
+    }
+    if ((role.org_id || 'org-ekotech') !== orgId) {
+      return res.status(404).json({ error: 'Không tìm thấy vai trò' });
     }
     const inUse = db.prepare('SELECT COUNT(*) as c FROM users WHERE role_key = ?').get(role.role_key)?.c || 0;
     if (inUse > 0) return res.status(409).json({ error: `Còn ${inUse} thành viên đang dùng vai trò này` });
@@ -190,8 +194,8 @@ export function createPlatformEnterpriseRouter({ db }) {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
     const isAdmin = hasPermission(db, req.user, '*') || hasPermission(db, req.user, 'audit:read');
     const rows = isAdmin
-      ? db.prepare('SELECT * FROM audit_logs WHERE COALESCE(org_id, ?) = ? ORDER BY created_at DESC LIMIT ?').all(orgId, orgId, limit)
-      : db.prepare('SELECT * FROM audit_logs WHERE COALESCE(org_id, ?) = ? AND actor_id = ? ORDER BY created_at DESC LIMIT ?').all(orgId, orgId, req.user.id, limit);
+      ? db.prepare('SELECT * FROM audit_logs WHERE org_id = ? ORDER BY created_at DESC LIMIT ?').all(orgId, limit)
+      : db.prepare('SELECT * FROM audit_logs WHERE org_id = ? AND actor_id = ? ORDER BY created_at DESC LIMIT ?').all(orgId, req.user.id, limit);
     const names = new Map(db.prepare('SELECT id, name, avatar_color FROM users').all().map((u) => [u.id, u]));
     res.json(
       rows
@@ -255,8 +259,8 @@ export function createPlatformEnterpriseRouter({ db }) {
     const q = String(req.query.q || '').trim().toLowerCase();
     const actionFilter = String(req.query.action || '').trim().toLowerCase();
     let rows = db
-      .prepare('SELECT * FROM audit_logs WHERE COALESCE(org_id, ?) = ? ORDER BY created_at DESC LIMIT ?')
-      .all(orgId, orgId, limit * 2)
+      .prepare('SELECT * FROM audit_logs WHERE org_id = ? ORDER BY created_at DESC LIMIT ?')
+      .all(orgId, limit * 2)
       .map((r) => ({ ...r, detail: parseJson(r.detail_json, {}) }));
     if (actionFilter) {
       rows = rows.filter((r) => String(r.action || '').toLowerCase().includes(actionFilter));

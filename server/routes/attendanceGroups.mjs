@@ -687,11 +687,10 @@ export function createAttendanceGroupsRouter({ db, broadcast }) {
          JOIN users u ON c.user_id = u.id
          WHERE c.is_offsite = 1
            AND COALESCE(c.work_date, substr(c.checked_in_at, 1, 10)) LIKE ?
-           AND (COALESCE(c.org_id, u.active_org_id, 'org-ekotech') = ?
-                OR c.user_id IN (SELECT user_id FROM organization_members WHERE org_id = ?))
+           AND COALESCE(c.org_id, 'org-ekotech') = ?
          ORDER BY c.checked_in_at DESC`,
       )
-      .all(`${month}-%`, orgId, orgId);
+      .all(`${month}-%`, orgId);
     res.json({ month, items: rows });
   });
 
