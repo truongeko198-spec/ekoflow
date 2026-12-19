@@ -140,7 +140,9 @@ export function resolveMailAccount(db, orgId = 'org-ekotech', userId = null) {
   );
 }
 
-function createImapClient(db, account, oauthAccessToken = null) {
+// `target` is the result of assertPublicHostAsync: connect to the address it checked and keep
+// the account's host name for TLS, so DNS cannot point the connection elsewhere in between.
+function createImapClient(db, account, oauthAccessToken = null, target = null) {
   const orgId = account.org_id || 'org-ekotech';
   const auth =
     account.auth_type === 'oauth2'
@@ -151,13 +153,15 @@ function createImapClient(db, account, oauthAccessToken = null) {
             ? decryptSecret(account.imap_pass_enc, { db, orgId, context: 'vault:secrets' })
             : '',
         };
+  const servername = target ? target.servername : undefined;
   return new ImapFlow({
-    host: account.imap_host,
+    host: target?.connectHost || account.imap_host,
+    ...(servername ? { servername } : {}),
     port: Number(account.imap_port) || 993,
     secure: Boolean(account.imap_secure),
     auth,
     logger: false,
-    tls: { rejectUnauthorized: false },
+    tls: { rejectUnauthorized: false, ...(servername ? { servername } : {}) },
   });
 }
 
@@ -174,7 +178,7 @@ export async function verifyImapAccount(db, account) {
   try {
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
-    client = createImapClient(db, account, accessToken);
+    client = createImapClient(db, account, accessToken, hostCheck);
     await client.connect();
     const st = await client.status('INBOX', { messages: true, unseen: true });
     const latency_ms = Date.now() - start;
@@ -208,7 +212,7 @@ export async function syncEmailFlagsToImap(db, account, imapUid, { is_read, is_s
     }
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
-    client = createImapClient(db, account, accessToken);
+    client = createImapClient(db, account, accessToken, imapCheck);
     await client.connect();
     const lock = await client.getMailboxLock('INBOX');
     try {
@@ -235,7 +239,7 @@ export async function syncEmailFlagsToImap(db, account, imapUid, { is_read, is_s
   }
 }
 
-export function createSmtpTransport(db, account, oauthAccessToken = null) {
+export function createSmtpTransport(db, account, oauthAccessToken = null, target = null) {
   const orgId = account.org_id || 'org-ekotech';
   const smtpPass = account.smtp_pass_enc
     ? decryptSecret(account.smtp_pass_enc, { db, orgId, context: 'vault:secrets' })
@@ -255,12 +259,14 @@ export function createSmtpTransport(db, account, oauthAccessToken = null) {
         ? { user: account.smtp_user, pass: smtpPass }
         : undefined;
 
+  const servername = target ? target.servername : undefined;
   const opts = {
-    host: account.smtp_host,
+    host: target?.connectHost || account.smtp_host,
+    ...(servername ? { servername } : {}),
     port: Number(account.smtp_port) || 587,
     secure: Boolean(account.smtp_secure),
     auth,
-    tls: { rejectUnauthorized: false },
+    tls: { rejectUnauthorized: false, ...(servername ? { servername } : {}) },
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 12000,
@@ -290,7 +296,7 @@ export async function verifySmtpAccount(db, account) {
   try {
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
-    const transport = createSmtpTransport(db, account, accessToken);
+    const transport = createSmtpTransport(db, account, accessToken, hostCheck);
     await transport.verify();
     const latency_ms = Date.now() - start;
     db.prepare("UPDATE mail_accounts SET status = 'verified', last_error = NULL, updated_at = ? WHERE id = ?").run(
@@ -385,7 +391,7 @@ export async function processOutboxItem(db, broadcast, outboxId) {
     }
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
-    const transport = createSmtpTransport(db, account, accessToken);
+    const transport = createSmtpTransport(db, account, accessToken, smtpCheck);
     const toList = parseJson(outbox.to_emails_json, []);
     const ccList = parseJson(outbox.cc_emails_json, []);
     const bccList = parseJson(outbox.bcc_emails_json, []);
@@ -727,7 +733,7 @@ export async function syncImapAccount(db, broadcast, createNotification, account
     }
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
-    client = createImapClient(db, account, accessToken);
+    client = createImapClient(db, account, accessToken, imapCheck);
     await client.connect();
     const lock = await client.getMailboxLock('INBOX');
     try {
