@@ -3154,6 +3154,8 @@ app.get('/api/messages/:id/history', requireAuth, (req, res) => {
   });
 });
 
+const MAX_PINNED_PER_CHAT = 50;
+
 app.patch('/api/messages/:id', requireAuth, (req, res) => {
   const existing = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
@@ -3200,8 +3202,20 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
       return res.status(403).json({ error: 'Nhóm này chỉ cho quản trị ghim hoặc bỏ ghim tin nhắn' });
     }
     if (existing.recalled && nextPinned) return res.status(400).json({ error: 'Không thể ghim tin nhắn đã thu hồi' });
+    if (nextPinned) {
+      const pinnedCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE channel_id = ? AND is_pinned = 1').get(existing.channel_id)?.c || 0;
+      if (pinnedCount >= MAX_PINNED_PER_CHAT) {
+        return res.status(400).json({ error: `Mỗi cuộc trò chuyện ghim tối đa ${MAX_PINNED_PER_CHAT} tin. Hãy bỏ ghim bớt.`, code: 'PIN_LIMIT' });
+      }
+    }
   }
+  const justPinned = nextPinned === 1 && !existing.is_pinned;
   db.prepare('UPDATE messages SET content = ?, is_pinned = ?, edited_at = ? WHERE id = ?').run(nextStoredContent, nextPinned, editedAt, req.params.id);
+  if (justPinned && content === undefined) {
+    // Everyone in the chat sees who pinned what, like Telegram's "X pinned a message".
+    const snippet = String(plainPrev || '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'một tệp';
+    insertSystemMessage(existing.channel_id, `${req.user.name} đã ghim: "${snippet}${String(plainPrev || '').length > 60 ? '…' : ''}"`);
+  }
   // An edit that names someone new tells that person, like a fresh mention. Broad mentions
   // (@all, @here) added by an edit stay quiet so an edit can't re-ping a whole group.
   if (content !== undefined && String(content) !== plainPrev && chAccess.channel.type !== 'dm') {
