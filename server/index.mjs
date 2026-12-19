@@ -447,7 +447,7 @@ app.get('/uploads/:storedName', requireAuth, (req, res) => {
   // Uploaded files are user content served from the app's own origin. Only plain media and
   // PDF may open inline; anything else (HTML, SVG, JS...) is forced to download and sandboxed
   // so an uploaded page cannot run script as the viewer (stored XSS).
-  const effectiveType = String(fileRec?.mime_type || '').toLowerCase();
+  const effectiveType = String(fileRec?.mime_type || '').split(';')[0].trim().toLowerCase();
   const ext = path.extname(safeName).toLowerCase();
   const inlineSafe = effectiveType
     ? /^(image\/(png|jpe?g|gif|webp|avif|bmp)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|application\/pdf)$/.test(effectiveType)
@@ -3509,9 +3509,12 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
   for (const [pos, f] of uploadedFiles.entries()) {
     const id = `file-${uuid().slice(0, 8)}`;
     const originalName = decodeUtf8Filename(f.originalname);
-    const category = classifyFile(f.mimetype, originalName);
+    // Browsers label recordings like "audio/webm;codecs=opus": keep the plain type so the
+    // file can play inline and is sorted as audio.
+    const baseMime = String(f.mimetype || '').split(';')[0].trim().toLowerCase() || 'application/octet-stream';
+    const category = classifyFile(baseMime, originalName);
     const url = `/uploads/${f.filename}`;
-    ins.run(id, originalName, f.filename, f.mimetype || 'application/octet-stream', f.size, category, url, req.user.id, channelId, compressed, now, getUserOrgId(req), mirrorToCloud ? 1 : 0);
+    ins.run(id, originalName, f.filename, baseMime, f.size, category, url, req.user.id, channelId, compressed, now, getUserOrgId(req), mirrorToCloud ? 1 : 0);
     const thumb = thumbsByOriginal.get(pos);
     if (thumb) {
       db.prepare('UPDATE files SET thumb_name = ?, thumb_url = ? WHERE id = ?').run(thumb.filename, `/uploads/${thumb.filename}`, id);
@@ -3521,7 +3524,7 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files
       ingestBufferAsFile(db, {
         name: originalName,
         folder_id: 'fld-root',
-        mime_type: f.mimetype || 'application/octet-stream',
+        mime_type: baseMime,
         buffer: buf,
         owner_id: req.user.id,
         org_id: getUserOrgId(req),
