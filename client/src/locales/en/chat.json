@@ -41,7 +41,8 @@
     "mentionsOnlyAction": "Mentions only",
     "muteChat": "Mute",
     "unmuteChat": "Unmute",
-    "channelListAria": "Chat list"
+    "channelListAria": "Chat list",
+    "markUnread": "Mark as unread"
   },
   "dnd": {
     "title": "Do Not Disturb (DND)",
@@ -214,7 +215,9 @@
     "approvalApproved": "Approval approved",
     "approvalRejected": "Approval rejected",
     "taskFromChatDefault": "Task from chat",
-    "taskCreated": "Task created with link to original message"
+    "taskCreated": "Task created with link to original message",
+    "markUnreadFromHere": "Mark unread from here",
+    "markUnreadSuccess": "Marked as unread"
   },
   "mergeForward": {
     "selectedCount_one": "Selected <num>{{count}}</num> message",
@@ -296,7 +299,8 @@
     "ackDing": "Could not acknowledge DING",
     "approvalAction": "Could not process approval",
     "clipboardUnsupported": "Browser does not support automatic clipboard copy",
-    "copyFailed": "Could not copy message text"
+    "copyFailed": "Could not copy message text",
+    "markUnread": "Could not mark as unread"
   },
   "contacts": {
     "tab": "Friends",

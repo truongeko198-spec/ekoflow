@@ -2428,6 +2428,58 @@ function markChannelReadForUser(req, res) {
   });
 }
 
+// Mark a chat unread again (like Telegram / Slack): from one message on, or just the newest
+// message from someone else. Only moves this person's own read marker back.
+app.post('/api/channels/:id/mark-unread', requireAuth, (req, res) => {
+  const access = requireChannelAccess(db, req.user, req.params.id, canAccessChannel);
+  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  const ch = access.channel;
+  const messageId = String(req.body?.message_id || '').trim();
+  let from = null;
+  if (messageId) {
+    from = db
+      .prepare('SELECT rowid, id FROM messages WHERE id = ? AND channel_id = ? AND thread_root_id IS NULL')
+      .get(messageId, ch.id);
+    if (!from) return res.status(404).json({ error: 'Không tìm thấy tin nhắn trong hội thoại này' });
+  } else {
+    from = db
+      .prepare(
+        `SELECT rowid, id FROM messages
+         WHERE channel_id = ? AND thread_root_id IS NULL AND sender_id != ?
+           AND COALESCE(recalled, 0) = 0 AND COALESCE(msg_type, 'user') != 'system'
+         ORDER BY rowid DESC LIMIT 1`,
+      )
+      .get(ch.id, req.user.id);
+    if (!from) return res.status(400).json({ error: 'Hội thoại chưa có tin nhắn nào để đánh dấu chưa đọc' });
+  }
+  const before = db
+    .prepare('SELECT rowid, id, created_at FROM messages WHERE channel_id = ? AND thread_root_id IS NULL AND rowid < ? ORDER BY rowid DESC LIMIT 1')
+    .get(ch.id, from.rowid);
+  const targetRowid = Number(before?.rowid || 0);
+  db.prepare(
+    `INSERT INTO channel_reads (user_id, channel_id, last_read_message_id, last_read_at, last_read_rowid)
+     VALUES (?,?,?,?,?)
+     ON CONFLICT(user_id, channel_id) DO UPDATE SET
+       last_read_message_id = excluded.last_read_message_id,
+       last_read_at = excluded.last_read_at,
+       last_read_rowid = excluded.last_read_rowid`,
+  ).run(req.user.id, ch.id, before?.id || null, before?.created_at || null, targetRowid);
+  const updated = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(ch.id), req.user.id);
+  sendToUser(req.user.id, 'channel:unread_marked', {
+    channel_id: ch.id,
+    unread_count: updated?.unread_count || 0,
+    mention_count: updated?.mention_count || 0,
+    last_read_message_id: before?.id || null,
+  });
+  res.json({
+    ok: true,
+    channel_id: ch.id,
+    unread_count: updated?.unread_count || 0,
+    mention_count: updated?.mention_count || 0,
+    last_read_message_id: before?.id || null,
+  });
+});
+
 app.post('/api/channels/mark-all-read', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const now = new Date().toISOString();

@@ -41,7 +41,8 @@
     "mentionsOnlyAction": "仅接收提及",
     "muteChat": "关闭通知",
     "unmuteChat": "恢复通知",
-    "channelListAria": "会话列表"
+    "channelListAria": "会话列表",
+    "markUnread": "标记为未读"
   },
   "dnd": {
     "title": "免打扰模式 (DND)",
@@ -210,7 +211,9 @@
     "approvalApproved": "已通过审批",
     "approvalRejected": "已驳回审批",
     "taskFromChatDefault": "来自聊天的任务",
-    "taskCreated": "已创建任务并关联原消息"
+    "taskCreated": "已创建任务并关联原消息",
+    "markUnreadFromHere": "从这里标记为未读",
+    "markUnreadSuccess": "已标记为未读"
   },
   "mergeForward": {
     "selectedCount": "已选择 <num>{{count}}</num> 条消息",
@@ -290,7 +293,8 @@
     "ackDing": "无法确认收到加急消息",
     "approvalAction": "无法处理审批",
     "clipboardUnsupported": "浏览器不支持自动复制",
-    "copyFailed": "无法复制消息内容"
+    "copyFailed": "无法复制消息内容",
+    "markUnread": "无法标记为未读"
   },
   "contacts": {
     "tab": "好友",

@@ -41,7 +41,8 @@
     "mentionsOnlyAction": "Chỉ nhận khi được nhắc",
     "muteChat": "Tắt thông báo",
     "unmuteChat": "Bật lại thông báo",
-    "channelListAria": "Danh sách kênh"
+    "channelListAria": "Danh sách kênh",
+    "markUnread": "Đánh dấu chưa đọc"
   },
   "dnd": {
     "title": "Không làm phiền (DND)",
@@ -210,7 +211,9 @@
     "approvalApproved": "Đã phê duyệt phiếu",
     "approvalRejected": "Đã từ chối phiếu",
     "taskFromChatDefault": "Tác vụ từ trò chuyện",
-    "taskCreated": "Đã tạo tác vụ mới kèm liên kết tin nhắn gốc"
+    "taskCreated": "Đã tạo tác vụ mới kèm liên kết tin nhắn gốc",
+    "markUnreadFromHere": "Đánh dấu chưa đọc từ đây",
+    "markUnreadSuccess": "Đã đánh dấu chưa đọc"
   },
   "mergeForward": {
     "selectedCount": "Đã chọn <num>{{count}}</num> tin nhắn",
@@ -290,7 +293,8 @@
     "ackDing": "Không thể xác nhận DING",
     "approvalAction": "Không thể xử lý phê duyệt",
     "clipboardUnsupported": "Trình duyệt không hỗ trợ sao chép tự động",
-    "copyFailed": "Không thể sao chép nội dung"
+    "copyFailed": "Không thể sao chép nội dung",
+    "markUnread": "Không thể đánh dấu chưa đọc"
   },
   "contacts": {
     "tab": "Bạn bè",

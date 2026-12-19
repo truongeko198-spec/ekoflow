@@ -223,9 +223,13 @@ export function useWorkspace() {
     setIncomingCall((prev) => (!huddleId || prev?.huddle_id === huddleId ? null : prev));
   }, []);
 
+  // Chats the person just marked unread: don't auto-read them again until they leave and come back.
+  const suppressAutoReadRef = useRef<Set<string>>(new Set());
+
   const markChannelAsReadOptimized = useCallback(
     async (channelId: string, visibleMessages?: ChatMessage[]) => {
       if (!getAuthToken() || !channelId) return;
+      if (suppressAutoReadRef.current.has(channelId)) return;
       const targetChannel = channelsRef.current.find((c) => c.id === channelId);
       const prevUnread = targetChannel?.unread_count || 0;
       const prevMention = targetChannel?.mention_count || 0;
@@ -503,6 +507,13 @@ export function useWorkspace() {
       loadMessages(activeChannelId);
     }
   }, [authenticated, activeChannelId, channels, messagesByChannel, loadMessages]);
+
+  useEffect(() => {
+    // Leaving a chat ends its "keep unread" hold; opening it again reads it as usual.
+    suppressAutoReadRef.current.forEach((id) => {
+      if (id !== activeChannelId) suppressAutoReadRef.current.delete(id);
+    });
+  }, [activeChannelId]);
 
   useEffect(() => {
     if (authenticated && activeTab === 'chat' && activeChannelId) {
@@ -988,6 +999,22 @@ export function useWorkspace() {
     [refreshBootstrap],
   );
 
+  const markChannelUnread = useCallback(async (channelId: string, messageId?: string) => {
+    suppressAutoReadRef.current.add(channelId);
+    try {
+      const res = await api.markChannelUnread(channelId, messageId);
+      setChannels((prev) =>
+        prev.map((c) =>
+          c.id === channelId ? { ...c, unread_count: res.unread_count, mention_count: res.mention_count } : c,
+        ),
+      );
+      return res;
+    } catch (err) {
+      suppressAutoReadRef.current.delete(channelId);
+      throw err;
+    }
+  }, []);
+
   const joinOrganization = useCallback(
     async (orgCode: string) => {
       const res = await api.joinOrg(orgCode);
@@ -1285,6 +1312,7 @@ export function useWorkspace() {
     setNeedsOnboarding,
     createOrganization,
     joinOrganization,
+    markChannelUnread,
     acceptOrgInvite,
     switchOrganization,
     departments,
