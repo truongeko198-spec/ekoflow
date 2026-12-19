@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { startDataRetention } from './utils/dataRetention.mjs';
+import { startOrphanChatFileSweep } from './utils/chatFileSweep.mjs';
 import { runDueChatReminders } from './utils/chatReminders.mjs';
 import { AUTO_DELETE_CHOICES, describeAutoDelete, runAutoDeleteMessages } from './utils/chatAutoDelete.mjs';
 import { compressResponses, staticCompressed } from './utils/httpCompression.mjs';
@@ -3596,7 +3597,31 @@ const THUMB_TYPES = new Set(['image/webp', 'image/jpeg', 'image/png']);
 // Pictures get a small preview; videos get a still frame shown before they play.
 const THUMB_PARENT_TYPES = /^(image\/(png|jpe?g|webp|avif|bmp|heic|heif)|video\/(mp4|webm|quicktime|ogg|x-matroska|3gpp))$/i;
 
-app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files', 40), (req, res) => {
+// Checked before multer writes anything: a company that is already full, or a request whose
+// declared size would not fit, is refused without first putting up to 40 x 200 MB on disk.
+// The exact check on the received bytes still runs in the handler.
+function chatUploadQuotaPrecheck(req, res, next) {
+  let declared = Number(req.headers['content-length']);
+  if (!Number.isFinite(declared) || declared < 0) declared = 0;
+  try {
+    // Multipart framing adds a little to the body; allow for it so a file that exactly fits passes.
+    assertOrgStorageQuota(db, getUserOrgId(req), Math.max(0, declared - 64 * 1024));
+  } catch (err) {
+    if (err?.status === 413 || err?.status === 403) {
+      res.set('Connection', 'close');
+      return res.status(err.status).json({
+        error: err.message,
+        code: err.code,
+        quota_bytes: err.quota_bytes,
+        used_bytes: err.used_bytes,
+      });
+    }
+    return next(err);
+  }
+  next();
+}
+
+app.post('/api/upload', requirePermission(db, 'chat:write'), chatUploadQuotaPrecheck, upload.array('files', 40), (req, res) => {
   const channelId = req.body?.channel_id || null;
   const compressed = req.body?.compressed === 'true' || req.body?.compressed === '1' ? 1 : 0;
   const allUploaded = req.files || [];
@@ -9662,6 +9687,15 @@ const activeIntervals = [];
 const LISTEN_HOST = String(process.env.EKOFLOW_HOST || '0.0.0.0').trim() || '0.0.0.0';
 startDataRetention(db, {
   firstDelayMs: Number(process.env.EKOFLOW_RETENTION_FIRST_DELAY_MS) || 60_000,
+});
+startOrphanChatFileSweep(db, {
+  uploadsDir: UPLOADS_DIR,
+  everyMs: Number(process.env.EKOFLOW_ORPHAN_SWEEP_MS) || 86400_000,
+  firstDelayMs: Number(process.env.EKOFLOW_ORPHAN_SWEEP_FIRST_DELAY_MS) || 5 * 60_000,
+  graceMs:
+    process.env.EKOFLOW_ORPHAN_FILE_GRACE_MS !== undefined && process.env.EKOFLOW_ORPHAN_FILE_GRACE_MS !== ''
+      ? Number(process.env.EKOFLOW_ORPHAN_FILE_GRACE_MS)
+      : undefined,
 });
 
 server.listen(PORT, LISTEN_HOST, () => {
