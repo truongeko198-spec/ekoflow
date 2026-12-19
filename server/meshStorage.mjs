@@ -1047,6 +1047,7 @@ export function rewrapOrgMeshManifests(db, orgId = 'org-ekotech', options = {}) 
   const oid = orgId || 'org-ekotech';
   const batchSize = Math.max(1, Math.min(2000, Number(options?.batchSize) || 500));
   const failedItems = Array.isArray(options?.failedItems) ? options.failedItems : null;
+  const onFailure = typeof options?.onFailure === 'function' ? options.onFailure : null;
   const activeDek = ensureOrgDek(db, oid);
   const selectBatch = db.prepare(
     "SELECT id, org_id, key_envelope_json, org_key_version FROM mesh_manifests WHERE COALESCE(org_id, 'org-ekotech') = ? AND COALESCE(e2ee_mode, 'server') = 'server' AND id > ? ORDER BY id ASC LIMIT ?",
@@ -1075,14 +1076,14 @@ export function rewrapOrgMeshManifests(db, orgId = 'org-ekotech', options = {}) 
           upd.run(JSON.stringify(env), activeDek.keyVersion, r.id);
           rewrapped++;
         } catch (err) {
-          if (failedItems) {
-            failedItems.push({
-              table: 'mesh_manifests',
-              column: 'key_envelope_json',
-              id: r.id,
-              error: err?.message || String(err),
-            });
-          }
+          const item = {
+            table: 'mesh_manifests',
+            column: 'key_envelope_json',
+            id: r.id,
+            error: err?.message || String(err),
+          };
+          if (onFailure) onFailure(item);
+          else if (failedItems) failedItems.push(item);
         }
       }
       db.exec('COMMIT');

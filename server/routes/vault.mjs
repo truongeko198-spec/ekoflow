@@ -32,6 +32,7 @@ import {
   secretAad,
 } from '../cryptoVault.mjs';
 import { rewrapOrgMeshManifests } from '../meshStorage.mjs';
+import { getOrgGeminiKeyRow } from '../utils/orgAiSettings.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -213,15 +214,16 @@ export function createVaultRouter({ db }) {
 
     let secretsEncryptedNow = 0;
     const now = new Date().toISOString();
-    const botKeyRow = db.prepare("SELECT value FROM bot_settings WHERE key = 'gemini_api_key'").get();
+    // Chỉ khóa Gemini của chính công ty này (khóa cũ 'gemini_api_key' chỉ thuộc org-ekotech).
+    const botKeyRow = getOrgGeminiKeyRow(db, orgId);
     if (botKeyRow?.value && !String(botKeyRow.value).startsWith('ekov1:')) {
       const enc = encryptSecret(botKeyRow.value, {
         db,
         orgId,
         context: 'vault:secrets',
-        aad: secretAad('bot_settings', 'value', 'gemini_api_key'),
+        aad: secretAad('bot_settings', 'value', botKeyRow.key),
       });
-      db.prepare("UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = 'gemini_api_key'").run(enc, now);
+      db.prepare('UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = ?').run(enc, now, botKeyRow.key);
       secretsEncryptedNow++;
     }
 
@@ -280,6 +282,7 @@ export function createVaultRouter({ db }) {
       mesh_manifests: 0,
     };
     const failedItems = [];
+    const MAX_REPORTED_FAILURES = 200;
 
     let keyVersion = 0;
     let rotatedAt = now;
@@ -294,7 +297,10 @@ export function createVaultRouter({ db }) {
       throw err;
     }
 
+    let failedCount = 0;
     const recordFailure = (table, column, id, err) => {
+      failedCount++;
+      if (failedItems.length >= MAX_REPORTED_FAILURES) return;
       failedItems.push({
         table,
         column,
@@ -303,7 +309,9 @@ export function createVaultRouter({ db }) {
       });
     };
 
-    const runBatchedCursor = (fetchBatch, cursorField, processRow) => {
+    // Đọc từng lô theo con trỏ (không nạp cả bảng). Mỗi dòng lỗi chỉ được ghi vào failedItems,
+    // không làm hỏng lô hay dừng cả lần xoay: DEK mới đã được tạo nên phải xử lý hết các bảng.
+    const runBatchedCursor = (table, fetchBatch, cursorField, processRow) => {
       let lastCursor = '';
       while (true) {
         const rows = fetchBatch(lastCursor, BATCH_SIZE);
@@ -311,25 +319,31 @@ export function createVaultRouter({ db }) {
         lastCursor = String(rows[rows.length - 1][cursorField]);
 
         db.exec('BEGIN IMMEDIATE');
-        try {
-          for (const row of rows) {
+        for (const row of rows) {
+          try {
             processRow(row);
+          } catch (err) {
+            recordFailure(table, '*', row[cursorField], err);
           }
+        }
+        try {
           db.exec('COMMIT');
         } catch (err) {
           try { db.exec('ROLLBACK'); } catch {}
-          throw err;
+          for (const row of rows) recordFailure(table, '*', row[cursorField], err);
         }
       }
     };
 
     // 1. bot_settings (scoped orgId:* + legacy global keys when orgId === 'org-ekotech')
     const selectBotBatch = db.prepare(
-      "SELECT key, value FROM bot_settings WHERE (key LIKE ? OR (? = 'org-ekotech' AND key IN ('gemini_api_key', 'rtc_turn_pass', 'push_vapid_private', 'vapid_private_key'))) AND value != '' AND key > ? ORDER BY key ASC LIMIT ?",
+      "SELECT key, value FROM bot_settings WHERE (substr(key, 1, length(?)) = ? OR (? = 'org-ekotech' AND key IN ('gemini_api_key', 'rtc_turn_pass', 'push_vapid_private', 'vapid_private_key'))) AND value != '' AND key > ? ORDER BY key ASC LIMIT ?",
     );
+    const orgKeyPrefix = `${orgId}:`;
     const updBot = db.prepare('UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = ?');
     runBatchedCursor(
-      (cursor, limit) => selectBotBatch.all(`${orgId}:%`, orgId, cursor, limit),
+      'bot_settings',
+      (cursor, limit) => selectBotBatch.all(orgKeyPrefix, orgKeyPrefix, orgId, cursor, limit),
       'key',
       (row) => {
         const isGemini = row.key === 'gemini_api_key' || row.key === `${orgId}:gemini_api_key`;
@@ -355,6 +369,7 @@ export function createVaultRouter({ db }) {
     );
     const updWh = db.prepare('UPDATE enterprise_webhooks SET secret = ?, updated_at = ? WHERE id = ?');
     runBatchedCursor(
+      'enterprise_webhooks',
       (cursor, limit) => selectWhBatch.all(orgId, cursor, limit),
       'id',
       (w) => {
@@ -385,6 +400,7 @@ export function createVaultRouter({ db }) {
       `SELECT id, org_id, ${MAIL_SECRET_COLS.join(', ')} FROM mail_accounts WHERE COALESCE(org_id, 'org-ekotech') = ? AND id > ? ORDER BY id ASC LIMIT ?`,
     );
     runBatchedCursor(
+      'mail_accounts',
       (cursor, limit) => selectMailBatch.all(orgId, cursor, limit),
       'id',
       (row) => {
@@ -419,6 +435,7 @@ export function createVaultRouter({ db }) {
     );
     const updOAuth = db.prepare('UPDATE mail_oauth_apps SET client_secret_enc = ?, updated_at = ? WHERE id = ?');
     runBatchedCursor(
+      'mail_oauth_apps',
       (cursor, limit) => selectOAuthBatch.all(orgId, cursor, limit),
       'id',
       (a) => {
@@ -443,6 +460,7 @@ export function createVaultRouter({ db }) {
       );
       const updR2 = db.prepare('UPDATE r2_buffer_configs SET secret_key_enc = ?, updated_at = ? WHERE org_id = ?');
       runBatchedCursor(
+        'r2_buffer_configs',
         (cursor, limit) => selectR2Batch.all(cursor, limit),
         'org_id',
         (r) => {
@@ -464,6 +482,7 @@ export function createVaultRouter({ db }) {
       );
       const updTotp = db.prepare('UPDATE users SET totp_secret_enc = ? WHERE id = ?');
       runBatchedCursor(
+        'users',
         (cursor, limit) => selectTotpBatch.all(cursor, limit),
         'id',
         (u) => {
@@ -487,6 +506,7 @@ export function createVaultRouter({ db }) {
     );
     const updMsg = db.prepare('UPDATE messages SET content = ? WHERE id = ?');
     runBatchedCursor(
+      'messages',
       (cursor, limit) => selectMsgBatch.all(orgId, cursor, limit),
       'id',
       (m) => {
@@ -507,6 +527,7 @@ export function createVaultRouter({ db }) {
     );
     const updDoc = db.prepare('UPDATE docs SET blocks_json = ? WHERE id = ?');
     runBatchedCursor(
+      'docs',
       (cursor, limit) => selectDocBatch.all(orgId, cursor, limit),
       'id',
       (d) => {
@@ -527,6 +548,7 @@ export function createVaultRouter({ db }) {
     );
     const updRev = db.prepare('UPDATE doc_revisions SET blocks_json = ? WHERE id = ?');
     runBatchedCursor(
+      'doc_revisions',
       (cursor, limit) => selectRevBatch.all(orgId, cursor, limit),
       'id',
       (r) => {
@@ -544,7 +566,7 @@ export function createVaultRouter({ db }) {
     // 9. mesh_manifests (batched + error-resilient inside rewrapOrgMeshManifests)
     breakdown.mesh_manifests = rewrapOrgMeshManifests(db, orgId, {
       batchSize: BATCH_SIZE,
-      failedItems,
+      onFailure: (item) => recordFailure(item.table, item.column, item.id, { message: item.error }),
     });
 
     const reencryptedSecrets =
@@ -571,7 +593,7 @@ export function createVaultRouter({ db }) {
         reencrypted_fields: reencryptedFields,
         reencrypted_manifests: breakdown.mesh_manifests,
         reencrypted_total: reencryptedTotal,
-        failed_count: failedItems.length,
+        failed_count: failedCount,
         failed_items: failedItems,
         breakdown,
       },
@@ -586,7 +608,7 @@ export function createVaultRouter({ db }) {
       reencrypted_fields: reencryptedFields,
       reencrypted_manifests: breakdown.mesh_manifests,
       reencrypted_total: reencryptedTotal,
-      failed_count: failedItems.length,
+      failed_count: failedCount,
       failed_items: failedItems,
       breakdown,
     });
