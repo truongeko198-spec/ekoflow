@@ -139,6 +139,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
   const [copiedInviteId, setCopiedInviteId] = useState<string | null>(null);
   const [reqRoleMap, setReqRoleMap] = useState<Record<string, 'member' | 'manager' | 'guest' | 'admin'>>({});
   const [reqBusyId, setReqBusyId] = useState<string | null>(null);
+  const [joinSeatError, setJoinSeatError] = useState<string | null>(null);
 
   useEffect(() => {
     if (data.organization) {
@@ -231,6 +232,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
 
     const usedSeats = data.users.filter((u) => u.active && u.id !== 'u-ekobot').length;
     const maxSeats = data.organization?.max_users || 15;
+    const remainingSeats = Math.max(0, maxSeats - usedSeats);
 
     return (
       <div className="space-y-4">
@@ -770,6 +772,61 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               <h3 className="text-sm font-bold">
                 {t('invites.pendingRequestsTitle', { count: joinRequests.filter((r) => r.status === 'pending').length })}
               </h3>
+              <div
+                data-testid="admin-join-requests-seats"
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-[11px] ${
+                  remainingSeats === 0
+                    ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-300'
+                    : 'border-emerald-200 bg-emerald-50/70 text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/20 dark:text-emerald-300'
+                }`}
+              >
+                <span className="font-medium">
+                  {remainingSeats > 0
+                    ? t('invites.seatsRemaining', { remaining: remainingSeats, used: usedSeats, max: maxSeats })
+                    : t('invites.seatsFull', { used: usedSeats, max: maxSeats })}
+                </span>
+                {remainingSeats === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBillingReason(t('invites.seatLimitExceeded', { used: usedSeats, max: maxSeats }));
+                      setBillingModalOpen(true);
+                    }}
+                    className="px-2 py-0.5 rounded bg-amber-600 text-white font-semibold hover:bg-amber-700 cursor-pointer shrink-0"
+                  >
+                    {t('invites.upgradeSeatsBtn')}
+                  </button>
+                )}
+              </div>
+              {joinSeatError && (
+                <div
+                  data-testid="admin-join-requests-seat-error"
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-red-700 dark:border-red-800/50 dark:bg-red-950/30 dark:text-red-300"
+                >
+                  <span className="font-medium">{joinSeatError}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBillingReason(joinSeatError);
+                        setBillingModalOpen(true);
+                      }}
+                      className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700 cursor-pointer"
+                    >
+                      {t('invites.upgradeSeatsBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setJoinSeatError(null)}
+                      aria-label={t('common:actions.close')}
+                      className="px-1.5 py-0.5 rounded border border-red-200 text-red-600 hover:bg-red-100 cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="space-y-2 max-h-72 overflow-y-auto">
                 {joinRequests.filter((r) => r.status === 'pending').length === 0 ? (
                   <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -836,6 +893,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                               disabled={reqBusyId === req.id}
                               onClick={async () => {
                                 setReqBusyId(req.id);
+                                setJoinSeatError(null);
                                 try {
                                   await api.adminDecideJoinRequest(req.id, 'approved', chosenRole);
                                   setJoinRequests((prev) => prev.filter((item) => item.id !== req.id));
@@ -843,7 +901,15 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                                   onRefreshBootstrap();
                                   onNotice(t('invites.approvedNotice'));
                                 } catch (err: any) {
-                                  onNotice(err?.message || t('invites.actionError'));
+                                  if (err?.status === 402 || err?.code === 'SEAT_LIMIT_EXCEEDED') {
+                                    const msg = err?.message || t('invites.seatLimitExceeded', { used: usedSeats, max: maxSeats });
+                                    setJoinSeatError(msg);
+                                    onNotice(msg);
+                                    setBillingReason(msg);
+                                    setBillingModalOpen(true);
+                                  } else {
+                                    onNotice(err?.message || t('invites.actionError'));
+                                  }
                                 } finally {
                                   setReqBusyId(null);
                                 }
@@ -867,6 +933,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
           onClose={() => setBillingModalOpen(false)}
           reasonMessage={billingReason}
           onUpgraded={async () => {
+            setJoinSeatError(null);
             await onReload();
             onRefreshBootstrap();
             onNotice(t('members.seatsUnlockedNotice'));
