@@ -330,10 +330,20 @@ async function run() {
       assert.equal(verifyRes.data.integrity, 'ok');
       assert.equal(verifyRes.data.sha256_match, true);
 
-      const dlRes = await fetch(
+      // A session token in the URL no longer opens the download.
+      const tokenInUrl = await fetch(
         `${BASE}/api/admin/vault/backups/${backup.id}/download?token=${encodeURIComponent(admin.token)}`,
       );
+      assert.equal(tokenInUrl.status, 401);
+      const ticketRes = await fetch(`${BASE}/api/admin/vault/backups/${backup.id}/download-ticket`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${admin.token}` },
+      });
+      assert.equal(ticketRes.status, 200);
+      const { url } = await ticketRes.json();
+      const dlRes = await fetch(`${BASE}${url}`);
       assert.equal(dlRes.status, 200);
+      assert.equal((await fetch(`${BASE}${url}`)).status, 401, 'a ticket works only once');
       const dlBuf = Buffer.from(await dlRes.arrayBuffer());
       assert.equal(Buffer.compare(dlBuf, diskBak), 0);
     });
