@@ -5786,6 +5786,15 @@ app.post('/api/polls', requirePermission(db, 'chat:write'), (req, res) => {
   const rawPollMsg = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(msgId);
   const msg = enrichMessageForUser(rawPollMsg, req.user.id);
   broadcast('message:created', serializeMessageForBroadcast(rawPollMsg), null, { orgId: getUserOrgId(req) });
+  // A poll is a message like any other: the chat hears about it.
+  notifyMessageRecipients({
+    channel: access.channel,
+    sender: req.user,
+    content: `📊 Bình chọn: ${cleanQuestion}`,
+    mentions: [],
+    orgId: access.channel.org_id || getUserOrgId(req),
+    messageId: msgId,
+  });
   res.status(201).json({ poll: serializePoll(db.prepare('SELECT * FROM polls WHERE id = ?').get(pollId), req.user.id), message: msg });
 });
 
