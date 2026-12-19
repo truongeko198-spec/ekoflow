@@ -3055,11 +3055,13 @@ export function enrichChannelForUser(channel, userId) {
       : 'all';
   const mutedUntil = !muteExpired && notifMode === 'mute' ? myMem?.muted_until || null : null;
   const lastMsg = db
-    .prepare('SELECT content, msg_type, recalled, created_at FROM messages WHERE channel_id = ? AND thread_root_id IS NULL ORDER BY created_at DESC LIMIT 1')
+    .prepare('SELECT id, channel_id, content, msg_type, recalled, created_at FROM messages WHERE channel_id = ? AND thread_root_id IS NULL ORDER BY created_at DESC LIMIT 1')
     .get(channel.id);
   let lastPreview = '';
   if (lastMsg) {
-    lastPreview = lastMsg.recalled ? 'Tin nhắn đã thu hồi' : (lastMsg.content || 'Đã gửi tệp đính kèm');
+    // With field encryption on, the stored text is a code: show the readable text.
+    const lastText = lastMsg.recalled ? '' : serializeMessage({ ...lastMsg, org_id: channel.org_id })?.content;
+    lastPreview = lastMsg.recalled ? 'Tin nhắn đã thu hồi' : (lastText || 'Đã gửi tệp đính kèm');
   }
 
   let unreadCount = 0;

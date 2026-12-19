@@ -3211,6 +3211,8 @@ app.post('/api/messages/:id/recall', requireAuth, (req, res) => {
   res.json(updated);
 });
 
+const MAX_FORWARD_TARGETS = 20;
+
 app.post('/api/messages/:id/forward', requirePermission(db, 'chat:write'), (req, res) => {
   const orig = db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.id);
   if (!orig || orig.recalled) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hợp lệ để chuyển tiếp' });
@@ -3218,8 +3220,16 @@ app.post('/api/messages/:id/forward', requirePermission(db, 'chat:write'), (req,
   // private group's or someone else's DM's message into a chat you can see.
   const origRow = db.prepare('SELECT * FROM channels WHERE id = ?').get(orig.channel_id);
   if (!origRow || !canAccessChannel(origRow, req.user)) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hợp lệ để chuyển tiếp' });
-  const targetIds = Array.isArray(req.body?.target_channel_ids) ? req.body.target_channel_ids : [];
+  const targetIds = Array.isArray(req.body?.target_channel_ids)
+    ? [...new Set(req.body.target_channel_ids.map((x) => String(x || '').trim()).filter(Boolean))]
+    : [];
   if (targetIds.length === 0) return res.status(400).json({ error: 'Chọn ít nhất 1 kênh đích' });
+  if (targetIds.length > MAX_FORWARD_TARGETS) {
+    return res.status(400).json({ error: `Mỗi lần chuyển tiếp tối đa ${MAX_FORWARD_TARGETS} cuộc trò chuyện`, code: 'FORWARD_TOO_MANY' });
+  }
+  // The original may be stored encrypted for its own id and company: forward the readable
+  // text and encrypt it again for each copy, or the copy shows a garbled code.
+  const plainContent = serializeMessage(orig)?.content ?? '';
 
   const origChannel = db.prepare('SELECT name FROM channels WHERE id = ?').get(orig.channel_id);
   const origSender = db.prepare('SELECT name FROM users WHERE id = ?').get(orig.sender_id);
@@ -3241,14 +3251,28 @@ app.post('/api/messages/:id/forward', requirePermission(db, 'chat:write'), (req,
       continue;
     }
     const id = `msg-${uuid().slice(0, 8)}`;
+    const targetOrgId = targetCh.org_id || 'org-ekotech';
+    const storedContent =
+      process.env.EKOFLOW_FIELD_ENCRYPTION === '1' && plainContent
+        ? encryptField(plainContent, { db, orgId: targetOrgId, aad: `msg:${id}` })
+        : plainContent;
     db.prepare(
       `INSERT INTO messages (id,channel_id,sender_id,content,forwarded_from_json,attachments_json,cloud_files_json,mentions_json,reactions_json,is_pinned,is_urgent,recalled,msg_type,created_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    ).run(id, tid, req.user.id, orig.content, JSON.stringify(forwardedMeta), orig.attachments_json, orig.cloud_files_json, '[]', '{}', 0, 0, 0, 'user', now);
+    ).run(id, tid, req.user.id, storedContent, JSON.stringify(forwardedMeta), orig.attachments_json, orig.cloud_files_json, '[]', '{}', 0, 0, 0, 'user', now);
     grantAttachmentsToChannel(req.user, orig.attachments_json, tid);
     const rawRow = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(id);
     created.push(enrichMessageForUser(rawRow, req.user.id));
     broadcast('message:created', serializeMessageForBroadcast(rawRow), null, { orgId: targetCh.org_id || getUserOrgId(req) });
+    // The people in the target chat hear about it like any new message.
+    notifyMessageRecipients({
+      channel: targetCh,
+      sender: req.user,
+      content: `↪ ${plainContent || 'Đã chuyển tiếp một tệp'}`,
+      mentions: [],
+      orgId: targetCh.org_id || getUserOrgId(req),
+      messageId: id,
+    });
   }
   if (created.length === 0 && skipped.length > 0) {
     return res.status(skipped[0].code === 'SLOW_MODE' ? 429 : 403).json({ error: skipped[0].error, code: skipped[0].code, forwarded: [], skipped });
@@ -3275,15 +3299,20 @@ app.post('/api/messages/merge-forward', requirePermission(db, 'chat:write'), (re
     }
     return readableChannel.get(cid);
   };
-  const usersMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
+  if (message_ids.length > 100) {
+    return res.status(400).json({ error: 'Mỗi lần gộp tối đa 100 tin nhắn', code: 'MERGE_TOO_MANY' });
+  }
+  const senderName = (uid) => db.prepare('SELECT name FROM users WHERE id = ?').get(uid)?.name || 'Thành viên';
   const items = [];
-  for (const mid of message_ids) {
+  for (const mid of [...new Set(message_ids.map((x) => String(x || '')))]) {
     const m = db.prepare('SELECT * FROM messages WHERE id = ? AND recalled = 0').get(mid);
     if (m && canReadChannelId(m.channel_id)) {
+      // Stored text can be encrypted for the original message: copy the readable text.
+      const text = serializeMessage(m)?.content || '';
       items.push({
         id: m.id,
-        senderName: usersMap.get(m.sender_id) || 'Thành viên',
-        content: m.content || (m.attachments_json !== '[]' ? '[Tệp đính kèm]' : ''),
+        senderName: senderName(m.sender_id),
+        content: text || (m.attachments_json !== '[]' ? '[Tệp đính kèm]' : ''),
         createdAt: m.created_at,
       });
     }
@@ -3316,6 +3345,14 @@ app.post('/api/messages/merge-forward', requirePermission(db, 'chat:write'), (re
   const rawRow = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(id);
   const msg = enrichMessageForUser(rawRow, req.user.id);
   broadcast('message:created', serializeMessageForBroadcast(rawRow), null, { orgId: targetCh.org_id || getUserOrgId(req) });
+  notifyMessageRecipients({
+    channel: targetCh,
+    sender: req.user,
+    content: `${title} (${items.length} tin nhắn)`,
+    mentions: [],
+    orgId: targetCh.org_id || getUserOrgId(req),
+    messageId: id,
+  });
   res.status(201).json(msg);
 });
 
@@ -3457,7 +3494,7 @@ function notifyReactionToAuthor(message, channel, reactor, emoji) {
     const dndRow = db.prepare('SELECT dnd_until FROM users WHERE id = ?').get(authorId);
     if (isDndActive(prefs) || (dndRow?.dnd_until && new Date(dndRow.dnd_until).getTime() > Date.now())) return;
     const orgId = channel.org_id === PERSONAL_CHANNEL_ORG ? null : channel.org_id || null;
-    const snippet = String(message.content || '').trim().slice(0, 80) || 'tệp đính kèm';
+    const snippet = String(serializeMessage(message)?.content || '').trim().slice(0, 80) || 'tệp đính kèm';
     createNotification(db, broadcast, {
       user_id: authorId,
       org_id: orgId,
