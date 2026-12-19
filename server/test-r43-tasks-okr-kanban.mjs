@@ -40,7 +40,7 @@ async function waitForHealth() {
 }
 
 function spawnServer() {
-  return spawn('node', ['server/index.mjs'], {
+  const child = spawn('node', ['server/index.mjs'], {
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -53,6 +53,10 @@ function spawnServer() {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  // Đọc hết log của server, nếu không bộ đệm pipe đầy và server treo (Windows).
+  child.stdout.on('data', () => {});
+  child.stderr.on('data', () => {});
+  return child;
 }
 
 async function stopServer(proc) {
@@ -353,6 +357,51 @@ try {
     assert.equal(adminAfter.status, 200);
     assert.equal(adminAfter.json.total, adminBefore.json.total);
     assert.ok(!adminAfter.json.items.some((t) => t.id === privTask.json.id || t.id === trashTask.json.id));
+  });
+
+  await step('9. Walking every page (limit=1) with filters never returns another user\'s private task', async () => {
+    const KEY = `r43-walk-${Date.now()}`;
+    const privIds = [];
+    for (let i = 0; i < 3; i++) {
+      const r = await m1Api('POST', '/api/tasks', { title: `${KEY} private ${i}`, status: 'todo', visibility: 'private' });
+      assert.equal(r.status, 201, r.text);
+      privIds.push(r.json.id);
+    }
+    const pub = await m1Api('POST', '/api/tasks', { title: `${KEY} public`, status: 'todo' });
+    assert.equal(pub.status, 201, pub.text);
+
+    const walk = async (api, query) => {
+      const seen = [];
+      let offset = 0;
+      let total = null;
+      for (let guard = 0; guard < 500; guard++) {
+        const r = await api('GET', `/api/tasks?paginated=1&limit=1&offset=${offset}${query}`);
+        assert.equal(r.status, 200, r.text);
+        if (total === null) total = r.json.total;
+        assert.equal(r.json.total, total, 'total phải giữ nguyên giữa các trang');
+        seen.push(...r.json.items.map((t) => t.id));
+        if (!r.json.has_more) break;
+        offset = r.json.next_offset;
+      }
+      return { seen, total };
+    };
+
+    for (const query of ['', `&q=${encodeURIComponent(KEY)}`, `&q=${encodeURIComponent(KEY)}&status=todo`]) {
+      const plain = await m2Api('GET', `/api/tasks?${query.slice(1)}`);
+      assert.equal(plain.status, 200, plain.text);
+      const { seen, total } = await walk(m2Api, query);
+      assert.equal(new Set(seen).size, seen.length, 'không được trùng việc giữa các trang');
+      assert.equal(seen.length, total);
+      assert.equal(total, plain.json.length, 'tổng có phân trang phải bằng danh sách không phân trang');
+      assert.ok(!seen.some((id) => privIds.includes(id)), `lộ việc riêng tư khi phân trang (query="${query}")`);
+    }
+    const filtered = await walk(m2Api, `&q=${encodeURIComponent(KEY)}`);
+    assert.deepEqual(filtered.seen, [pub.json.id]);
+
+    // Chủ việc vẫn thấy đủ 3 việc riêng tư + 1 việc công khai
+    const own = await walk(m1Api, `&q=${encodeURIComponent(KEY)}`);
+    assert.equal(own.total, 4);
+    assert.ok(privIds.every((id) => own.seen.includes(id)));
   });
 
   console.log(`\nALL R43 TESTS PASSED (${passed}/${passed})`);

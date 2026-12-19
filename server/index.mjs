@@ -3358,8 +3358,8 @@ app.get('/api/tasks', requireAuth, (req, res) => {
   const rawRows = db
     .prepare(`SELECT * FROM tasks WHERE ${whereSql} ORDER BY position ASC, created_at DESC`)
     .all(...params);
-  const accessCtx = buildTaskAccessContext(db, req.user, orgId);
-  const visibleRows = rawRows.filter((row) => canViewTaskWith(accessCtx, row));
+  // Lọc quyền xem trước khi đếm và cắt trang, để việc riêng tư không lọt vào total hay trang nào.
+  const visibleRows = filterVisibleTasks(db, req.user, rawRows, orgId);
 
   if (!hasPagingParams) {
     return res.json(visibleRows.map(serializeTask));
