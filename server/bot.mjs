@@ -85,8 +85,8 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
     const remText = m?.[1]?.trim() || 'Kiểm tra công việc';
     const remId = `rem-${uuid().slice(0, 8)}`;
     const remindAt = new Date(Date.now() + 3600000).toISOString();
-    db.prepare('INSERT INTO reminders (id,user_id,channel_id,text,remind_at,done,created_at) VALUES (?,?,?,?,?,?,?)')
-      .run(remId, user.id, channelId, remText, remindAt, 0, new Date().toISOString());
+    db.prepare('INSERT INTO reminders (id,user_id,org_id,channel_id,text,remind_at,done,created_at) VALUES (?,?,?,?,?,?,?,?)')
+      .run(remId, user.id, orgId, channelId, remText, remindAt, 0, new Date().toISOString());
 
     title = 'Đã đặt Nhắc việc';
     summary = `EkoBot sẽ nhắc ${user.name}: "${remText}" sau 1 giờ.`;

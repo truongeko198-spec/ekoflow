@@ -29,6 +29,7 @@ import {
   ChevronLeft,
   Users,
   AlertTriangle,
+  AlarmClock,
   CheckCheck,
   MailOpen,
   Bell,
@@ -377,6 +378,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [threadRootId, setThreadRootId] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [forwardingMsg, setForwardingMsg] = useState<ChatMessage | null>(null);
+  const [remindMenuFor, setRemindMenuFor] = useState<string | null>(null);
   const [cloudPickerOpen, setCloudPickerOpen] = useState(false);
   const [readsMsgId, setReadsMsgId] = useState<string | null>(null);
   const [taskFromMsg, setTaskFromMsg] = useState<ChatMessage | null>(null);
@@ -721,6 +723,24 @@ export const ChatView: React.FC<ChatViewProps> = ({
       showNotice(t('actions.markUnreadSuccess'));
     } catch (err) {
       showNotice(err instanceof Error ? err.message : t('errors.markUnread'));
+    }
+  }
+
+  async function remindAboutMessage(m: ChatMessage, preset: '20m' | '1h' | 'tomorrow') {
+    setRemindMenuFor(null);
+    const when = new Date();
+    if (preset === '20m') when.setMinutes(when.getMinutes() + 20);
+    else if (preset === '1h') when.setHours(when.getHours() + 1);
+    else {
+      when.setDate(when.getDate() + 1);
+      when.setHours(9, 0, 0, 0);
+    }
+    const snippet = (m.content || t('reminder.attachmentFallback')).replace(/\s+/g, ' ').slice(0, 80);
+    try {
+      await api.createReminder({ message_id: m.id, text: snippet, remind_at: when.toISOString() });
+      showNotice(t('reminder.setFor', { time: formatTimeShort(when.toISOString()) }));
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('reminder.failed'));
     }
   }
 
@@ -2252,6 +2272,36 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         <button onClick={() => setForwardingMsg(m)} title={t('actions.forward')} className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer">
                           <Forward className="w-3.5 h-3.5" />
                         </button>
+                        {!String(m.id).startsWith('pending-') && (
+                          <span className="relative inline-flex">
+                            <button
+                              data-testid="chat-remind-msg-btn"
+                              onClick={() => setRemindMenuFor(remindMenuFor === m.id ? null : m.id)}
+                              title={t('reminder.remindMe')}
+                              aria-label={t('reminder.remindMe')}
+                              className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                            >
+                              <AlarmClock className="w-3.5 h-3.5" />
+                            </button>
+                            {remindMenuFor === m.id && (
+                              <span
+                                className="absolute right-0 top-full mt-1 z-30 flex flex-col min-w-[150px] rounded-lg border shadow-lg py-1 text-xs"
+                                style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+                              >
+                                {(['20m', '1h', 'tomorrow'] as const).map((p) => (
+                                  <button
+                                    key={p}
+                                    type="button"
+                                    onClick={() => void remindAboutMessage(m, p)}
+                                    className="text-left px-3 py-1.5 hover:bg-[var(--bg-hover)] cursor-pointer"
+                                  >
+                                    {t(`reminder.preset.${p}`)}
+                                  </button>
+                                ))}
+                              </span>
+                            )}
+                          </span>
+                        )}
                         {onMarkUnread && !m.thread_root_id && !String(m.id).startsWith('pending-') && (
                           <button
                             data-testid="chat-mark-unread-btn"

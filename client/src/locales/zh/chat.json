@@ -351,5 +351,16 @@
     "hint": "慢速模式已开启：每条消息间隔 {{time}}",
     "seconds": "{{n}} 秒",
     "minutes": "{{n}} 分钟"
+  },
+  "reminder": {
+    "remindMe": "提醒我查看这条消息",
+    "setFor": "将在 {{time}} 提醒你",
+    "failed": "无法设置提醒",
+    "attachmentFallback": "带附件的消息",
+    "preset": {
+      "20m": "20 分钟后",
+      "1h": "1 小时后",
+      "tomorrow": "明天上午 9 点"
+    }
   }
 }
