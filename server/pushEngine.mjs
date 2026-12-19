@@ -238,6 +238,9 @@ export function buildPushPayload(db, userId, notification, prefs = getUserNotifi
 export async function dispatchWebPush(db, userId, notification) {
   try {
     if (!db || !userId || !notification) return { sent: 0, skipped: 'invalid' };
+    // Most people have no phone or browser registered for push: stop before any other lookup.
+    const hasSub = db.prepare('SELECT 1 FROM push_subscriptions WHERE user_id = ? LIMIT 1').get(userId);
+    if (!hasSub) return { sent: 0, skipped: 'no_subscriptions' };
     const prefs = getUserNotificationPrefs(db, userId);
     if (!prefs.push_enabled) return { sent: 0, skipped: 'push_disabled' };
     if (isCategoryMuted(prefs, notification.type)) return { sent: 0, skipped: 'category_muted' };

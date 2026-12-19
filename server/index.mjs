@@ -1979,6 +1979,7 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
         target_id: channel.id,
         urgent: Boolean(isUrgent),
         meta: msgMeta,
+        group: isUrgent ? null : { key: `chat:${channel.id}`, titleMany: (n) => `${n} tin nhắn mới từ ${sender.name}` },
       });
     } else if (isMentioned) {
       createNotification(db, broadcast, {
