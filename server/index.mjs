@@ -2824,6 +2824,18 @@ app.get('/api/messages/:id/thread', requireAuth, (req, res) => {
   res.json({ root: enrichMessageForUser(rootRow, req.user.id), replies });
 });
 
+// Long enough for a detailed update, short enough that one message can't bloat every chat load.
+const MAX_MESSAGE_CHARS = 10_000;
+function messageTooLong(res, text) {
+  if (String(text || '').length <= MAX_MESSAGE_CHARS) return false;
+  res.status(413).json({
+    error: `Tin nhắn quá dài (tối đa ${MAX_MESSAGE_CHARS.toLocaleString('vi-VN')} ký tự). Hãy chia nhỏ hoặc gửi dưới dạng tài liệu.`,
+    code: 'MESSAGE_TOO_LONG',
+    max_chars: MAX_MESSAGE_CHARS,
+  });
+  return true;
+}
+
 app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), async (req, res) => {
   const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
   if (!channel) return res.status(404).json({ error: 'Không tìm thấy kênh' });
@@ -2849,6 +2861,7 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     topic_id = null,
     is_silent = false,
   } = req.body || {};
+  if (messageTooLong(res, content)) return;
 
   if (!content.trim() && !card_type && (!attachments || attachments.length === 0) && (!cloud_files || cloud_files.length === 0)) {
     return res.status(400).json({ error: 'Nội dung tin nhắn trống' });
@@ -3004,6 +3017,12 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
   }
   if (content !== undefined && existing.sender_id !== req.user.id) {
     return res.status(403).json({ error: 'Chỉ người gửi mới có thể sửa nội dung tin nhắn' });
+  }
+  if (content !== undefined && messageTooLong(res, content)) return;
+  if (content !== undefined && !String(content).trim()) {
+    const hasFiles =
+      parseJson(existing.attachments_json, []).length > 0 || parseJson(existing.cloud_files_json, []).length > 0;
+    if (!hasFiles) return res.status(400).json({ error: 'Tin nhắn không được để trống. Muốn bỏ tin này thì hãy thu hồi hoặc xóa.' });
   }
 
   const orgId = chAccess.channel.org_id || getUserOrgId(req);
@@ -3265,9 +3284,31 @@ app.delete('/api/messages/:id', requireAuth, (req, res) => {
   if (existing.sender_id !== req.user.id && !isChannelGroupAdmin(db, chAccess.channel, req.user, hasPermission)) {
     return res.status(403).json({ error: 'Không có quyền xóa tin nhắn của người khác' });
   }
+  const delOrgId = chAccess.channel.org_id || getUserOrgId(req);
+  // A message that started a thread stays as a "deleted" placeholder so its replies keep their place.
+  const replyCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE thread_root_id = ?').get(existing.id)?.c || 0;
+  if (replyCount > 0) {
+    db.prepare(
+      "UPDATE messages SET recalled = 1, content = 'Tin nhắn đã bị xóa', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?",
+    ).run(new Date().toISOString(), existing.id);
+    db.prepare('DELETE FROM message_edit_history WHERE message_id = ?').run(existing.id);
+    const tomb = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(existing.id);
+    broadcast('message:updated', serializeMessageForBroadcast(tomb), null, { orgId: delOrgId });
+    return res.json({ ok: true, id: existing.id, kept_for_thread: true });
+  }
   db.prepare('DELETE FROM messages WHERE id = ?').run(req.params.id);
+  // Clear what pointed at it, so nothing shows a message that's gone.
+  for (const sql of [
+    'DELETE FROM message_edit_history WHERE message_id = ?',
+    'DELETE FROM saved_messages WHERE message_id = ?',
+    'DELETE FROM message_reads WHERE message_id = ?',
+  ]) {
+    try {
+      db.prepare(sql).run(req.params.id);
+    } catch {}
+  }
   broadcast('message:deleted', { id: req.params.id, channel_id: existing.channel_id }, null, {
-    orgId: chAccess.channel.org_id || getUserOrgId(req),
+    orgId: delOrgId,
   });
   res.json({ ok: true, id: req.params.id });
 });
@@ -9199,6 +9240,7 @@ app.post('/api/channels/:id/scheduled', requirePermission(db, 'chat:write'), (re
   if (postBlock && postBlock.code !== 'SLOW_MODE') return res.status(postBlock.status).json({ error: postBlock.error, code: postBlock.code });
   const content = String(req.body?.content || '').trim();
   if (!content) return res.status(400).json({ error: 'Thiếu nội dung tin nhắn hẹn giờ' });
+  if (messageTooLong(res, content)) return;
   const checkAt = validateScheduledSendAt(req.body?.send_at);
   if (!checkAt.ok) return res.status(400).json({ error: checkAt.error });
   const id = `sch-${uuid().slice(0, 8)}`;
