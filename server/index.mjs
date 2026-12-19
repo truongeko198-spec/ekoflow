@@ -3183,18 +3183,58 @@ app.delete('/api/messages/:id', requireAuth, (req, res) => {
   res.json({ ok: true, id: req.params.id });
 });
 
+// Tell the author someone reacted to their message (like Telegram), once per person and emoji,
+// and only if they'd get a normal message from that chat (not muted, not in Do Not Disturb).
+function notifyReactionToAuthor(message, channel, reactor, emoji) {
+  try {
+    const authorId = message.sender_id;
+    if (!authorId || authorId === reactor.id || authorId === 'u-ekobot') return;
+    if (message.msg_type === 'system' || Number(message.recalled || 0)) return;
+    const member = db.prepare('SELECT notification_mode, muted FROM channel_members WHERE channel_id = ? AND user_id = ?').get(channel.id, authorId);
+    if (channel.type !== 'channel' || member) {
+      const mode = member?.notification_mode || (member?.muted ? 'mute' : 'all');
+      if (mode === 'mute' || mode === 'mentions') return;
+    }
+    if (!canAccessChannel(channel, db.prepare('SELECT * FROM users WHERE id = ?').get(authorId))) return;
+    const prefs = getUserNotificationPrefs(db, authorId);
+    const dndRow = db.prepare('SELECT dnd_until FROM users WHERE id = ?').get(authorId);
+    if (isDndActive(prefs) || (dndRow?.dnd_until && new Date(dndRow.dnd_until).getTime() > Date.now())) return;
+    const orgId = channel.org_id === PERSONAL_CHANNEL_ORG ? null : channel.org_id || null;
+    const snippet = String(message.content || '').trim().slice(0, 80) || 'tệp đính kèm';
+    createNotification(db, broadcast, {
+      user_id: authorId,
+      org_id: orgId,
+      type: 'chat',
+      title: `${reactor.name} đã thả ${emoji} vào tin của bạn`,
+      body: snippet,
+      target_tab: 'chat',
+      target_type: 'message',
+      target_id: channel.id,
+      dedup_key: `reaction:${message.id}:${reactor.id}:${emoji}`,
+      meta: { channel_id: channel.id, message_id: message.id, reaction: emoji },
+    });
+  } catch {}
+}
+
 app.post('/api/messages/:id/reactions', requirePermission(db, 'chat:write'), (req, res) => {
   const existing = db.prepare('SELECT * FROM messages WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
   const chAccess = requireChannelAccess(db, req.user, existing.channel_id, canAccessChannel);
   if (!chAccess.ok) return res.status(chAccess.status).json({ error: chAccess.error });
-  const { emoji } = req.body || {};
+  const emoji = String(req.body?.emoji || '').trim();
   if (!emoji) return res.status(400).json({ error: 'Thiếu emoji' });
+  // One emoji (or a short shortcode), not a block of text stored on every message.
+  if (emoji.length > 32 || /[\s<>]/.test(emoji)) return res.status(400).json({ error: 'Biểu tượng cảm xúc không hợp lệ' });
   const reactions = parseJson(existing.reactions_json, {});
   const list = Array.isArray(reactions[emoji]) ? reactions[emoji] : [];
-  reactions[emoji] = list.includes(req.user.id) ? list.filter((u) => u !== req.user.id) : [...list, req.user.id];
+  const adding = !list.includes(req.user.id);
+  if (adding && !reactions[emoji] && Object.keys(reactions).length >= 50) {
+    return res.status(400).json({ error: 'Tin nhắn đã có quá nhiều loại cảm xúc' });
+  }
+  reactions[emoji] = adding ? [...list, req.user.id] : list.filter((u) => u !== req.user.id);
   if (reactions[emoji].length === 0) delete reactions[emoji];
   db.prepare('UPDATE messages SET reactions_json = ? WHERE id = ?').run(JSON.stringify(reactions), req.params.id);
+  if (adding) notifyReactionToAuthor(existing, chAccess.channel, req.user, emoji);
   const rawUpdated = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(req.params.id);
   const updated = enrichMessageForUser(rawUpdated, req.user.id);
   broadcast('message:updated', serializeMessageForBroadcast(rawUpdated), null, { orgId: chAccess.channel.org_id || getUserOrgId(req) });
