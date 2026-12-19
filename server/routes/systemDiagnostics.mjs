@@ -1,3 +1,4 @@
+import { getPublicOrigin } from '../utils/requestOrigin.mjs';
 import { execFile } from 'node:child_process';
 import express from 'express';
 import { requirePermission, writeAudit } from '../auth.mjs';
@@ -71,8 +72,7 @@ export function checkGoogle() {
 export function googleSetupValues(req) {
   const pubBase = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
   const explicit = String(process.env.GOOGLE_REDIRECT_URI || '').trim();
-  const proto = req.headers['x-forwarded-proto'] ? String(req.headers['x-forwarded-proto']).split(',')[0].trim() : req.protocol || 'http';
-  const origin = pubBase || `${proto}://${req.get('host') || 'localhost:3840'}`;
+  const origin = pubBase || getPublicOrigin(req);
   return {
     javascript_origin: origin,
     redirect_uri: explicit || `${origin}/api/auth/google/callback`,
