@@ -224,12 +224,22 @@ try {
     });
 
     // Send 2: matches "Hóa đơn" + attachment "hopdong-2026.pdf" -> triggers Rule A (AND) + Rule B (attachment_name OR)!
-    await memberApi('POST', '/api/mail', {
+    // Tệp đính kèm phải là tệp Cloud thật mà người gửi có quyền (main kiểm tra từ r72)
+    const cfRes = await memberApi('POST', '/api/cloud/files/create-text', {
+      name: 'hopdong-2026.pdf',
+      mime_type: 'application/pdf',
+      content: 'Hop dong 2026',
+      visibility: 'team',
+    });
+    assert.equal(cfRes.status, 201, cfRes.text);
+    const cf = cfRes.json.file;
+    const sentWithAtt = await memberApi('POST', '/api/mail', {
       to_emails: ['minhanh@ekotech.io.vn'],
       subject: 'Hóa đơn tháng 12 đã ký',
       body: 'Vui lòng kiểm tra',
-      cloud_files: [{ id: 'cf-r44', name: 'hopdong-2026.pdf', original_name: 'hopdong-2026.pdf', size_bytes: 1024, url: '/uploads/x.pdf' }],
+      cloud_files: [{ id: cf.id, name: cf.name, size: cf.size_bytes, mime_type: cf.mime_type }],
     });
+    assert.equal(sentWithAtt.status, 201, sentWithAtt.text);
 
     const inbox = await adminApi('GET', '/api/mail?folder=inbox');
     assert.equal(inbox.status, 200);
