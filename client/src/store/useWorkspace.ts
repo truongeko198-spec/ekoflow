@@ -818,9 +818,8 @@ export function useWorkspace() {
               break;
             case 'notification:created':
               if (payload?.user_id === currentUser?.id) {
-                setNotifications((prev) =>
-                  prev.some((n) => n.id === payload.id) ? prev : [payload, ...prev],
-                );
+                // A grouped chat notification comes back with the same id: move it to the top, updated.
+                setNotifications((prev) => [payload, ...prev.filter((n) => n.id !== payload.id)]);
                 const prefs = prefsRef.current;
                 const muted = isPrefsMutedNow(
                   prefs,
