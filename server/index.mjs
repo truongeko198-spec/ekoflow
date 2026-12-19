@@ -1902,6 +1902,8 @@ function getChannelActiveMembers(channel, orgId) {
     .all(orgId || channel.org_id || 'org-ekotech');
 }
 
+const BROAD_MENTION_MEMBER_LIMIT = Number(process.env.EKOFLOW_BROAD_MENTION_LIMIT) || 30;
+
 function resolveMessageMentions(channel, senderId, content, explicitMentions = []) {
   const orgId = channel.org_id || 'org-ekotech';
   const memberRows = getChannelActiveMembers(channel, orgId);
@@ -1912,7 +1914,22 @@ function resolveMessageMentions(channel, senderId, content, explicitMentions = [
     }
   }
   const lowerContent = String(content || '').toLowerCase();
-  const hasAll = lowerContent.includes('@all') || lowerContent.includes('@mọi người') || mentionSet.has('all');
+  let hasAll = lowerContent.includes('@all') || lowerContent.includes('@mọi người') || mentionSet.has('all');
+  let hasHere = /(^|\s)@here\b/.test(lowerContent) || lowerContent.includes('@đang online') || mentionSet.has('here');
+  mentionSet.delete('all');
+  mentionSet.delete('here');
+  // In a big group only its managers may ping everyone (@all) or everyone online (@here),
+  // so one message can't buzz hundreds of phones.
+  let broadMentionBlocked = false;
+  if ((hasAll || hasHere) && channel.type !== 'dm' && memberRows.length > BROAD_MENTION_MEMBER_LIMIT) {
+    const senderRow = db.prepare('SELECT * FROM users WHERE id = ?').get(senderId);
+    if (!senderRow || !isChannelManager(senderRow, channel)) {
+      broadMentionBlocked = true;
+      hasAll = false;
+      hasHere = false;
+    }
+  }
+  if (hasHere && !hasAll) mentionSet.add('here');
   if (hasAll) {
     mentionSet.add('all');
   } else {
@@ -1928,10 +1945,10 @@ function resolveMessageMentions(channel, senderId, content, explicitMentions = [
       }
     }
   }
-  return { mentionIds: [...mentionSet], hasAll, memberRows };
+  return { mentionIds: [...mentionSet], hasAll, hasHere, broadMentionBlocked, memberRows };
 }
 
-function notifyMessageRecipients({ channel, sender, content, mentions = [], isUrgent = false, isSilent = false, orgId = null, messageId = null, threadRootId = null }) {
+function notifyMessageRecipients({ channel, sender, content, mentions = [], isUrgent = false, isSilent = false, orgId = null, messageId = null, threadRootId = null, onlyMentioned = false }) {
   if (isSilent || !channel || !sender) return;
   const msgOrgId = orgId || channel.org_id || 'org-ekotech';
   // Personal DMs aren't tied to a company: file the notification under the recipient's open org.
@@ -1941,6 +1958,8 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
   const memberRows = getChannelActiveMembers(channel, msgOrgId);
   const mentionSet = new Set(Array.isArray(mentions) ? mentions : []);
   const mentionsAll = mentionSet.has('all') || Boolean(isUrgent);
+  // @here reaches the members who have EkoFlow open right now.
+  const mentionsHere = mentionSet.has('here');
   // A reply in a thread only concerns the people in that thread (who started it or replied),
   // like Slack, instead of pinging the whole channel.
   let threadPeople = null;
@@ -1979,8 +1998,9 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
       : 'all';
     if (mode === 'mute') continue;
 
-    const isMentioned = mentionsAll || mentionSet.has(m.id);
+    const isMentioned = mentionsAll || mentionSet.has(m.id) || (mentionsHere && isUserOnline(m.id));
     if (mode === 'mentions' && !isMentioned) continue;
+    if (onlyMentioned && !isMentioned) continue;
     if (threadPeople && !isMentioned && !threadPeople.has(m.id)) continue;
 
     // Respect user DND schedule and temporary DND window unless urgent
@@ -2930,7 +2950,7 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     resolvedTopicId = topic.id;
   }
 
-  const { mentionIds } = resolveMessageMentions(channel, req.user.id, content, mentions);
+  const { mentionIds, broadMentionBlocked } = resolveMessageMentions(channel, req.user.id, content, mentions);
 
   const id = `msg-${uuid().slice(0, 8)}`;
   const createdAt = new Date().toISOString();
@@ -3017,7 +3037,7 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     handleBotReply(db, { channelId: channel.id, user: req.user, content, broadcast }).catch(() => {});
   }
 
-  res.status(201).json(msg);
+  res.status(201).json(broadMentionBlocked ? { ...msg, mention_all_blocked: true } : msg);
 });
 
 app.get('/api/messages/:id/history', requireAuth, (req, res) => {
@@ -3052,7 +3072,7 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
   const chAccess = requireChannelAccess(db, req.user, existing.channel_id, canAccessChannel);
   if (!chAccess.ok) return res.status(chAccess.status).json({ error: chAccess.error });
-  const { content, is_pinned } = req.body || {};
+  const { content, is_pinned, mentions: editMentions } = req.body || {};
   if (content !== undefined && existing.recalled) {
     return res.status(400).json({ error: 'Không thể sửa tin nhắn đã thu hồi' });
   }
@@ -3095,6 +3115,26 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
     if (existing.recalled && nextPinned) return res.status(400).json({ error: 'Không thể ghim tin nhắn đã thu hồi' });
   }
   db.prepare('UPDATE messages SET content = ?, is_pinned = ?, edited_at = ? WHERE id = ?').run(nextStoredContent, nextPinned, editedAt, req.params.id);
+  // An edit that names someone new tells that person, like a fresh mention. Broad mentions
+  // (@all, @here) added by an edit stay quiet so an edit can't re-ping a whole group.
+  if (content !== undefined && String(content) !== plainPrev && chAccess.channel.type !== 'dm') {
+    const prevMentions = new Set(parseJson(existing.mentions_json, []));
+    const { mentionIds } = resolveMessageMentions(chAccess.channel, req.user.id, String(content), Array.isArray(editMentions) ? editMentions : []);
+    db.prepare('UPDATE messages SET mentions_json = ? WHERE id = ?').run(JSON.stringify(mentionIds), existing.id);
+    const added = mentionIds.filter((id) => id !== 'all' && id !== 'here' && !prevMentions.has(id));
+    if (added.length && !existing.is_silent) {
+      notifyMessageRecipients({
+        channel: chAccess.channel,
+        sender: req.user,
+        content: String(content),
+        mentions: added,
+        orgId,
+        messageId: existing.id,
+        threadRootId: existing.thread_root_id || null,
+        onlyMentioned: true,
+      });
+    }
+  }
   const rawUpdated = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(req.params.id);
   const updated = enrichMessageForUser(rawUpdated, req.user.id);
   broadcast('message:updated', serializeMessageForBroadcast(rawUpdated), null, { orgId });
