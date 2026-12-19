@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { v4 as uuid } from 'uuid';
 import { decryptSecret, ensureOrgDek, getOrgDek } from './cryptoVault.mjs';
 import { FREE_STORAGE_QUOTA_BYTES } from './utils/planConfig.mjs';
+import { assertPublicHostAsync, checkOutboundUrl } from './utils/safeOutbound.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -329,6 +330,10 @@ export async function putShardToR2(r2Config, shardHash, buf, { db = null, orgId 
   const reqSpec = buildR2Request({ db, method: 'PUT', r2Config, objectKey, body: buf });
   if (!reqSpec) return { mode: 'local_edge_buffer', remote: false };
   try {
+    const uCheck = checkOutboundUrl(reqSpec.url);
+    if (!uCheck.ok) return { mode: 'local_edge_buffer', remote: false, blocked: true };
+    const hCheck = await assertPublicHostAsync(new URL(uCheck.url).hostname);
+    if (!hCheck.ok) return { mode: 'local_edge_buffer', remote: false, blocked: true };
     const resp = await fetch(reqSpec.url, { method: 'PUT', headers: reqSpec.headers, body: buf });
     return { mode: resp.ok ? 'cloudflare_r2_live' : 'local_edge_buffer', remote: resp.ok, status: resp.status };
   } catch {
@@ -346,6 +351,10 @@ export async function getShardFromR2(r2Config, shardHash, { db = null, orgId = '
   const reqSpec = buildR2Request({ db, method: 'GET', r2Config, objectKey });
   if (!reqSpec) return null;
   try {
+    const uCheck = checkOutboundUrl(reqSpec.url);
+    if (!uCheck.ok) return null;
+    const hCheck = await assertPublicHostAsync(new URL(uCheck.url).hostname);
+    if (!hCheck.ok) return null;
     const resp = await fetch(reqSpec.url, { method: 'GET', headers: reqSpec.headers });
     if (!resp.ok) return null;
     const arr = await resp.arrayBuffer();
@@ -365,6 +374,10 @@ export async function deleteShardFromR2(r2Config, shardHash, { db = null, orgId 
   const reqSpec = buildR2Request({ db, method: 'DELETE', r2Config, objectKey });
   if (!reqSpec) return;
   try {
+    const uCheck = checkOutboundUrl(reqSpec.url);
+    if (!uCheck.ok) return;
+    const hCheck = await assertPublicHostAsync(new URL(uCheck.url).hostname);
+    if (!hCheck.ok) return;
     await fetch(reqSpec.url, { method: 'DELETE', headers: reqSpec.headers });
   } catch {}
 }
