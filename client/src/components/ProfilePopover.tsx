@@ -1378,6 +1378,15 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                       onChange={(e) => patchNotifPref({ desktop_enabled: e.target.checked })}
                     />
                   </label>
+                  <label className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span className="font-medium">{t('notifications.showPreview')}</span>
+                    <input
+                      type="checkbox"
+                      data-testid="notif-show-preview"
+                      checked={notifPrefs.show_preview !== false}
+                      onChange={(e) => patchNotifPref({ show_preview: e.target.checked })}
+                    />
+                  </label>
                   <div className="pt-2 border-t border-[var(--border-hairline)] space-y-2">
                     <label className="flex items-center justify-between gap-2 cursor-pointer">
                       <span className="font-semibold">{t('notifications.dndMode')}</span>

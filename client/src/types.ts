@@ -1414,6 +1414,7 @@ export interface NotificationPreferences {
   mute_mail: boolean;
   mute_approvals: boolean;
   mute_calendar: boolean;
+  show_preview?: boolean;
   updated_at: string;
 }
 

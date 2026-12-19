@@ -81,6 +81,7 @@ export function serializeNotificationPrefs(row, userId, orgId = 'org-ekotech') {
       mute_mail: false,
       mute_approvals: false,
       mute_calendar: false,
+      show_preview: true,
       updated_at: new Date().toISOString(),
     };
   }
@@ -99,6 +100,7 @@ export function serializeNotificationPrefs(row, userId, orgId = 'org-ekotech') {
     mute_mail: Boolean(row.mute_mail),
     mute_approvals: Boolean(row.mute_approvals),
     mute_calendar: Boolean(row.mute_calendar),
+    show_preview: row.show_preview === undefined || row.show_preview === null ? true : Boolean(row.show_preview),
     updated_at: row.updated_at,
   };
 }
@@ -123,13 +125,14 @@ export function updateUserNotificationPrefs(db, userId, orgId = 'org-ekotech', p
     mute_mail: patch.mute_mail !== undefined ? Boolean(patch.mute_mail) : cur.mute_mail,
     mute_approvals: patch.mute_approvals !== undefined ? Boolean(patch.mute_approvals) : cur.mute_approvals,
     mute_calendar: patch.mute_calendar !== undefined ? Boolean(patch.mute_calendar) : cur.mute_calendar,
+    show_preview: patch.show_preview !== undefined ? Boolean(patch.show_preview) : cur.show_preview,
   };
   const now = new Date().toISOString();
   db.prepare(
     `INSERT INTO notification_preferences
       (user_id, org_id, push_enabled, sound_enabled, desktop_enabled, dnd_enabled, dnd_start, dnd_end,
-       mute_chat, mute_tasks, mute_calls, mute_mail, mute_approvals, mute_calendar, updated_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       mute_chat, mute_tasks, mute_calls, mute_mail, mute_approvals, mute_calendar, show_preview, updated_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(user_id) DO UPDATE SET
        org_id = excluded.org_id,
        push_enabled = excluded.push_enabled,
@@ -144,6 +147,7 @@ export function updateUserNotificationPrefs(db, userId, orgId = 'org-ekotech', p
        mute_mail = excluded.mute_mail,
        mute_approvals = excluded.mute_approvals,
        mute_calendar = excluded.mute_calendar,
+       show_preview = excluded.show_preview,
        updated_at = excluded.updated_at`,
   ).run(
     userId,
@@ -160,6 +164,7 @@ export function updateUserNotificationPrefs(db, userId, orgId = 'org-ekotech', p
     next.mute_mail ? 1 : 0,
     next.mute_approvals ? 1 : 0,
     next.mute_calendar ? 1 : 0,
+    next.show_preview ? 1 : 0,
     now,
   );
   return getUserNotificationPrefs(db, userId);
@@ -201,6 +206,35 @@ export function isCategoryMuted(prefs, type) {
   }
 }
 
+const HIDDEN_PREVIEW = {
+  vi: { title: 'EkoFlow', body: 'Bạn có thông báo mới' },
+  en: { title: 'EkoFlow', body: 'You have a new notification' },
+  zh: { title: 'EkoFlow', body: '你有一条新通知' },
+};
+
+function hiddenPreviewText(db, userId) {
+  let locale = 'vi';
+  try {
+    locale = String(db.prepare('SELECT locale FROM users WHERE id = ?').get(userId)?.locale || 'vi').slice(0, 2);
+  } catch {}
+  return HIDDEN_PREVIEW[locale] || HIDDEN_PREVIEW.vi;
+}
+
+// With previews off, a phone's lock screen shows only that something arrived, not who or what.
+export function buildPushPayload(db, userId, notification, prefs = getUserNotificationPrefs(db, userId)) {
+  const hidden = prefs.show_preview === false ? hiddenPreviewText(db, userId) : null;
+  return {
+    notification_id: notification.id,
+    type: notification.type,
+    title: hidden ? hidden.title : notification.title,
+    body: hidden ? hidden.body : notification.body || '',
+    target_tab: notification.target_tab || 'home',
+    target_id: notification.target_id || null,
+    urgent: Boolean(notification.urgent),
+    created_at: notification.created_at,
+  };
+}
+
 export async function dispatchWebPush(db, userId, notification) {
   try {
     if (!db || !userId || !notification) return { sent: 0, skipped: 'invalid' };
@@ -217,16 +251,7 @@ export async function dispatchWebPush(db, userId, notification) {
     if (!subs.length) return { sent: 0, skipped: 'no_subscriptions' };
 
     ensureVapidKeys(db);
-    const payload = JSON.stringify({
-      notification_id: notification.id,
-      type: notification.type,
-      title: notification.title,
-      body: notification.body || '',
-      target_tab: notification.target_tab || 'home',
-      target_id: notification.target_id || null,
-      urgent: Boolean(notification.urgent),
-      created_at: notification.created_at,
-    });
+    const payload = JSON.stringify(buildPushPayload(db, userId, notification, prefs));
 
     let sent = 0;
     const now = new Date().toISOString();

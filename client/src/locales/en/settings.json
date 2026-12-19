@@ -147,7 +147,10 @@
     "testSent": "Test notification sent.",
     "testFailed": "Unable to send test notification.",
     "scanOverdueBtn": "Scan overdue tasks now",
-    "checkResult": "Checked: {{overdue}} overdue, {{dueSoon}} due today, {{calendar}} meetings."
+    "checkResult": "Checked: {{overdue}} overdue, {{dueSoon}} due today, {{calendar}} meetings.",
+    "showPreview": "Show message content in notifications",
+    "hiddenPreviewBody": "You have a new notification",
+    "hiddenCallBody": "You have an incoming call"
   },
   "appearance": {
     "themeTitle": "Display mode",
