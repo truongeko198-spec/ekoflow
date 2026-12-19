@@ -9,13 +9,13 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const files = ['client/src/utils/sheetFormula.test.ts', 'client/src/utils/sheetFormulaExtra.test.ts'];
 
 console.log('\n=== R44 EkoSheet formula functions ===');
-const result = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--test', ...files], {
+const result = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--test', '--test-reporter=tap', ...files], {
   cwd: ROOT_DIR,
   encoding: 'utf8',
 });
 const out = `${result.stdout || ''}${result.stderr || ''}`;
-const pass = Number(out.match(/^# pass (\d+)/m)?.[1] || 0);
-const fail = Number(out.match(/^# fail (\d+)/m)?.[1] || 0);
+const pass = Number(out.match(/^[#ℹ]\s*pass\s+(\d+)/m)?.[1] || 0);
+const fail = Number(out.match(/^[#ℹ]\s*fail\s+(\d+)/m)?.[1] || 0);
 if (result.status !== 0 || fail > 0 || pass === 0) {
   console.error(out);
   console.error(`R44: ${pass} passed, ${fail} failed`);

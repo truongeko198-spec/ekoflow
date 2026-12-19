@@ -1177,10 +1177,27 @@ app.post('/api/cloud/uploads/:sessionId/complete', requirePermission(db, 'cloud:
   if (sess.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền hoàn tất phiên upload này' });
 
   const chunkHashes = parseJson(sess.chunk_hashes_json, []);
+  let actualSizeBytes = 0;
   for (const h of chunkHashes) {
     if (!chunkExists(h)) {
       return res.status(400).json({ error: `Thiếu chunk ${h.slice(0, 8)} trên đĩa` });
     }
+    const chRow = db.prepare('SELECT size_bytes FROM cloud_chunks WHERE hash = ?').get(h);
+    actualSizeBytes += Number(chRow?.size_bytes || 0);
+  }
+  const effectiveSizeBytes = Math.max(Number(sess.size_bytes || 0), actualSizeBytes);
+  try {
+    assertOrgStorageQuota(db, orgId, effectiveSizeBytes);
+  } catch (err) {
+    if (err?.status === 413 || err?.status === 403) {
+      return res.status(err.status).json({
+        error: err.message,
+        code: err.code,
+        quota_bytes: err.quota_bytes,
+        used_bytes: err.used_bytes,
+      });
+    }
+    throw err;
   }
 
   // Compute full hash across all chunks

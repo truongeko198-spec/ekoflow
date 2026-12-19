@@ -323,23 +323,28 @@ export const CloudView: React.FC<CloudViewProps> = ({
     });
   }
 
+  const quotaBytes = Math.max(1, stats.quota_bytes || 5 * 1024 * 1024 * 1024);
+  const usedBytes = stats.total_used_bytes ?? stats.logical_bytes;
+  const quotaLabelGb = (quotaBytes / (1024 * 1024 * 1024)).toFixed(quotaBytes % (1024 * 1024 * 1024) === 0 ? 0 : 2);
+  const usedPct = Math.min(100, Math.round((usedBytes / quotaBytes) * 1000) / 10);
+
   const cloudSidebarBody = (onItemPicked?: () => void) => (
     <>
       {/* Storage Summary Card */}
       <div className="studio-card rounded-lg p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#0052FF]">
-            EkoDrive · 50 GB
+            EkoDrive · {quotaLabelGb} GB
           </span>
           <span className="text-[11px] font-num font-bold text-[#0E9F6E]">
-            {Math.min(100, Math.round((stats.logical_bytes / (50 * 1024 * 1024 * 1024)) * 1000) / 10)}% đã dùng
+            {usedPct}% đã dùng
           </span>
         </div>
 
         <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-subtle)' }}>
           <div
             className="h-full bg-[#0052FF] transition-all"
-            style={{ width: `${Math.min(100, Math.max(4, Math.round((stats.logical_bytes / (50 * 1024 * 1024 * 1024)) * 100)))}%` }}
+            style={{ width: `${Math.min(100, Math.max(usedBytes > 0 ? 2 : 0, Math.round((usedBytes / quotaBytes) * 100)))}%` }}
           />
         </div>
 
@@ -347,12 +352,12 @@ export const CloudView: React.FC<CloudViewProps> = ({
           <div>
             <div style={{ color: 'var(--text-muted)' }}>Đã dùng</div>
             <div className="font-num font-bold" style={{ color: 'var(--text-primary)' }}>
-              {formatBytes(stats.logical_bytes)}
+              {formatBytes(usedBytes)}
             </div>
           </div>
           <div>
             <div style={{ color: 'var(--text-muted)' }}>Hạn mức</div>
-            <div className="font-num font-bold text-[#0E9F6E]">50.00 GB</div>
+            <div className="font-num font-bold text-[#0E9F6E]">{formatBytes(quotaBytes)}</div>
           </div>
         </div>
       </div>
@@ -924,7 +929,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
         {/* Mobile Folder & Dedup Strip */}
         <div className="lg:hidden px-3 py-2 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0" style={{ borderColor: 'var(--border-subtle)' }}>
           <span className="text-[10px] font-num font-bold px-2 py-1 rounded bg-[#0E9F6E]/12 text-[#0E9F6E] shrink-0">
-            50 GB nội bộ
+            {quotaLabelGb} GB
           </span>
           <button
             onClick={() => {

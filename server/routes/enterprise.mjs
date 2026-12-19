@@ -855,24 +855,25 @@ export function createEnterpriseRouter({ db, broadcast }) {
     const mentionsOnly = String(req.query.mentions || '') === '1' || req.query.mentions === 'true';
     const includeSnoozed = String(req.query.include_snoozed || '') === '1';
 
-    let rows = db
-      .prepare(
-        "SELECT * FROM notifications WHERE user_id = ? AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC",
-      )
-      .all(req.user.id, orgId)
-      .map((n) => ({
-        ...n,
-        target_type: n.target_type || inferTargetType(n.target_tab, n.type, n.target_id),
-        is_read: Boolean(n.is_read),
-        urgent: Boolean(n.urgent),
-        snoozed_until: n.snoozed_until || null,
-        meta: parseJson(n.meta_json, {}),
-      }));
+    const unread_count =
+      db
+        .prepare(
+          "SELECT COUNT(*) as c FROM notifications WHERE user_id = ? AND COALESCE(org_id, 'org-ekotech') = ? AND is_read = 0 AND (snoozed_until IS NULL OR snoozed_until <= ?)",
+        )
+        .get(req.user.id, orgId, nowIso)?.c || 0;
 
-    const activeRows = rows.filter((n) => !n.snoozed_until || n.snoozed_until <= nowIso);
-    const unread_count = activeRows.filter((n) => !n.is_read).length;
-
-    let filtered = includeSnoozed ? rows : activeRows;
+    const whereClauses = ["user_id = ?", "COALESCE(org_id, 'org-ekotech') = ?"];
+    const whereParams = [req.user.id, orgId];
+    if (!includeSnoozed) {
+      whereClauses.push('(snoozed_until IS NULL OR snoozed_until <= ?)');
+      whereParams.push(nowIso);
+    }
+    if (unreadOnly) {
+      whereClauses.push('is_read = 0');
+    }
+    if (mentionsOnly) {
+      whereClauses.push("type = 'mention'");
+    }
     if (moduleFilter && moduleFilter !== 'all') {
       const MODULE_ALIASES = {
         chat: ['chat', 'message', 'mention', 'huddle'],
@@ -884,14 +885,27 @@ export function createEnterpriseRouter({ db, broadcast }) {
         mail: ['mail', 'email'],
         cloud: ['cloud', 'file'],
       };
-      const targets = new Set(MODULE_ALIASES[moduleFilter] || [moduleFilter]);
-      filtered = filtered.filter((n) => targets.has(n.target_tab) || targets.has(n.type) || targets.has(n.target_type));
+      const targets = MODULE_ALIASES[moduleFilter] || [moduleFilter];
+      const ph = targets.map(() => '?').join(',');
+      whereClauses.push(`(target_tab IN (${ph}) OR type IN (${ph}) OR target_type IN (${ph}))`);
+      whereParams.push(...targets, ...targets, ...targets);
     }
-    if (unreadOnly) filtered = filtered.filter((n) => !n.is_read);
-    if (mentionsOnly) filtered = filtered.filter((n) => n.type === 'mention');
 
-    const total = filtered.length;
-    const paged = filtered.slice(offset, offset + limit);
+    const whereSql = whereClauses.join(' AND ');
+    const total =
+      db.prepare(`SELECT COUNT(*) as c FROM notifications WHERE ${whereSql}`).get(...whereParams)?.c || 0;
+    const paged = db
+      .prepare(`SELECT * FROM notifications WHERE ${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`)
+      .all(...whereParams, limit, offset)
+      .map((n) => ({
+        ...n,
+        target_type: n.target_type || inferTargetType(n.target_tab, n.type, n.target_id),
+        is_read: Boolean(n.is_read),
+        urgent: Boolean(n.urgent),
+        snoozed_until: n.snoozed_until || null,
+        meta: parseJson(n.meta_json, {}),
+      }));
+
     res.json({
       notifications: paged,
       unread_count,
