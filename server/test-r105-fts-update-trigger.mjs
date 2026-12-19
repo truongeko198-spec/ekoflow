@@ -25,7 +25,7 @@ function step(name, fn) {
   }
 }
 
-const TABLES = ['messages_fts', 'fts_messages'];
+const TABLES = ['messages_fts'];
 const ftsRowids = (id) => TABLES.map((t) => db.prepare(`SELECT rowid FROM ${t} WHERE id = ?`).get(id)?.rowid ?? null);
 const triggerSql = (name) => db.prepare("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?").get(name)?.sql || '';
 const findIds = (word) => db.prepare('SELECT id FROM messages_fts WHERE messages_fts MATCH ?').all(`"${word}"*`).map((r) => r.id);
@@ -42,10 +42,13 @@ try {
     "INSERT INTO messages (id, channel_id, sender_id, content, attachments_json, reactions_json, created_at) VALUES (?, ?, ?, 'Quarzite ban dau', '[]', '{}', ?)",
   ).run(id, channel[0].id, sender, new Date().toISOString());
 
-  step('1. Both update triggers fire only for content, recalled and channel_id', () => {
-    for (const name of ['trg_fts_messages_au', 'trg_messages_fts_au']) {
-      assert.match(triggerSql(name), /AFTER UPDATE OF content, recalled, channel_id ON messages/i, name);
-    }
+  step('1. The update trigger fires only for content, recalled and channel_id; the old duplicate index is gone', () => {
+    assert.match(triggerSql('trg_messages_fts_au'), /AFTER UPDATE OF content, recalled, channel_id ON messages/i);
+    const leftovers = db
+      .prepare("SELECT name FROM sqlite_master WHERE name = 'fts_messages' OR name LIKE 'trg_fts_messages_%'")
+      .all()
+      .map((r) => r.name);
+    assert.deepEqual(leftovers, []);
   });
 
   step('2. Reactions, pins and mentions leave the index rows untouched', () => {
@@ -67,11 +70,15 @@ try {
     db.prepare('UPDATE messages SET channel_id = ? WHERE id = ?').run(channel[1].id, id);
     assert.equal(db.prepare('SELECT channel_id FROM messages_fts WHERE id = ?').get(id).channel_id, channel[1].id);
     db.prepare('UPDATE messages SET recalled = 1 WHERE id = ?').run(id);
-    assert.deepEqual(ftsRowids(id), [null, null], 'recalled message leaves the index');
+    assert.deepEqual(ftsRowids(id), [null], 'recalled message leaves the index');
   });
 
-  step('5. A database with the old catch-all triggers is upgraded on start-up', () => {
+  step('5. A database with the old catch-all trigger and duplicate index is upgraded on start-up', () => {
     db.exec(`
+      CREATE VIRTUAL TABLE fts_messages USING fts5(id UNINDEXED, org_id UNINDEXED, content);
+      CREATE TRIGGER trg_fts_messages_ai AFTER INSERT ON messages BEGIN
+        INSERT INTO fts_messages (id, org_id, content) VALUES (NEW.id, 'org-ekotech', NEW.content);
+      END;
       DROP TRIGGER trg_messages_fts_au;
       CREATE TRIGGER trg_messages_fts_au AFTER UPDATE ON messages BEGIN
         DELETE FROM messages_fts WHERE id = OLD.id;
@@ -80,6 +87,7 @@ try {
     assert.doesNotMatch(triggerSql('trg_messages_fts_au'), /UPDATE OF/i);
     ensureFts5Search();
     assert.match(triggerSql('trg_messages_fts_au'), /AFTER UPDATE OF content, recalled, channel_id ON messages/i);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM sqlite_master WHERE name IN ('fts_messages', 'trg_fts_messages_ai')").get().c, 0);
   });
 } finally {
   try {

@@ -2437,7 +2437,7 @@ export function searchFtsIds(tableName, orgId, rawQuery, limit = 25) {
   const matchExpr = buildFtsMatchQuery(rawQuery);
   if (!matchExpr) return [];
 
-  const allowed = new Set(['fts_messages', 'fts_docs', 'fts_tasks', 'fts_emails', 'messages_fts', 'emails_fts']);
+  const allowed = new Set(['fts_docs', 'fts_tasks', 'fts_emails', 'messages_fts', 'emails_fts']);
   if (!allowed.has(tableName)) return [];
   try {
     return db
@@ -2451,12 +2451,6 @@ export function searchFtsIds(tableName, orgId, rawQuery, limit = 25) {
 
 export function rebuildFts5Index() {
   db.exec(`
-    DELETE FROM fts_messages;
-    INSERT INTO fts_messages (id, org_id, content)
-      SELECT m.id, COALESCE(c.org_id, 'org-ekotech'), m.content
-      FROM messages m LEFT JOIN channels c ON c.id = m.channel_id
-      WHERE COALESCE(m.recalled, 0) = 0;
-
     DELETE FROM messages_fts;
     INSERT INTO messages_fts (id, channel_id, org_id, content, content_fold)
       SELECT m.id, m.channel_id, COALESCE(c.org_id, 'org-ekotech'), COALESCE(m.content, ''),
@@ -2528,12 +2522,12 @@ export function rebuildFts5Index() {
 
 export function ensureFts5Search() {
   db.exec(`
-    CREATE VIRTUAL TABLE IF NOT EXISTS fts_messages USING fts5(
-      id UNINDEXED,
-      org_id UNINDEXED,
-      content,
-      tokenize = 'unicode61 remove_diacritics 2'
-    );
+    -- fts_messages was an older copy of messages_fts (same text and tokenizer, without channel_id
+    -- or the folded column). Every reader now uses messages_fts, so drop the copy and its triggers.
+    DROP TRIGGER IF EXISTS trg_fts_messages_ai;
+    DROP TRIGGER IF EXISTS trg_fts_messages_au;
+    DROP TRIGGER IF EXISTS trg_fts_messages_ad;
+    DROP TABLE IF EXISTS fts_messages;
     CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
       id UNINDEXED,
       channel_id UNINDEXED,
@@ -2585,31 +2579,6 @@ export function ensureFts5Search() {
       tokenize = 'unicode61 remove_diacritics 2'
     );
 
-    CREATE TRIGGER IF NOT EXISTS trg_fts_messages_ai AFTER INSERT ON messages WHEN COALESCE(NEW.recalled, 0) = 0 BEGIN
-      INSERT INTO fts_messages (id, org_id, content)
-      VALUES (
-        NEW.id,
-        COALESCE((SELECT org_id FROM channels WHERE id = NEW.channel_id), 'org-ekotech'),
-        COALESCE(NEW.content, '')
-      );
-    END;
-    -- Only edits that change what is searchable rewrite the index. Reactions, pins, read marks
-    -- and the like update other columns and must not delete and re-insert two FTS rows each.
-    -- Dropped first so databases created with the old "AFTER UPDATE ON messages" form pick it up.
-    -- Note: fts_messages duplicates messages_fts (same text, same tokenizer; messages_fts also has
-    -- channel_id and a folded column). Its only readers are searchFtsIds('fts_messages') in the
-    -- global search and a row count in platformOps, so it can be retired in a later change.
-    DROP TRIGGER IF EXISTS trg_fts_messages_au;
-    CREATE TRIGGER trg_fts_messages_au AFTER UPDATE OF content, recalled, channel_id ON messages BEGIN
-      DELETE FROM fts_messages WHERE id = OLD.id;
-      INSERT INTO fts_messages (id, org_id, content)
-      SELECT NEW.id, COALESCE((SELECT org_id FROM channels WHERE id = NEW.channel_id), 'org-ekotech'), COALESCE(NEW.content, '')
-      WHERE COALESCE(NEW.recalled, 0) = 0;
-    END;
-    CREATE TRIGGER IF NOT EXISTS trg_fts_messages_ad AFTER DELETE ON messages BEGIN
-      DELETE FROM fts_messages WHERE id = OLD.id;
-    END;
-
     CREATE TRIGGER IF NOT EXISTS trg_messages_fts_ai AFTER INSERT ON messages WHEN COALESCE(NEW.recalled, 0) = 0 BEGIN
       INSERT INTO messages_fts (id, channel_id, org_id, content, content_fold)
       VALUES (
@@ -2620,6 +2589,9 @@ export function ensureFts5Search() {
         REPLACE(REPLACE(COALESCE(NEW.content, ''), 'đ', 'd'), 'Đ', 'D')
       );
     END;
+    -- Only edits that change what is searchable rewrite the index. Reactions, pins, read marks
+    -- and the like update other columns and must not delete and re-insert the FTS row.
+    -- Dropped first so databases created with the old "AFTER UPDATE ON messages" form pick it up.
     DROP TRIGGER IF EXISTS trg_messages_fts_au;
     CREATE TRIGGER trg_messages_fts_au AFTER UPDATE OF content, recalled, channel_id ON messages BEGIN
       DELETE FROM messages_fts WHERE id = OLD.id;
@@ -2841,7 +2813,6 @@ export function ensureFts5Search() {
   `);
 
   const msgCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE COALESCE(recalled, 0) = 0').get().c;
-  const ftsMsgCount = db.prepare('SELECT COUNT(*) as c FROM fts_messages').get().c;
   const messagesFtsCount = db.prepare('SELECT COUNT(*) as c FROM messages_fts').get().c;
   const docCount = db.prepare('SELECT COUNT(*) as c FROM docs').get().c;
   const ftsDocCount = db.prepare('SELECT COUNT(*) as c FROM fts_docs').get().c;
@@ -2862,7 +2833,6 @@ export function ensureFts5Search() {
   const fgeCount = db.prepare('SELECT COUNT(*) as c FROM fts_global_extra').get().c;
 
   if (
-    msgCount !== ftsMsgCount ||
     msgCount !== messagesFtsCount ||
     docCount !== ftsDocCount ||
     taskCount !== ftsTaskCount ||

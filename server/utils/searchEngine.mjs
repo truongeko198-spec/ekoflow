@@ -146,7 +146,7 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
     );
     const ftsIds = [
       ...searchFtsIds('messages_fts', orgId, qFold, 30),
-      ...searchFtsIds('fts_messages', orgId, q, 20),
+      ...searchFtsIds('messages_fts', orgId, q, 20),
     ];
     const likeRows = db
       .prepare(
