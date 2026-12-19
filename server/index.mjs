@@ -59,6 +59,7 @@ import {
 } from './db.mjs';
 import { handleBotReply, shouldTriggerBot } from './bot.mjs';
 import { decryptField, encryptField } from './cryptoVault.mjs';
+import { CHANNEL_SCAN_CAP, fieldEncryptionOn, filterRowsByDecryptedText } from './utils/encryptedMessageSearch.mjs';
 import {
   attachUser,
   DEFAULT_ROLES,
@@ -298,7 +299,7 @@ app.use(
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Chunk-Hash'],
-    exposedHeaders: ['X-Has-More', 'X-Next-Cursor'],
+    exposedHeaders: ['X-Has-More', 'X-Next-Cursor', 'X-Total-Count', 'X-Search-Scan-Capped'],
   }),
 );
 app.use(
@@ -2847,9 +2848,13 @@ app.get('/api/channels/:id/messages', requireAuth, (req, res) => {
     let joinFts = '';
 
     const matchExpr = rawQ ? buildFtsMatchQuery(foldVietnameseText(rawQ)) : '';
+    // With field encryption the index only holds ciphertext: match on decrypted text instead.
+    const decryptScan = Boolean(rawQ) && fieldEncryptionOn();
     if (rawQ) {
       clauses.push('COALESCE(m.recalled, 0) = 0');
-      if (matchExpr) {
+      if (decryptScan) {
+        // text filter applied after decryption below
+      } else if (matchExpr) {
         joinFts = 'JOIN messages_fts f ON f.id = m.id';
         clauses.push('f.channel_id = ?');
         clauses.push('messages_fts MATCH ?');
@@ -2893,6 +2898,22 @@ app.get('/api/channels/:id/messages', requireAuth, (req, res) => {
     }
 
     const whereSql = clauses.join(' AND ');
+    if (decryptScan) {
+      const scanned = db
+        .prepare(`SELECT m.rowid, m.* FROM messages m WHERE ${whereSql} ORDER BY m.created_at DESC LIMIT ?`)
+        .all(...params, CHANNEL_SCAN_CAP);
+      const matches = filterRowsByDecryptedText(db, scanned, rawQ, () => ch.org_id || 'org-ekotech');
+      const effectiveLimit = parsedLimit > 0 ? parsedLimit : 100;
+      const pageRows = matches.slice(parsedOffset, parsedOffset + effectiveLimit);
+      const hasMore = matches.length > parsedOffset + effectiveLimit;
+      const list = pageRows.map(({ _plain, ...r }) => enrichMessageForUser(r, req.user.id));
+      res.setHeader('X-Total-Count', String(matches.length));
+      res.setHeader('X-Has-More', hasMore ? 'true' : 'false');
+      res.setHeader('X-Next-Cursor', hasMore && pageRows[pageRows.length - 1]?.created_at ? pageRows[pageRows.length - 1].created_at : '');
+      // Only the newest CHANNEL_SCAN_CAP messages were searched.
+      res.setHeader('X-Search-Scan-Capped', scanned.length >= CHANNEL_SCAN_CAP ? 'true' : 'false');
+      return res.json(list);
+    }
     const totalCount =
       db.prepare(`SELECT COUNT(*) as c FROM messages m ${joinFts} WHERE ${whereSql}`).get(...params)?.c || 0;
 
@@ -9600,7 +9621,7 @@ app.get('/api/search', requireAuth, (req, res) => {
   const q = String(req.query.q || '').trim();
   const type = String(req.query.type || 'all');
   const out = runUnifiedGlobalSearch(db, { req, qRaw: q, type });
-  res.json({ ...out.legacy, results: out.results });
+  res.json({ ...out.legacy, results: out.results, ...(out.message_scan_capped ? { message_scan_capped: true } : {}) });
 });
 
 if (DISABLE_PUBLIC_OPS) {
