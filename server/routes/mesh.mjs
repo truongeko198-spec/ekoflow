@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
+import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import {
   getUserOrgId,
   hasPlatformOpsHeader,
@@ -400,6 +401,10 @@ export function createMeshRouter({ db, broadcast }) {
     const nextAccount = account_id !== undefined ? String(account_id).trim() : existing?.account_id || '';
     const nextBucket = bucket !== undefined && String(bucket).trim() ? String(bucket).trim() : existing?.bucket || 'ekoflow-edge-buffer';
     const nextEndpoint = endpoint_url !== undefined ? String(endpoint_url).trim() : existing?.endpoint_url || '';
+    if (nextEndpoint) {
+      const epCheck = checkOutboundUrl(nextEndpoint);
+      if (!epCheck.ok) return res.status(400).json({ error: epCheck.error, code: 'R2_ENDPOINT_BLOCKED' });
+    }
     const nextAccessKey = access_key_id !== undefined ? String(access_key_id).trim() : existing?.access_key_id || '';
     const nextSecret = secret_access_key
       ? encryptSecret(String(secret_access_key).trim(), { db })

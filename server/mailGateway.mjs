@@ -11,6 +11,7 @@ import { parseJson, serializeEmail } from './db.mjs';
 import { applyMailRulesToEmail, extractIcsInvite } from './utils/mailEngine.mjs';
 import { maybeTriggerOooAutoReply } from './routes/larkDesktop.mjs';
 import { applyInboundInviteReply } from './utils/calendarInvites.mjs';
+import { assertPublicHostAsync } from './utils/safeOutbound.mjs';
 
 const MAX_ATTACHMENT_TOTAL_BYTES = 15 * 1024 * 1024;
 const BACKOFF_MS = [30_000, 120_000, 600_000, 1_800_000];
@@ -165,6 +166,10 @@ export async function verifyImapAccount(db, account) {
   if (!account?.imap_host) {
     return { ok: false, latency_ms: 0, error: 'Thiếu địa chỉ máy chủ IMAP' };
   }
+  const hostCheck = await assertPublicHostAsync(account.imap_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+  if (!hostCheck.ok) {
+    return { ok: false, latency_ms: Date.now() - start, error: hostCheck.error };
+  }
   let client = null;
   try {
     const { accessToken } =
@@ -197,6 +202,10 @@ export async function syncEmailFlagsToImap(db, account, imapUid, { is_read, is_s
   if (!account?.imap_host || !Number.isFinite(uidNum) || uidNum <= 0) return { ok: false, skipped: true };
   let client = null;
   try {
+    const imapCheck = await assertPublicHostAsync(account.imap_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+    if (!imapCheck.ok) {
+      return { ok: false, synced: 0, error: imapCheck.error };
+    }
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
     client = createImapClient(db, account, accessToken);
@@ -273,6 +282,10 @@ export async function verifySmtpAccount(db, account) {
   const now = new Date().toISOString();
   if (!account?.smtp_host) {
     return { ok: false, latency_ms: 0, error: 'Thiếu địa chỉ máy chủ SMTP' };
+  }
+  const hostCheck = await assertPublicHostAsync(account.smtp_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+  if (!hostCheck.ok) {
+    return { ok: false, latency_ms: Date.now() - start, error: hostCheck.error };
   }
   try {
     const { accessToken } =
@@ -366,6 +379,10 @@ export async function processOutboxItem(db, broadcast, outboxId) {
   }
 
   try {
+    const smtpCheck = await assertPublicHostAsync(account.smtp_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+    if (!smtpCheck.ok) {
+      throw new Error(smtpCheck.error);
+    }
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
     const transport = createSmtpTransport(db, account, accessToken);
@@ -704,6 +721,10 @@ export async function syncImapAccount(db, broadcast, createNotification, account
   let synced = 0;
 
   try {
+    const imapCheck = await assertPublicHostAsync(account.imap_host, { allowPrivateEnv: 'EKOFLOW_ALLOW_PRIVATE_MAIL_HOST' });
+    if (!imapCheck.ok) {
+      return { ok: false, synced: 0, error: imapCheck.error };
+    }
     const { accessToken } =
       account.auth_type === 'oauth2' ? await ensureFreshOAuthAccessToken(db, account) : { accessToken: null };
     client = createImapClient(db, account, accessToken);

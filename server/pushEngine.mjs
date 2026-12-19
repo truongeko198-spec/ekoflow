@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { encryptSecret, decryptSecret } from './cryptoVault.mjs';
 import { parseJson, toVnDateParts } from './db.mjs';
 import { expandEventsInRange, normalizeReminders } from './utils/calendarEngine.mjs';
+import { assertPublicHostAsync, checkOutboundUrl, privateWebhooksAllowed } from './utils/safeOutbound.mjs';
 
 let configuredVapid = null;
 
@@ -232,6 +233,12 @@ export async function dispatchWebPush(db, userId, notification) {
     await Promise.all(
       subs.map(async (sub) => {
         try {
+          const epCheck = checkOutboundUrl(sub.endpoint);
+          if (!epCheck.ok || (!privateWebhooksAllowed() && !epCheck.url.startsWith('https://'))) {
+            return;
+          }
+          const hostCheck = await assertPublicHostAsync(new URL(epCheck.url).hostname);
+          if (!hostCheck.ok) return;
           await sendNotification(
             {
               endpoint: sub.endpoint,

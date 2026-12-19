@@ -1,5 +1,6 @@
 import express from 'express';
 import { getUserOrgId, hasPermission, requireAuth } from '../auth.mjs';
+import { checkOutboundUrl, privateWebhooksAllowed } from '../utils/safeOutbound.mjs';
 import {
   ensureVapidKeys,
   getUserNotificationPrefs,
@@ -30,6 +31,13 @@ export function createNotificationsRouter({ db, broadcast, createNotification })
     const auth = subscription?.keys?.auth || keys?.auth;
     if (!subEndpoint || !p256dh || !auth) {
       return res.status(400).json({ error: 'Thiếu thông tin đăng ký thông báo đẩy' });
+    }
+    const epCheck = checkOutboundUrl(subEndpoint);
+    if (!epCheck.ok) {
+      return res.status(400).json({ error: epCheck.error, code: 'INVALID_PUSH_ENDPOINT' });
+    }
+    if (!privateWebhooksAllowed() && !epCheck.url.startsWith('https://')) {
+      return res.status(400).json({ error: 'Endpoint thông báo đẩy phải dùng HTTPS', code: 'INVALID_PUSH_ENDPOINT' });
     }
     const orgId = getUserOrgId(req);
     const saved = registerPushSubscription(db, {

@@ -8,6 +8,7 @@ import { getCloudStats, runGarbageCollect } from '../cloud.mjs';
 import { decryptSecret, encryptSecret } from '../cryptoVault.mjs';
 import { DATA_DIR, ensureBillingAndAdsDefaults, parseJson, rebuildFts5Index } from '../db.mjs';
 import { getPublicOAuthStatus, upsertOrgOAuthApp } from '../mailOAuth.mjs';
+import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { getInfraReadinessReport, performRollingBackup } from '../utils/infraBootstrap.mjs';
 import { applyPaidSubscription, PRICE_ANNUAL_USD } from './billing.mjs';
 import { FREE_STORAGE_QUOTA_BYTES, getPlanCallLimits, vnMonthKey } from '../utils/planConfig.mjs';
@@ -370,6 +371,10 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
     const nextAccount = account_id !== undefined ? String(account_id).trim() : existing?.account_id || '';
     const nextBucket = bucket !== undefined && String(bucket).trim() ? String(bucket).trim() : existing?.bucket || 'ekoflow-edge-buffer';
     const nextEndpoint = endpoint_url !== undefined ? String(endpoint_url).trim() : existing?.endpoint_url || '';
+    if (nextEndpoint) {
+      const epCheck = checkOutboundUrl(nextEndpoint);
+      if (!epCheck.ok) return res.status(400).json({ error: epCheck.error, code: 'R2_ENDPOINT_BLOCKED' });
+    }
     const nextAccessKey = access_key_id !== undefined ? String(access_key_id).trim() : existing?.access_key_id || '';
     const nextSecret = secret_access_key
       ? encryptSecret(String(secret_access_key).trim(), { db })

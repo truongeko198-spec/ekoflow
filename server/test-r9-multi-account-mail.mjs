@@ -160,6 +160,7 @@ async function run() {
       PORT: String(TEST_PORT),
       EKOFLOW_DB_PATH: TMP_DB,
       EKOFLOW_DISABLE_RATE_LIMIT: '1',
+      EKOFLOW_ALLOW_PRIVATE_MAIL_HOST: '1',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
