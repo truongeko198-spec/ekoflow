@@ -1391,6 +1391,23 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                       onChange={(e) => patchNotifPref({ show_preview: e.target.checked })}
                     />
                   </label>
+                  <label className="block space-y-1">
+                    <span className="font-medium">{t('notifications.keywords')}</span>
+                    <input
+                      type="text"
+                      data-testid="notif-keywords"
+                      key={(notifPrefs.keywords || []).join(',')}
+                      defaultValue={(notifPrefs.keywords || []).join(', ')}
+                      placeholder={t('notifications.keywordsPlaceholder')}
+                      maxLength={450}
+                      onBlur={(e) => {
+                        const next = e.target.value;
+                        if (next.trim() !== (notifPrefs.keywords || []).join(', ')) patchNotifPref({ keywords: next });
+                      }}
+                      className="studio-input w-full rounded px-2 py-1 text-xs"
+                    />
+                    <span className="block text-[10px] text-[var(--text-muted)]">{t('notifications.keywordsHint')}</span>
+                  </label>
                   <label className="flex items-center justify-between gap-2 cursor-pointer">
                     <span className="font-medium">{t('notifications.showLastSeen')}</span>
                     <input

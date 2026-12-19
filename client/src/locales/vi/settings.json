@@ -150,7 +150,10 @@
     "showPreview": "Hiện nội dung tin nhắn trong thông báo",
     "hiddenPreviewBody": "Bạn có thông báo mới",
     "hiddenCallBody": "Bạn có cuộc gọi đến",
-    "showLastSeen": "Cho người khác thấy khi tôi đang hoạt động"
+    "showLastSeen": "Cho người khác thấy khi tôi đang hoạt động",
+    "keywords": "Từ khóa báo như nhắc tên",
+    "keywordsPlaceholder": "vd: hussio, báo giá, koc",
+    "keywordsHint": "Tin trong nhóm có các từ này sẽ báo cho bạn như khi được nhắc tên. Tối đa 10 từ, cách nhau bằng dấu phẩy."
   },
   "appearance": {
     "themeTitle": "Chế độ hiển thị",

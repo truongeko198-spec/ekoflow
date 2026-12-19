@@ -150,7 +150,10 @@
     "showPreview": "在通知中显示消息内容",
     "hiddenPreviewBody": "你有一条新通知",
     "hiddenCallBody": "你有来电",
-    "showLastSeen": "允许他人看到我的在线状态"
+    "showLastSeen": "允许他人看到我的在线状态",
+    "keywords": "像提及一样提醒的关键词",
+    "keywordsPlaceholder": "例如：hussio, 报价, koc",
+    "keywordsHint": "群消息中包含这些词时，会像被提及一样提醒你。最多 10 个，用逗号分隔。"
   },
   "appearance": {
     "themeTitle": "外观模式",

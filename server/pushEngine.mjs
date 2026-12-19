@@ -64,6 +64,42 @@ export function resetVapidCache() {
   configuredVapid = null;
 }
 
+// Words that should ping you like a mention (a project name, a nickname...). Up to 10, each
+// 2 to 40 characters.
+export const MAX_ALERT_KEYWORDS = 10;
+export function normalizeKeywords(input) {
+  const list = Array.isArray(input) ? input : String(input || '').split(',');
+  const out = [];
+  for (const raw of list) {
+    const k = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (k.length < 2 || k.length > 40 || out.includes(k)) continue;
+    out.push(k);
+    if (out.length >= MAX_ALERT_KEYWORDS) break;
+  }
+  return out;
+}
+function parseKeywords(json) {
+  try {
+    return normalizeKeywords(JSON.parse(json || '[]'));
+  } catch {
+    return [];
+  }
+}
+/** The first keyword that appears in the text as a whole word, or null. */
+export function matchAlertKeyword(text, keywords) {
+  if (!keywords?.length || !text) return null;
+  const lower = String(text).toLowerCase();
+  for (const k of keywords) {
+    const idx = lower.indexOf(k);
+    if (idx < 0) continue;
+    const before = idx === 0 ? '' : lower[idx - 1];
+    const after = lower[idx + k.length] || '';
+    const isWordChar = (ch) => Boolean(ch) && /[\p{L}\p{N}_]/u.test(ch);
+    if (!isWordChar(before) && !isWordChar(after)) return k;
+  }
+  return null;
+}
+
 export function serializeNotificationPrefs(row, userId, orgId = 'org-ekotech') {
   if (!row) {
     return {
@@ -82,6 +118,7 @@ export function serializeNotificationPrefs(row, userId, orgId = 'org-ekotech') {
       mute_approvals: false,
       mute_calendar: false,
       show_preview: true,
+      keywords: [],
       updated_at: new Date().toISOString(),
     };
   }
@@ -101,6 +138,7 @@ export function serializeNotificationPrefs(row, userId, orgId = 'org-ekotech') {
     mute_approvals: Boolean(row.mute_approvals),
     mute_calendar: Boolean(row.mute_calendar),
     show_preview: row.show_preview === undefined || row.show_preview === null ? true : Boolean(row.show_preview),
+    keywords: parseKeywords(row.keywords_json),
     updated_at: row.updated_at,
   };
 }
@@ -126,13 +164,14 @@ export function updateUserNotificationPrefs(db, userId, orgId = 'org-ekotech', p
     mute_approvals: patch.mute_approvals !== undefined ? Boolean(patch.mute_approvals) : cur.mute_approvals,
     mute_calendar: patch.mute_calendar !== undefined ? Boolean(patch.mute_calendar) : cur.mute_calendar,
     show_preview: patch.show_preview !== undefined ? Boolean(patch.show_preview) : cur.show_preview,
+    keywords: patch.keywords !== undefined ? normalizeKeywords(patch.keywords) : cur.keywords,
   };
   const now = new Date().toISOString();
   db.prepare(
     `INSERT INTO notification_preferences
       (user_id, org_id, push_enabled, sound_enabled, desktop_enabled, dnd_enabled, dnd_start, dnd_end,
-       mute_chat, mute_tasks, mute_calls, mute_mail, mute_approvals, mute_calendar, show_preview, updated_at)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       mute_chat, mute_tasks, mute_calls, mute_mail, mute_approvals, mute_calendar, show_preview, keywords_json, updated_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(user_id) DO UPDATE SET
        org_id = excluded.org_id,
        push_enabled = excluded.push_enabled,
@@ -148,6 +187,7 @@ export function updateUserNotificationPrefs(db, userId, orgId = 'org-ekotech', p
        mute_approvals = excluded.mute_approvals,
        mute_calendar = excluded.mute_calendar,
        show_preview = excluded.show_preview,
+       keywords_json = excluded.keywords_json,
        updated_at = excluded.updated_at`,
   ).run(
     userId,
@@ -165,6 +205,7 @@ export function updateUserNotificationPrefs(db, userId, orgId = 'org-ekotech', p
     next.mute_approvals ? 1 : 0,
     next.mute_calendar ? 1 : 0,
     next.show_preview ? 1 : 0,
+    JSON.stringify(next.keywords || []),
     now,
   );
   return getUserNotificationPrefs(db, userId);

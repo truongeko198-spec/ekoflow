@@ -1420,6 +1420,7 @@ export interface NotificationPreferences {
   mute_approvals: boolean;
   mute_calendar: boolean;
   show_preview?: boolean;
+  keywords?: string[];
   updated_at: string;
 }
 

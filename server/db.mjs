@@ -1927,6 +1927,7 @@ ensureColumn('channels', 'announcement_by', 'TEXT');
 ensureColumn('channels', 'announcement_at', 'TEXT');
 ensureColumn('channels', 'slow_mode_seconds', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('channels', 'pin_policy', "TEXT NOT NULL DEFAULT 'all'");
+ensureColumn('notification_preferences', 'keywords_json', "TEXT NOT NULL DEFAULT '[]'");
 ensureColumn('channels', 'auto_delete_seconds', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('messages', 'is_ding', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('messages', 'ding_acks_json', "TEXT NOT NULL DEFAULT '[]'");
