@@ -369,5 +369,14 @@
       "1h": "1 小时后",
       "tomorrow": "明天上午 9 点"
     }
+  },
+  "presence": {
+    "online": "在线",
+    "justNow": "刚刚在线",
+    "minutesAgo": "{{n}} 分钟前在线",
+    "hoursAgo": "{{n}} 小时前在线",
+    "daysAgo": "{{n}} 天前在线",
+    "longAgo": "一周多前在线",
+    "recently": "最近在线"
   }
 }

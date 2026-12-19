@@ -150,7 +150,8 @@
     "checkResult": "Checked: {{overdue}} overdue, {{dueSoon}} due today, {{calendar}} meetings.",
     "showPreview": "Show message content in notifications",
     "hiddenPreviewBody": "You have a new notification",
-    "hiddenCallBody": "You have an incoming call"
+    "hiddenCallBody": "You have an incoming call",
+    "showLastSeen": "Let others see when I am active"
   },
   "appearance": {
     "themeTitle": "Display mode",

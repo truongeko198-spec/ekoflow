@@ -54,6 +54,7 @@ import type {
   User,
 } from '../types';
 import { CALL_MISSED_EVENT } from '../utils/callEvents';
+import { applyPresence } from './presence';
 
 // Anonymous poll broadcasts carry counts only; keep the viewer's own vote marks from their copy.
 function keepOwnPollVotes(prev: any, next: any) {
@@ -815,6 +816,9 @@ export function useWorkspace() {
               break;
             case 'lingo:updated':
               window.dispatchEvent(new CustomEvent('ekoflow:lingo-updated'));
+              break;
+            case 'presence:update':
+              if (payload?.user_id) applyPresence([payload]);
               break;
             case 'notifications:read':
               if (Array.isArray(payload?.ids) && payload.ids.length) {

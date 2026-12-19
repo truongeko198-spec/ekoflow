@@ -375,5 +375,14 @@
       "1h": "In 1 hour",
       "tomorrow": "Tomorrow at 9 AM"
     }
+  },
+  "presence": {
+    "online": "Active now",
+    "justNow": "Active just now",
+    "minutesAgo": "Active {{n}} min ago",
+    "hoursAgo": "Active {{n}} h ago",
+    "daysAgo": "Active {{n}} days ago",
+    "longAgo": "Active over a week ago",
+    "recently": "Active recently"
   }
 }

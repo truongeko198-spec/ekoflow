@@ -496,6 +496,80 @@ export function closeAllSockets(code = 1012, reason = 'server_restart') {
   return n;
 }
 
+// Live presence: who has EkoFlow open right now. A short grace period keeps a page reload or
+// a flaky connection from flashing someone offline and back.
+const presenceCounts = new Map();
+const presenceOfflineTimers = new Map();
+const PRESENCE_GRACE_MS = Number(process.env.EKOFLOW_PRESENCE_GRACE_MS) || 8000;
+
+export function isUserOnline(userId) {
+  return (presenceCounts.get(userId) || 0) > 0 || presenceOfflineTimers.has(userId);
+}
+
+function presenceHidden(userId) {
+  try {
+    const row = wsDeps.db?.prepare('SELECT show_last_seen FROM users WHERE id = ?').get(userId);
+    return row ? Number(row.show_last_seen ?? 1) === 0 : false;
+  } catch {
+    return false;
+  }
+}
+
+function announcePresence(user, online, lastSeenAt = null) {
+  if (!user?.id || presenceHidden(user.id)) return;
+  broadcastCore('presence:update', { user_id: user.id, online, last_seen_at: online ? null : lastSeenAt }, null, {
+    orgId: user.active_org_id || 'org-ekotech',
+  });
+}
+
+function presenceJoin(socket) {
+  if (socket.presenceCounted || !socket.userId) return;
+  socket.presenceCounted = true;
+  const id = socket.userId;
+  const pending = presenceOfflineTimers.get(id);
+  if (pending) {
+    clearTimeout(pending);
+    presenceOfflineTimers.delete(id);
+  }
+  const n = (presenceCounts.get(id) || 0) + 1;
+  presenceCounts.set(id, n);
+  if (n === 1) {
+    // Written on connect too, so a crash still leaves a sensible "last seen".
+    try {
+      wsDeps.db?.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').run(new Date().toISOString(), id);
+    } catch {
+      /* column may not exist on very old databases */
+    }
+    if (!pending) announcePresence(socket.user, true);
+  }
+}
+
+function presenceLeave(socket) {
+  if (!socket.presenceCounted) return;
+  socket.presenceCounted = false;
+  const id = socket.userId;
+  const n = Math.max(0, (presenceCounts.get(id) || 0) - 1);
+  if (n > 0) {
+    presenceCounts.set(id, n);
+    return;
+  }
+  presenceCounts.delete(id);
+  const user = socket.user;
+  const timer = setTimeout(() => {
+    presenceOfflineTimers.delete(id);
+    if ((presenceCounts.get(id) || 0) > 0) return;
+    const now = new Date().toISOString();
+    try {
+      wsDeps.db?.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').run(now, id);
+    } catch {
+      /* ignore */
+    }
+    announcePresence(user, false, now);
+  }, PRESENCE_GRACE_MS);
+  timer.unref?.();
+  presenceOfflineTimers.set(id, timer);
+}
+
 export function attachWebSocket(server, deps = {}) {
   wsDeps = {
     db: deps.db || null,
@@ -534,6 +608,7 @@ export function attachWebSocket(server, deps = {}) {
         socket.authenticated = true;
         socket.user = validated.user;
         socket.userId = validated.user.id;
+        presenceJoin(socket);
       }
     }
 
@@ -552,6 +627,7 @@ export function attachWebSocket(server, deps = {}) {
     });
 
     socket.on('close', () => {
+      presenceLeave(socket);
       leaveRtcRoom(socket);
       leaveAllCollabRooms(socket);
       if (authTimer) {
@@ -570,6 +646,7 @@ export function attachWebSocket(server, deps = {}) {
               socket.authenticated = true;
               socket.user = validated.user;
               socket.userId = validated.user.id;
+              presenceJoin(socket);
               if (authTimer) {
                 clearTimeout(authTimer);
                 authTimer = null;

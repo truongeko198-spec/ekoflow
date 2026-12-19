@@ -276,6 +276,10 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
     setBioDraft(currentUser?.bio || '');
     setPhoneDraft(currentUser?.phone || '');
   }, [currentUser?.id, currentUser?.name, currentUser?.bio, currentUser?.phone]);
+  const [showLastSeen, setShowLastSeen] = useState(currentUser?.show_last_seen !== false);
+  useEffect(() => {
+    setShowLastSeen(currentUser?.show_last_seen !== false);
+  }, [currentUser?.id, currentUser?.show_last_seen]);
 
   async function saveInlineName() {
     if (!nameDraft.trim() || !currentUser || nameDraft.trim() === currentUser.name) {
@@ -1385,6 +1389,19 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                       data-testid="notif-show-preview"
                       checked={notifPrefs.show_preview !== false}
                       onChange={(e) => patchNotifPref({ show_preview: e.target.checked })}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span className="font-medium">{t('notifications.showLastSeen')}</span>
+                    <input
+                      type="checkbox"
+                      data-testid="privacy-show-last-seen"
+                      checked={showLastSeen}
+                      onChange={(e) => {
+                        const next = e.target.checked;
+                        setShowLastSeen(next);
+                        api.updatePrivacy({ show_last_seen: next }).catch(() => setShowLastSeen(!next));
+                      }}
                     />
                   </label>
                   <div className="pt-2 border-t border-[var(--border-hairline)] space-y-2">

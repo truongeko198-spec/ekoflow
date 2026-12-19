@@ -149,7 +149,8 @@
     "checkResult": "Đã kiểm tra: {{overdue}} trễ hạn, {{dueSoon}} đến hạn hôm nay, {{calendar}} lịch họp.",
     "showPreview": "Hiện nội dung tin nhắn trong thông báo",
     "hiddenPreviewBody": "Bạn có thông báo mới",
-    "hiddenCallBody": "Bạn có cuộc gọi đến"
+    "hiddenCallBody": "Bạn có cuộc gọi đến",
+    "showLastSeen": "Cho người khác thấy khi tôi đang hoạt động"
   },
   "appearance": {
     "themeTitle": "Chế độ hiển thị",

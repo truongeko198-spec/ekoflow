@@ -32,6 +32,8 @@ export interface User {
   phone?: string;
   status_expires_at?: string | null;
   dnd_until?: string | null;
+  show_last_seen?: boolean;
+  last_seen_at?: string | null;
   locale?: 'vi' | 'en' | 'zh';
   timezone?: string | null;
   locale_explicit?: boolean;
