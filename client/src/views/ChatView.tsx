@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { decorateChatStream } from '../utils/chatTimeline';
 import { sortChatChannels } from '../utils/chatList';
+import { unreadMentionIds } from '../utils/unreadMentions';
 import { Trans, useTranslation } from 'react-i18next';
 import { presenceKind, usePresence } from '../store/presence';
 import type { TFunction } from 'i18next';
@@ -484,12 +485,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const prevChannelIdRef = useRef<string>(activeChannelId);
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) || channels[0];
-  const seamHold = useRef<{ id: string; lastReadAt: string | null; unreadCount: number } | null>(null);
+  const seamHold = useRef<{ id: string; lastReadAt: string | null; unreadCount: number; openedAt: string } | null>(null);
   if (activeChannel && seamHold.current?.id !== activeChannel.id) {
     seamHold.current = {
       id: activeChannel.id,
       lastReadAt: activeChannel.last_read_at || null,
       unreadCount: activeChannel.unread_count || 0,
+      openedAt: new Date().toISOString(),
     };
   }
   const seam = seamHold.current?.id === activeChannel?.id ? seamHold.current : null;
@@ -498,6 +500,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const isGlobalAdmin = hasPerm('*');
 
   const pinnedMsgs = useMemo(() => messages.filter((m) => m.is_pinned && !m.recalled), [messages]);
+  // Messages that mention me and arrived since I last read this chat: the "@" button steps
+  // through them, oldest first, like Telegram.
+  const [visitedMentionIds, setVisitedMentionIds] = useState<string[]>([]);
+  useEffect(() => setVisitedMentionIds([]), [activeChannelId]);
+  const unreadMentionList = useMemo(
+    () =>
+      unreadMentionIds(messages, {
+        selfId: currentUserId,
+        since: seam?.lastReadAt,
+        until: seam?.openedAt,
+        visited: visitedMentionIds,
+      }),
+    [messages, seam?.lastReadAt, seam?.openedAt, currentUserId, visitedMentionIds],
+  );
 
   useEffect(() => {
     setSelectMode(false);
@@ -1628,6 +1644,26 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <UploadCloud className="w-10 h-10 text-[#0052FF]" />
             <div className="text-sm font-bold text-[#0052FF]">{t('stream.dropToSend')}</div>
           </div>
+        )}
+
+        {unreadMentionList.length > 0 && (
+          <button
+            type="button"
+            data-testid="jump-unread-mention"
+            onClick={() => {
+              const next = unreadMentionList[0];
+              setVisitedMentionIds((v) => [...v, next]);
+              void jumpToMessage(next);
+            }}
+            title={t('mentions.jumpNext')}
+            aria-label={t('mentions.jumpNext')}
+            className="absolute bottom-28 right-4 z-20 w-10 h-10 rounded-full bg-[#0052FF] text-white shadow-lg flex items-center justify-center cursor-pointer"
+          >
+            <AtSign className="w-4 h-4" />
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F54A45] text-[10px] font-bold font-num flex items-center justify-center">
+              {unreadMentionList.length > 99 ? '99+' : unreadMentionList.length}
+            </span>
+          </button>
         )}
 
         {toast && (

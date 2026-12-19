@@ -8,7 +8,8 @@
     "allLabel": "all (Notify everyone)",
     "botLabel": "bot (EkoBot Assistant)",
     "hereLabel": "Everyone online now",
-    "broadBlocked": "Big group: only group admins can use @all or @here. Your message was sent without notifying everyone."
+    "broadBlocked": "Big group: only group admins can use @all or @here. Your message was sent without notifying everyone.",
+    "jumpNext": "Go to the next unread mention"
   },
   "sidebar": {
     "title": "Messenger",
