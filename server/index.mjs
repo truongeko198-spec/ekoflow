@@ -127,7 +127,7 @@ import { createAdsRouter } from './routes/ads.mjs';
 import { createLarkDesktopRouter, maybeTriggerOooAutoReply } from './routes/larkDesktop.mjs';
 import { createLarkPowerRouter } from './routes/larkPower.mjs';
 import { createPulseRouter } from './routes/pulse.mjs';
-import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, serializeNotificationPrefs, startNotificationScheduler } from './pushEngine.mjs';
+import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, matchAlertKeyword, serializeNotificationPrefs, startNotificationScheduler } from './pushEngine.mjs';
 import { closeAllSockets, flushAllCollabRooms, sendToUser } from './ws.mjs';
 import { startMeshHealthWorker } from './meshStorage.mjs';
 import { decryptSecret, encryptSecret } from './cryptoVault.mjs';
@@ -2005,13 +2005,17 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
       : 'all';
     if (mode === 'mute') continue;
 
-    const isMentioned = mentionsAll || mentionSet.has(m.id) || (mentionsHere && isUserOnline(m.id));
+    const prefs = prefsById.get(m.id) || serializeNotificationPrefs(null, m.id);
+    const directlyMentioned = mentionsAll || mentionSet.has(m.id) || (mentionsHere && isUserOnline(m.id));
+    // A word the person chose to watch (a project, a nickname) counts like a mention.
+    const keywordHit =
+      !directlyMentioned && !onlyMentioned && channel.type !== 'dm' ? matchAlertKeyword(content, prefs.keywords) : null;
+    const isMentioned = directlyMentioned || Boolean(keywordHit);
     if (mode === 'mentions' && !isMentioned) continue;
     if (onlyMentioned && !isMentioned) continue;
     if (threadPeople && !isMentioned && !threadPeople.has(m.id)) continue;
 
     // Respect user DND schedule and temporary DND window unless urgent
-    const prefs = prefsById.get(m.id) || serializeNotificationPrefs(null, m.id);
     const timedDndActive = Boolean(m.dnd_until && new Date(m.dnd_until).getTime() > nowMs);
     if ((isDndActive(prefs, nowDate) || timedDndActive) && !isUrgent) {
       continue;
@@ -2055,7 +2059,9 @@ function notifyMessageRecipients({ channel, sender, content, mentions = [], isUr
         type: 'mention',
         title: isUrgent
           ? `Tin khẩn trong #${channel.name} từ ${sender.name}`
-          : `${sender.name} đã nhắc đến bạn trong #${channel.name}`,
+          : keywordHit
+            ? `${sender.name} nhắc tới "${keywordHit}" trong #${channel.name}`
+            : `${sender.name} đã nhắc đến bạn trong #${channel.name}`,
         body: previewText,
         target_tab: 'chat',
         target_type: 'message',

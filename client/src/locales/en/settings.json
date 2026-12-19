@@ -151,7 +151,10 @@
     "showPreview": "Show message content in notifications",
     "hiddenPreviewBody": "You have a new notification",
     "hiddenCallBody": "You have an incoming call",
-    "showLastSeen": "Let others see when I am active"
+    "showLastSeen": "Let others see when I am active",
+    "keywords": "Keywords that notify like a mention",
+    "keywordsPlaceholder": "e.g. hussio, quote, koc",
+    "keywordsHint": "Group messages with these words notify you like a mention. Up to 10, separated by commas."
   },
   "appearance": {
     "themeTitle": "Display mode",
