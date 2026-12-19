@@ -1655,19 +1655,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
         setSelectedSheetId(importedDoc.id);
         const importedLastTab = importedDoc.tabs?.[importedDoc.tabs.length - 1];
         if (importedLastTab?.id) setActiveTabId(importedLastTab.id);
-        if (importedDoc.truncated?.any) {
-          showToast(
-            t('toasts.importedXlsxTruncated', {
-              file: file.name,
-              tabs: importedDoc.tabs?.length || 1,
-              maxTabs: importedDoc.truncated.limits?.maxTabs || 20,
-              maxRows: importedDoc.truncated.limits?.maxRows || 200,
-              maxCols: importedDoc.truncated.limits?.maxCols || 26,
-            }),
-          );
-        } else {
-          showToast(t('toasts.importedXlsx', { file: file.name, tabs: importedDoc.tabs?.length || 1 }));
-        }
+        showToast(t('toasts.importedXlsx', { file: file.name, tabs: importedDoc.tabs?.length || 1 }));
       }
     } catch (err: any) {
       showToast(err?.message || t('toasts.importXlsxError'));

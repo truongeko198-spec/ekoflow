@@ -1,5 +1,7 @@
+import zlib from 'node:zlib';
 import ExcelJS from 'exceljs';
 import { v4 as uuid } from 'uuid';
+import { getOfficeLimits } from './officeLimits.mjs';
 
 function colIndexToLetter(index) {
   let n = index;
@@ -66,13 +68,22 @@ function cellsEqual(a, b) {
   return JSON.stringify(a || null) === JSON.stringify(b || null);
 }
 
+// maxRows/maxCols are the Sheet grid itself (client/src/utils/sheetFormula.ts ROWS, COLS_COUNT):
+// a file that needs more is refused with the reason, never cut down without telling.
+// Tab and cell counts follow officeLimits, the same limits a normal save is held to.
 export const XLSX_LIMITS = {
-  maxTabs: 20,
-  maxRows: 200,
-  maxCols: 26,
+  maxRows: 5000,
+  maxCols: 200,
   maxUncompressedBytes: 100 * 1024 * 1024,
   maxZipEntries: 5000,
 };
+
+function xlsxTooLarge(message, code) {
+  const err = new Error(message);
+  err.status = 413;
+  err.code = code;
+  return err;
+}
 
 function zipValidationError(message, status = 400) {
   const err = new Error(message);
@@ -159,6 +170,7 @@ export function validateXlsxZipSafety(
   }
 
   let totalUncompressedBytes = 0;
+  const entries = [];
   let pos = cdOffset;
   const cdEnd = cdOffset + cdSize;
   for (let idx = 0; idx < totalEntries; idx += 1) {
@@ -169,8 +181,10 @@ export function validateXlsxZipSafety(
       throw zipValidationError('Chữ ký mục ZIP Central Directory không hợp lệ', 400);
     }
 
+    const method = buffer.readUInt16LE(pos + 10);
     const compSize32 = buffer.readUInt32LE(pos + 20);
     const uncompSize32 = buffer.readUInt32LE(pos + 24);
+    const localOffset32 = buffer.readUInt32LE(pos + 42);
     const nameLen = buffer.readUInt16LE(pos + 28);
     const extraLen = buffer.readUInt16LE(pos + 30);
     const commentLen = buffer.readUInt16LE(pos + 32);
@@ -192,7 +206,9 @@ export function validateXlsxZipSafety(
     }
 
     let entryUncompBytes = uncompSize32;
-    if (uncompSize32 === 0xffffffff || compSize32 === 0xffffffff) {
+    let entryCompBytes = compSize32;
+    let entryLocalOffset = localOffset32;
+    if (uncompSize32 === 0xffffffff || compSize32 === 0xffffffff || localOffset32 === 0xffffffff) {
       let exPos = pos + 46 + nameLen;
       const exEnd = exPos + extraLen;
       let foundZip64Uncomp = uncompSize32 !== 0xffffffff;
@@ -214,6 +230,14 @@ export function validateXlsxZipSafety(
             foundZip64Uncomp = true;
             cursor += 8;
           }
+          if (compSize32 === 0xffffffff && cursor + 8 <= fieldStart + dataSize) {
+            entryCompBytes = Number(buffer.readBigUInt64LE(cursor));
+            cursor += 8;
+          }
+          if (localOffset32 === 0xffffffff && cursor + 8 <= fieldStart + dataSize) {
+            entryLocalOffset = Number(buffer.readBigUInt64LE(cursor));
+            cursor += 8;
+          }
           break;
         }
         exPos = fieldStart + dataSize;
@@ -230,10 +254,45 @@ export function validateXlsxZipSafety(
         413,
       );
     }
+    entries.push({ method, compBytes: entryCompBytes, uncompBytes: entryUncompBytes, localOffset: entryLocalOffset });
     pos = nextPos;
   }
 
+  // The sizes above are what the file claims. A zip bomb can claim a few bytes and inflate to
+  // gigabytes inside ExcelJS, so inflate each entry here with its claimed size as a hard cap.
+  for (const entry of entries) assertEntryInflatesWithinClaim(buffer, entry);
+
   return { totalEntries, totalUncompressedBytes };
+}
+
+function assertEntryInflatesWithinClaim(buffer, { method, compBytes, uncompBytes, localOffset }) {
+  if (localOffset + 30 > buffer.length || buffer.readUInt32LE(localOffset) !== 0x04034b50) {
+    throw zipValidationError('Mục nén trong tệp .xlsx trỏ tới vị trí không hợp lệ', 400);
+  }
+  const dataStart = localOffset + 30 + buffer.readUInt16LE(localOffset + 26) + buffer.readUInt16LE(localOffset + 28);
+  const dataEnd = dataStart + compBytes;
+  if (dataEnd > buffer.length) {
+    throw zipValidationError('Mục nén trong tệp .xlsx bị cắt hoặc không hợp lệ', 400);
+  }
+  if (method === 0) {
+    if (compBytes !== uncompBytes) throw zipValidationError('Kích thước mục nén trong tệp .xlsx không khớp', 400);
+    return;
+  }
+  if (method !== 8) {
+    throw zipValidationError('Tệp .xlsx dùng kiểu nén không được hỗ trợ', 400);
+  }
+  let out;
+  try {
+    out = zlib.inflateRawSync(buffer.subarray(dataStart, dataEnd), { maxOutputLength: Math.max(1, uncompBytes) });
+  } catch (err) {
+    if (err?.code === 'ERR_BUFFER_TOO_LARGE' || err instanceof RangeError) {
+      throw zipValidationError('Tệp Excel giải nén ra lớn hơn kích thước nó khai báo (nghi là tệp nén độc hại)', 413);
+    }
+    throw zipValidationError('Tệp Excel (.xlsx) bị hỏng, không giải nén được', 400);
+  }
+  if (out.length !== uncompBytes) {
+    throw zipValidationError('Tệp Excel giải nén ra không đúng kích thước nó khai báo', 400);
+  }
 }
 
 function isForeignProtectedRule(rule, userId) {
@@ -511,32 +570,24 @@ export async function importXlsxBufferWithReport(buffer) {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
   const tabs = [];
+  const { sheetMaxTabs, sheetMaxCells } = getOfficeLimits();
+  const lastColLetter = colIndexToLetter(XLSX_LIMITS.maxCols - 1);
 
-  const originalTabs = wb.worksheets.length;
-  const tabsTruncated = originalTabs > XLSX_LIMITS.maxTabs;
-  let rowsTruncated = false;
-  let colsTruncated = false;
-  let maxOriginalRows = 0;
-  let maxOriginalCols = 0;
+  if (wb.worksheets.length > sheetMaxTabs) {
+    throw xlsxTooLarge(
+      `Tệp có ${wb.worksheets.length} trang tính, Sheet chứa tối đa ${sheetMaxTabs}. Hãy tách tệp rồi nhập lại.`,
+      'XLSX_TOO_MANY_TABS',
+    );
+  }
+  let cellCount = 0;
 
-  for (let idx = 0; idx < Math.min(XLSX_LIMITS.maxTabs, wb.worksheets.length); idx += 1) {
+  for (let idx = 0; idx < wb.worksheets.length; idx += 1) {
     const ws = wb.worksheets[idx];
     const cells = {};
     const colWidths = {};
     const comments = {};
     const validations = [];
     const validationBuckets = new Map();
-
-    const wsColCount = Number(ws.columnCount || 0);
-    if (wsColCount > XLSX_LIMITS.maxCols) {
-      colsTruncated = true;
-      maxOriginalCols = Math.max(maxOriginalCols, wsColCount);
-    }
-    const wsRowCount = Number(ws.rowCount || 0);
-    if (wsRowCount > XLSX_LIMITS.maxRows) {
-      rowsTruncated = true;
-      maxOriginalRows = Math.max(maxOriginalRows, wsRowCount);
-    }
 
     for (let c = 1; c <= Math.min(XLSX_LIMITS.maxCols, ws.columnCount || XLSX_LIMITS.maxCols); c += 1) {
       const col = ws.getColumn(c);
@@ -546,18 +597,21 @@ export async function importXlsxBufferWithReport(buffer) {
     }
 
     ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-      if (rowNumber > maxOriginalRows) maxOriginalRows = rowNumber;
-      if (rowNumber > XLSX_LIMITS.maxRows) {
-        rowsTruncated = true;
-        return;
-      }
       row.eachCell({ includeEmpty: false }, (excelCell, colNumber) => {
-        if (colNumber > maxOriginalCols) maxOriginalCols = colNumber;
-        if (colNumber > XLSX_LIMITS.maxCols) {
-          colsTruncated = true;
-          return;
-        }
         const coord = `${colIndexToLetter(colNumber - 1)}${rowNumber}`;
+        if (rowNumber > XLSX_LIMITS.maxRows || colNumber > XLSX_LIMITS.maxCols) {
+          throw xlsxTooLarge(
+            `Trang "${ws.name}" có dữ liệu ở ô ${coord}, ngoài vùng Sheet chứa được (A1:${lastColLetter}${XLSX_LIMITS.maxRows}, ${XLSX_LIMITS.maxRows} dòng × ${XLSX_LIMITS.maxCols} cột). Hãy tách tệp rồi nhập lại.`,
+            'XLSX_OUT_OF_GRID',
+          );
+        }
+        cellCount += 1;
+        if (cellCount > sheetMaxCells) {
+          throw xlsxTooLarge(
+            `Tệp có hơn ${sheetMaxCells.toLocaleString('vi-VN')} ô có dữ liệu, vượt giới hạn của một bảng tính. Hãy tách tệp rồi nhập lại.`,
+            'XLSX_TOO_MANY_CELLS',
+          );
+        }
         if (excelCell.isMerged && excelCell.master && excelCell.master.address !== excelCell.address) {
           // still inspect styles below only for master or non-merged
           return;
@@ -643,7 +697,7 @@ export async function importXlsxBufferWithReport(buffer) {
       for (const [addr, dv] of Object.entries(ws.dataValidations.model)) {
         if (dv?.type !== 'list' || !Array.isArray(dv.formulae)) continue;
         const p = parseCoord(addr);
-        if (!p || p.col >= 26 || p.row > 200) continue;
+        if (!p || p.col >= XLSX_LIMITS.maxCols || p.row > XLSX_LIMITS.maxRows) continue;
         const rawFormula = String(dv.formulae[0] || '').trim();
         if (!rawFormula.startsWith('"') || !rawFormula.endsWith('"')) continue;
         const opts = rawFormula.slice(1, -1).split(',').map((s) => s.trim()).filter(Boolean);
@@ -705,23 +759,7 @@ export async function importXlsxBufferWithReport(buffer) {
   }
 
   const finalTabs = tabs.length > 0 ? tabs : [{ id: 'tab-1', name: 'Trang tính 1', cells: {} }];
-  return {
-    tabs: finalTabs,
-    truncated: {
-      any: tabsTruncated || rowsTruncated || colsTruncated,
-      tabs: tabsTruncated,
-      rows: rowsTruncated,
-      cols: colsTruncated,
-      originalTabs,
-      maxOriginalRows,
-      maxOriginalCols,
-      limits: {
-        maxTabs: XLSX_LIMITS.maxTabs,
-        maxRows: XLSX_LIMITS.maxRows,
-        maxCols: XLSX_LIMITS.maxCols,
-      },
-    },
-  };
+  return { tabs: finalTabs };
 }
 
 export async function importXlsxBufferToTabs(buffer) {

@@ -427,7 +427,7 @@ try {
     assert.ok([403, 404].includes(rImp.status), `Expected 403/404, got ${rImp.status}`);
   });
 
-  await step('8. HTTP & Unit: Importing .xlsx > 200 rows x 26 cols returns truncated flags cleanly', async () => {
+  await step('8. HTTP: Import keeps data past 200 rows x 26 cols in full and refuses data outside the grid with 413', async () => {
     const bigWb = new ExcelJS.Workbook();
     const ws = bigWb.addWorksheet('Oversize');
     ws.getCell(1, 28).value = 'Col AB';
@@ -444,13 +444,24 @@ try {
     });
     assert.equal(r.status, 201);
     const body = await r.json();
-    assert.equal(body.truncated?.any, true);
-    assert.equal(body.truncated?.rows, true);
-    assert.equal(body.truncated?.cols, true);
-    assert.equal(body.truncated?.tabs, false);
+    assert.equal(body.truncated, undefined);
     assert.equal(body.tabs[0].cells.A1.v, 'In bounds');
-    assert.equal(body.tabs[0].cells.A205, undefined);
-    assert.equal(body.tabs[0].cells.AB1, undefined);
+    assert.equal(body.tabs[0].cells.A205.v, 'Row 205');
+    assert.equal(body.tabs[0].cells.AB1.v, 'Col AB');
+
+    const tooBig = new ExcelJS.Workbook();
+    tooBig.addWorksheet('Tall').getCell(5001, 1).value = 'Row 5001';
+    const fd2 = new FormData();
+    fd2.append('file', new Blob([Buffer.from(await tooBig.xlsx.writeBuffer())], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'tall.xlsx');
+    const r2 = await fetch(`${BASE}/api/sheets/import-xlsx`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${member.token}` },
+      body: fd2,
+    });
+    assert.equal(r2.status, 413);
+    const body2 = await r2.json();
+    assert.equal(body2.code, 'XLSX_OUT_OF_GRID');
+    assert.match(body2.error, /A5001/);
   });
 
   await step('9. Security: Reject zip-bomb (>100 MB uncompressed) and Zip-Slip paths before ExcelJS loads', async () => {

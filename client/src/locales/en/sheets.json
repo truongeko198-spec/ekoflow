@@ -273,7 +273,6 @@
     "rangeUnlocked": "Unlocked range {{range}}",
     "cellLocked": "Range {{range}} is locked by {{owner}}",
     "importedXlsx": "Imported Excel \"{{file}}\" ({{tabs}} sheet(s))",
-    "importedXlsxTruncated": "Imported Excel \"{{file}}\" ({{tabs}} sheet(s)), but extra data was truncated to the {{maxTabs}} sheet × {{maxRows}} row × {{maxCols}} column limit",
     "importXlsxError": "Could not import Excel file (.xlsx)",
     "pdfTitle": "{{title}} — Print / PDF"
   },

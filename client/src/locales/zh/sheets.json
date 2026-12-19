@@ -273,7 +273,6 @@
     "rangeUnlocked": "已解除 {{range}} 保护",
     "cellLocked": "区域 {{range}} 已被 {{owner}} 锁定",
     "importedXlsx": "已导入 Excel 「{{file}}」（{{tabs}} 个工作表）",
-    "importedXlsxTruncated": "已导入 Excel 「{{file}}」（{{tabs}} 个工作表），超出上限（{{maxTabs}} 个工作表 × {{maxRows}} 行 × {{maxCols}} 列）的部分已被截断",
     "importXlsxError": "无法导入 Excel 文件 (.xlsx)",
     "pdfTitle": "{{title}} — 打印 / PDF"
   },

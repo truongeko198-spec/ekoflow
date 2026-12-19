@@ -7358,7 +7358,7 @@ app.post('/api/sheets/import-xlsx', requireNonGuest, xlsxUpload.single('file'), 
     if (!req.file?.buffer) {
       return res.status(400).json({ error: 'Vui lòng chọn tệp Excel (.xlsx) hợp lệ' });
     }
-    const { tabs, truncated } = await importXlsxBufferWithReport(req.file.buffer);
+    const { tabs } = await importXlsxBufferWithReport(req.file.buffer);
     const targetSheetId = String(req.body?.sheet_id || '').trim();
     const rawFilename = String(req.file.originalname || '').replace(/\.xlsx?$/i, '').trim();
     const title = String(req.body?.title || rawFilename || 'Bảng tính Excel').slice(0, 120);
@@ -7378,6 +7378,23 @@ app.post('/api/sheets/import-xlsx', requireNonGuest, xlsxUpload.single('file'), 
       const mergedTabs = [...liveTabs, ...tabs.map((t, i) => ({ ...t, id: `tab-${uuid().slice(0, 6)}-${i}` }))];
       const nextVersion = Number(existing.version || 1) + 1;
       const nextTabsJson = JSON.stringify(mergedTabs);
+      // Same limits, quota and range locks as a normal save of the whole sheet.
+      const lockCheck = checkProtectedRangeEdits({
+        existingTabs: liveTabs,
+        nextTabs: mergedTabs,
+        userId: req.user.id,
+        isOwnerOrAdmin: existing.owner_id === req.user.id || hasPermission(db, req.user, '*'),
+      });
+      if (!lockCheck.ok) {
+        return res.status(403).json({ error: `Vùng ô ${lockCheck.range} đã bị khóa bởi chủ sở hữu bảng tính`, code: 'SHEET_RANGE_LOCKED', params: { range: lockCheck.range } });
+      }
+      const sizeErr = checkSheetTabsLimits(mergedTabs, nextTabsJson);
+      if (sizeErr) return res.status(sizeErr.status).json({ error: sizeErr.error, code: sizeErr.code });
+      const quotaErr = officeQuotaError(
+        orgId,
+        Buffer.byteLength(nextTabsJson, 'utf8') - Buffer.byteLength(String(existing.tabs_json || ''), 'utf8'),
+      );
+      if (quotaErr) return res.status(quotaErr.status).json(quotaErr.body);
       db.prepare('UPDATE spreadsheets SET tabs_json = ?, version = ?, updated_at = ? WHERE id = ?').run(
         nextTabsJson,
         nextVersion,
@@ -7395,19 +7412,26 @@ app.post('/api/sheets/import-xlsx', requireNonGuest, xlsxUpload.single('file'), 
       });
       const updated = serializeSpreadsheet(db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(targetSheetId));
       broadcast('sheet:updated', updated, null, { orgId });
-      return res.json({ ...updated, truncated });
+      return res.json(updated);
     }
 
     const id = `sheet-${uuid().slice(0, 8)}`;
     const locale = normalizeSheetLocale(req.body?.locale);
+    const tabsJson = JSON.stringify(tabs);
+    const sizeErr = checkSheetTabsLimits(tabs, tabsJson);
+    if (sizeErr) return res.status(sizeErr.status).json({ error: sizeErr.error, code: sizeErr.code });
+    const quotaErr = officeQuotaError(orgId, Buffer.byteLength(tabsJson, 'utf8'));
+    if (quotaErr) return res.status(quotaErr.status).json(quotaErr.body);
     db.prepare(
       'INSERT INTO spreadsheets (id,org_id,title,folder,owner_id,visibility,org_access,tabs_json,locale,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    ).run(id, orgId, title, 'Excel Import', req.user.id, 'org', 'view', JSON.stringify(tabs), locale, now, now);
+    ).run(id, orgId, title, 'Excel Import', req.user.id, 'org', 'view', tabsJson, locale, now, now);
     const created = serializeSpreadsheet(db.prepare('SELECT * FROM spreadsheets WHERE id = ?').get(id));
     broadcast('sheet:created', created, null, { orgId });
-    return res.status(201).json({ ...created, truncated });
+    return res.status(201).json(created);
   } catch (err) {
-    return res.status(Number(err?.status) || 400).json({ error: err?.message || 'Không thể đọc tệp Excel (.xlsx)' });
+    return res
+      .status(Number(err?.status) || 400)
+      .json({ error: err?.message || 'Không thể đọc tệp Excel (.xlsx)', ...(err?.code ? { code: err.code } : {}) });
   }
 });
 
@@ -7497,6 +7521,23 @@ app.post('/api/sheets/:id/snapshots/:snapId/restore', requireAuth, (req, res) =>
     return res.status(404).json({ error: 'Không tìm thấy mốc phiên bản' });
   }
   const restoredTabs = parseJson(snap.tabs_json, []);
+  // Restoring an old version must not undo cells another user locked (or the lock itself).
+  const currentTabsForLock =
+    getLiveSheetTabs({ orgId, sheetId: req.params.id, fallbackTabs: parseJson(existing.tabs_json, []) }) ||
+    parseJson(existing.tabs_json, []);
+  const restoreLockCheck = checkProtectedRangeEdits({
+    existingTabs: currentTabsForLock,
+    nextTabs: restoredTabs,
+    userId: req.user.id,
+    isOwnerOrAdmin: existing.owner_id === req.user.id || hasPermission(db, req.user, '*'),
+  });
+  if (!restoreLockCheck.ok) {
+    return res.status(403).json({
+      error: `Không khôi phục được: vùng ô ${restoreLockCheck.range} đã bị khóa bởi chủ sở hữu bảng tính`,
+      code: 'SHEET_RANGE_LOCKED',
+      params: { range: restoreLockCheck.range },
+    });
+  }
   const restoredTitle = String(snap.title || existing.title || 'Bảng tính');
   const restoredLocale = normalizeSheetLocale(snap.locale || existing.locale);
   const nextVersion = Number(existing.version || 1) + 1;

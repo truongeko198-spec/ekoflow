@@ -273,7 +273,6 @@
     "rangeUnlocked": "Đã mở khóa vùng {{range}}",
     "cellLocked": "Vùng {{range}} đang được khóa bởi {{owner}}",
     "importedXlsx": "Đã nhập Excel \"{{file}}\" ({{tabs}} sheet)",
-    "importedXlsxTruncated": "Đã nhập Excel \"{{file}}\" ({{tabs}} sheet) nhưng dữ liệu vượt giới hạn ({{maxTabs}} sheet × {{maxRows}} dòng × {{maxCols}} cột) nên đã được cắt bớt",
     "importXlsxError": "Không thể nhập tệp Excel (.xlsx)",
     "pdfTitle": "{{title}} — Bản in PDF"
   },
