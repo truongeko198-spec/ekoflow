@@ -6,6 +6,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { presenceKind, usePresence } from '../store/presence';
 import type { TFunction } from 'i18next';
 import {
+  Archive,
+  ArchiveRestore,
   Hash,
   User as UserIcon,
   Bot,
@@ -367,6 +369,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 }) => {
   const { t, i18n } = useTranslation('chat');
   const [sidebarTab, setSidebarTab] = useState<'all' | 'unread' | 'groups' | 'dm' | 'saved'>('all');
+  const [showArchived, setShowArchived] = useState(false);
   const [channelQuery, setChannelQuery] = useState('');
   const [mobileShowStream, setMobileShowStream] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
@@ -718,6 +721,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
     }
   }
 
+  async function toggleArchiveChat(ch: { id: string; archived?: boolean }) {
+    try {
+      await api.updateChannelMember(ch.id, currentUserId, { archived: !ch.archived });
+      await onRefreshChannels();
+      showNotice(ch.archived ? t('sidebar.unarchivedNotice') : t('sidebar.archivedNotice'));
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : t('errors.archiveChat'));
+    }
+  }
+
   async function markChatUnread(channelId: string, messageId?: string) {
     if (!onMarkUnread) return;
     try {
@@ -781,6 +794,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const filteredChannels = useMemo(() => {
     const activeFolder = activeChatFolderId ? chatFolders.find((f) => f.id === activeChatFolderId) : null;
     const rows = channels.filter((c) => {
+      // Archived chats live in their own list; everything else shows the rest.
+      if (Boolean(c.archived) !== showArchived) return false;
       if (sidebarTab === 'unread' && c.unread_count <= 0) return false;
       if (sidebarTab === 'groups' && c.type !== 'channel') return false;
       if (sidebarTab === 'dm' && c.type !== 'dm') return false;
@@ -789,7 +804,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
       return true;
     });
     return sortChatChannels(rows);
-  }, [channels, sidebarTab, channelQuery, activeChatFolderId, chatFolders]);
+  }, [channels, sidebarTab, channelQuery, activeChatFolderId, chatFolders, showArchived]);
+  const archivedCount = useMemo(() => channels.filter((c) => c.archived).length, [channels]);
+  useEffect(() => {
+    if (showArchived && archivedCount === 0) setShowArchived(false);
+  }, [showArchived, archivedCount]);
 
   // Real presence (who has EkoFlow open) for DM partners in the list and the open DM.
   const dmPeerIdOf = (ch: Channel | undefined | null): string | null => {
@@ -1025,7 +1044,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   }
 
   const totalUnreadChats = useMemo(
-    () => channels.reduce((sum, c) => sum + (c.unread_count || 0), 0),
+    () => channels.reduce((sum, c) => sum + (c.archived ? 0 : c.unread_count || 0), 0),
     [channels],
   );
 
@@ -1341,6 +1360,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
             )
           ) : (
             <>
+              {(archivedCount > 0 || showArchived) && (
+                <button
+                  type="button"
+                  data-testid="archived-chats-toggle"
+                  onClick={() => setShowArchived((v) => !v)}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 mb-1 rounded-lg text-xs font-semibold hover:bg-[var(--bg-hover)] cursor-pointer"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {showArchived ? <ChevronLeft className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+                  <span className="flex-1 text-left">
+                    {showArchived ? t('sidebar.backFromArchive') : t('sidebar.archivedChats', { count: archivedCount })}
+                  </span>
+                </button>
+              )}
               {filteredChannels.map((ch, idx) => {
                 const active = ch.id === activeChannelId;
                 const isBot = ch.id === 'dm-ekobot';
@@ -1476,6 +1509,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         <MailOpen className="w-3.5 h-3.5" />
                       </button>
                     )}
+                    <button
+                      type="button"
+                      data-testid={`channel-archive-${ch.id}`}
+                      title={ch.archived ? t('sidebar.unarchiveChat') : t('sidebar.archiveChat')}
+                      aria-label={ch.archived ? t('sidebar.unarchiveChat') : t('sidebar.archiveChat')}
+                      onClick={() => void toggleArchiveChat(ch)}
+                      className="shrink-0 px-1.5 cursor-pointer text-[var(--text-muted)] opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    >
+                      {ch.archived ? <ArchiveRestore className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
+                    </button>
                     <button
                       type="button"
                       data-testid={`channel-pin-${ch.id}`}

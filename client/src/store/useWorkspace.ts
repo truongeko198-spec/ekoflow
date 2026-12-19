@@ -608,6 +608,11 @@ export function useWorkspace() {
                         ? 'Tin nhắn đã thu hồi'
                         : msg.content || 'Đã gửi tệp đính kèm',
                       last_message_at: msg.created_at,
+                      // A new message brings an archived chat back, unless it is muted (as the server does).
+                      archived:
+                        c.archived && !isMine && !isSystemMsg && !(msg as any).is_silent && c.notification_mode !== 'mute'
+                          ? false
+                          : c.archived,
                     };
                   }),
                 );

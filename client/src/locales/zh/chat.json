@@ -51,7 +51,13 @@
     "mute8h": "静音 8 小时",
     "mute1d": "静音 1 天",
     "muteForever": "静音直到手动开启",
-    "mutedUntil": "静音至 {{time}}"
+    "mutedUntil": "静音至 {{time}}",
+    "archiveChat": "归档聊天",
+    "unarchiveChat": "取消归档",
+    "archivedNotice": "已归档。收到新消息时会回到列表，除非已静音。",
+    "unarchivedNotice": "已移回主列表",
+    "archivedChats": "已归档（{{count}}）",
+    "backFromArchive": "返回主列表"
   },
   "dnd": {
     "title": "免打扰模式 (DND)",
@@ -303,7 +309,8 @@
     "approvalAction": "无法处理审批",
     "clipboardUnsupported": "浏览器不支持自动复制",
     "copyFailed": "无法复制消息内容",
-    "markUnread": "无法标记为未读"
+    "markUnread": "无法标记为未读",
+    "archiveChat": "无法归档聊天"
   },
   "contacts": {
     "tab": "好友",
