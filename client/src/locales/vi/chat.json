@@ -351,5 +351,16 @@
     "hint": "Nhóm đang bật chế độ chậm: mỗi tin nhắn cách nhau {{time}}",
     "seconds": "{{n}} giây",
     "minutes": "{{n}} phút"
+  },
+  "reminder": {
+    "remindMe": "Nhắc tôi về tin này",
+    "setFor": "Mình sẽ nhắc bạn lúc {{time}}",
+    "failed": "Không đặt được lời nhắc",
+    "attachmentFallback": "Tin nhắn có tệp đính kèm",
+    "preset": {
+      "20m": "Sau 20 phút",
+      "1h": "Sau 1 giờ",
+      "tomorrow": "9 giờ sáng mai"
+    }
   }
 }

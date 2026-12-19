@@ -357,5 +357,16 @@
     "hint": "Slow mode is on: wait {{time}} between messages",
     "seconds": "{{n}} seconds",
     "minutes": "{{n}} minutes"
+  },
+  "reminder": {
+    "remindMe": "Remind me about this",
+    "setFor": "I'll remind you at {{time}}",
+    "failed": "Could not set the reminder",
+    "attachmentFallback": "Message with an attachment",
+    "preset": {
+      "20m": "In 20 minutes",
+      "1h": "In 1 hour",
+      "tomorrow": "Tomorrow at 9 AM"
+    }
   }
 }

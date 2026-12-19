@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { startDataRetention } from './utils/dataRetention.mjs';
+import { runDueChatReminders } from './utils/chatReminders.mjs';
 import { compressResponses, staticCompressed } from './utils/httpCompression.mjs';
 import os from 'node:os';
 import path from 'node:path';
@@ -6119,11 +6120,24 @@ app.patch('/api/skills/:key', requirePermission(db, '*'), (req, res) => {
 });
 
 app.post('/api/reminders', requireAuth, (req, res) => {
-  const { channel_id = null, text, remind_at = new Date(Date.now() + 3600000).toISOString() } = req.body || {};
-  if (!text?.trim()) return res.status(400).json({ error: 'Thiếu nội dung nhắc việc' });
+  const { text, remind_at = new Date(Date.now() + 3600000).toISOString() } = req.body || {};
+  let channelId = req.body?.channel_id ? String(req.body.channel_id) : null;
+  let messageId = req.body?.message_id ? String(req.body.message_id) : null;
+  if (!String(text || '').trim()) return res.status(400).json({ error: 'Thiếu nội dung nhắc việc' });
+  const when = new Date(remind_at);
+  if (Number.isNaN(when.getTime())) return res.status(400).json({ error: 'Thời gian nhắc không hợp lệ' });
+  if (messageId) {
+    const msg = db.prepare('SELECT id, channel_id FROM messages WHERE id = ?').get(messageId);
+    if (!msg) return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
+    channelId = msg.channel_id;
+  }
+  if (channelId) {
+    const access = requireChannelAccess(db, req.user, channelId, canAccessChannel);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+  }
   const id = `rem-${uuid().slice(0, 8)}`;
-  db.prepare('INSERT INTO reminders (id,user_id,channel_id,text,remind_at,done,created_at) VALUES (?,?,?,?,?,?,?)')
-    .run(id, req.user.id, channel_id, text.trim(), remind_at, 0, new Date().toISOString());
+  db.prepare('INSERT INTO reminders (id,user_id,org_id,channel_id,message_id,text,remind_at,done,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(id, req.user.id, getUserOrgId(req), channelId, messageId, String(text).trim().slice(0, 500), when.toISOString(), 0, new Date().toISOString());
   const created = db.prepare('SELECT * FROM reminders WHERE id = ?').get(id);
   res.status(201).json({ ...created, done: Boolean(created.done) });
 });
@@ -9259,11 +9273,12 @@ server.listen(PORT, LISTEN_HOST, () => {
       const taskRem = runScheduledTaskReminders({ db, broadcast, createNotification, serializeTask });
       const okrRem = runScheduledOkrReminders({ db, broadcast, createNotification });
       purgeExpiredTaskTrash(db);
+      runDueChatReminders({ db, broadcast, createNotification });
       recordReminderWorkerTick(
         logs.length + (taskRem?.fired_task_reminders || 0) + (taskRem?.fired_subtask_reminders || 0) + (okrRem?.reminded_count || 0),
       );
     } catch {}
-  }, 60_000);
+  }, Number(process.env.EKOFLOW_REMINDER_TICK_MS) || 60_000);
   if (typeof remTimer.unref === 'function') remTimer.unref();
   activeIntervals.push(remTimer);
   console.log(`EkoFlow v3 Server running on http://${LISTEN_HOST}:${PORT}`);
