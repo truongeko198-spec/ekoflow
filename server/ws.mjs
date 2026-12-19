@@ -1128,6 +1128,23 @@ function broadcastCore(type, payload, excludeSocket = null, options = {}) {
   // payload is cut to the id: clients refetch their own channel list, and the
   // enriched row carries the actor's unread counts and the last message text.
   let channelExtraUserIds = null;
+  // Read updates say who read which chat: only the chat's own members hear them. With no
+  // chat named (mark everything read) they only go to the reader's other devices.
+  if (type === 'channel:reads_updated') {
+    const chId = payload?.channel_id || null;
+    if (!chId) {
+      const readerId = payload?.user_id;
+      if (!readerId) return;
+      for (const client of wss.clients) {
+        if (client === excludeSocket || client.readyState !== 1 || !client.authenticated) continue;
+        if (client.userId === readerId) client.send(packet);
+      }
+      return;
+    }
+    const row = wsDeps.db ? wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(chId) : null;
+    if (!row || !wsDeps.canAccessChannel) return; // fail closed
+    scopedChannel = row;
+  }
   if (type.startsWith('channel:') && type !== 'channel:reads_updated') {
     const chId = payload?.channel_id || payload?.id || null;
     const row = chId && wsDeps.db ? wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(chId) : null;

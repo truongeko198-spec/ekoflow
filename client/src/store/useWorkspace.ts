@@ -678,8 +678,28 @@ export function useWorkspace() {
               window.dispatchEvent(new CustomEvent('ekoflow:ws', { detail: { type, payload } }));
               break;
             case 'channel:reads_updated':
-              if (payload?.channel_id === activeChannelRef.current && payload?.user_id !== currentUser?.id) {
-                loadMessages(payload.channel_id, false);
+              if (payload?.channel_id && payload?.user_id && payload.user_id !== currentUser?.id) {
+                // Mark the reader on the messages we already hold instead of reloading the whole
+                // chat: in a big group every member's read used to refetch it for everyone.
+                const readerId: string = payload.user_id;
+                const readUntil: string | null = payload.last_read_at || null;
+                const directIds = new Set<string>(Array.isArray(payload.message_ids) ? payload.message_ids : []);
+                if (!readUntil && !directIds.size) {
+                  if (payload.channel_id === activeChannelRef.current) loadMessages(payload.channel_id, false);
+                  break;
+                }
+                setMessagesByChannel((prev) => {
+                  const existing = prev[payload.channel_id];
+                  if (!existing) return prev;
+                  let changed = false;
+                  const next = existing.map((m) => {
+                    const covered = directIds.has(m.id) || (!m.thread_root_id && readUntil && m.created_at <= readUntil);
+                    if (!covered || (m.read_by || []).includes(readerId)) return m;
+                    changed = true;
+                    return { ...m, read_by: [...(m.read_by || []), readerId] };
+                  });
+                  return changed ? { ...prev, [payload.channel_id]: next } : prev;
+                });
               }
               break;
             case 'user:updated':
