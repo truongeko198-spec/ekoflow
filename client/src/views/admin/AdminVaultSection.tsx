@@ -15,7 +15,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { api, formatBytes, formatDateShort, formatTimeShort } from '../../api';
+import { api, apiUrl, formatBytes, formatDateShort, formatTimeShort } from '../../api';
 import { SectionCard, StatusBadge } from '../../components/ui';
 
 interface AdminVaultSectionProps {
@@ -107,6 +107,24 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
       await loadAll();
     } catch (err: any) {
       onNotice(err?.message || 'Không thể tạo bản sao lưu');
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleDownloadBackup(id: string, fileName: string) {
+    if (!isAdmin || busyAction) return;
+    setBusyAction(`download-${id}`);
+    try {
+      const { url } = await api.adminVaultBackupDownloadTicket(id);
+      const a = document.createElement('a');
+      a.href = apiUrl(url);
+      a.download = fileName || 'backup';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (err: any) {
+      setLastVerifyMsg({ id, ok: false, text: err?.message || 'Không tải được bản sao lưu' });
     } finally {
       setBusyAction(null);
     }
@@ -492,16 +510,17 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
                           <FileCheck2 className="w-3 h-3 text-[#0052FF]" />
                           {busyAction === `verify-${b.id}` ? 'Đang kiểm...' : 'Kiểm tra toàn vẹn'}
                         </button>
-                        <a
+                        <button
+                          type="button"
                           data-testid={`vault-download-backup-${b.id}`}
-                          href={api.adminVaultDownloadBackupUrl(b.id)}
-                          download={b.file_name}
-                          className="px-2.5 py-1 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-hover)]"
+                          onClick={() => handleDownloadBackup(b.id, b.file_name)}
+                          disabled={!isAdmin || Boolean(busyAction)}
+                          className="px-2.5 py-1 rounded-md border text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-50"
                           style={{ borderColor: 'var(--border-subtle)' }}
                         >
                           <Download className="w-3 h-3" />
                           Tải về
-                        </a>
+                        </button>
                         <button
                           type="button"
                           data-testid={`vault-delete-backup-${b.id}`}

@@ -1535,11 +1535,12 @@ export const api = {
       '/api/admin/vault/backups/prune',
       { method: 'POST', body: JSON.stringify({ keep }) },
     ),
-  adminVaultDownloadBackupUrl: (id: string) => {
-    const token = getAuthToken();
-    const q = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `/api/admin/vault/backups/${encodeURIComponent(id)}/download${q}`;
-  },
+  // One-time link (valid one minute) so the session token never goes into a URL.
+  adminVaultBackupDownloadTicket: (id: string) =>
+    request<{ ticket: string; url: string; expires_in: number }>(
+      `/api/admin/vault/backups/${encodeURIComponent(id)}/download-ticket`,
+      { method: 'POST' },
+    ),
 
   // Phase 2: EkoMail 2-Way Gateway (Admin + Outbox)
   getAdminMailAccounts: () => request<{ accounts: any[] }>('/api/admin/mail/accounts'),

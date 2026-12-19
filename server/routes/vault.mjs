@@ -437,14 +437,47 @@ export function createVaultRouter({ db }) {
     }
   });
 
+  // A plain link can't carry the Authorization header, and a session token in the URL ends up
+  // in browser history and server logs. So the app asks for a one-time ticket first: it works
+  // once, for one backup, for one minute.
+  const downloadTickets = new Map();
+  const TICKET_TTL_MS = 60_000;
+  function pruneTickets() {
+    const now = Date.now();
+    for (const [k, v] of downloadTickets) if (v.expires < now) downloadTickets.delete(k);
+  }
+
+  router.post('/admin/vault/backups/:id/download-ticket', requireAuth, requirePermission(db, '*'), (req, res) => {
+    if (!canManageWholeDbBackups(db, req.user)) return denyWholeDbBackup(res);
+    const orgId = getUserOrgId(req);
+    const rec = db
+      .prepare("SELECT id FROM vault_backups WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
+      .get(req.params.id, orgId);
+    if (!rec) return res.status(404).json({ error: 'Tệp sao lưu không tồn tại' });
+    pruneTickets();
+    const ticket = crypto.randomBytes(24).toString('base64url');
+    downloadTickets.set(ticket, { userId: req.user.id, backupId: rec.id, expires: Date.now() + TICKET_TTL_MS });
+    res.json({ ticket, expires_in: TICKET_TTL_MS / 1000, url: `/api/admin/vault/backups/${encodeURIComponent(rec.id)}/download?ticket=${ticket}` });
+  });
+
   router.get('/admin/vault/backups/:id/download', (req, res) => {
     const cookies = parseCookies(req.headers.cookie || '');
     const authHeader = req.headers.authorization || '';
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const rawToken = bearer || String(req.query.token || '').trim() || cookies.ekoflow_session || '';
+    const rawToken = bearer || cookies.ekoflow_session || '';
 
-    const validated = rawToken ? validateSessionToken(db, rawToken) : null;
-    const authedUser = validated?.user || null;
+    let authedUser = null;
+    const ticketValue = String(req.query.ticket || '').trim();
+    if (!rawToken && ticketValue) {
+      const t = downloadTickets.get(ticketValue);
+      downloadTickets.delete(ticketValue);
+      if (t && t.expires >= Date.now() && t.backupId === req.params.id) {
+        authedUser = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(t.userId) || null;
+      }
+    } else {
+      const validated = rawToken ? validateSessionToken(db, rawToken) : null;
+      authedUser = validated?.user || null;
+    }
     if (!authedUser) {
       return res.status(401).json({ error: 'Chưa xác thực phiên tải sao lưu' });
     }
