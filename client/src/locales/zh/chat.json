@@ -6,7 +6,9 @@
   },
   "mentions": {
     "allLabel": "all (通知群内所有人)",
-    "botLabel": "bot (EkoBot 助手)"
+    "botLabel": "bot (EkoBot 助手)",
+    "hereLabel": "当前在线的所有人",
+    "broadBlocked": "大群中只有群管理员可以使用 @all 或 @here。消息已发送，但未通知所有人。"
   },
   "sidebar": {
     "title": "消息",

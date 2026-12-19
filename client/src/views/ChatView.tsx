@@ -894,6 +894,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     const q = mentionMatch[1].toLowerCase();
     const list = [
       { id: 'all', name: t('mentions.allLabel'), handle: 'all' },
+      { id: 'here', name: t('mentions.hereLabel'), handle: 'here' },
       { id: 'u-ekobot', name: t('mentions.botLabel'), handle: 'bot' },
       ...users.filter((u) => u.id !== 'u-ekobot').map((u) => ({ id: u.id, name: u.name, handle: u.name.replace(/\s+/g, '') })),
     ];
@@ -979,6 +980,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
     const mentions: string[] = [];
     if (/@all\b/i.test(text)) mentions.push('all');
+    else if (/(^|\s)@here\b/i.test(text)) mentions.push('here');
     for (const u of users) {
       if (text.toLowerCase().includes(`@${u.name.toLowerCase()}`) || text.toLowerCase().includes(`@${u.name.replace(/\s+/g, '').toLowerCase()}`)) {
         mentions.push(u.id);
@@ -987,7 +989,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
     const sendFn = onSendMessageResilient || api.sendMessage;
     try {
-      await sendFn(activeChannel.id, {
+      const sent: any = await sendFn(activeChannel.id, {
         content: text,
         reply_to_id: replyId,
         is_urgent: !customText && isUrgent,
@@ -997,6 +999,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         attachments: uploadedAttachments,
         cloud_files: cloudAttachments,
       });
+      if (sent?.mention_all_blocked) showNotice(t('mentions.broadBlocked'));
     } catch (err) {
       if (!customText && text) setDraft(text);
       showNotice(err instanceof Error ? err.message : t('errors.sendMessage'));
