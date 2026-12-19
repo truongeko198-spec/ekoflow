@@ -2682,6 +2682,24 @@ export function createWorkflowsRouter({ db, broadcast }) {
     const mode = req.body?.mode === 'carryover' ? 'carryover' : 'monthly';
     const year = Number(req.body?.year) || currentYear();
     const now = getEffectiveNowIso(req.body?.now);
+    const vnParts = toVnDateParts(now);
+    const month = Math.min(12, Math.max(1, Number(req.body?.month) || Number(vnParts.workDate.slice(5, 7)) || 1));
+    const periodKey = `${year}-${String(month).padStart(2, '0')}`;
+    const force = Boolean(req.body?.force);
+
+    if (mode === 'monthly' && !force) {
+      const alreadyRan = db
+        .prepare("SELECT id FROM audit_logs WHERE org_id = ? AND action = 'attendance.leave_accrue_monthly' AND target_id = ? LIMIT 1")
+        .get(orgId, periodKey);
+      if (alreadyRan) {
+        return res.status(409).json({
+          error: `Đã chạy cộng dồn phép cho tháng ${periodKey}. Truyền force=true nếu muốn cộng lại.`,
+          code: 'LEAVE_ACCRUE_ALREADY_RAN',
+          period: periodKey,
+        });
+      }
+    }
+
     const staff = db
       .prepare(
         `SELECT id FROM users
@@ -2718,7 +2736,15 @@ export function createWorkflowsRouter({ db, broadcast }) {
         updatedCount += 1;
       }
     }
-    res.json({ ok: true, mode, year, updated_count: updatedCount, updated: updatedCount });
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: orgId,
+      action: mode === 'monthly' ? 'attendance.leave_accrue_monthly' : 'attendance.leave_carryover',
+      target_type: 'leave_balance',
+      target_id: mode === 'monthly' ? periodKey : String(year),
+      detail: { mode, year, month: mode === 'monthly' ? month : undefined, force, updated_count: updatedCount },
+    });
+    res.json({ ok: true, mode, year, month: mode === 'monthly' ? month : undefined, period: mode === 'monthly' ? periodKey : String(year), updated_count: updatedCount, updated: updatedCount });
   });
 
   // ---------- Leave balances ----------
