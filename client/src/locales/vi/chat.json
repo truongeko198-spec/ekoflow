@@ -169,7 +169,9 @@
     "resultsCount": "{{count}} kết quả tìm thấy",
     "clearFilters": "Xóa bộ lọc",
     "noResults": "Không tìm thấy tin nhắn phù hợp.",
-    "loadMore": "Tải thêm kết quả..."
+    "loadMore": "Tải thêm kết quả...",
+    "scanCapped": "chỉ trong các tin gần đây",
+    "scanCappedHint": "Nội dung đang được mã hóa nên chỉ tìm được trong các tin gần đây nhất; tin cũ hơn có thể không hiện."
   },
   "stream": {
     "dropToSend": "Thả tệp hoặc ảnh vào đây để gửi & lưu vào EkoDrive",

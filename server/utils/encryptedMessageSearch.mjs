@@ -10,8 +10,10 @@ import { decryptField } from '../cryptoVault.mjs';
 // readable is written to disk. The price is a bounded scan: only the newest messages
 // (SCAN_CAP) are looked at, and callers report when the cap was hit.
 
-export const CHANNEL_SCAN_CAP = 5000;
-export const GLOBAL_SCAN_CAP = 3000;
+// EKOFLOW_ENC_SEARCH_SCAN_CAP overrides both (tests use a small value).
+const SCAN_CAP_OVERRIDE = Number(process.env.EKOFLOW_ENC_SEARCH_SCAN_CAP) || 0;
+export const CHANNEL_SCAN_CAP = SCAN_CAP_OVERRIDE || 5000;
+export const GLOBAL_SCAN_CAP = SCAN_CAP_OVERRIDE || 3000;
 
 export function fieldEncryptionOn() {
   return process.env.EKOFLOW_FIELD_ENCRYPTION === '1';

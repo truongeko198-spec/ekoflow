@@ -169,7 +169,9 @@
     "resultsCount": "找到 {{count}} 条结果",
     "clearFilters": "清除筛选",
     "noResults": "未找到匹配的消息。",
-    "loadMore": "加载更多结果..."
+    "loadMore": "加载更多结果...",
+    "scanCapped": "仅限最近消息",
+    "scanCappedHint": "消息已加密，只能搜索最近的消息，较早的消息可能不会显示。"
   },
   "stream": {
     "dropToSend": "拖放文件或图片到此处即可发送并保存至 EkoDrive",

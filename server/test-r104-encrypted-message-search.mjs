@@ -16,7 +16,8 @@ const TMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'ekoflow-r104-enc-search-
 const TMP_DB = path.join(TMP_ROOT, 'data', 'ekoflow-v2.db');
 
 let passed = 0;
-const TOTAL = 6;
+const TOTAL = 7;
+const SCAN_CAP = 12;
 async function step(name, fn) {
   try {
     await fn();
@@ -67,6 +68,7 @@ function startServer() {
       EKOFLOW_DB_PATH: TMP_DB,
       EKOFLOW_DISABLE_RATE_LIMIT: '1',
       EKOFLOW_FIELD_ENCRYPTION: '1',
+      EKOFLOW_ENC_SEARCH_SCAN_CAP: String(SCAN_CAP),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -104,7 +106,13 @@ async function run() {
       try {
         const row = db.prepare('SELECT content FROM messages WHERE id = ?').get(target);
         assert.ok(String(row.content).startsWith('ekof1:'), 'content is ciphertext');
-        for (const table of ['messages_fts', 'fts_messages']) {
+        // fts_messages only exists on databases that still have the old duplicate index.
+        const tables = db
+          .prepare("SELECT name FROM sqlite_master WHERE name IN ('messages_fts', 'fts_messages')")
+          .all()
+          .map((r) => r.name);
+        assert.ok(tables.includes('messages_fts'));
+        for (const table of tables) {
           const hit = db.prepare(`SELECT content FROM ${table} WHERE id = ?`).get(target);
           assert.ok(!String(hit?.content || '').includes('Zentaro'), `${table} has no plain text`);
         }
@@ -120,6 +128,7 @@ async function run() {
       assert.deepEqual(ids.sort(), [target, second].sort());
       assert.ok(r.data.every((m) => !String(m.content).startsWith('ekof1:')), 'results come back readable');
       assert.equal(r.headers.get('x-total-count'), '2');
+      assert.equal(r.headers.get('x-search-scan-capped'), 'false');
     });
 
     await step('3. Words match without accents and by prefix, and every word must be present', async () => {
@@ -153,6 +162,16 @@ async function run() {
       assert.equal((r.data.results || []).filter((x) => x.type === 'message').length, 0);
       const direct = await search(outsider, 'Zentaro');
       assert.notEqual(direct.status, 200);
+    });
+
+    await step('7. When older messages fall outside the scan limit, the answer says so', async () => {
+      for (let i = 0; i < SCAN_CAP; i++) await send(owner, `Tin đệm số ${i}`);
+      const r = await search(owner, 'Zentaro');
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get('x-search-scan-capped'), 'true');
+      assert.deepEqual(r.data, [], 'the two matches are older than the newest SCAN_CAP messages');
+      const g = await member.get(`/api/search?q=Zentaro&type=message`);
+      assert.equal(g.data.message_scan_capped, true);
     });
   } finally {
     proc.kill();

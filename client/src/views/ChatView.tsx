@@ -416,6 +416,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [inSearchType, setInSearchType] = useState<'all' | 'file' | 'image' | 'link'>('all');
   const [inSearchResults, setInSearchResults] = useState<ChatMessage[]>([]);
   const [inSearchTotal, setInSearchTotal] = useState(0);
+  const [inSearchScanCapped, setInSearchScanCapped] = useState(false);
   const [inSearchHasMore, setInSearchHasMore] = useState(false);
   const [inSearchLoading, setInSearchLoading] = useState(false);
   const [streamFilter, setStreamFilter] = useState<'all' | 'pinned' | 'urgent' | 'files'>('all');
@@ -606,6 +607,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       });
       setInSearchResults((prev) => (append ? [...prev, ...res.messages] : res.messages));
       setInSearchTotal(res.totalCount);
+      if (!append) setInSearchScanCapped(res.scanCapped);
       setInSearchHasMore(res.hasMore);
     } catch (err) {
       showNotice(err instanceof Error ? err.message : t('errors.searchChannel'));
@@ -2218,7 +2220,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
             {hasActiveServerSearch && (
               <div data-testid="chat-search-results" className="rounded-xl border p-2 max-h-56 overflow-y-auto space-y-1 bg-[var(--bg-canvas)]" style={{ borderColor: 'var(--border-subtle)' }}>
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase px-1" style={{ color: 'var(--text-muted)' }}>
-                  <span>{inSearchLoading ? t('search.searching') : t('search.resultsCount', { count: inSearchTotal })}</span>
+                  <span>
+                    {inSearchLoading ? t('search.searching') : t('search.resultsCount', { count: inSearchTotal })}
+                    {!inSearchLoading && inSearchScanCapped && (
+                      <span className="ml-1 normal-case font-medium" title={t('search.scanCappedHint')}>
+                        · {t('search.scanCapped')}
+                      </span>
+                    )}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {

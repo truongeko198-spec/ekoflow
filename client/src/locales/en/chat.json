@@ -170,7 +170,9 @@
     "resultsCount_other": "{{count}} results found",
     "clearFilters": "Clear filters",
     "noResults": "No matching messages found.",
-    "loadMore": "Load more results..."
+    "loadMore": "Load more results...",
+    "scanCapped": "recent messages only",
+    "scanCappedHint": "Messages are encrypted, so only the most recent ones can be searched; older ones may be missing."
   },
   "stream": {
     "dropToSend": "Drop files or images here to send & save to EkoDrive",

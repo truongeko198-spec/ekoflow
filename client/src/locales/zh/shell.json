@@ -133,6 +133,7 @@
       "close": "Esc 关闭"
     },
     "legacySheetFallback": "表格",
+    "messageScanCapped": "消息已加密：仅搜索了最近的消息，较早的消息可能不会显示。",
     "filters": {
       "all": "全部",
       "message": "消息",
