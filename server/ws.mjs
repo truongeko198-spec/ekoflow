@@ -598,6 +598,7 @@ export function attachWebSocket(server, deps = {}) {
     socket.authenticated = false;
     socket.user = null;
     socket.userId = null;
+    socket.sessionKey = null;
     socket.peerId = uuid().slice(0, 10);
     socket.rtcHuddleId = null;
 
@@ -608,6 +609,7 @@ export function attachWebSocket(server, deps = {}) {
         socket.authenticated = true;
         socket.user = validated.user;
         socket.userId = validated.user.id;
+        socket.sessionKey = validated.session?.token || null;
         presenceJoin(socket);
       }
     }
@@ -646,6 +648,7 @@ export function attachWebSocket(server, deps = {}) {
               socket.authenticated = true;
               socket.user = validated.user;
               socket.userId = validated.user.id;
+              socket.sessionKey = validated.session?.token || null;
               presenceJoin(socket);
               if (authTimer) {
                 clearTimeout(authTimer);
@@ -969,7 +972,10 @@ export function attachWebSocket(server, deps = {}) {
       client.isAlive = false;
       client.ping();
     }
-  }, 30000);
+    // Backstop for any path that removes a session without calling disconnectRevokedSessions
+    // (expiry, retention cleanup): a socket never outlives its session by more than one round.
+    if (wsDeps.db) disconnectRevokedSessions(wsDeps.db, null, 'session_expired');
+  }, Math.max(1000, Number(process.env.EKOFLOW_WS_PING_MS) || 30000));
   interval.unref?.();
 
   wss.on('close', () => clearInterval(interval));
@@ -1011,16 +1017,49 @@ export function disconnectUserSockets(userId, reason = 'session_changed') {
   let closed = 0;
   for (const client of wss.clients) {
     if (client.userId === userId) {
+      closeRevokedSocket(client, reason);
+      closed += 1;
+    }
+  }
+  return closed;
+}
+
+function closeRevokedSocket(client, reason) {
+  try {
+    client.send(JSON.stringify({ type: 'session:revoked', payload: { reason }, ts: Date.now() }));
+  } catch {
+    // ignore
+  }
+  try {
+    client.close(4001, reason);
+  } catch {
+    client.terminate?.();
+  }
+}
+
+// Close every authenticated socket whose own session row is gone or expired. Call it right
+// after deleting sessions (sign-out, revoking a device, admin force sign-out, password change)
+// so a revoked device stops receiving events at once instead of at its next reconnect.
+// Pass userId to check only that user's sockets; null checks everyone.
+export function disconnectRevokedSessions(db, userId = null, reason = 'session_revoked') {
+  if (!wss || !db) return 0;
+  const lookup = db.prepare('SELECT expires_at FROM sessions WHERE token = ?');
+  const now = Date.now();
+  let closed = 0;
+  for (const client of wss.clients) {
+    if (!client.authenticated || client.readyState !== 1) continue;
+    if (userId && client.userId !== userId) continue;
+    let alive = false;
+    if (client.sessionKey) {
       try {
-        client.send(JSON.stringify({ type: 'session:revoked', payload: { reason }, ts: Date.now() }));
+        const row = lookup.get(client.sessionKey);
+        alive = Boolean(row) && new Date(row.expires_at).getTime() > now;
       } catch {
-        // ignore
+        alive = true; // a DB hiccup must not sign everyone out
       }
-      try {
-        client.close(4001, reason);
-      } catch {
-        client.terminate?.();
-      }
+    }
+    if (!alive) {
+      closeRevokedSocket(client, reason);
       closed += 1;
     }
   }
