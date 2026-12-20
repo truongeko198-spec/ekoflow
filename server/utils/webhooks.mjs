@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { v4 as uuid } from 'uuid';
-import { decryptSecret } from '../cryptoVault.mjs';
+import { decryptSecret, secretAad } from '../cryptoVault.mjs';
 import { postJsonSafely } from './safeOutbound.mjs';
 
 function parseEvents(str) {
@@ -23,7 +23,11 @@ export async function deliverSingleWebhook(db, hook, eventType, payload = {}) {
     data: payload,
   };
   const rawBody = JSON.stringify(bodyObj);
-  const secret = decryptSecret(String(hook.secret || ''), { db, orgId: hook.org_id || 'org-ekotech' });
+  const secret = decryptSecret(String(hook.secret || ''), {
+    db,
+    orgId: hook.org_id || 'org-ekotech',
+    aad: secretAad('enterprise_webhooks', 'secret', hook.id),
+  });
   const sig = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
 
   const startMs = Date.now();

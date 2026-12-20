@@ -14,7 +14,7 @@ import {
   requirePlatformOperator,
   writeAudit,
 } from '../auth.mjs';
-import { encryptSecret } from '../cryptoVault.mjs';
+import { encryptSecret, secretAad } from '../cryptoVault.mjs';
 import { parseJson } from '../db.mjs';
 import {
   MESH_NODES_DIR,
@@ -407,7 +407,10 @@ export function createMeshRouter({ db, broadcast }) {
     }
     const nextAccessKey = access_key_id !== undefined ? String(access_key_id).trim() : existing?.access_key_id || '';
     const nextSecret = secret_access_key
-      ? encryptSecret(String(secret_access_key).trim(), { db })
+      ? encryptSecret(String(secret_access_key).trim(), {
+          db,
+          aad: secretAad('r2_buffer_configs', 'secret_key_enc', orgId),
+        })
       : existing?.secret_key_enc || '';
     const nextTtl = buffer_ttl_hours !== undefined ? Math.max(1, Math.min(720, Number(buffer_ttl_hours) || 24)) : Number(existing?.buffer_ttl_hours || 24);
     const nextMode = web_storage_mode === 'allow_web_cache' ? 'allow_web_cache' : 'read_only_redirect';
