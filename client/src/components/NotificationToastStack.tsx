@@ -8,6 +8,7 @@ import {
   Mail,
   MessageSquare,
   PhoneIncoming,
+  ShieldAlert,
   X,
 } from 'lucide-react';
 import type { NotificationItem } from '../types';
@@ -36,6 +37,8 @@ function getToastMeta(type: string) {
       return { icon: CalendarClock, accent: '#C97A16', badgeKey: 'toast.badges.calendar' as const };
     case 'approval':
       return { icon: CheckSquare, accent: '#0052FF', badgeKey: 'toast.badges.approval' as const };
+    case 'security':
+      return { icon: ShieldAlert, accent: '#DC2626', badgeKey: 'toast.badges.security' as const };
     default:
       return { icon: Bell, accent: '#0052FF', badgeKey: 'toast.badges.default' as const };
   }

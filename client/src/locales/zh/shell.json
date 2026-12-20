@@ -107,6 +107,7 @@
       "mail": "邮件",
       "calendar": "日程",
       "approval": "审批",
+      "security": "安全",
       "default": "通知"
     }
   },
