@@ -167,6 +167,13 @@
       "title": "Thời gian giữ đăng nhập",
       "hint": "Quá thời gian này, mọi thiết bị phải đăng nhập lại.",
       "updatedNotice": "Đã cập nhật thời gian giữ đăng nhập"
+    },
+    "signOutAll": {
+      "title": "Đăng xuất mọi người",
+      "hint": "Dùng khi nghi lộ mật khẩu: mọi thiết bị của thành viên phải đăng nhập lại, trừ phiên bạn đang dùng.",
+      "button": "Đăng xuất tất cả",
+      "confirm": "Đăng xuất mọi thành viên trên mọi thiết bị? Mọi người sẽ phải đăng nhập lại.",
+      "done": "Đã đăng xuất {{count}} phiên"
     }
   },
   "orgSettings": {

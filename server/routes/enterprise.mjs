@@ -759,6 +759,31 @@ export function createEnterpriseRouter({ db, broadcast }) {
     res.json({ ok: true, deleted: result.changes });
   });
 
+  router.post('/admin/sessions/revoke-all', requirePermission(db, '*'), (req, res) => {
+    const orgId = getUserOrgId(req);
+    const currentToken = req.session?.token || '';
+    const result = db
+      .prepare(
+        `DELETE FROM sessions
+         WHERE token != ?
+           AND user_id IN (
+             SELECT om.user_id FROM organization_members om JOIN users u ON u.id = om.user_id
+             WHERE om.org_id = ? AND (COALESCE(u.is_platform_admin, 0) = 0 OR u.id = ?)
+           )`,
+      )
+      .run(currentToken, orgId, req.user.id);
+    if (result.changes > 0) disconnectRevokedSessions(db, null, 'session_revoked');
+    writeAudit(db, {
+      actor_id: req.user.id,
+      org_id: orgId,
+      action: 'admin.session_revoke_all',
+      target_type: 'org',
+      target_id: orgId,
+      detail: { deleted: result.changes },
+    });
+    res.json({ ok: true, deleted: result.changes });
+  });
+
   // ================= MAIL DOMAINS =================
   router.get('/admin/mail-domains', requirePermission(db, '*'), (req, res) => {
     const orgId = getUserOrgId(req);
