@@ -224,6 +224,7 @@ import {
 } from './utils/sheetYjs.mjs';
 import { exportDocToDocxBuffer, importDocxBufferToBlocks } from './utils/docDocx.mjs';
 import { getClientIp } from './utils/clientIp.mjs';
+import { enforceOrgIpAllowlist } from './utils/ipAllowlist.mjs';
 import {
   addVnDays,
   adjustRruleForSplit,
@@ -318,6 +319,7 @@ app.use(
   }),
 );
 app.use(attachUser(db));
+app.use(enforceOrgIpAllowlist(db, getClientIp));
 
 function decodeUtf8Filename(name) {
   if (!name) return 'file';

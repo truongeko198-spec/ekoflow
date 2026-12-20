@@ -17,6 +17,8 @@ import {
 import { canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.mjs';
 import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
+import { getClientIp } from '../utils/clientIp.mjs';
+import { ipMatchesAllowlist, normalizeAllowlist } from '../utils/ipAllowlist.mjs';
 import { DEFAULT_EDIT_WINDOW_MINUTES, DEFAULT_RECALL_WINDOW_MINUTES, normalizeWindowMinutes } from '../utils/messageWindows.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { getCloudStats } from '../cloud.mjs';
@@ -354,6 +356,21 @@ export function createEnterpriseRouter({ db, broadcast }) {
       policies && typeof policies === 'object'
         ? { ...curPolicies, ...policies, default_locale: nextDefaultLocale }
         : { ...curPolicies, default_locale: nextDefaultLocale };
+    if (policies && typeof policies === 'object' && 'login_ip_allowlist' in policies) {
+      const { rules, invalid } = normalizeAllowlist(policies.login_ip_allowlist);
+      if (invalid.length) {
+        return res.status(400).json({ error: `Địa chỉ IP không hợp lệ: ${invalid.slice(0, 5).join(', ')}`, code: 'IP_RULE_INVALID', invalid });
+      }
+      const ip = getClientIp(req);
+      if (rules.length && !req.user.is_platform_admin && !ipMatchesAllowlist(ip, rules)) {
+        return res.status(400).json({
+          error: `Địa chỉ hiện tại của bạn (${ip}) không nằm trong danh sách, lưu lại sẽ khóa chính bạn. Hãy thêm địa chỉ này trước.`,
+          code: 'IP_LOCKOUT',
+          ip,
+        });
+      }
+      nextPolicies.login_ip_allowlist = rules;
+    }
     if (policies && typeof policies === 'object') {
       if ('chat_recall_window_minutes' in policies) {
         nextPolicies.chat_recall_window_minutes = normalizeWindowMinutes(policies.chat_recall_window_minutes, DEFAULT_RECALL_WINDOW_MINUTES);

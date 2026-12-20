@@ -4,6 +4,8 @@ import * as Y from 'yjs';
 import { parseCookies } from './auth.mjs';
 import { canAccessHuddle } from './utils/guards.mjs';
 import { getOfficeLimits } from './utils/officeLimits.mjs';
+import { getClientIp } from './utils/clientIp.mjs';
+import { isUserIpBlocked } from './utils/ipAllowlist.mjs';
 
 function safeParseJson(raw, fallback) {
   try {
@@ -604,9 +606,14 @@ export function attachWebSocket(server, deps = {}) {
     socket.peerId = uuid().slice(0, 10);
     socket.rtcHuddleId = null;
 
+    const clientIp = getClientIp(req);
     const initialToken = extractWsToken(req);
     if (initialToken && wsDeps.db && wsDeps.validateSessionToken) {
       const validated = wsDeps.validateSessionToken(wsDeps.db, initialToken);
+      if (validated && isUserIpBlocked(wsDeps.db, validated.user, clientIp)) {
+        socket.close(4403, 'IP not allowed');
+        return;
+      }
       if (validated) {
         socket.authenticated = true;
         socket.user = validated.user;
@@ -651,6 +658,10 @@ export function attachWebSocket(server, deps = {}) {
         if (msg.type === 'hello') {
           if (msg.token && wsDeps.db && wsDeps.validateSessionToken) {
             const validated = wsDeps.validateSessionToken(wsDeps.db, msg.token);
+            if (validated && isUserIpBlocked(wsDeps.db, validated.user, clientIp)) {
+              socket.close(4403, 'IP not allowed');
+              return;
+            }
             if (validated) {
               socket.authenticated = true;
               socket.user = validated.user;
