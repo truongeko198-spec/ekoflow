@@ -18,6 +18,7 @@ import {
   writeAudit,
 } from '../auth.mjs';
 import { createLoginRateLimiter } from '../middleware/rateLimit.mjs';
+import { disconnectRevokedSessions } from '../ws.mjs';
 import { decryptSecret, encryptSecret, ensureOrgDek } from '../cryptoVault.mjs';
 import { parseJson, provisionStartupStarterKit } from '../db.mjs';
 import { buildOtpAuthUri, generateTotpSecret, verifyTotpCode } from '../utils/totp.mjs';
@@ -123,6 +124,7 @@ export function createAuthRouter({ db }) {
   router.post('/logout', (req, res) => {
     if (req.authToken) {
       db.prepare('DELETE FROM sessions WHERE token = ? OR token = ?').run(hashSessionToken(req.authToken), req.authToken);
+      disconnectRevokedSessions(db, req.user?.id || null, 'logout');
     }
     clearSessionCookie(res);
     res.json({ ok: true });
@@ -161,6 +163,7 @@ export function createAuthRouter({ db }) {
     if (currentToken) {
       revoked = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token <> ?').run(req.user.id, currentToken).changes;
       db.prepare("UPDATE sessions SET auth_method = 'otp' WHERE token = ? AND auth_method = 'otp_reset'").run(currentToken);
+      if (revoked > 0) disconnectRevokedSessions(db, req.user.id, 'password_changed');
     }
     writeAudit(db, {
       actor_id: req.user.id,
@@ -198,6 +201,7 @@ export function createAuthRouter({ db }) {
       .prepare("DELETE FROM sessions WHERE user_id = ? AND (substr(COALESCE(token_prefix, ''), 1, ?) = ? OR substr(token, 1, ?) = ?)")
       .run(req.user.id, prefix.length, prefix, prefix.length, prefix);
     if (result.changes > 0) {
+      disconnectRevokedSessions(db, req.user.id, 'session_revoked');
       writeAudit(db, { actor_id: req.user.id, action: 'auth.session_revoke', target_type: 'session', target_id: prefix });
     }
     res.json({ ok: true, deleted: result.changes });
