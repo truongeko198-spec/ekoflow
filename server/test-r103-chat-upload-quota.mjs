@@ -186,12 +186,13 @@ async function run() {
     });
 
     await step('3. An upload whose declared size cannot fit is refused before its body is received', async () => {
-      const filesBefore = fs.readdirSync(UPLOADS).length;
+      const filesBefore = new Set(fs.readdirSync(UPLOADS));
       const r = await partialUpload(owner.token, 50 * 1024 * 1024, 256 * 1024);
       assert.equal(r.status, 413, 'answered without waiting for the 50 MB body');
       assert.equal(r.data.code, 'STORAGE_QUOTA_EXCEEDED');
       await new Promise((res) => setTimeout(res, 200));
-      assert.equal(fs.readdirSync(UPLOADS).length, filesBefore, 'nothing was written to disk');
+      const added = fs.readdirSync(UPLOADS).filter((name) => !filesBefore.has(name));
+      assert.deepEqual(added, [], 'nothing was written to disk');
     });
 
     // Room for the clean-up checks.

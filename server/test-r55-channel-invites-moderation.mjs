@@ -188,6 +188,7 @@ async function run() {
       assert.equal(second.status, 429, JSON.stringify(second.data));
       assert.equal(second.data.code, 'SLOW_MODE');
       assert.ok(second.data.retry_after > 0 && second.data.retry_after <= 30);
+      assert.equal((await owner.post(`/api/channels/${publicId}/messages`, { content: 'r55 public' })).status, 201);
       const pubMsg = await joiner.get(`/api/channels/${publicId}/messages`);
       const anyMsg = (pubMsg.data.messages || pubMsg.data).find((m) => !m.recalled && m.msg_type !== 'system');
       const fw = await joiner.post(`/api/messages/${anyMsg.id}/forward`, { target_channel_ids: [groupId] });
@@ -214,6 +215,7 @@ async function run() {
     await step('7. Announcement mode cannot be dodged by forwarding', async () => {
       const mode = await owner.patch(`/api/channels/${groupId}/mode`, { channel_mode: 'announcement' });
       assert.equal(mode.status, 200, JSON.stringify(mode.data));
+      assert.equal((await owner.post(`/api/channels/${publicId}/messages`, { content: 'r55 public' })).status, 201);
       const pubMsg = await joiner.get(`/api/channels/${publicId}/messages`);
       const anyMsg = (pubMsg.data.messages || pubMsg.data).find((m) => !m.recalled && m.msg_type !== 'system');
       const fw = await joiner.post(`/api/messages/${anyMsg.id}/forward`, { target_channel_ids: [groupId] });
