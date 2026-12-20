@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowRightLeft,
   Building2,
   Check,
   Copy,
@@ -18,6 +19,7 @@ import {
 import { api, formatBytes, formatDateShort, formatTimeShort } from '../../api';
 import { commsExtApi } from '../../api/commsExt';
 import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
+import { MemberHandoverModal } from './MemberHandoverModal';
 import { SUPPORTED_LOCALES, type AppLocale } from '../../i18n';
 import type { AdminConsolePayload, OrgInviteItem, OrgJoinRequestItem, RolePermissionItem, SupportTicketItem, User } from '../../types';
 
@@ -85,6 +87,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
   const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
   const [memberQuery, setMemberQuery] = useState('');
   const [newUserOpen, setNewUserOpen] = useState(false);
+  const [handoverMember, setHandoverMember] = useState<User | null>(null);
   const [billingModalOpen, setBillingModalOpen] = useState(false);
   const [billingReason, setBillingReason] = useState<string | null>(null);
   const [uName, setUName] = useState('');
@@ -477,6 +480,18 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                         {isAdmin && u.id !== 'u-ekobot' && (
                           <button
                             type="button"
+                            onClick={() => setHandoverMember(u)}
+                            data-testid={`member-handover-${u.id}`}
+                            className="ml-1 inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] hover:bg-[var(--bg-hover)] cursor-pointer"
+                            style={{ borderColor: 'var(--border-subtle)' }}
+                            title={t('handover.buttonTitle')}
+                          >
+                            <ArrowRightLeft className="w-3 h-3" /> {t('handover.button')}
+                          </button>
+                        )}
+                        {isAdmin && u.id !== 'u-ekobot' && (
+                          <button
+                            type="button"
                             onClick={async () => {
                               if (!window.confirm(t('members.removeFromOrgConfirm', { name: u.name }))) return;
                               try {
@@ -502,6 +517,20 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
             </div>
           </div>
         </div>
+
+        {handoverMember && (
+          <MemberHandoverModal
+            member={handoverMember}
+            users={data.users}
+            onClose={() => setHandoverMember(null)}
+            onDone={async (message) => {
+              setHandoverMember(null);
+              onNotice(message);
+              await onReload();
+              onRefreshBootstrap();
+            }}
+          />
+        )}
 
         {/* Create User Modal */}
         {newUserOpen && (

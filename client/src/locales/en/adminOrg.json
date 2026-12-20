@@ -238,5 +238,34 @@
     "fileCount_other": "{{count}} files",
     "usedSpaceLabel": "Used storage",
     "freeSpaceLabel": "Available"
+  },
+  "handover": {
+    "button": "Hand over",
+    "buttonTitle": "Move this person's open work to a colleague",
+    "title": "Hand over {{name}}'s work",
+    "subtitle": "Open tasks, documents, files, pending approvals and chat group ownership move to the person you pick.",
+    "loading": "Counting work...",
+    "loadError": "Could not load the work to hand over",
+    "nothing": "Nothing to hand over.",
+    "successorLabel": "Hand over to",
+    "successorPlaceholder": "Pick a colleague",
+    "submit": "Hand over",
+    "cancel": "Cancel",
+    "runError": "Could not hand over the work",
+    "done": "Handed over {{count}} items from {{name}} to {{successor}}",
+    "items": {
+      "tasks": "Tasks",
+      "approval_steps": "Pending approvals",
+      "docs": "Documents",
+      "sheets": "Spreadsheets",
+      "bases": "Bases",
+      "files": "Files",
+      "folders": "Folders",
+      "channels": "Chat groups",
+      "task_lists": "Task lists",
+      "deals": "Deals",
+      "okrs": "OKRs",
+      "scheduled_messages": "Scheduled messages (cancelled)"
+    }
   }
 }

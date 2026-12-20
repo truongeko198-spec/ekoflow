@@ -17,13 +17,14 @@ function tableExists(db, name) {
   return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
 }
 
-// Every stored file name still referenced by a chat message (forwarded copies included), a
-// scheduled message or a draft. One pass over the rows that mention /uploads/ at all.
+// Stored file names still referenced by a message, card, task comment, scheduled message or draft.
 function collectReferencedUploads(db) {
   const refs = new Set();
   const sources = [
     ['messages', 'attachments_json'],
     ['messages', 'content'],
+    ['messages', 'card_payload_json'],
+    ['task_comments', 'attachments_json'],
     ['scheduled_messages', 'content'],
     ['message_drafts', 'content'],
   ];

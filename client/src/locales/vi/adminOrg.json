@@ -237,5 +237,34 @@
     "fileCount": "{{count}} tệp",
     "usedSpaceLabel": "Dung lượng đã dùng",
     "freeSpaceLabel": "Còn trống"
+  },
+  "handover": {
+    "button": "Bàn giao",
+    "buttonTitle": "Chuyển công việc đang làm của người này cho đồng nghiệp khác",
+    "title": "Bàn giao công việc của {{name}}",
+    "subtitle": "Công việc chưa xong, tài liệu, tệp, phê duyệt đang chờ và quyền chủ nhóm chat sẽ chuyển cho người nhận.",
+    "loading": "Đang đếm công việc...",
+    "loadError": "Không tải được danh sách cần bàn giao",
+    "nothing": "Không có công việc nào cần bàn giao.",
+    "successorLabel": "Người nhận bàn giao",
+    "successorPlaceholder": "Chọn đồng nghiệp",
+    "submit": "Bàn giao",
+    "cancel": "Hủy",
+    "runError": "Không thể bàn giao công việc",
+    "done": "Đã bàn giao {{count}} mục của {{name}} cho {{successor}}",
+    "items": {
+      "tasks": "Công việc",
+      "approval_steps": "Phê duyệt chờ",
+      "docs": "Tài liệu",
+      "sheets": "Bảng tính",
+      "bases": "Bảng dữ liệu",
+      "files": "Tệp",
+      "folders": "Thư mục",
+      "channels": "Nhóm chat",
+      "task_lists": "Danh sách việc",
+      "deals": "Cơ hội bán hàng",
+      "okrs": "OKR",
+      "scheduled_messages": "Tin hẹn giờ (sẽ hủy)"
+    }
   }
 }

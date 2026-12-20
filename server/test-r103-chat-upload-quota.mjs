@@ -210,6 +210,12 @@ async function run() {
     assert.equal(delRes.status, 200, JSON.stringify(delRes.data));
     const neverSent = (await upload(owner, 'r103-never-sent.txt', 500, channelId)).data.files[0];
     const noChannel = (await upload(owner, 'r103-attendance.txt', 500, null)).data.files[0];
+    const inCard = (await upload(owner, 'r103-card.txt', 500, channelId)).data.files[0];
+    const cardMsg = await owner.post(`/api/channels/${channelId}/messages`, { content: 'card' });
+    assert.equal(cardMsg.status, 201);
+    withDb((db) =>
+      db.prepare('UPDATE messages SET card_payload_json = ? WHERE id = ?').run(JSON.stringify({ file_url: inCard.url }), cardMsg.data.id),
+    );
 
     const rowExists = (rec) => withDb((db) => Boolean(db.prepare('SELECT 1 FROM files WHERE id = ?').get(rec.id)));
     const diskExists = (rec) => fs.existsSync(path.join(UPLOADS, storedName(rec)));
@@ -229,6 +235,7 @@ async function run() {
     await step('5. Files still attached to a message, and uploads outside chat, are kept', async () => {
       assert.ok(rowExists(kept) && diskExists(kept), 'attached file kept');
       assert.ok(rowExists(noChannel) && diskExists(noChannel), 'upload without a channel kept');
+      assert.ok(rowExists(inCard) && diskExists(inCard), 'file referenced by a card kept');
       const dl = await fetch(`${BASE}${kept.url}`, { headers: { Authorization: `Bearer ${owner.token}` } });
       assert.equal(dl.status, 200);
     });
