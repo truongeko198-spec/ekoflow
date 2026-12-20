@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
-// R123: a company admin signs everyone out at once.
+// R123: a company admin signs everyone out at once; a person signs out their other devices.
 
 const TEST_PORT = 4046;
 const BASE = `http://127.0.0.1:${TEST_PORT}`;
@@ -112,7 +112,20 @@ async function run() {
       assert.ok(list.some((l) => l.action === 'admin.session_revoke_all'), JSON.stringify(list.map((l) => l.action)));
     });
 
-    console.log(`R123 admin sign out all: ${passed}/3 passed`);
+    await step('4. A person can sign out their own other devices and keep this one', async () => {
+      const here = await login('thaovy@ekotech.io.vn');
+      const there = await login('thaovy@ekotech.io.vn');
+      const elsewhere = await login('thaovy@ekotech.io.vn');
+      const r = await here.del('/api/auth/sessions');
+      assert.equal(r.status, 200, JSON.stringify(r.data));
+      assert.equal(r.data.deleted, 2);
+      assert.equal((await there.get('/api/bootstrap')).status, 401);
+      assert.equal((await elsewhere.get('/api/bootstrap')).status, 401);
+      assert.equal((await here.get('/api/bootstrap')).status, 200);
+      assert.equal((await admin.get('/api/bootstrap')).status, 200, 'other people are not affected');
+    });
+
+    console.log(`R123 admin sign out all: ${passed}/4 passed`);
   } catch (err) {
     console.error(serverErr.slice(-2000));
     throw err;

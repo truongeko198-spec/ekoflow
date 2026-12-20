@@ -505,6 +505,7 @@ export const api = {
       body: JSON.stringify({ current_password, new_password }),
     }),
   getMySessions: () => request<any[]>('/api/auth/sessions'),
+  revokeMyOtherSessions: () => request<{ ok: boolean; deleted: number }>('/api/auth/sessions', { method: 'DELETE' }),
   revokeMySession: (prefix: string) => request<{ ok: boolean }>(`/api/auth/sessions/${prefix}`, { method: 'DELETE' }),
   qrInit: () => request<{ challenge_id: string; expires_at: string }>('/api/auth/qr-init', { method: 'POST' }),
   qrStatus: (id: string) => request<{ status: string; token?: string; user?: any; permissions?: string[] }>(`/api/auth/qr-status/${id}`),

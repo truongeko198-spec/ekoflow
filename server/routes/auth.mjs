@@ -199,6 +199,16 @@ export function createAuthRouter({ db }) {
     );
   });
 
+  router.delete('/sessions', requireAuth, (req, res) => {
+    const currentToken = req.session?.token || '';
+    const result = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(req.user.id, currentToken);
+    if (result.changes > 0) {
+      disconnectRevokedSessions(db, req.user.id, 'session_revoked');
+      writeAudit(db, { actor_id: req.user.id, action: 'auth.session_revoke_others', target_type: 'user', target_id: req.user.id, detail: { deleted: result.changes } });
+    }
+    res.json({ ok: true, deleted: result.changes });
+  });
+
   router.delete('/sessions/:prefix', requireAuth, (req, res) => {
     const prefix = String(req.params.prefix || '').trim();
     if (prefix.length < 6) return res.status(400).json({ error: 'Mã phiên không hợp lệ' });

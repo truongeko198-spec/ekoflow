@@ -115,7 +115,10 @@
     "empty": "Không có phiên nào.",
     "currentBadge": "Hiện tại",
     "sessionMeta": "IP: {{ip}} · Hoạt động {{date}} {{time}}",
-    "revokeTitle": "Thu hồi phiên này"
+    "revokeTitle": "Thu hồi phiên này",
+    "signOutOthers": "Đăng xuất các thiết bị khác",
+    "signOutOthersConfirm": "Đăng xuất khỏi mọi thiết bị khác? Thiết bị này vẫn giữ đăng nhập.",
+    "signOutOthersError": "Không đăng xuất được các thiết bị khác"
   },
   "notifications": {
     "pushTitle": "Thông báo đẩy trên thiết bị này",
