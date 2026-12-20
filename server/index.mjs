@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createSendRateLimiter } from './middleware/rateLimit.mjs';
 import { startDataRetention } from './utils/dataRetention.mjs';
 import { startOrphanChatFileSweep } from './utils/chatFileSweep.mjs';
 import { runDueChatReminders } from './utils/chatReminders.mjs';
@@ -2976,6 +2977,13 @@ function messageTooLong(res, text) {
   return true;
 }
 
+// Besides a chat's own slow mode, one account can send at most MESSAGE_RATE_MAX messages per
+// MESSAGE_RATE_WINDOW_MS across all chats (admins too), so a script cannot flood the server.
+const messageSendLimiter = createSendRateLimiter({
+  max: Number(process.env.EKOFLOW_MESSAGE_RATE_MAX) || 20,
+  windowMs: Number(process.env.EKOFLOW_MESSAGE_RATE_WINDOW_MS) || 10_000,
+});
+
 app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), async (req, res) => {
   const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
   if (!channel) return res.status(404).json({ error: 'Không tìm thấy kênh' });
@@ -3019,6 +3027,17 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     if (block && block.code === 'SLOW_MODE') {
       res.set('Retry-After', String(block.retry_after));
       return res.status(429).json(block);
+    }
+  }
+  {
+    const wait = messageSendLimiter.hit(req.user.id);
+    if (wait) {
+      res.set('Retry-After', String(wait));
+      return res.status(429).json({
+        error: `Bạn đang gửi tin quá nhanh, thử lại sau ${wait} giây`,
+        code: 'MESSAGE_RATE_LIMIT',
+        retry_after: wait,
+      });
     }
   }
   let resolvedTopicId = null;
