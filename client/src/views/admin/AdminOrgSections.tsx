@@ -1318,6 +1318,64 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
             </select>
           </div>
 
+          <div className="p-4 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold">{t('security.twoFactorPolicy.title')}</div>
+              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                {t('security.twoFactorPolicy.hint')}
+              </div>
+            </div>
+            <select
+              disabled={!isAdmin}
+              value={policies.require_2fa || (policies.require_2fa_admin ? 'admins' : 'off')}
+              data-testid="policy-require-2fa"
+              onChange={async (e) => {
+                try {
+                  await api.adminUpdateOrganization({ policies: { require_2fa: e.target.value } });
+                  await onReload();
+                  onNotice(t('security.twoFactorPolicy.updatedNotice'));
+                } catch (err: any) {
+                  onNotice(err?.message || t('security.policyUpdateError'));
+                }
+              }}
+              className="studio-input rounded-lg px-2.5 py-1 text-xs font-semibold"
+            >
+              <option value="off">{t('security.twoFactorPolicy.off')}</option>
+              <option value="admins">{t('security.twoFactorPolicy.admins')}</option>
+              <option value="all">{t('security.twoFactorPolicy.all')}</option>
+            </select>
+          </div>
+
+          <div className="p-4 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold">{t('security.sessionTtl.title')}</div>
+              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                {t('security.sessionTtl.hint')}
+              </div>
+            </div>
+            <select
+              disabled={!isAdmin}
+              value={policies.session_ttl_days || 14}
+              data-testid="policy-session-ttl"
+              onChange={async (e) => {
+                try {
+                  await api.adminUpdateOrganization({ policies: { session_ttl_days: Number(e.target.value) } });
+                  await onReload();
+                  onNotice(t('security.sessionTtl.updatedNotice'));
+                } catch (err: any) {
+                  onNotice(err?.message || t('security.policyUpdateError'));
+                }
+              }}
+              className="studio-input rounded-lg px-2.5 py-1 text-xs font-semibold"
+            >
+              {[1, 7, 14, 30, 90].map((d) => (
+                <option key={d} value={d}>
+                  {t('security.messageWindows.days', { count: d })}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <IpAllowlistPanel
             rules={Array.isArray(policies.login_ip_allowlist) ? policies.login_ip_allowlist : []}
             isAdmin={isAdmin}

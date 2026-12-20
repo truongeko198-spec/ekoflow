@@ -131,6 +131,8 @@ export function useWorkspace() {
   }, []);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [twoFactorPending, setTwoFactorPending] = useState(false);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
   useEffect(() => {
     setAppTimeZone(currentUser?.timezone);
   }, [currentUser?.timezone]);
@@ -476,6 +478,13 @@ export function useWorkspace() {
     }
     try {
       const data = await api.bootstrap();
+      if (data?.security?.two_factor_pending) {
+        setCurrentUser(data.auth?.user || null);
+        setTwoFactorPending(true);
+        return;
+      }
+      setTwoFactorPending(false);
+      setTwoFactorRequired(Boolean(data?.security?.two_factor_required));
       applyBootstrapPayload(data);
       if (data.auth?.user && getAuthToken()) {
         setSavedAccounts(upsertSavedAccount(getAuthToken()!, data.auth.user));
@@ -1442,6 +1451,8 @@ export function useWorkspace() {
   return {
     loading,
     authenticated,
+    twoFactorPending,
+    twoFactorRequired,
     error,
     theme,
     setTheme,

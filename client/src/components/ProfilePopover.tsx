@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { TwoFactorSetup } from './TwoFactorSetup';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -75,6 +76,7 @@ interface ProfilePopoverProps {
   onNotificationPrefsUpdated?: (prefs: NotificationPreferences) => void;
   onOpenWorkspaceModal?: () => void;
   onLogout: () => void;
+  twoFactorRequired?: boolean;
 }
 
 const DEFAULT_READY_VIBE = 'S\u1EB5n s\u00E0ng';
@@ -90,6 +92,7 @@ const STATUS_PRESET_DEFS = [
 type ActiveModal = null | 'profile' | 'qr' | 'accounts' | 'settings';
 
 export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
+  twoFactorRequired = false,
   open,
   onClose,
   currentUser,
@@ -1264,6 +1267,16 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
               {currentUser?.has_password === false ? t('security.setPasswordBtn') : t('security.updatePasswordBtn')}
             </button>
           </form>
+        )}
+
+        {settingsTab === 'security' && currentUser && (
+          <div className="mt-3">
+            <TwoFactorSetup
+              enabled={Boolean(currentUser.totp_enabled)}
+              required={twoFactorRequired}
+              onChanged={(enabled) => onProfileUpdated({ ...currentUser, totp_enabled: enabled })}
+            />
+          </div>
         )}
 
         {settingsTab === 'devices' && (

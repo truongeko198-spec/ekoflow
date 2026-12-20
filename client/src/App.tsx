@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { TwoFactorSetup } from './components/TwoFactorSetup';
 import { messageWindowsFromPolicies } from './utils/messageWindows';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'motion/react';
@@ -75,6 +76,7 @@ export default function App() {
 function MainWorkspaceApp() {
   const { t } = useTranslation('shell');
   const { t: tAuth } = useTranslation('auth');
+  const { t: tSettings } = useTranslation('settings');
   const ws = useWorkspace();
   const [pendingInvite, setPendingInvite] = useState<string | null>(() => captureInviteFromUrl());
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -546,6 +548,27 @@ function MainWorkspaceApp() {
             </form>
           </div>
         )}
+      </MotionConfig>
+    );
+  }
+
+  if (ws.twoFactorPending) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'var(--bg-canvas)' }}>
+          <div className="studio-popover w-full max-w-md rounded-2xl p-5 space-y-4" data-testid="two-factor-gate">
+            <div>
+              <h2 className="text-base font-bold">{tSettings('twoFactor.gateTitle')}</h2>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                {tSettings('twoFactor.gateBody')}
+              </p>
+            </div>
+            <TwoFactorSetup enabled={false} required onChanged={() => ws.refreshBootstrap()} />
+            <button type="button" onClick={ws.logout} className="text-xs font-semibold cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+              {tSettings('twoFactor.signOut')}
+            </button>
+          </div>
+        </div>
       </MotionConfig>
     );
   }

@@ -188,5 +188,22 @@
     "autoStartReadError": "Không đọc được cài đặt khởi động cùng hệ thống",
     "autoStartUpdateFailed": "Không thể cập nhật tuỳ chọn tự khởi động",
     "autoStartUpdateError": "Lỗi cập nhật tự khởi động"
+  },
+  "twoFactor": {
+    "title": "Xác thực hai lớp (2FA)",
+    "on": "Đang bật. Khi đăng nhập cần thêm mã từ ứng dụng xác thực.",
+    "off": "Đang tắt. Bật để tài khoản an toàn hơn khi lộ mật khẩu.",
+    "requiredByOrg": "Công ty yêu cầu bật xác thực hai lớp.",
+    "start": "Bật xác thực hai lớp",
+    "step1": "Thêm khóa dưới đây vào ứng dụng xác thực (Google Authenticator, Microsoft Authenticator, Authy hoặc 1Password), rồi nhập mã 6 số ứng dụng hiện ra.",
+    "openApp": "Mở bằng ứng dụng xác thực trên điện thoại này",
+    "verifyLabel": "Mã 6 số từ ứng dụng",
+    "verify": "Xác nhận",
+    "disableLabel": "Nhập mã 6 số hiện tại để tắt",
+    "disable": "Tắt 2FA",
+    "error": "Không thực hiện được, hãy thử lại",
+    "gateTitle": "Bật xác thực hai lớp để tiếp tục",
+    "gateBody": "Công ty của bạn yêu cầu mọi tài khoản dùng xác thực hai lớp. Việc này mất khoảng một phút.",
+    "signOut": "Đăng xuất"
   }
 }
