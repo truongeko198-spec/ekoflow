@@ -3867,6 +3867,8 @@ export function seedIfEmpty() {
   ];
   const insUser = db.prepare(`INSERT INTO users (id,email,password_hash,role_key,name,role,department,avatar_initials,avatar_color,vibe_emoji,vibe_text,status,xp,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   for (const u of users) insUser.run(...u);
+  // Demo accounts are made by the system itself, so their addresses count as checked.
+  db.prepare(`UPDATE users SET email_verified = 1 WHERE id IN (${users.map(() => '?').join(',')})`).run(...users.map((u) => u[0]));
   db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = 'u-minhanh' OR lower(email) = 'minhanh@ekotech.io.vn'").run();
 
   // 3. Local Chunked Cloud Folders + Files (CAS SHA-256)

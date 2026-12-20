@@ -1215,6 +1215,9 @@ function MainWorkspaceApp() {
         onCreateOrg={ws.createOrganization}
         onJoinOrg={ws.joinOrganization}
           onAcceptInvite={ws.acceptOrgInvite}
+        email={ws.currentUser?.email}
+        emailVerified={ws.currentUser ? ws.currentUser.email_verified !== false : undefined}
+        onEmailVerified={() => ws.refreshBootstrap({ silent: true })}
       />
 
       <BillingUpgradeModal
