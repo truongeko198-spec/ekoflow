@@ -305,8 +305,7 @@ export function createMeetingsRouter({
     });
   });
 
-  // Only post into the call's channel if it belongs to the call's company and the caller can
-  // read it (older rows may carry a channel that was never checked).
+  // Posts only into a channel of the call's company that the caller can read.
   const postableHuddleChannel = (huddle, user) => {
     const ch = requireOrgRow(db, 'channels', huddle.channel_id, huddle.org_id || 'org-ekotech');
     return ch && canAccessChannel(ch, user) ? ch : null;

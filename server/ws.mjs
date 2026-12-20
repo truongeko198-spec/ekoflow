@@ -676,7 +676,7 @@ export function attachWebSocket(server, deps = {}) {
         }
 
         if (msg.type === 'typing:start' || msg.type === 'typing:stop') {
-          // The app sends channelId; older clients sent channel_id.
+          // Accepts channel_id and channelId.
           const chId = shortId(msg.payload?.channel_id) || shortId(msg.payload?.channelId);
           if (!chId || !wsDeps.db || !wsDeps.canAccessChannel) return;
           const typingState = (socket.typingState ||= new Map());

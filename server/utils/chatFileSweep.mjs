@@ -1,12 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Chat files whose messages are gone (deleted, auto-deleted, recalled, or a send that was
-// never finished) keep taking disk space and company quota. This removes them after a grace
-// period. Only files sent into a chat (files.channel_id set) are considered: those can only be
-// opened through a message, so once no message, scheduled message or draft points at them,
-// nobody can reach them any more. Attendance photos, moments and other uploads without a
-// channel are never touched. Set EKOFLOW_DISABLE_ORPHAN_FILE_SWEEP=1 to switch it off.
+// Removes chat files (files.channel_id set) that no message, scheduled message or draft
+// references once the grace period has passed. Uploads without a channel are never touched.
+// EKOFLOW_DISABLE_ORPHAN_FILE_SWEEP=1 disables it.
 
 export const DEFAULT_ORPHAN_GRACE_MS = 7 * 86400_000;
 const BATCH = 500;

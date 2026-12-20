@@ -1,16 +1,8 @@
 import { decryptField } from '../cryptoVault.mjs';
 
-// Message search when EKOFLOW_FIELD_ENCRYPTION=1.
-//
-// With field encryption on, messages.content holds "ekof1:..." ciphertext, and the FTS triggers
-// copy that ciphertext into messages_fts / fts_messages, so a text search never matches.
-// Indexing the decrypted text instead would put every message back in the database as plain
-// text (FTS5 keeps a full copy of what it indexes), which is exactly what field encryption is
-// there to prevent. So the search decrypts in memory at query time and matches there: nothing
-// readable is written to disk. The price is a bounded scan: only the newest messages
-// (SCAN_CAP) are looked at, and callers report when the cap was hit.
-
-// EKOFLOW_ENC_SEARCH_SCAN_CAP overrides both (tests use a small value).
+// Message search when EKOFLOW_FIELD_ENCRYPTION=1. The FTS index only holds ciphertext, and
+// indexing plaintext would defeat field encryption, so matching runs in memory on decrypted
+// rows, limited to the newest SCAN_CAP messages. EKOFLOW_ENC_SEARCH_SCAN_CAP overrides the caps.
 const SCAN_CAP_OVERRIDE = Number(process.env.EKOFLOW_ENC_SEARCH_SCAN_CAP) || 0;
 export const CHANNEL_SCAN_CAP = SCAN_CAP_OVERRIDE || 5000;
 export const GLOBAL_SCAN_CAP = SCAN_CAP_OVERRIDE || 3000;

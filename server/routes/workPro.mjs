@@ -169,8 +169,7 @@ export function createWorkProRouter({ db, broadcast }) {
     if (!String(name || '').trim()) return res.status(400).json({ error: 'Vui lòng nhập tên Sprint' });
     if (!ISO_DATE.test(String(start_date)) || !ISO_DATE.test(String(end_date))) return res.status(400).json({ error: 'Ngày bắt đầu/kết thúc không hợp lệ' });
     if (start_date > end_date) return res.status(400).json({ error: 'Ngày kết thúc phải sau ngày bắt đầu' });
-    // The project must belong to this company. Without one, use the company's first project
-    // (it used to default to the demo company's 'proj-ekotech' for everyone).
+    // The project must belong to the caller's company; default to the company's first project.
     const sprintOrgId = getUserOrgId(req);
     const project = project_id
       ? db.prepare("SELECT id FROM task_projects WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ?").get(String(project_id), sprintOrgId)

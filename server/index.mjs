@@ -3299,8 +3299,7 @@ app.post('/api/messages/:id/recall', requireAuth, (req, res) => {
           : 'Chỉ người gửi hoặc Quản trị nhóm mới có thể thu hồi',
     });
   }
-  // A recalled message is also unpinned: it no longer shows in the pinned bar and must not
-  // hold one of the chat's pin slots.
+  // Recalling a message also unpins it.
   db.prepare("UPDATE messages SET recalled = 1, is_pinned = 0, content = 'Tin nhắn đã được thu hồi', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?")
     .run(new Date().toISOString(), req.params.id);
   db.prepare('DELETE FROM message_edit_history WHERE message_id = ?').run(req.params.id);

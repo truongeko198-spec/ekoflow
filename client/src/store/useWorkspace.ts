@@ -1176,6 +1176,8 @@ export function useWorkspace() {
     }
   }, []);
 
+  const outboxRetryTimer = useRef<number | null>(null);
+  const flushOutboxRef = useRef<(() => Promise<void>) | null>(null);
   const flushOutbox = useCallback(async () => {
     if (!getAuthToken() || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
     const queued = await listOutbox();
@@ -1196,14 +1198,30 @@ export function useWorkspace() {
           await removeOutbox(item.id);
         }
       } catch (err: any) {
-        if (!err?.status) break; // still offline
+        if (!err?.status) break;
+        if (err.status === 429) {
+          const waitSeconds = Math.min(Math.max(Number(err.retry_after) || 5, 1), 300);
+          if (outboxRetryTimer.current) window.clearTimeout(outboxRetryTimer.current);
+          outboxRetryTimer.current = window.setTimeout(() => {
+            outboxRetryTimer.current = null;
+            void flushOutboxRef.current?.();
+          }, waitSeconds * 1000);
+          break;
+        }
         if (err.status >= 400 && err.status < 500) {
-          await removeOutbox(item.id); // drop permanent client validation failure
+          await removeOutbox(item.id);
+          if (item.kind === 'chat:send' && item.channel_id && item.temp_id) {
+            setMessagesByChannel((prev) => ({
+              ...prev,
+              [item.channel_id!]: (prev[item.channel_id!] || []).filter((m) => m.id !== item.temp_id),
+            }));
+          }
         }
       }
     }
     setOutboxCount(await countOutbox());
   }, []);
+  flushOutboxRef.current = flushOutbox;
 
   const sendMessageResilient = useCallback(
     async (channelId: string, body: any) => {
