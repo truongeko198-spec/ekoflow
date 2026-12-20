@@ -45,7 +45,7 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
   const isGuest = scopedUser?.role_key === 'guest';
   const isPersonal = orgId === 'personal';
 
-  let title = 'EkoBot Trợ lý Nội bộ';
+  let title = 'EkoBot';
   let summary = '';
   let items = [];
   let actions = [
@@ -74,9 +74,8 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
         orgId,
       });
 
-      title = 'Đã tạo Task mới từ lệnh Chat';
-      summary = `Đã giao việc "${taskTitle}" cho ${user.name} (Ưu tiên: High).`;
-      items = [`Mã Task: ${taskId}`, `Kênh nguồn: #${channelId}`, 'Đã đồng bộ lên bảng Kanban Tasks'];
+      title = 'Đã tạo công việc';
+      summary = `Đã giao việc "${taskTitle}" cho ${user.name} (ưu tiên cao).`;
     }
   }
   // 2. Đặt nhắc việc: "@bot nhắc <nội dung>"
@@ -88,7 +87,7 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
     db.prepare('INSERT INTO reminders (id,user_id,org_id,channel_id,text,remind_at,done,created_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(remId, user.id, orgId, channelId, remText, remindAt, 0, new Date().toISOString());
 
-    title = 'Đã đặt Nhắc việc';
+    title = 'Đã đặt nhắc việc';
     summary = `EkoBot sẽ nhắc ${user.name}: "${remText}" sau 1 giờ.`;
     items = [`Nội dung: ${remText}`, `Thời gian nhắc: ${new Date(remindAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`];
   }
@@ -109,9 +108,9 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
       });
 
     title = 'Tóm tắt thảo luận kênh';
-    summary = `Phân tích ${msgs.length} tin nhắn gần nhất với ${participants.size} thành viên tham gia.`;
+    summary = `${msgs.length} tin nhắn gần nhất, ${participants.size} người tham gia.`;
     items = [
-      `Tin ghim: ${pinnedCount} · Tin khẩn cấp (Buzz): ${urgentCount} · Tệp chia sẻ: ${fileCount}`,
+      `Tin ghim: ${pinnedCount} · Tin khẩn: ${urgentCount} · Tệp: ${fileCount}`,
       ...recentTexts,
     ];
   }
@@ -136,10 +135,9 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
       } else {
         const latest = accessibleFiles.slice(0, 4);
         title = 'Thống kê lưu trữ EkoDrive';
-        summary = `Đang lưu ${stats.file_count} tệp (${stats.version_count} phiên bản) trên không gian lưu trữ công ty.`;
+        summary = `Công ty đang lưu ${stats.file_count} tệp.`;
         items = [
-          `Dung lượng tổng: ${formatBytesBot(stats.logical_bytes)} | Thực tế sử dụng: ${formatBytesBot(stats.physical_bytes)}`,
-          `Dung lượng tiết kiệm nhờ chống trùng lặp: ${formatBytesBot(stats.saved_bytes)} (${stats.dedup_ratio_pct}%)`,
+          `Dung lượng đã dùng: ${formatBytesBot(stats.physical_bytes)}`,
           ...latest.map((f) => `Mới cập nhật: ${f.name} (v${f.current_version_num})`),
         ];
       }
@@ -165,8 +163,8 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
       const checkedUsers = internalUsers.filter((u) => checkedIds.has(u.id));
       const missingUsers = internalUsers.filter((u) => !checkedIds.has(u.id));
 
-      title = 'Báo cáo Chấm công Hôm nay';
-      summary = `${checkedUsers.length}/${internalUsers.length} nhân sự nội bộ đang trong ca làm việc.`;
+      title = 'Chấm công hôm nay';
+      summary = `${checkedUsers.length}/${internalUsers.length} người đang trong ca.`;
       items = [
         `Đã check-in: ${checkedUsers.map((u) => u.name).join(', ') || 'Chưa có'}`,
         `Chưa check-in: ${missingUsers.map((u) => u.name).join(', ') || 'Đầy đủ 100%'}`,
@@ -184,8 +182,8 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
         .all(orgId);
       const openTasks = filterVisibleTasks(db, scopedUser, rawOpen);
       const urgent = openTasks.filter((t) => t.priority === 'urgent' || t.priority === 'high');
-      title = `Tiến độ Công việc (${openTasks.length} việc đang mở)`;
-      summary = `Có ${urgent.length} việc ưu tiên Cao/Khẩn cấp cần chú ý.`;
+      title = `Công việc đang mở (${openTasks.length})`;
+      summary = `${urgent.length} việc ưu tiên cao hoặc khẩn.`;
       items = openTasks.slice(0, 5).map((t) => {
         const u = db.prepare('SELECT name FROM users WHERE id = ?').get(t.assignee_id);
         return `[${t.status}] ${t.title} — ${u?.name || 'Chưa giao'} (Hạn: ${t.due_date || 'Chưa đặt'})`;
@@ -202,8 +200,8 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
         .prepare("SELECT * FROM approvals WHERE status = 'pending' AND COALESCE(org_id, 'org-ekotech') = ?")
         .all(orgId)
         .filter((a) => canViewApproval(scopedUser, a));
-      title = `Phiếu Phê duyệt đang chờ (${pending.length})`;
-      summary = pending.length ? 'Các đề xuất bạn có quyền xem đang chờ xử lý:' : 'Hiện không có phiếu nào chờ duyệt.';
+      title = `Đơn đang chờ duyệt (${pending.length})`;
+      summary = pending.length ? 'Các đơn đang chờ xử lý:' : 'Hiện không có phiếu nào chờ duyệt.';
       items = pending.map((a) => `${a.title} (${a.type})`);
     }
   }
@@ -223,16 +221,16 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
     }
 
     if (aiText) {
-      title = 'EkoBot (Gemini Connected)';
+      title = 'EkoBot';
       summary = aiText;
     } else {
-      title = 'Hướng dẫn lệnh @EkoBot';
-      summary = 'Tôi có thể truy vấn trực tiếp dữ liệu thật của công ty (EkoDrive, Công việc, Chấm công, Phê duyệt) hoặc thực thi lệnh nhanh:';
+      title = 'Các lệnh của EkoBot';
+      summary = 'Gõ một trong các lệnh sau:';
       items = [
-        '@bot tóm tắt kênh — Tổng hợp thảo luận & tệp gần nhất',
-        '@bot thống kê cloud | tìm file <tên> — Kiểm tra tệp trên EkoDrive',
+        '@bot tóm tắt kênh — Tóm tắt trao đổi gần đây',
+        '@bot thống kê cloud | tìm file <tên> — Xem và tìm tệp trên EkoDrive',
         '@bot ai chưa chấm công — Xem nhân sự đã/chưa check-in',
-        '@bot tạo task <tên việc> — Tạo nhanh công việc lên Kanban',
+        '@bot tạo task <tên việc> — Tạo công việc mới',
         '@bot nhắc <nội dung> — Đặt nhắc việc sau 1 giờ',
       ];
     }

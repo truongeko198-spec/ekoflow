@@ -190,7 +190,7 @@
   },
   "app": {
     "loadingWorkspace": "Loading workspace...",
-    "booting": "Starting EkoFlow Studio..."
+    "booting": "Starting EkoFlow..."
   },
   "quickCreateDefaults": {
     "meetingTitle": "Quick meeting",

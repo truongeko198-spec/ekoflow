@@ -678,7 +678,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
 
           {historyList.length === 0 ? (
             <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-              Chưa có cuộc họp nào kết thúc. Nhấn &ldquo;Bắt đầu cuộc họp&rdquo; để trải nghiệm ngay.
+              Chưa có cuộc họp nào kết thúc.
             </div>
           ) : (
             <div className="space-y-2">

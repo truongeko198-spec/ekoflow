@@ -286,7 +286,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Phiên đăng nhập băm
+              Phiên đăng nhập
             </span>
             <Lock className="w-4 h-4 text-[#10B981]" />
           </div>
@@ -295,9 +295,6 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
               {sessHashed}/{sessTotal}
             </span>
             <StatusBadge tone={sessTotal === sessHashed ? 'success' : 'warning'} label="SHA-256" />
-          </div>
-          <div className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Token thô không lưu trong CSDL
           </div>
         </div>
 

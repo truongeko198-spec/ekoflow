@@ -461,9 +461,6 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               <div className="text-center py-10 px-4 space-y-2 text-[#DBE7FF]/60 text-xs">
                 <MessageSquare className="w-7 h-7 mx-auto opacity-55" />
                 <div>Chưa có tin nhắn trong cuộc họp.</div>
-                <div className="text-[11px] text-[#DBE7FF]/45">
-                  Mọi trao đổi ở đây có thể đưa nhanh vào Ghi chú hoặc tạo thành Nhiệm vụ chỉ với 1 lần nhấn.
-                </div>
               </div>
             ) : (
               messages.map((m) => {

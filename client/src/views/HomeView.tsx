@@ -735,7 +735,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={FileCheck2}
                   title="Không có đơn từ tồn đọng"
-                  description="Tất cả yêu cầu phê duyệt hiện tại đã được xử lý."
                   action={
                     <button
                       type="button"
@@ -916,7 +915,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     compact
                     icon={CheckSquare}
                     title="Đã hoàn thành toàn bộ công việc"
-                    description="Chưa có đầu việc mới nào đang mở."
                     action={
                       <button
                         type="button"
@@ -981,7 +979,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={BellRing}
                   title="Chưa có nhắc việc cá nhân"
-                  description="Tạo nhanh lời nhắc để không bỏ lỡ đầu việc quan trọng."
                   action={
                     <button
                       type="button"
@@ -1068,7 +1065,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={CalendarDays}
                   title="Chưa có lịch họp sắp tới"
-                  description="Lịch trình của bạn hiện đang trống trong tháng này."
                 />
               ) : (
                 <div className="space-y-2">
@@ -1134,7 +1130,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={Activity}
                   title="Chưa có hoạt động mới"
-                  description="Các cập nhật công việc, tài liệu và phê duyệt sẽ xuất hiện tại đây."
                 />
               ) : (
                 <div className="divide-y divide-[var(--border-hairline)]">

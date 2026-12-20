@@ -163,7 +163,7 @@
     "switchToLight": "Switch to light",
     "languageTitle": "Interface language",
     "languageUpdateError": "Could not save language preference to server",
-    "realtimeSyncTitle": "Real-time online sync",
+    "realtimeSyncTitle": "Online connection",
     "realtimeConnected": "Connected",
     "realtimeReconnecting": "Attempting to reconnect...",
     "timezoneTitle": "Time zone",
@@ -174,7 +174,7 @@
   "diagnostics": {
     "title": "Connection & System Check",
     "recheckBtn": "Re-check",
-    "realtimeLabel": "Real-time connection",
+    "realtimeLabel": "Connection",
     "realtimeStable": "Connected & stable",
     "realtimeReconnecting": "Reconnecting",
     "latencyLabel": "Server response latency",

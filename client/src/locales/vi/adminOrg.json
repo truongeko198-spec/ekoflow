@@ -87,7 +87,7 @@
     "permissions": {
       "chatWrite": "Gửi tin nhắn Chat",
       "channelCreate": "Tạo kênh mới",
-      "cloudRead": "Xem Local Cloud",
+      "cloudRead": "Xem tệp Cloud",
       "cloudUpload": "Upload & Tạo tệp",
       "cloudEdit": "Sửa & Khôi phục bản",
       "cloudDelete": "Xóa tệp Cloud",

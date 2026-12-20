@@ -87,7 +87,7 @@
     "permissions": {
       "chatWrite": "Send Messenger messages",
       "channelCreate": "Create new channels",
-      "cloudRead": "View Local Drive",
+      "cloudRead": "View Cloud files",
       "cloudUpload": "Upload & create files",
       "cloudEdit": "Edit & restore versions",
       "cloudDelete": "Delete Drive files",

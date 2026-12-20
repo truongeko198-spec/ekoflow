@@ -37,7 +37,7 @@ export function createNotificationsRouter({ db, broadcast, createNotification })
       return res.status(400).json({ error: epCheck.error, code: 'INVALID_PUSH_ENDPOINT' });
     }
     if (!privateWebhooksAllowed() && !epCheck.url.startsWith('https://')) {
-      return res.status(400).json({ error: 'Endpoint thông báo đẩy phải dùng HTTPS', code: 'INVALID_PUSH_ENDPOINT' });
+      return res.status(400).json({ error: 'Địa chỉ nhận thông báo đẩy phải dùng HTTPS', code: 'INVALID_PUSH_ENDPOINT' });
     }
     const orgId = getUserOrgId(req);
     const saved = registerPushSubscription(db, {

@@ -188,7 +188,7 @@
   },
   "app": {
     "loadingWorkspace": "正在加载工作空间...",
-    "booting": "正在启动 EkoFlow Studio..."
+    "booting": "正在启动 EkoFlow..."
   },
   "quickCreateDefaults": {
     "meetingTitle": "快速会议",

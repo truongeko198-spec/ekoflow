@@ -188,7 +188,7 @@
   },
   "app": {
     "loadingWorkspace": "Đang tải không gian làm việc...",
-    "booting": "Đang khởi động EkoFlow Studio..."
+    "booting": "Đang khởi động EkoFlow..."
   },
   "quickCreateDefaults": {
     "meetingTitle": "Cuộc họp nhanh",

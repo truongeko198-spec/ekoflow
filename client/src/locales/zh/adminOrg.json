@@ -87,7 +87,7 @@
     "permissions": {
       "chatWrite": "发送消息",
       "channelCreate": "创建新群组",
-      "cloudRead": "查看本地云盘",
+      "cloudRead": "查看云盘文件",
       "cloudUpload": "上传与新建文件",
       "cloudEdit": "编辑与恢复版本",
       "cloudDelete": "删除云盘文件",

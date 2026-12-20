@@ -162,7 +162,7 @@
     "switchToLight": "切换浅色",
     "languageTitle": "界面语言",
     "languageUpdateError": "无法将语言设置保存至服务器",
-    "realtimeSyncTitle": "实时在线同步",
+    "realtimeSyncTitle": "在线连接",
     "realtimeConnected": "已连接",
     "realtimeReconnecting": "正在尝试重新连接...",
     "timezoneTitle": "时区",
@@ -173,7 +173,7 @@
   "diagnostics": {
     "title": "连接与系统检测",
     "recheckBtn": "重新检测",
-    "realtimeLabel": "实时连接",
+    "realtimeLabel": "连接",
     "realtimeStable": "连接稳定",
     "realtimeReconnecting": "正在重连",
     "latencyLabel": "服务器响应延迟",

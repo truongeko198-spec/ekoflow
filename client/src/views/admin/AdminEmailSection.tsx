@@ -175,7 +175,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="text-xs font-bold flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#0052FF]" /> Kết nối 1 chạm Gmail &amp; Outlook
+            <ShieldCheck className="w-4 h-4 text-[#0052FF]" /> Đăng nhập nhanh Gmail &amp; Outlook
           </div>
           <div className="flex items-center gap-2 text-[11px] font-bold">
             <span className={`px-2.5 py-1 rounded-full ${oauthApps.google?.configured ? 'bg-[#10B981]/15 text-[#0E9F6E]' : 'bg-black/5 dark:bg-white/10 text-[var(--text-muted)]'}`}>

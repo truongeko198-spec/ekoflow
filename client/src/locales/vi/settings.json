@@ -162,7 +162,7 @@
     "switchToLight": "Chuyển sáng",
     "languageTitle": "Ngôn ngữ giao diện",
     "languageUpdateError": "Không thể lưu tuỳ chọn ngôn ngữ lên máy chủ",
-    "realtimeSyncTitle": "Đồng bộ trực tuyến thời gian thực",
+    "realtimeSyncTitle": "Kết nối trực tuyến",
     "realtimeConnected": "Đã kết nối",
     "realtimeReconnecting": "Đang thử kết nối lại...",
     "timezoneTitle": "Múi giờ",
@@ -173,7 +173,7 @@
   "diagnostics": {
     "title": "Kiểm tra kết nối & Hệ thống",
     "recheckBtn": "Kiểm tra lại",
-    "realtimeLabel": "Kết nối thời gian thực",
+    "realtimeLabel": "Kết nối",
     "realtimeStable": "Đang kết nối ổn định",
     "realtimeReconnecting": "Đang kết nối lại",
     "latencyLabel": "Độ trễ phản hồi máy chủ",

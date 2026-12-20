@@ -54,7 +54,6 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
     <div className="space-y-5">
       <SectionCard
         title="Quy trình phê duyệt"
-        subtitle="Thiết kế biểu mẫu 4 bước, vẽ sơ đồ nhánh điều kiện rẽ nhánh & kích hoạt Webhook tự động."
         headerRight={
           <button
             type="button"
