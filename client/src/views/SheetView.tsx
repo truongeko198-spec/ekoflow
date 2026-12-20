@@ -10,6 +10,7 @@ import {
   ArrowUpZA,
   BarChart3,
   Bold,
+  Calendar,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -23,12 +24,15 @@ import {
   Filter,
   History,
   Italic,
+  LayoutGrid,
+  List,
   Lock,
   MessageSquare,
   Palette,
   PanelLeft,
   Percent,
   Plus,
+  Printer,
   Redo2,
   RefreshCw,
   RotateCcw,
@@ -36,10 +40,13 @@ import {
   Scissors,
   Search,
   Share2,
+  Shield,
   SlidersHorizontal,
+  Table2,
   Trash2,
   Underline,
   Undo2,
+  Unlock,
   Upload,
   WifiOff,
   X,
@@ -58,6 +65,13 @@ import {
 } from '../utils/offlineStore';
 import { formatDate, formatNumber, getIntlLocale } from '../utils/fmt';
 import { useCollabRoom } from '../hooks/useCollabRoom';
+import {
+  buildMergeIndex,
+  buildPrintableSheetHtml,
+  findProtectionForCoord,
+  findValidationForCoord,
+  rangeOverlaps,
+} from '../utils/sheetFormatting';
 import {
   COLS,
   ROWS,
@@ -83,6 +97,9 @@ import type {
   SheetCell,
   SheetCellComment,
   SheetConditionalRule,
+  SheetDataValidation,
+  SheetMergeRange,
+  SheetProtectedRange,
   SheetSnapshot,
   SheetTab,
   SpreadsheetDoc,
@@ -244,10 +261,15 @@ export const SheetView: React.FC<SheetViewProps> = ({
   const [sheetSearch, setSheetSearch] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileListOpen, setMobileListOpen] = useState(false);
-  const [ribbonMenu, setRibbonMenu] = useState<'textColor' | 'fillColor' | 'fx' | 'cond' | 'comment' | 'filter' | null>(null);
+  const [ribbonMenu, setRibbonMenu] = useState<
+    'textColor' | 'fillColor' | 'fx' | 'cond' | 'comment' | 'filter' | 'date' | 'borders' | 'validation' | 'protect' | null
+  >(null);
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [tabNameDraft, setTabNameDraft] = useState('');
   const [toast, setToast] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<{ id: string; name: string; role_key?: string } | null>(null);
+  const [valOptionsDraft, setValOptionsDraft] = useState('');
+  const [lockNoteDraft, setLockNoteDraft] = useState('');
 
   // Conditional Formatting, Comments, Column Filter & Quick SVG Chart
   const [condCol, setCondCol] = useState<string>('B');
@@ -273,6 +295,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
 
   const saveTimerRef = useRef<number | null>(null);
   const csvInputRef = useRef<HTMLInputElement>(null);
+  const xlsxInputRef = useRef<HTMLInputElement>(null);
   const gridContainerRef = useRef<HTMLDivElement>(null);
   const cellInputRef = useRef<HTMLInputElement>(null);
   const findInputRef = useRef<HTMLInputElement>(null);
@@ -419,6 +442,17 @@ export const SheetView: React.FC<SheetViewProps> = ({
     loadSelectedSheet(selectedSheetId);
   }, [selectedSheetId]);
 
+  useEffect(() => {
+    api
+      .me()
+      .then((res: any) => {
+        if (res?.user) setCurrentUser(res.user);
+      })
+      .catch(() => {
+        /* optional user lookup */
+      });
+  }, []);
+
   const tabs = doc?.tabs?.length ? doc.tabs : defaultTabs;
   const currentTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
   const cells = currentTab?.cells || {};
@@ -427,6 +461,10 @@ export const SheetView: React.FC<SheetViewProps> = ({
   const frozenCols = currentTab?.frozenCols || 0;
   const conditionalRules = currentTab?.conditionalRules || [];
   const cellComments = currentTab?.comments || {};
+  const tabMerges: SheetMergeRange[] = currentTab?.merges || [];
+  const tabValidations: SheetDataValidation[] = currentTab?.validations || [];
+  const tabProtectedRanges: SheetProtectedRange[] = currentTab?.protectedRanges || [];
+  const mergeIndex = useMemo(() => buildMergeIndex(tabMerges), [tabMerges]);
   const sheetLocale: SheetLocale = doc?.locale === 'en' ? 'en' : 'vi';
 
   const sheetsByName = useMemo(() => {
@@ -528,6 +566,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
     remotePeers: sheetRemotePeers,
     setActiveCursor: setSheetCursor,
     syncState: collabSyncState,
+    deniedError: collabDeniedError,
     retrySync,
   } = useCollabRoom({
     roomType: 'sheet',
@@ -557,6 +596,12 @@ export const SheetView: React.FC<SheetViewProps> = ({
     if (!doc?.id || !currentTab?.id) return;
     setSheetCursor(`${currentTab.id}:${selectedCoord}`, selectedCoord);
   }, [doc?.id, currentTab?.id, selectedCoord, setSheetCursor]);
+
+  useEffect(() => {
+    if (collabDeniedError) {
+      showToast(collabDeniedError);
+    }
+  }, [collabDeniedError]);
 
   useEffect(() => {
     const yCells = sheetYdoc.getMap<string>('cells');
@@ -947,7 +992,22 @@ export const SheetView: React.FC<SheetViewProps> = ({
     return 'saved' as const;
   }, [collabSyncState, metaSaveState]);
 
+  function isCoordLockedForMe(coord: string): SheetProtectedRange | null {
+    const lock = findProtectionForCoord(coord, tabProtectedRanges);
+    if (!lock) return null;
+    if (!currentUser) return null;
+    if (lock.ownerId === currentUser.id || doc?.owner_id === currentUser.id || currentUser.role_key === 'admin') {
+      return null;
+    }
+    return lock;
+  }
+
   function updateCell(coord: string, patch: Partial<SheetCell>, recordUndo = true) {
+    const lock = isCoordLockedForMe(coord);
+    if (lock) {
+      showToast(t('toasts.cellLocked', { range: lock.range, owner: lock.lockedByName || 'Owner' }));
+      return;
+    }
     const prevCell = cells[coord] || { v: '' };
     const nextCell: SheetCell = { ...prevCell, ...patch };
     commitTabCells({ ...cells, [coord]: nextCell }, recordUndo);
@@ -956,10 +1016,137 @@ export const SheetView: React.FC<SheetViewProps> = ({
   function updateRangeFormat(patch: Partial<SheetCell>) {
     const nextCells = { ...cells };
     for (const coord of selectionRange.coords) {
+      const lock = isCoordLockedForMe(coord);
+      if (lock) {
+        showToast(t('toasts.cellLocked', { range: lock.range, owner: lock.lockedByName || 'Owner' }));
+        return;
+      }
       const prev = nextCells[coord] || { v: '' };
       nextCells[coord] = { ...prev, ...patch };
     }
     commitTabCells(nextCells);
+  }
+
+  function adjustDecimals(delta: number) {
+    const nextCells = { ...cells };
+    for (const coord of selectionRange.coords) {
+      const lock = isCoordLockedForMe(coord);
+      if (lock) {
+        showToast(t('toasts.cellLocked', { range: lock.range, owner: lock.lockedByName || 'Owner' }));
+        return;
+      }
+      const prev = nextCells[coord] || { v: '' };
+      const curDec = typeof prev.decimals === 'number' ? prev.decimals : prev.fmt === 'pct' ? 1 : 2;
+      const nextDec = Math.min(6, Math.max(0, curDec + delta));
+      const nextFmt = prev.fmt && ['number', 'pct'].includes(prev.fmt) ? prev.fmt : 'number';
+      nextCells[coord] = { ...prev, fmt: nextFmt, decimals: nextDec };
+    }
+    commitTabCells(nextCells);
+  }
+
+  function handleMergeToggle() {
+    if (!currentTab) return;
+    const rangeStart = `${COLS[selectionRange.c1]}${selectionRange.r1}`;
+    const rangeEnd = `${COLS[selectionRange.c2]}${selectionRange.r2}`;
+    const existingIdx = tabMerges.findIndex(
+      (m) =>
+        (m.start === rangeStart && m.end === rangeEnd) ||
+        rangeOverlaps(`${m.start}:${m.end}`, selectionRange.label),
+    );
+    if (existingIdx >= 0) {
+      const target = tabMerges[existingIdx];
+      const nextMerges = tabMerges.filter((_, i) => i !== existingIdx);
+      updateTabMeta({ merges: nextMerges });
+      showToast(t('toasts.unmergedRange', { range: `${target.start}:${target.end}` }));
+      return;
+    }
+    if (selectionRange.c1 === selectionRange.c2 && selectionRange.r1 === selectionRange.r2) {
+      showToast(t('toasts.mergeNeedsMultiCell'));
+      return;
+    }
+    const nextMerges = [...tabMerges, { start: rangeStart, end: rangeEnd }];
+    updateTabMeta({ merges: nextMerges });
+    showToast(t('toasts.mergedRange', { range: selectionRange.label }));
+  }
+
+  function applyRangeBorder(mode: 'all' | 'outer' | 'bottom' | 'header' | 'clear') {
+    const thin = '1px solid #94A3B8';
+    const thick = '2px solid #1F2329';
+    const nextCells = { ...cells };
+    for (let r = selectionRange.r1; r <= selectionRange.r2; r += 1) {
+      for (let c = selectionRange.c1; c <= selectionRange.c2; c += 1) {
+        const coord = `${COLS[c]}${r}`;
+        const lock = isCoordLockedForMe(coord);
+        if (lock) {
+          showToast(t('toasts.cellLocked', { range: lock.range, owner: lock.lockedByName || 'Owner' }));
+          return;
+        }
+        const prev = nextCells[coord] || { v: '' };
+        if (mode === 'clear') {
+          const copy = { ...prev };
+          delete copy.border;
+          nextCells[coord] = copy;
+        } else if (mode === 'all') {
+          nextCells[coord] = { ...prev, border: { top: thin, right: thin, bottom: thin, left: thin } };
+        } else if (mode === 'bottom') {
+          nextCells[coord] = { ...prev, border: { ...(prev.border || {}), bottom: thin } };
+        } else if (mode === 'header') {
+          nextCells[coord] = { ...prev, border: { ...(prev.border || {}), bottom: thick } };
+        } else if (mode === 'outer') {
+          const b = { ...(prev.border || {}) };
+          if (r === selectionRange.r1) b.top = thin;
+          if (r === selectionRange.r2) b.bottom = thin;
+          if (c === selectionRange.c1) b.left = thin;
+          if (c === selectionRange.c2) b.right = thin;
+          nextCells[coord] = { ...prev, border: b };
+        }
+      }
+    }
+    commitTabCells(nextCells);
+    setRibbonMenu(null);
+  }
+
+  function saveValidationRule(clear = false) {
+    if (!currentTab) return;
+    const filtered = tabValidations.filter((v) => !rangeOverlaps(v.range, selectionRange.label));
+    if (clear) {
+      updateTabMeta({ validations: filtered });
+      setRibbonMenu(null);
+      showToast(t('toasts.validationCleared', { range: selectionRange.label }));
+      return;
+    }
+    const opts = valOptionsDraft
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (opts.length === 0) return;
+    updateTabMeta({
+      validations: [...filtered, { range: selectionRange.label, type: 'list', options: opts }],
+    });
+    setRibbonMenu(null);
+    showToast(t('toasts.validationSaved', { range: selectionRange.label }));
+  }
+
+  function toggleProtectRange(enable: boolean) {
+    if (!currentTab) return;
+    if (!enable) {
+      const next = tabProtectedRanges.filter((p) => !rangeOverlaps(p.range, selectionRange.label));
+      updateTabMeta({ protectedRanges: next });
+      setRibbonMenu(null);
+      showToast(t('toasts.rangeUnlocked', { range: selectionRange.label }));
+      return;
+    }
+    const newLock: SheetProtectedRange = {
+      id: `lock-${Date.now().toString(36)}`,
+      range: selectionRange.label,
+      label: lockNoteDraft.trim() || undefined,
+      ownerId: currentUser?.id,
+      lockedByName: currentUser?.name,
+    };
+    const next = [...tabProtectedRanges.filter((p) => p.range !== selectionRange.label), newLock];
+    updateTabMeta({ protectedRanges: next });
+    setRibbonMenu(null);
+    showToast(t('toasts.rangeLocked', { range: selectionRange.label }));
   }
 
   function handleUndo() {
@@ -1007,6 +1194,12 @@ export const SheetView: React.FC<SheetViewProps> = ({
   }
 
   function startEditing(coord: string, initialValue?: string, startedByKey?: string) {
+    const lock = isCoordLockedForMe(coord);
+    if (lock) {
+      setSingleSelection(coord);
+      showToast(t('toasts.cellLocked', { range: lock.range, owner: lock.lockedByName || 'Owner' }));
+      return;
+    }
     setSingleSelection(coord);
     const orig = cells[coord]?.v || '';
     const nextVal = initialValue !== undefined ? initialValue : orig;
@@ -1070,6 +1263,11 @@ export const SheetView: React.FC<SheetViewProps> = ({
     const nextCells = { ...cells };
     let changed = false;
     for (const coord of selectionRange.coords) {
+      const lock = isCoordLockedForMe(coord);
+      if (lock) {
+        showToast(t('toasts.cellLocked', { range: lock.range, owner: lock.lockedByName || 'Owner' }));
+        return;
+      }
       if (nextCells[coord]?.v) {
         nextCells[coord] = { ...nextCells[coord], v: '' };
         changed = true;
@@ -1563,6 +1761,65 @@ export const SheetView: React.FC<SheetViewProps> = ({
     URL.revokeObjectURL(url);
   }
 
+  function exportXlsx() {
+    if (!doc) return;
+    const a = document.createElement('a');
+    a.href = api.exportSheetXlsxUrl(doc.id);
+    a.download = `${doc.title || 'sheet'}.xlsx`;
+    a.click();
+  }
+
+  async function handleImportXlsx(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const importedDoc = await api.importSheetXlsx(file, doc?.id);
+      if (importedDoc?.id) {
+        expectedVersionRef.current = Number(importedDoc.version || 1);
+        setDoc(importedDoc);
+        setList((prev) => {
+          const exists = prev.some((s) => s.id === importedDoc.id);
+          return exists ? prev.map((s) => (s.id === importedDoc.id ? importedDoc : s)) : [importedDoc, ...prev];
+        });
+        setSelectedSheetId(importedDoc.id);
+        const importedLastTab = importedDoc.tabs?.[importedDoc.tabs.length - 1];
+        if (importedLastTab?.id) setActiveTabId(importedLastTab.id);
+        showToast(t('toasts.importedXlsx', { file: file.name, tabs: importedDoc.tabs?.length || 1 }));
+      }
+    } catch (err: any) {
+      showToast(err?.message || t('toasts.importXlsxError'));
+    } finally {
+      e.target.value = '';
+    }
+  }
+
+  function handlePrintPdf() {
+    if (!doc || !currentTab) return;
+    const html = buildPrintableSheetHtml(doc.title, currentTab, {
+      locale: sheetLocale,
+      evalOptions,
+      generatedAtLabel: formatDate(new Date().toISOString()),
+    });
+    const w = window.open('', '_blank', 'width=1024,height=740');
+    if (w) {
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      window.setTimeout(() => {
+        w.focus();
+        w.print();
+      }, 250);
+    } else {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${doc.title || 'sheet'}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+
   async function handleImportCsv(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !doc) return;
@@ -1738,6 +1995,7 @@ export const SheetView: React.FC<SheetViewProps> = ({
       )}
 
       <input ref={csvInputRef} type="file" accept=".csv,.tsv,.txt" onChange={handleImportCsv} className="hidden" />
+      <input ref={xlsxInputRef} type="file" accept=".xlsx" onChange={handleImportXlsx} className="hidden" />
 
       {/* Top 48px Breadcrumb Bar */}
       <header
@@ -1917,6 +2175,42 @@ export const SheetView: React.FC<SheetViewProps> = ({
           >
             <Download className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">CSV</span>
+          </button>
+          <button
+            type="button"
+            data-testid="sheet-import-xlsx-btn"
+            onClick={() => xlsxInputRef.current?.click()}
+            disabled={!doc}
+            className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border text-xs font-semibold items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-50"
+            style={{ borderColor: 'var(--border-subtle)' }}
+            title={t('header.importXlsxTitle')}
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{t('header.importXlsx')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="sheet-export-xlsx-btn"
+            onClick={exportXlsx}
+            disabled={!doc}
+            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-50"
+            style={{ borderColor: 'var(--border-subtle)' }}
+            title={t('header.exportXlsxTitle')}
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-[#0E9F6E]" />
+            <span className="hidden sm:inline">{t('header.exportXlsx')}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="sheet-print-pdf-btn"
+            onClick={handlePrintPdf}
+            disabled={!doc}
+            className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg border text-xs font-semibold items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-50"
+            style={{ borderColor: 'var(--border-subtle)' }}
+            title={t('header.printPdfTitle')}
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{t('header.printPdf')}</span>
           </button>
         </div>
       </header>
@@ -2164,6 +2458,101 @@ export const SheetView: React.FC<SheetViewProps> = ({
                   title={t('ribbon.formatPercent')}
                 >
                   <Percent className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-dec-minus-btn"
+                  onClick={() => adjustDecimals(-1)}
+                  className="px-1.5 py-1 rounded text-[11px] font-num font-semibold hover:bg-[var(--bg-hover)] shrink-0 cursor-pointer"
+                  title={t('ribbon.decDecreaseTitle')}
+                >
+                  .0←
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-dec-plus-btn"
+                  onClick={() => adjustDecimals(1)}
+                  className="px-1.5 py-1 rounded text-[11px] font-num font-semibold hover:bg-[var(--bg-hover)] shrink-0 cursor-pointer"
+                  title={t('ribbon.decIncreaseTitle')}
+                >
+                  .00→
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-date-fmt-btn"
+                  onClick={() => setRibbonMenu(ribbonMenu === 'date' ? null : 'date')}
+                  className={`px-1.5 py-1 rounded flex items-center gap-1 text-[11px] shrink-0 cursor-pointer ${
+                    selectedCell.fmt === 'date' || ribbonMenu === 'date' ? 'bg-[#0052FF] text-white' : 'hover:bg-[var(--bg-hover)]'
+                  }`}
+                  title={t('ribbon.formatDateTitle')}
+                >
+                  <Calendar className="w-3 h-3" />
+                  <span className="hidden xl:inline">{t('ribbon.formatDateLabel')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-borders-btn"
+                  onClick={() => setRibbonMenu(ribbonMenu === 'borders' ? null : 'borders')}
+                  className={`p-1.5 rounded shrink-0 cursor-pointer ${
+                    ribbonMenu === 'borders' ? 'bg-[var(--accent-soft)] text-[#0052FF]' : 'hover:bg-[var(--bg-hover)]'
+                  }`}
+                  title={t('ribbon.bordersTitle')}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-merge-btn"
+                  onClick={handleMergeToggle}
+                  className={`px-1.5 py-1 rounded flex items-center gap-1 text-[11px] shrink-0 cursor-pointer ${
+                    tabMerges.some((m) => rangeOverlaps(`${m.start}:${m.end}`, selectionRange.label))
+                      ? 'bg-[var(--accent-soft)] text-[#0052FF] font-semibold'
+                      : 'hover:bg-[var(--bg-hover)]'
+                  }`}
+                  title={t('ribbon.mergeCellsTitle')}
+                >
+                  <Table2 className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">
+                    {tabMerges.some((m) => rangeOverlaps(`${m.start}:${m.end}`, selectionRange.label))
+                      ? t('ribbon.unmergeLabel')
+                      : t('ribbon.mergeLabel')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-validation-btn"
+                  onClick={() => {
+                    const existing = findValidationForCoord(selectedCoord, tabValidations);
+                    setValOptionsDraft(existing ? existing.options.join(', ') : '');
+                    setRibbonMenu(ribbonMenu === 'validation' ? null : 'validation');
+                  }}
+                  className={`px-1.5 py-1 rounded flex items-center gap-1 text-[11px] shrink-0 cursor-pointer ${
+                    findValidationForCoord(selectedCoord, tabValidations) || ribbonMenu === 'validation'
+                      ? 'bg-[var(--accent-soft)] text-[#0052FF] font-semibold'
+                      : 'hover:bg-[var(--bg-hover)]'
+                  }`}
+                  title={t('ribbon.validationTitle')}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">{t('ribbon.validationLabel')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="sheet-protect-btn"
+                  onClick={() => {
+                    const existing = findProtectionForCoord(selectedCoord, tabProtectedRanges);
+                    setLockNoteDraft(existing?.label || '');
+                    setRibbonMenu(ribbonMenu === 'protect' ? null : 'protect');
+                  }}
+                  className={`px-1.5 py-1 rounded flex items-center gap-1 text-[11px] shrink-0 cursor-pointer ${
+                    findProtectionForCoord(selectedCoord, tabProtectedRanges) || ribbonMenu === 'protect'
+                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold'
+                      : 'hover:bg-[var(--bg-hover)]'
+                  }`}
+                  title={t('ribbon.lockRangeTitle')}
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">{t('ribbon.lockRangeLabel')}</span>
                 </button>
 
                 <span className="h-4 w-px bg-[var(--border-subtle)] mx-0.5 shrink-0" />
@@ -2556,6 +2945,133 @@ export const SheetView: React.FC<SheetViewProps> = ({
                         </div>
                       </div>
                     )}
+                    {ribbonMenu === 'date' && (
+                      <div className="w-60 space-y-1.5" data-testid="sheet-date-popover">
+                        <div className="font-bold text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {t('ribbon.formatDateTitle')}
+                        </div>
+                        {(
+                          [
+                            ['dd/MM/yyyy', t('ribbon.datePresetDmy')],
+                            ['yyyy-MM-dd', t('ribbon.datePresetYmd')],
+                            ['dd/MM/yyyy HH:mm', t('ribbon.datePresetDmyTime')],
+                          ] as const
+                        ).map(([fmtKey, label]) => (
+                          <button
+                            key={fmtKey}
+                            type="button"
+                            onClick={() => {
+                              updateRangeFormat({ fmt: 'date', dateFormat: fmtKey });
+                              setRibbonMenu(null);
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer font-num"
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {ribbonMenu === 'borders' && (
+                      <div className="w-52 space-y-1" data-testid="sheet-borders-popover">
+                        <div className="font-bold text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {t('ribbon.bordersTitle')}
+                        </div>
+                        {(
+                          [
+                            ['all', t('ribbon.borderAll')],
+                            ['outer', t('ribbon.borderOuter')],
+                            ['bottom', t('ribbon.borderBottom')],
+                            ['header', t('ribbon.borderHeader')],
+                            ['clear', t('ribbon.borderClear')],
+                          ] as const
+                        ).map(([mode, label]) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => applyRangeBorder(mode)}
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer"
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {ribbonMenu === 'validation' && (
+                      <div className="w-72 max-w-[calc(100vw-24px)] space-y-2" data-testid="sheet-validation-popover">
+                        <div className="font-bold text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {t('ribbon.validationHeader', { range: selectionRange.label })}
+                        </div>
+                        <input
+                          value={valOptionsDraft}
+                          onChange={(e) => setValOptionsDraft(e.target.value)}
+                          placeholder={t('ribbon.validationPlaceholder')}
+                          className="studio-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                        />
+                        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {t('ribbon.validationHint')}
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => saveValidationRule(true)}
+                            className="text-[#DC2626] font-semibold hover:underline cursor-pointer"
+                          >
+                            {t('ribbon.validationClear')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => saveValidationRule(false)}
+                            className="studio-btn-primary px-3 py-1 rounded-lg text-xs cursor-pointer"
+                          >
+                            {t('ribbon.validationSave')}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {ribbonMenu === 'protect' && (
+                      <div className="w-72 max-w-[calc(100vw-24px)] space-y-2" data-testid="sheet-protect-popover">
+                        <div className="font-bold text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {t('ribbon.lockHeader', { range: selectionRange.label })}
+                        </div>
+                        {(() => {
+                          const existingLock = tabProtectedRanges.find((p) => rangeOverlaps(p.range, selectionRange.label));
+                          if (existingLock) {
+                            return (
+                              <div className="space-y-2">
+                                <div className="text-[11px] text-amber-700 dark:text-amber-300">
+                                  {t('ribbon.lockActiveHint', { owner: existingLock.lockedByName || 'Owner' })}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleProtectRange(false)}
+                                  className="px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-hover)] cursor-pointer"
+                                  style={{ borderColor: 'var(--border-hairline)' }}
+                                >
+                                  <Unlock className="w-3.5 h-3.5" /> {t('ribbon.lockDisable')}
+                                </button>
+                              </div>
+                            );
+                          }
+                          return (
+                            <>
+                              <input
+                                value={lockNoteDraft}
+                                onChange={(e) => setLockNoteDraft(e.target.value)}
+                                placeholder={t('ribbon.lockNotePlaceholder')}
+                                className="studio-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => toggleProtectRange(true)}
+                                className="studio-btn-primary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Lock className="w-3.5 h-3.5" /> {t('ribbon.lockEnable')}
+                              </button>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
                   </div>
                 </>
               )}
@@ -2788,14 +3304,24 @@ export const SheetView: React.FC<SheetViewProps> = ({
                     ) => {
                       const c = COLS[colIdx];
                       const coord = `${c}${r}`;
+                      if (mergeIndex.covered.has(coord)) return null;
+                      const mergeAnchor = mergeIndex.anchors.get(coord);
                       const cell = cells[coord];
                       const isSel = selectedCoord === coord;
                       const isEdit = editingCoord === coord;
-                      const w = colWidths[c] || 120;
+                      const w = mergeAnchor
+                        ? Array.from({ length: mergeAnchor.colSpan }, (_, offset) => colWidths[COLS[colIdx + offset]] || 120).reduce((a, b) => a + b, 0)
+                        : colWidths[c] || 120;
+                      const cellH = mergeAnchor ? mergeAnchor.rowSpan * 28 : 28;
                       const rawEval = evaluateCell(coord, cells, evalOptions);
                       const hasFormulaErr = isFormulaError(rawEval);
-                      const displayVal = formatCellDisplay(rawEval, cell?.fmt, sheetLocale);
-                      const stickyZ = isFrozenRow && isFrozenCol ? 'z-20' : isFrozenRow || isFrozenCol ? 'z-10' : '';
+                      const displayVal = formatCellDisplay(rawEval, cell?.fmt, sheetLocale, {
+                        decimals: cell?.decimals,
+                        dateFormat: cell?.dateFormat,
+                      });
+                      const cellValRule = findValidationForCoord(coord, tabValidations);
+                      const cellLock = findProtectionForCoord(coord, tabProtectedRanges);
+                      const stickyZ = isFrozenRow && isFrozenCol ? 'z-20' : isFrozenRow || isFrozenCol ? 'z-10' : mergeAnchor ? 'z-[5]' : '';
                       const condMatch =
                         r >= 2 && !hasFormulaErr
                           ? conditionalRules.find((rule) => rule.col === c && matchesCondRule(rawEval, rule))
@@ -2847,6 +3373,8 @@ export const SheetView: React.FC<SheetViewProps> = ({
                         <td
                           key={coord}
                           data-testid={`cell-${coord}`}
+                          colSpan={mergeAnchor && mergeAnchor.colSpan > 1 ? mergeAnchor.colSpan : undefined}
+                          rowSpan={mergeAnchor && mergeAnchor.rowSpan > 1 ? mergeAnchor.rowSpan : undefined}
                           title={hasFormulaErr ? t('grid.formulaErrorTitle', { error: displayVal }) : comment ? t('comment.cellTooltip', { text: comment.text }) : undefined}
                           onMouseDown={(e) => {
                             if (
@@ -2923,10 +3451,14 @@ export const SheetView: React.FC<SheetViewProps> = ({
                             width: w,
                             minWidth: w,
                             maxWidth: w,
-                            height: 28,
+                            height: cellH,
                             ...(isFrozenRow && frozenTop !== undefined ? { top: frozenTop } : {}),
                             ...(isFrozenCol && frozenLeft !== undefined ? { left: frozenLeft } : {}),
                             borderColor: 'var(--border-hairline)',
+                            ...(cell?.border?.top ? { borderTop: cell.border.top } : {}),
+                            ...(cell?.border?.right ? { borderRight: cell.border.right } : {}),
+                            ...(cell?.border?.bottom ? { borderBottom: cell.border.bottom } : {}),
+                            ...(cell?.border?.left ? { borderLeft: cell.border.left } : {}),
                             background: resolvedBg,
                             color: resolvedColor,
                             fontWeight: hasFormulaErr || cell?.bold ? 700 : 400,
@@ -2945,6 +3477,12 @@ export const SheetView: React.FC<SheetViewProps> = ({
                                 : undefined,
                           }}
                         >
+                          {cellLock && (
+                            <Lock
+                              className="w-2.5 h-2.5 absolute top-0.5 left-0.5 text-amber-600/80 pointer-events-none"
+                              aria-label={cellLock.range}
+                            />
+                          )}
                           {comment && (
                             <span
                               aria-label={t('comment.hasCommentAria')}
@@ -2971,79 +3509,115 @@ export const SheetView: React.FC<SheetViewProps> = ({
                             );
                           })()}
                           {isEdit ? (
-                            <input
-                              ref={cellInputRef}
-                              value={editDraft}
-                              onCompositionStart={() => {
-                                isComposingRef.current = true;
-                              }}
-                              onCompositionEnd={(e) => {
-                                isComposingRef.current = false;
-                                const val = (e.target as HTMLInputElement).value;
-                                editDraftRef.current = val;
-                                setEditDraft(val);
-                                setFormulaDraft(val);
-                              }}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                const starter = lastStartKeyRef.current;
-                                if (
-                                  !inputReceivedKeydownRef.current &&
-                                  starter &&
-                                  performance.now() - starter.ts < 120 &&
-                                  val === starter.key + starter.key
-                                ) {
+                            cellValRule ? (
+                              <select
+                                autoFocus
+                                value={editDraft}
+                                onChange={(e) => commitEdit(coord, e.target.value, { restoreFocus: true })}
+                                onBlur={() => {
+                                  if (editingCoordRef.current === coord) cancelEdit();
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    cancelEdit();
+                                  }
+                                }}
+                                className="w-full bg-transparent outline-none text-xs cursor-pointer"
+                              >
+                                <option value="">—</option>
+                                {cellValRule.options.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                ref={cellInputRef}
+                                value={editDraft}
+                                onCompositionStart={() => {
+                                  isComposingRef.current = true;
+                                }}
+                                onCompositionEnd={(e) => {
+                                  isComposingRef.current = false;
+                                  const val = (e.target as HTMLInputElement).value;
+                                  editDraftRef.current = val;
+                                  setEditDraft(val);
+                                  setFormulaDraft(val);
+                                }}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  const starter = lastStartKeyRef.current;
+                                  if (
+                                    !inputReceivedKeydownRef.current &&
+                                    starter &&
+                                    performance.now() - starter.ts < 120 &&
+                                    val === starter.key + starter.key
+                                  ) {
+                                    lastStartKeyRef.current = null;
+                                    e.target.value = starter.key;
+                                    try {
+                                      e.target.setSelectionRange(starter.key.length, starter.key.length);
+                                    } catch {}
+                                    return;
+                                  }
                                   lastStartKeyRef.current = null;
-                                  e.target.value = starter.key;
-                                  try {
-                                    e.target.setSelectionRange(starter.key.length, starter.key.length);
-                                  } catch {}
-                                  return;
-                                }
-                                lastStartKeyRef.current = null;
-                                editDraftRef.current = val;
-                                setEditDraft(val);
-                                setFormulaDraft(val);
-                              }}
-                              onBlur={() => {
-                                if (editingCoordRef.current === coord && !cancellingEditRef.current) {
-                                  commitEdit(coord, editDraftRef.current);
-                                }
-                              }}
-                              onKeyDown={(e) => {
-                                inputReceivedKeydownRef.current = true;
-                                if (
-                                  e.nativeEvent.isComposing ||
-                                  isComposingRef.current ||
-                                  e.key === 'Process' ||
-                                  e.keyCode === 229
-                                ) {
-                                  return;
-                                }
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  commitEdit(coord, editDraftRef.current, {
-                                    moveRow: e.shiftKey ? -1 : 1,
-                                    restoreFocus: true,
-                                  });
-                                } else if (e.key === 'Tab') {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  commitEdit(coord, editDraftRef.current, {
-                                    moveCol: e.shiftKey ? -1 : 1,
-                                    restoreFocus: true,
-                                  });
-                                } else if (e.key === 'Escape') {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  cancelEdit();
-                                }
-                              }}
-                              className="w-full bg-transparent outline-none text-xs font-num"
-                            />
+                                  editDraftRef.current = val;
+                                  setEditDraft(val);
+                                  setFormulaDraft(val);
+                                }}
+                                onBlur={() => {
+                                  if (editingCoordRef.current === coord && !cancellingEditRef.current) {
+                                    commitEdit(coord, editDraftRef.current);
+                                  }
+                                }}
+                                onKeyDown={(e) => {
+                                  inputReceivedKeydownRef.current = true;
+                                  if (
+                                    e.nativeEvent.isComposing ||
+                                    isComposingRef.current ||
+                                    e.key === 'Process' ||
+                                    e.keyCode === 229
+                                  ) {
+                                    return;
+                                  }
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    commitEdit(coord, editDraftRef.current, {
+                                      moveRow: e.shiftKey ? -1 : 1,
+                                      restoreFocus: true,
+                                    });
+                                  } else if (e.key === 'Tab') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    commitEdit(coord, editDraftRef.current, {
+                                      moveCol: e.shiftKey ? -1 : 1,
+                                      restoreFocus: true,
+                                    });
+                                  } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    cancelEdit();
+                                  }
+                                }}
+                                className="w-full bg-transparent outline-none text-xs font-num"
+                              />
+                            )
                           ) : (
-                            <div className="truncate font-num min-h-[18px]">{displayVal}</div>
+                            <div className="flex items-center justify-between gap-1 min-h-[18px]">
+                              <span className="truncate font-num flex-1">{displayVal}</span>
+                              {cellValRule && (
+                                <ChevronDown
+                                  className="w-3 h-3 shrink-0 opacity-60 cursor-pointer"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    startEditing(coord);
+                                  }}
+                                />
+                              )}
+                            </div>
                           )}
                           {isFillAnchor && (
                             <div
