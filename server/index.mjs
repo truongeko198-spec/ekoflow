@@ -9319,6 +9319,7 @@ app.delete('/api/calendar/:id', requireAuth, (req, res) => {
 // ===================== CHAT POWER: SCHEDULED SEND & TRANSLATE-AS-YOU-TYPE =====================
 
 const MAX_SCHEDULE_DAYS = 30;
+const MAX_PENDING_SCHEDULED_PER_USER = 100;
 
 function validateScheduledSendAt(raw, nowMs = Date.now()) {
   const str = String(raw || '').trim();
@@ -9474,6 +9475,17 @@ app.post('/api/channels/:id/scheduled', requirePermission(db, 'chat:write'), (re
   if (messageTooLong(res, content)) return;
   const checkAt = validateScheduledSendAt(req.body?.send_at);
   if (!checkAt.ok) return res.status(400).json({ error: checkAt.error });
+  // A cap on waiting messages, or one account could line up thousands to go out at the
+  // same minute and get round the per-person sending limit.
+  const pendingCount =
+    db.prepare("SELECT COUNT(*) AS c FROM scheduled_messages WHERE sender_id = ? AND status = 'pending'").get(req.user.id)?.c || 0;
+  if (pendingCount >= MAX_PENDING_SCHEDULED_PER_USER) {
+    return res.status(400).json({
+      error: `Bạn đã có ${MAX_PENDING_SCHEDULED_PER_USER} tin hẹn giờ đang chờ. Hãy gửi hoặc xóa bớt.`,
+      code: 'SCHEDULED_LIMIT',
+      max_pending: MAX_PENDING_SCHEDULED_PER_USER,
+    });
+  }
   const id = `sch-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
   db.prepare('INSERT INTO scheduled_messages (id,channel_id,sender_id,content,send_at,status,created_at) VALUES (?,?,?,?,?,?,?)')
@@ -9485,13 +9497,18 @@ app.patch('/api/scheduled/:id', requireAuth, (req, res) => {
   const row = db.prepare("SELECT * FROM scheduled_messages WHERE id = ? AND status = 'pending'").get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hẹn giờ đang chờ' });
   const access = requireChannelAccess(db, req.user, row.channel_id, canAccessChannel);
-  if (row.sender_id !== req.user.id && (!access.ok || !hasPermission(db, req.user, '*'))) {
-    return res.status(access.ok ? 403 : 404).json({ error: access.ok ? 'Không có quyền' : 'Không tìm thấy tin nhắn hẹn giờ đang chờ' });
+  // Only the sender may change it: the message goes out under their name, so an admin who
+  // rewrote it would be putting words in someone else's mouth. Admins can still cancel it.
+  if (row.sender_id !== req.user.id) {
+    return res.status(access.ok ? 403 : 404).json({
+      error: access.ok ? 'Chỉ người hẹn giờ mới sửa được tin này' : 'Không tìm thấy tin nhắn hẹn giờ đang chờ',
+    });
   }
   if (!access.ok) return res.status(access.status).json({ error: access.error });
 
   const nextContent = req.body?.content !== undefined ? String(req.body.content).trim() : row.content;
   if (!nextContent) return res.status(400).json({ error: 'Nội dung tin nhắn không được trống' });
+  if (messageTooLong(res, nextContent)) return;
   let nextSendAt = row.send_at;
   if (req.body?.send_at !== undefined) {
     const checkAt = validateScheduledSendAt(req.body.send_at);
