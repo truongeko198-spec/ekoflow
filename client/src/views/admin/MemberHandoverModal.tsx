@@ -6,11 +6,15 @@ import type { User } from '../../types';
 
 type HandoverCounts = Awaited<ReturnType<typeof api.adminGetHandover>>['counts'];
 
+export type HandoverFollowUp = 'remove' | 'lock';
+
 interface MemberHandoverModalProps {
   member: User;
   users: User[];
+  followUp?: HandoverFollowUp;
   onClose: () => void;
   onDone: (message: string) => void;
+  onFollowUp?: (kind: HandoverFollowUp) => Promise<void>;
 }
 
 const COUNT_KEYS: (keyof HandoverCounts)[] = [
@@ -28,7 +32,7 @@ const COUNT_KEYS: (keyof HandoverCounts)[] = [
   'scheduled_messages',
 ];
 
-export const MemberHandoverModal: React.FC<MemberHandoverModalProps> = ({ member, users, onClose, onDone }) => {
+export const MemberHandoverModal: React.FC<MemberHandoverModalProps> = ({ member, users, followUp, onClose, onDone, onFollowUp }) => {
   const { t } = useTranslation('adminOrg');
   const [counts, setCounts] = useState<HandoverCounts | null>(null);
   const [successorId, setSuccessorId] = useState('');
@@ -64,7 +68,22 @@ export const MemberHandoverModal: React.FC<MemberHandoverModalProps> = ({ member
     try {
       const res = await api.adminRunHandover(member.id, successorId);
       const successor = candidates.find((u) => u.id === successorId);
+      if (followUp && onFollowUp) await onFollowUp(followUp);
       onDone(t('handover.done', { name: member.name, successor: successor?.name || '', count: res.counts.total }));
+    } catch (err: any) {
+      setError(err?.message || t('handover.runError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function skip() {
+    if (!followUp || !onFollowUp) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onFollowUp(followUp);
+      onClose();
     } catch (err: any) {
       setError(err?.message || t('handover.runError'));
     } finally {
@@ -86,7 +105,7 @@ export const MemberHandoverModal: React.FC<MemberHandoverModalProps> = ({ member
           <div>
             <div className="text-sm font-bold">{t('handover.title', { name: member.name })}</div>
             <div className="text-[11.5px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {t('handover.subtitle')}
+              {followUp ? t(followUp === 'remove' ? 'handover.beforeRemove' : 'handover.beforeLock') : t('handover.subtitle')}
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer" aria-label={t('handover.cancel')}>
@@ -136,6 +155,17 @@ export const MemberHandoverModal: React.FC<MemberHandoverModalProps> = ({ member
         {error && <div className="text-[11.5px] text-[#DC2626]">{error}</div>}
 
         <div className="flex justify-end gap-2">
+          {followUp && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={skip}
+              data-testid="member-handover-skip"
+              className="mr-auto px-3 py-1.5 rounded-lg text-xs font-semibold text-[#DC2626] cursor-pointer hover:bg-[var(--bg-hover)] disabled:opacity-50"
+            >
+              {t(followUp === 'remove' ? 'handover.skipRemove' : 'handover.skipLock')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -152,7 +182,7 @@ export const MemberHandoverModal: React.FC<MemberHandoverModalProps> = ({ member
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#0052FF] disabled:opacity-50 cursor-pointer"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRightLeft className="w-3.5 h-3.5" />}
-            {t('handover.submit')}
+            {followUp ? t(followUp === 'remove' ? 'handover.submitRemove' : 'handover.submitLock') : t('handover.submit')}
           </button>
         </div>
       </div>

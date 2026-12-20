@@ -265,7 +265,13 @@
       "deals": "商机",
       "okrs": "OKR",
       "scheduled_messages": "定时消息（将取消）"
-    }
+    },
+    "beforeRemove": "此人仍有未交接的工作，请先交接再移出公司。",
+    "beforeLock": "此人仍有未交接的工作，请先交接再锁定账号。",
+    "skipRemove": "不交接，直接移出",
+    "skipLock": "不交接，直接锁定",
+    "submitRemove": "交接并移出",
+    "submitLock": "交接并锁定"
   },
   "dataExport": {
     "title": "导出公司数据",

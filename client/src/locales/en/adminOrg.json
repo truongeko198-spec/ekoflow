@@ -266,7 +266,13 @@
       "deals": "Deals",
       "okrs": "OKRs",
       "scheduled_messages": "Scheduled messages (cancelled)"
-    }
+    },
+    "beforeRemove": "This person still holds work. Hand it over before removing them from the company.",
+    "beforeLock": "This person still holds work. Hand it over before locking the account.",
+    "skipRemove": "Remove without handover",
+    "skipLock": "Lock without handover",
+    "submitRemove": "Hand over and remove",
+    "submitLock": "Hand over and lock"
   },
   "dataExport": {
     "title": "Export company data",

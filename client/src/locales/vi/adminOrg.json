@@ -265,7 +265,13 @@
       "deals": "Cơ hội bán hàng",
       "okrs": "OKR",
       "scheduled_messages": "Tin hẹn giờ (sẽ hủy)"
-    }
+    },
+    "beforeRemove": "Người này vẫn còn công việc đang giữ. Hãy bàn giao trước khi gỡ khỏi công ty.",
+    "beforeLock": "Người này vẫn còn công việc đang giữ. Hãy bàn giao trước khi khóa tài khoản.",
+    "skipRemove": "Gỡ luôn, không bàn giao",
+    "skipLock": "Khóa luôn, không bàn giao",
+    "submitRemove": "Bàn giao rồi gỡ",
+    "submitLock": "Bàn giao rồi khóa"
   },
   "dataExport": {
     "title": "Xuất dữ liệu công ty",
