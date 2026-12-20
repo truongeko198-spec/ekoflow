@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { parseJson, recordTaskActivity, serializeTask } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requirePermission } from '../auth.mjs';
 import { isUserInOrg, requireOrgRow } from '../utils/guards.mjs';
-import { canEditTask } from '../utils/taskAccess.mjs';
+import { canEditTask, canViewTask } from '../utils/taskAccess.mjs';
 
 const VALID_LIST_ROLES = ['owner', 'editor', 'viewer'];
 
@@ -345,7 +345,9 @@ export function createTaskListsRouter({ db, broadcast }) {
       return res.status(403).json({ error: 'Bạn chỉ có quyền xem danh sách này' });
     }
     const taskRow = requireOrgRow(db, 'tasks', req.params.taskId, orgId);
-    if (!taskRow) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    // Being an editor of the list is not enough to see a private task in it: moving it would
+    // hand back the whole task, so someone who cannot see it gets "not found".
+    if (!taskRow || !canViewTask(db, req.user, taskRow)) return res.status(404).json({ error: 'Không tìm thấy công việc' });
     const item = db.prepare('SELECT * FROM task_list_items WHERE list_id = ? AND task_id = ?').get(listRow.id, taskRow.id);
     if (!item) return res.status(404).json({ error: 'Công việc chưa nằm trong danh sách này' });
 
@@ -395,7 +397,12 @@ export function createTaskListsRouter({ db, broadcast }) {
       return res.status(403).json({ error: 'Bạn chỉ có quyền xem danh sách này' });
     }
     const taskRow = requireOrgRow(db, 'tasks', req.params.taskId, orgId);
-    if (!taskRow) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    if (!taskRow || !canViewTask(db, req.user, taskRow)) return res.status(404).json({ error: 'Không tìm thấy công việc' });
+    // Taking a task out of a list can change who sees it and clears its list status, so (as
+    // with adding it) the caller must be able to edit the task.
+    if (!canEditTask(db, req.user, taskRow)) {
+      return res.status(403).json({ error: 'Bạn không có quyền sửa công việc này nên không gỡ được khỏi danh sách' });
+    }
     const info = db.prepare('DELETE FROM task_list_items WHERE list_id = ? AND task_id = ?').run(listRow.id, taskRow.id);
     if (!info.changes) return res.status(404).json({ error: 'Công việc chưa nằm trong danh sách này' });
     // A status that belongs to this list no longer fits the task once it leaves the list.
