@@ -200,7 +200,20 @@ async function run() {
       assert.equal((await admin.post('/api/admin/invites', { email: 'bad' })).status, 400);
     });
 
-    console.log(`R118 admin data export: ${passed}/7 passed`);
+    await step('8. Task, approval and audit exports neutralise formulas and quote names safely', async () => {
+      assert.equal((await admin.post('/api/tasks', { title: '=2+3 việc R118', assignee_id: 'u-minhanh' })).status, 201);
+      const tasks = await getText(admin.token, '/api/tasks/export/csv');
+      assert.equal(tasks.status, 200);
+      assert.ok(tasks.text.includes(`"'=2+3 việc R118"`), 'task title starting with = is prefixed');
+      const raw = new DatabaseSync(TMP_DB);
+      raw.prepare(`UPDATE users SET name = 'Minh "Boss" =Anh' WHERE id = 'u-minhanh'`).run();
+      raw.close();
+      const audit = await getText(admin.token, '/api/admin/audit-logs/export?limit=50');
+      assert.equal(audit.status, 200);
+      assert.ok(audit.text.includes('"Minh ""Boss"" =Anh"'), 'quotes in a name are escaped');
+    });
+
+    console.log(`R118 admin data export: ${passed}/8 passed`);
   } catch (err) {
     console.error(serverErr.slice(-2000));
     throw err;

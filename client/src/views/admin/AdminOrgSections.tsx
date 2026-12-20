@@ -21,6 +21,7 @@ import { commsExtApi } from '../../api/commsExt';
 import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
 import { AdminDataExportPanel } from './AdminDataExportPanel';
 import { BulkInvitePanel } from './BulkInvitePanel';
+import { csvRow } from '../../utils/csv';
 import { MemberHandoverModal } from './MemberHandoverModal';
 import { SUPPORTED_LOCALES, type AppLocale } from '../../i18n';
 import type { AdminConsolePayload, OrgInviteItem, OrgJoinRequestItem, RolePermissionItem, SupportTicketItem, User } from '../../types';
@@ -1218,9 +1219,9 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
     });
 
     function exportAuditCsv() {
-      const lines = ['"Time","Actor","Action","Target","Detail"'];
+      const lines = [csvRow(['Time', 'Actor', 'Action', 'Target', 'Detail'])];
       for (const l of filteredLogs) {
-        lines.push(`"${l.created_at}","${getUser(l.actor_id)?.name || l.actor_id}","${l.action}","${l.target_type}","${JSON.stringify(l.detail).replace(/"/g, '""')}"`);
+        lines.push(csvRow([l.created_at, getUser(l.actor_id)?.name || l.actor_id, l.action, l.target_type, JSON.stringify(l.detail)]));
       }
       const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);

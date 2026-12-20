@@ -1,4 +1,4 @@
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX = /^\s*[=+\-@\t\r]/;
 
 export function csvCell(value) {
   let text = value === null || value === undefined ? '' : String(value);

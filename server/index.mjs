@@ -101,7 +101,7 @@ import { createWorkProRouter } from './routes/workPro.mjs';
 import { createTaskTemplatesRouter } from './routes/taskTemplates.mjs';
 import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './routes/taskLists.mjs';
 import { createAdminExportRouter } from './routes/adminExport.mjs';
-import { csvRow } from './utils/csvExport.mjs';
+import { csvCell, csvRow } from './utils/csvExport.mjs';
 import { createTaskStatusesRouter, resolveStatusForTask, normalizeStatusCategory } from './routes/taskStatuses.mjs';
 import {
   TASK_HIDDEN_ERROR,
@@ -3916,7 +3916,7 @@ app.get('/api/tasks/export/csv', requireAuth, (req, res) => {
   const projMap = new Map(
     db.prepare("SELECT id, name FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ?").all(orgId).map((p) => [p.id, p.name]),
   );
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc = csvCell;
   const headers = ['ID', 'Tiêu đề', 'Dự án', 'Trạng thái', 'Ưu tiên', 'Người phụ trách', 'Deadline', 'Ước tính (h)', 'Thực tế (phút)'];
   const lines = [headers.map(esc).join(',')];
   for (const t of tasks) {
@@ -6506,7 +6506,7 @@ app.get('/api/attendance/timesheet', requireAuth, (req, res) => {
 
 app.get('/api/attendance/export/csv', requireAuth, (req, res) => {
   const data = buildTimesheetData(req.query.month, req.user, req.query.now || null);
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc = csvCell;
   const headers = [
     'Nhân sự',
     'Phòng ban',
@@ -8496,11 +8496,7 @@ app.get('/api/base/tables/:id/export/csv', requireAuth, (req, res) => {
     if (typeof v === 'object') return String(v.label || v.name || v.title || v.url || JSON.stringify(v));
     return String(v);
   };
-  const esc = (v) => {
-    let s = formatCsvVal(v);
-    if (/^[\s]*[=+\-@\t\r]/.test(s)) s = `'${s}`;
-    return `"${s.replace(/"/g, '""')}"`;
-  };
+  const esc = (v) => csvCell(formatCsvVal(v));
   const headers = table.fields.map((f) => f.name);
   const lines = [headers.map(esc).join(',')];
   for (const r of records) {
