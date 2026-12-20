@@ -6,7 +6,6 @@ import {
   BellRing,
   CheckCircle2,
   GitBranch,
-  Layers,
   Network,
   Plus,
   Rocket,
@@ -127,9 +126,6 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               <span className="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[10.5px] font-bold tabular-nums">
                 Sức khỏe vận hành {healthScore}%
               </span>
-            </div>
-            <div className="text-[11px] text-white/75 truncate">
-              Liên kết thông minh giữa Thảo luận, Phê duyệt, Công việc, Tài liệu &amp; Nhắc hạn EkoBase
             </div>
           </div>
         </div>
@@ -293,14 +289,11 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
             <span className="font-bold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
               <Network className="w-4 h-4 text-[#0052FF]" /> Bản đồ Liên kết Đa phân hệ
             </span>
-            <span className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-              Bấm nút để mở phân hệ tương ứng
-            </span>
           </div>
 
           {graphLayout.nodes.length === 0 ? (
             <div className="py-8 text-center text-xs space-y-2" style={{ color: 'var(--text-muted)' }}>
-              <div>Chưa có liên kết chéo nào — bấm &ldquo;Khởi tạo Dự án 5-trong-1&rdquo; để thấy hệ sinh thái tự nối liền.</div>
+              <div>Chưa có liên kết chéo nào.</div>
             </div>
           ) : (
             <div className="space-y-2">
@@ -388,7 +381,6 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
         open={bundleOpen}
         onClose={() => setBundleOpen(false)}
         title="Khởi tạo Dự án Liên kết 5-trong-1"
-        subtitle="Đồng bộ Kênh Chat + Dự án + SOP + Bảng EkoBase + Công việc"
       >
         <form
           data-testid="pulse-bundle-modal"
@@ -416,16 +408,6 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
           }}
           className="space-y-3 text-xs"
         >
-          <div className="p-3 rounded-xl border space-y-1 text-[11px]" style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}>
-            <div className="font-bold flex items-center gap-1.5 text-[#0052FF]">
-              <Layers className="w-3.5 h-3.5" /> Hệ thống tự động tạo &amp; gắn kết:
-            </div>
-            <div>• Kênh thảo luận riêng + Lời chào dự án</div>
-            <div>• Tài liệu SOP khởi động trong EkoDocs</div>
-            <div>• Bảng EkoBase theo dõi tiến độ + Quy tắc nhắc hạn trước 1 ngày</div>
-            <div>• Công việc đầu tiên gắn sẵn liên kết đa phân hệ</div>
-          </div>
-
           <div>
             <label className="block font-bold mb-1">Tên dự án / Chiến dịch *</label>
             <input

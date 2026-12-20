@@ -248,9 +248,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
               {t('header.badge')}
             </span>
           </div>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            {t('header.subtitle')}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -301,9 +298,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
             <Cloud className="w-3.5 h-3.5 text-[#C97A16]" /> {t('kpis.r2Title')}
           </div>
           <div className="text-xl font-extrabold font-num">{formatBytes(totals?.total_r2_buffered_bytes || 0)}</div>
-          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {t('kpis.r2Subtitle')}
-          </div>
         </div>
 
         <div className="studio-card rounded-xl p-4 space-y-1">
@@ -311,9 +305,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
             <Laptop className="w-3.5 h-3.5 text-[#0F9D76]" /> {t('kpis.meshTitle')}
           </div>
           <div className="text-xl font-extrabold font-num">{formatBytes(totals?.total_device_pool_bytes || 0)}</div>
-          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {t('kpis.meshSubtitle')}
-          </div>
         </div>
 
         <div className="studio-card rounded-xl p-4 space-y-1">
@@ -322,9 +313,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
           </div>
           <div className="text-xl font-extrabold font-num text-[#0F9D76]">
             ~${totals?.total_estimated_monthly_r2_cost_usd ?? 0}
-          </div>
-          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {t('kpis.r2CostSubtitle')}
           </div>
         </div>
       </div>
@@ -373,7 +361,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
       <div className="studio-card rounded-xl overflow-hidden" data-testid="platform-orgs-table">
         <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="font-bold text-[13px]">{t('orgsTable.title', { count: orgs.length })}</div>
-          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('orgsTable.hint')}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -683,9 +670,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
                       {diagnostics.support_access_active ? t('diagnostics.supportAccessActive') : t('diagnostics.zeroKnowledge')}
                     </span>
                   </h2>
-                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    {t('diagnostics.subtitle')}
-                  </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -839,9 +823,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
               style={{ borderColor: 'var(--border-subtle)' }}
             >
               <div className="font-bold">{t('sendOtp.title')}</div>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {t('sendOtp.subtitle')}
-              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
                   type="email"
@@ -1161,9 +1142,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
             </span>
           )}
         </div>
-        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          {t('rtc.subtitle')}
-        </p>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
           <input
             value={rtcTurnUrl}
@@ -1209,9 +1187,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
             <ShieldCheck className="w-4 h-4 text-[#0052FF]" />
             <span>{t('oauth.title')}</span>
           </div>
-          <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            {t('oauth.subtitle')}
-          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -1331,9 +1306,6 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
                 <Server className="w-4 h-4 text-[#0F9D76]" />
                 <span>{t('infra.title')}</span>
               </div>
-              <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                {t('infra.subtitle')}
-              </p>
             </div>
             <button
               type="button"

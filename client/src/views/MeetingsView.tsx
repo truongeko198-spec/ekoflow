@@ -477,12 +477,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
           <div className="space-y-2.5">
             <div className="flex items-center gap-2.5">
               <EkoAppTileIcon name="quick-call" size={36} />
-              <div>
-                <div className="text-sm font-bold">Họp ngay</div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  Mở phòng video kèm biên bản tự động
-                </div>
-              </div>
+              <div className="text-sm font-bold">Họp ngay</div>
             </div>
             <input
               data-testid="meetings-instant-title"
@@ -550,16 +545,8 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
           <div className="space-y-2.5">
             <div className="flex items-center gap-2.5">
               <EkoAppTileIcon name="calendar" size={36} />
-              <div>
-                <div className="text-sm font-bold">Lên lịch cuộc họp</div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  Đặt lịch và tự động nhắc mời các thành viên
-                </div>
-              </div>
+              <div className="text-sm font-bold">Lên lịch cuộc họp</div>
             </div>
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              Tạo sự kiện lịch đồng bộ để cả nhóm cùng xem khung giờ họp và mở phòng video chỉ với 1 lần nhấn.
-            </p>
           </div>
           <button
             type="button"
@@ -845,13 +832,8 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
 
             <div className="rounded-xl border p-3 space-y-2" style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="font-bold flex items-center gap-1.5 text-[#0B1F5C] dark:text-white">
-                    <CheckSquare className="w-3.5 h-3.5 text-[#0052FF]" /> Biến kết luận họp thành Công việc
-                  </div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Tự động trích xuất đầu việc từ ghi chú `- [ ]` hoặc tin nhắn phòng họp và gắn liên kết Biên bản.
-                  </div>
+                <div className="font-bold flex items-center gap-1.5 text-[#0B1F5C] dark:text-white">
+                  <CheckSquare className="w-3.5 h-3.5 text-[#0052FF]" /> Biến kết luận họp thành Công việc
                 </div>
                 <button
                   type="button"

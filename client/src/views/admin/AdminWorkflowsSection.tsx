@@ -42,10 +42,10 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
   async function handlePublish(payload: WorkflowDesignerPayload) {
     if (editing) {
       await api.updateWorkflowTemplate(editing.id, payload);
-      flash('Đã xuất bản cập nhật quy trình Mind-Map');
+      flash('Đã cập nhật quy trình');
     } else {
       await api.createWorkflowTemplate(payload);
-      flash('Đã xuất bản quy trình Mind-Map mới');
+      flash('Đã tạo quy trình mới');
     }
     await loadWorkflows();
   }
@@ -53,7 +53,7 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
   return (
     <div className="space-y-5">
       <SectionCard
-        title="Thiết kế Quy trình & Biểu mẫu Phê duyệt (Lark Mind-Map)"
+        title="Quy trình phê duyệt"
         subtitle="Thiết kế biểu mẫu 4 bước, vẽ sơ đồ nhánh điều kiện rẽ nhánh & kích hoạt Webhook tự động."
         headerRight={
           <button

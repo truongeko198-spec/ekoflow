@@ -12,7 +12,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Trash2,
-  Video,
   X,
 } from 'lucide-react';
 import { api, apiUrl, formatBytes, formatDateShort, formatTimeShort } from '../../api';
@@ -220,12 +219,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
   return (
     <div data-testid="vault-status-panel" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-bold tracking-tight">Kho mã hóa &amp; Sao lưu (EkoVault KMS)</h1>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Mã hóa dữ liệu chuẩn AES-256-GCM độc lập theo từng công ty · Quản lý vòng đời khóa &amp; sao lưu an toàn.
-          </p>
-        </div>
+        <h1 className="text-lg font-bold tracking-tight">Kho mã hóa &amp; Sao lưu (EkoVault KMS)</h1>
 
         <button
           type="button"
@@ -339,7 +333,6 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
       {/* KMS Action Console */}
       <SectionCard
         title="Thao tác bảo mật & Quản lý khóa"
-        subtitle="Thực hiện mã hóa dữ liệu cũ, xoay khóa định kỳ và kiểm định tính chống chối bỏ của nhật ký"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -378,30 +371,23 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
           </button>
         </div>
 
-        <div
-          className="mt-3 p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2"
-          style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
-        >
-          <div className="flex items-center gap-2">
-            <Video className="w-4 h-4 text-[#0052FF]" />
-            <span>
-              Bản ghi cuộc họp được mã hóa dòng trực tiếp chuẩn AES-256, đảm bảo an toàn tuyệt đối khi xem lại.
-            </span>
-          </div>
-          {auditResult && (
+        {auditResult && (
+          <div
+            className="mt-3 p-3 rounded-xl border text-xs"
+            style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border-subtle)' }}
+          >
             <span className={`font-semibold ${auditValid ? 'text-[#10B981]' : 'text-[#DC2626]'}`}>
               {auditValid
                 ? `Audit Chain OK (${auditResult.checked} bản ghi)`
                 : `Lỗi Audit Chain (${auditResult.broken_id}): ${auditResult.reason}`}
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </SectionCard>
 
       {/* Encrypted Cold Backups (.ekobak) */}
       <SectionCard
         title="Sao lưu CSDL mã hóa (.ekobak)"
-        subtitle="Ảnh chụp sao lưu dữ liệu công ty được mã hóa AES-256-GCM và xác thực toàn vẹn tự động"
         headerRight={
           <div className="flex items-center gap-2 flex-wrap">
             {backups.length > 1 && (
@@ -445,7 +431,7 @@ export const AdminVaultSection: React.FC<AdminVaultSectionProps> = ({ isAdmin, o
 
         {backups.length === 0 ? (
           <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            Chưa có bản sao lưu mã hóa nào. Nhấn <b>Tạo bản sao lưu mã hóa</b> để tạo ảnh chụp toàn hệ thống.
+            Chưa có bản sao lưu nào.
           </div>
         ) : (
           <div className="overflow-x-auto">

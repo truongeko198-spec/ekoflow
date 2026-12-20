@@ -340,9 +340,6 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
             <h1 className="text-lg sm:text-xl font-extrabold">
               Nơi làm việc · {organizationName || 'EkoTech'}
             </h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Trung tâm toàn bộ ứng dụng doanh nghiệp, quy trình nội bộ và tiện ích hằng ngày.
-            </p>
           </div>
         </div>
 

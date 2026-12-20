@@ -32,7 +32,7 @@
     "localeToggleTitle": "切换数字格式 (VN / US)",
     "localeSwitchedVi": "已切换为越南数字格式 (1.234,56)",
     "localeSwitchedEn": "已切换为美式数字格式 (1,234.56)",
-    "historyTitle": "版本历史（每 10 分钟自动保存）",
+    "historyTitle": "版本历史",
     "history": "历史记录",
     "share": "分享",
     "importCsvTitle": "导入本地 CSV 文件",
@@ -161,7 +161,6 @@
   },
   "history": {
     "title": "版本历史",
-    "subtitle": "编辑时每 10 分钟自动保存版本",
     "closeTitle": "关闭历史记录",
     "savingSnapshot": "正在保存版本...",
     "saveSnapshot": "立即保存版本",

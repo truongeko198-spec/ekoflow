@@ -46,7 +46,7 @@
     "leaveLabel": "请假：{{name}}"
   },
   "week": {
-    "emptyHint": "暂无安排 · 双击添加任务"
+    "emptyHint": "暂无安排"
   },
   "day": {
     "createAtTime": "+ 在 {{time}} 新建日程"
@@ -190,7 +190,6 @@
   },
   "subscribeModal": {
     "title": "订阅个人日历 (.ics)",
-    "description": "使用以下私密链接将您的个人日历单向同步至 Google Calendar、Apple Calendar 或 Outlook：",
     "loading": "正在生成私密链接...",
     "copy": "复制",
     "rotate": "吊销并重新生成链接"
@@ -238,7 +237,6 @@
   "externalGuests": {
     "label": "外部嘉宾（邮箱）",
     "placeholder": "例如：partner@company.com, guest@gmail.com",
-    "hint": "每位嘉宾都会收到附带日历文件的邀请。与同事匹配的邮箱会加入参会人列表。",
     "noMailAccount": "活动已保存，但尚未连接邮件发送账户，外部邀请未发送。",
     "invitesSent": "已向 {{count}} 位外部嘉宾发送邀请",
     "status": {

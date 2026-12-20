@@ -7,7 +7,6 @@
   "header": {
     "title": "EkoTech Platform Infrastructure (Distributor Ops)",
     "badge": "EkoTech Internal · Hidden from Partner Brands",
-    "subtitle": "Monitor Cloudflare R2 (50 GB/tenant), Mesh clusters RS(4,2)/RS(2,2), storage integrity audits, and platform-wide garbage collection.",
     "backupNow": "Backup SQLite Now",
     "backupSuccess": "Hot SQLite backup created: {{fileName}} ({{size}})",
     "backupError": "Unable to create SQLite backup",
@@ -17,11 +16,8 @@
     "orgsTitle": "Active Tenants / Brands",
     "activeAccounts": "{{count}} active accounts",
     "r2Title": "Total Cloudflare R2 Buffer",
-    "r2Subtitle": "Default quota 50 GB / partner",
     "meshTitle": "Platform Mesh Device Pool",
-    "meshSubtitle": "Distributed storage with zero server cost",
-    "r2CostTitle": "Est. Monthly R2 Cost",
-    "r2CostSubtitle": "$0 Egress Bandwidth platform-wide"
+    "r2CostTitle": "Est. Monthly R2 Cost"
   },
   "serverStatus": {
     "uptimeLabel": "Server Uptime",
@@ -35,7 +31,6 @@
   },
   "orgsTable": {
     "title": "Hosted Partner Brands & Startups ({{count}})",
-    "hint": "Select a tenant to manage R2 & Mesh",
     "colName": "Company / Brand",
     "colCode": "Org Code",
     "colPlan": "Plan",
@@ -102,7 +97,6 @@
     "title": "1-Click Diagnostics & Support: {{name}}",
     "supportAccessActive": "2h Support Access Granted",
     "zeroKnowledge": "Zero-Knowledge (Isolated)",
-    "subtitle": "Displays system health metrics only (chat/doc content is never readable). Every support action is recorded in the tenant's Audit Log.",
     "rebuildFts": "Rebuild FTS5",
     "rebuildFtsDrift": "Rebuild FTS5 (Action Needed)",
     "ftsSuccess": "Rebuilt Vietnamese FTS5 search index",
@@ -130,7 +124,6 @@
   },
   "sendOtp": {
     "title": "Send Admin OTP Sign-In Code (Audit Logged)",
-    "subtitle": "Sends a one-time OTP login code to the verified admin email instead of resetting passwords directly.",
     "emailPlaceholder": "Specific admin email (blank = primary Admin)",
     "notePlaceholder": "Support note (recorded in Audit Log)...",
     "submitBtn": "Send Admin OTP",
@@ -180,7 +173,6 @@
   "rtc": {
     "title": "Global Default Video Call Infrastructure (WebRTC TURN / SFU)",
     "turnActiveBadge": "TURN Credential Active",
-    "subtitle": "Tenants need zero video setup; all meetings (people and minutes limited by plan: Free 5 people · 45 min) automatically use free STUN or the TURN/SFU configured here.",
     "turnUserPlaceholder": "TURN Username",
     "turnPassKeepPlaceholder": "•••••••• (Keep existing)",
     "turnPassPlaceholder": "TURN Password",
@@ -191,7 +183,6 @@
   },
   "oauth": {
     "title": "Platform-Wide 1-Click OAuth2 Apps (Gmail & Outlook)",
-    "subtitle": "Configure Client ID / Secret once in EkoTech Ops; all tenants automatically inherit 1-click sign-in in EkoMail.",
     "statusConfigured": "Active",
     "statusUnconfigured": "Not Configured",
     "googleTitle": "Google / Gmail App",
@@ -212,7 +203,6 @@
   },
   "infra": {
     "title": "Infrastructure Readiness (Ready Out-of-the-Box)",
-    "subtitle": "SQLite WAL, Vietnamese FTS5, Web Push VAPID, 7-day rolling auto-backup & Reminder Worker all self-initialize on startup.",
     "backupBtn": "Backup DB Now",
     "backupSuccess": "Quick DB backup complete ({{size}})",
     "backupError": "Failed to back up DB",

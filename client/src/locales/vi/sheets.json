@@ -32,7 +32,7 @@
     "localeToggleTitle": "Chuyển đổi định dạng số VN / US",
     "localeSwitchedVi": "Đã chuyển định dạng số Việt Nam (1.234,56)",
     "localeSwitchedEn": "Switched to US number format (1,234.56)",
-    "historyTitle": "Lịch sử phiên bản (tự động lưu mỗi 10 phút)",
+    "historyTitle": "Lịch sử phiên bản",
     "history": "Lịch sử",
     "share": "Chia sẻ",
     "importCsvTitle": "Nhập file CSV cục bộ",
@@ -161,7 +161,6 @@
   },
   "history": {
     "title": "Lịch sử phiên bản",
-    "subtitle": "Tự động chụp mốc mỗi 10 phút khi chỉnh sửa",
     "closeTitle": "Đóng lịch sử",
     "savingSnapshot": "Đang lưu mốc...",
     "saveSnapshot": "Lưu mốc ngay",

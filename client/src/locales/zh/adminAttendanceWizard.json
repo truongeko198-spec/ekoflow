@@ -69,7 +69,6 @@
   },
   "basic": {
     "title": "基本信息",
-    "subtitle": "设置考勤组名称、负责人以及自动同步成员的筛选规则。",
     "groupNameLabel": "考勤组名称",
     "groupNamePlaceholder": "如：胡志明市办公室、仓储运营团队...",
     "ownersLabel": "考勤组主负责人",
@@ -78,10 +77,9 @@
     "addSubOwnerOption": "+ 添加子负责人...",
     "timezoneLabel": "考勤组时区",
     "relocationSyncTitle": "人员异动自动同步",
-    "relocationSyncDesc": "新员工入职或转岗至符合条件的部门时，系统将自动将其加入本考勤组。",
     "requiredMembersLabel": "参与考勤人员",
     "optionalMembersLabel": "无需考勤人员（免打卡）",
-    "optionalMembersDesc": "此类成员默认按标准工时记录出勤，仍可正常提交请假或加班申请。",
+    "optionalMembersDesc": "默认按标准工时记满勤，仍可提交请假和加班申请。",
     "modes": {
       "allStaff": "全员",
       "customRules": "按条件自定义",
@@ -95,15 +93,14 @@
   },
   "shift": {
     "title": "班次设置与节假日",
-    "subtitle": "选择每周固定班次、灵活排班制或自由工时打卡。",
     "typeLabel": "考勤班制",
     "types": {
       "fixedTitle": "固定班制",
-      "fixedDesc": "考勤组内所有成员按每周固定工作日与上下班时间打卡。",
+      "fixedDesc": "全组按每周固定时段打卡。",
       "scheduledTitle": "排班制（按周 / 按月）",
-      "scheduledDesc": "按日灵活为每位员工排班（适合运营、门店、制作团队）。",
+      "scheduledDesc": "按天为每位员工排班。",
       "freeTitle": "自由班制",
-      "freeDesc": "不固定上下班时段，员工可在任意时间打卡签到/签退。"
+      "freeDesc": "可随时上下班打卡，不设固定时段。"
     },
     "weeklyTableTitle": "工作日班次配置",
     "quickDefaultShift": "快捷默认班次：",
@@ -130,7 +127,6 @@
   },
   "method": {
     "title": "打卡方式",
-    "subtitle": "配置办公地点 GPS 围栏、公司 Wi-Fi（BSSID）或内网 IP 段。",
     "gps": {
       "title": "GPS 围栏打卡",
       "countBadge": "{{count}} 个地点",
@@ -163,16 +159,13 @@
   },
   "settings": {
     "title": "考勤规则与政策",
-    "subtitle": "配置拍照打卡、外勤打卡限制、公出及出差考勤规则。",
     "requirePhotoTitle": "打卡时需拍照验证",
-    "requirePhotoDesc": "要求员工每次上班或下班打卡时拍摄并上传现场照片。",
     "allowOffsiteTitle": "允许范围外打卡（外勤）",
     "allowOffsiteDisabledDesc": "请先开启 GPS 围栏或 Wi-Fi 打卡，再配置范围限制。",
     "allowOffsiteDesc": "关闭后，不在 GPS 围栏内且未连接公司 Wi-Fi 的员工将无法打卡。",
     "maxCorrectionsTitle": "每月补卡申请次数上限",
     "maxCorrectionsHint": "默认每位员工每月 3 次（0 表示不限制）。",
     "otToCompTitle": "加班转调休假",
-    "otToCompDesc": "加班审批通过后，自动计入员工调休假余额。",
     "otCompRateLabel": "折算比例：",
     "otCompRateUnit": "倍（8 小时 = 1 天假）",
     "oooPolicyTitle": "外出办公打卡规则（拜访客户 / 外出活动）",
@@ -189,7 +182,6 @@
     }
   },
   "footer": {
-    "notice": "保存后将立即对符合本考勤组条件的成员生效。",
     "cancel": "取消",
     "saving": "保存中...",
     "confirmSave": "确认保存"

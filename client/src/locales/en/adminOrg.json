@@ -1,7 +1,6 @@
 {
   "members": {
     "title": "Members & Departments",
-    "subtitle": "Manage department structure, RBAC permissions, and account password resets.",
     "seatCounter": "{{used}} / {{max}} seats",
     "upgradePlan": "Upgrade plan",
     "addMember": "Add member",
@@ -18,7 +17,7 @@
     "table": {
       "member": "Member",
       "email": "Email",
-      "rbacRole": "RBAC Role",
+      "rbacRole": "Role",
       "status": "Status",
       "security": "Security"
     },
@@ -62,19 +61,16 @@
   },
   "groups": {
     "title": "User Groups",
-    "subtitle": "Organize members by project or assign group permissions quickly.",
     "newNamePlaceholder": "New group name...",
     "newDescPlaceholder": "Description...",
     "createBtn": "+ Create group",
     "createdNotice": "Created new user group",
     "createError": "Unable to create user group",
     "deleteError": "Unable to delete user group",
-    "membersUpdateError": "Unable to update group members",
-    "defaultDescription": "Internal user group"
+    "membersUpdateError": "Unable to update group members"
   },
   "rbac": {
-    "title": "RBAC Permission Matrix",
-    "subtitle": "Configure action scopes for each role across your organization.",
+    "title": "Permission Matrix",
     "newRoleKeyPlaceholder": "Role key (e.g. auditor)",
     "newRoleLabelPlaceholder": "Display name (e.g. Auditor)",
     "noCloneOption": "Do not clone permissions",
@@ -106,18 +102,15 @@
   },
   "security": {
     "title": "Security, Active Sessions & Audit Log",
-    "subtitle": "Manage organization access policies, revoke remote sessions, and review audit activity.",
     "toggleOn": "Enabled",
     "toggleOff": "Disabled",
     "policyUpdateError": "Unable to update security policy",
     "demoSwitch": {
       "title": "Allow demo account quick-switch (Demo Quick-Switch)",
-      "desc": "Disable in production to enforce Email + Password authentication.",
       "updatedNotice": "Updated Demo Quick-Switch policy"
     },
     "minPassword": {
       "title": "Minimum password length",
-      "desc": "Applied when changing passwords or creating new members.",
       "updatedNotice": "Updated minimum password length policy",
       "charsOption": "{{count}} characters"
     },
@@ -127,20 +120,16 @@
       "disabledNotice": "Disabled: {{name}}",
       "items": {
         "watermark_enabled": {
-          "title": "Display member name watermark on documents",
-          "desc": "Overlay viewer identity watermark across EkoDocs & Admin Console."
+          "title": "Display member name watermark on documents"
         },
         "dlp_block_guest_download": {
-          "title": "Block Guest accounts from downloading EkoDrive files",
-          "desc": "Guests can preview online only and cannot download files to personal devices."
+          "title": "Block Guest accounts from downloading EkoDrive files"
         },
         "dlp_require_share_password": {
-          "title": "Require password for external share links",
-          "desc": "Prevent creating public links without password protection."
+          "title": "Require password for external share links"
         },
         "dlp_external_share_disabled": {
-          "title": "Disable all external link sharing",
-          "desc": "Strictly block issuing public download links to external users."
+          "title": "Disable all external link sharing"
         }
       }
     },
@@ -159,16 +148,13 @@
   },
   "orgSettings": {
     "title": "Organization Settings",
-    "subtitle": "Displayed on the Sign-in page, Profile, and exported documents.",
     "defaultOrgName": "Your Organization",
     "orgNameLabel": "Organization name",
     "orgPlanLabel": "Organization plan",
-    "planManagedHint": "Plans and quotas are changed by EkoTech. Contact EkoTech to upgrade.",
+    "planManagedHint": "To upgrade, contact EkoTech.",
     "defaultLocaleLabel": "Organization default language",
-    "defaultLocaleDesc": "Applies to organization members who haven't explicitly picked a personal language.",
     "allowedDomainsLabel": "Allowed company email domains",
     "allowedDomainsPlaceholder": "e.g. company.com, subsidiary.vn (comma-separated)",
-    "allowedDomainsDesc": "Verified users with matching email domains can join automatically or fast-track approval.",
     "domainJoinModeLabel": "Domain auto-join policy",
     "domainJoinModeApproval": "Require Administrator approval",
     "domainJoinModeAuto": "Auto-join immediately",
@@ -181,7 +167,7 @@
     "support": {
       "noticePrefix": "Notice from EkoTech Support:",
       "title": "EkoTech Technical Support (Temporary Access)",
-      "desc": "Your workspace data remains fully isolated. Only when you grant 2-hour access can EkoTech engineers run remote diagnostics.",
+      "desc": "EkoTech engineers can run remote diagnostics only while you grant 2-hour access.",
       "accessActiveBtn": "Access active · Click to revoke",
       "accessGrantBtn": "Allow EkoTech Support (2h)",
       "accessGrantedNotice": "Granted EkoTech support access for 2 hours",
@@ -214,11 +200,10 @@
     "codeJoinModeApproval": "Send a request for an admin to approve (recommended)",
     "codeJoinModeInviteOnly": "Invitations only",
     "codeJoinModeOpen": "Anyone with the code joins at once",
-    "codeJoinModeDesc": "Invitations sent to an email or phone number always work at once. People already in the company are not affected."
+    "codeJoinModeDesc": "Invitations sent to an email or phone number always work at once."
   },
   "invites": {
     "title": "Invite Links & Join Requests",
-    "subtitle": "Generate expiring role-scoped invite links or approve users requesting access to your organization.",
     "roleLabel": "Assigned role",
     "emailLabel": "Email or phone number (optional)",
     "emailPlaceholder": "user@company.com or +84 912 345 678",
@@ -247,9 +232,7 @@
   },
   "storage": {
     "title": "Company Internal Storage ({{quota}})",
-    "subtitle": "Your organization has {{quota}} of storage across Drive files, chat attachments, mail, and meeting recordings.",
     "quotaTitle": "Current storage quota: {{quota}}",
-    "quotaSubtitle": "Includes Drive files, attachments, and meeting recordings",
     "totalFilesLabel": "Total stored files",
     "fileCount_one": "{{count}} file",
     "fileCount_other": "{{count}} files",

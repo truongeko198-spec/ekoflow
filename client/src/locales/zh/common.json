@@ -44,7 +44,7 @@
     "online": "在线"
   },
   "errors": {
-    "storageQuotaExceeded": "企业存储空间已满（免费版上限为 5 GB）。请清理文件或升级套餐。"
+    "storageQuotaExceeded": "企业存储空间已满。请清理文件或升级套餐。"
   },
   "units": {
     "minutes": "{{count}} 分钟",
@@ -60,7 +60,6 @@
   },
   "focus": {
     "title": "待处理",
-    "subtitle": "逾期、审批和提醒 — 按紧急程度排列",
     "overdue": "已逾期",
     "approval": "待你审批",
     "due_today": "今天到期",
@@ -73,7 +72,6 @@
     "more": "再看 {{count}} 项",
     "collapse": "收起",
     "deskTitle": "工作台",
-    "deskHint": "逾期、待审批和提醒。在这里处理，不用 AI。",
     "overview": "总览",
     "search": "在工作台中搜索",
     "done": "标为完成",
@@ -99,7 +97,6 @@
   },
   "workday": {
     "title": "工作日",
-    "subtitle": "{{name}} 的 08:00–18:00。把任务拖到时间格即可排期。",
     "today": "今天",
     "prev": "上一周",
     "next": "下一周",
@@ -113,7 +110,7 @@
     "confirmReject": "确认拒绝",
     "chats": "待查看的会话",
     "allDay": "全天",
-    "pick": "在日历上选择一项任务以编辑和评论。",
+    "pick": "在日历上选择一项任务。",
     "fieldTitle": "标题",
     "status": "状态",
     "priority": "优先级",

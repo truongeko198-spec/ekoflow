@@ -1,7 +1,6 @@
 {
   "nav": "System diagnostics",
   "title": "System diagnostics",
-  "subtitle": "A quick check of the EkoFlow server: connectivity, mail, Google sign-in, calls, backups, disk and system time.",
   "running": "Checking…",
   "runAgain": "Run again",
   "loadFailed": "Couldn't load diagnostics",
@@ -129,7 +128,6 @@
     "step4": "Copy the Client ID and Client secret into GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the server's .env file, then restart.",
     "origin": "JavaScript origin",
     "redirect": "Redirect URI",
-    "httpsNote": "http://localhost works when testing on the server itself. For staff on other machines you need HTTPS and a domain.",
-    "envNote": "This reads the server's environment variables, so edit the .env file and restart EkoFlow."
+    "httpsNote": "http://localhost works when testing on the server itself. For staff on other machines you need HTTPS and a domain."
   }
 }

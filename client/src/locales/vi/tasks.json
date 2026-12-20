@@ -105,8 +105,6 @@
   },
   "calendar": {
     "today": "Hôm nay",
-    "hintWrite": "Bấm vào ngày để tạo nhiệm vụ · Kéo thả thẻ để đổi hạn chót",
-    "hintReadOnly": "Bấm vào thẻ công việc để xem chi tiết",
     "dueMoved": "Đã chuyển hạn chót sang {{date}}",
     "addQuickTask": "+ Việc"
   },
@@ -256,7 +254,6 @@
   "statuses": {
     "button": "Trạng thái",
     "title": "Trạng thái công việc",
-    "hint": "Mỗi trạng thái thuộc một nhóm: Cần làm, Đang làm, Chờ duyệt hoặc Hoàn thành. Báo cáo vẫn tính theo nhóm.",
     "orgGroup": "Dùng chung cả công ty",
     "listGroup": "Riêng danh sách {{name}}",
     "empty": "Chưa có trạng thái nào",
@@ -294,10 +291,8 @@
     "close": "Đóng",
     "tabTask": "Mẫu công việc",
     "tabList": "Mẫu danh sách",
-    "taskHint": "Dùng mẫu để tạo công việc mới, kèm việc con và checklist.",
     "taskHintList": "Công việc mới sẽ vào danh sách \"{{name}}\".",
     "dueDate": "Hạn chót",
-    "listHint": "Dùng mẫu để tạo danh sách mới có sẵn mục, trạng thái và công việc.",
     "saveListPlaceholder": "Tên mẫu cho \"{{name}}\"",
     "saveList": "Lưu danh sách làm mẫu",
     "loading": "Đang tải…",

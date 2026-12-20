@@ -96,9 +96,6 @@ export const LingoView: React.FC = () => {
             <h1 className="text-lg font-extrabold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
               <BookOpen className="w-5 h-5 text-[#0052FF]" /> Từ điển doanh nghiệp EkoLingo
             </h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Chuẩn hóa từ viết tắt &amp; thuật ngữ nội bộ. Các từ khóa này sẽ tự động được gạch chân giải nghĩa ngay trong tin nhắn EkoChat.
-            </p>
           </div>
 
           <div className="flex items-center gap-2">

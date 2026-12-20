@@ -134,9 +134,6 @@ export const MomentsView: React.FC<MomentsViewProps> = ({ hasPerm }) => {
             <h1 className="text-lg font-extrabold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
               <Flame className="w-5 h-5 text-[#0052FF]" /> Bảng tin nội bộ EkoMoments
             </h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Chia sẻ văn hóa doanh nghiệp, tin nội bộ, lời khen đồng đội và hỏi đáp ẩn danh trong công ty.
-            </p>
           </div>
           {notice && (
             <span className="px-3 py-1 rounded-[6px] bg-emerald-500/12 text-[#0F9D76] font-semibold">

@@ -69,7 +69,6 @@
   },
   "basic": {
     "title": "Basic Information",
-    "subtitle": "Name the attendance group, assign group admins, and configure automatic member rules.",
     "groupNameLabel": "Attendance Group Name",
     "groupNamePlaceholder": "e.g., HCMC Office Staff, Warehouse Operations Team...",
     "ownersLabel": "Group Admins",
@@ -78,10 +77,9 @@
     "addSubOwnerOption": "+ Add sub-admin...",
     "timezoneLabel": "Group Timezone",
     "relocationSyncTitle": "Auto-sync on member transfer",
-    "relocationSyncDesc": "Automatically add new hires or transferred employees who match the group rules into this attendance group.",
     "requiredMembersLabel": "Required Members",
     "optionalMembersLabel": "Exempt / Optional Members",
-    "optionalMembersDesc": "These members are credited with standard working hours by default and can still submit leave or overtime requests.",
+    "optionalMembersDesc": "Credited full days by default; they can still submit leave and overtime requests.",
     "modes": {
       "allStaff": "All employees",
       "customRules": "Custom rules",
@@ -95,15 +93,14 @@
   },
   "shift": {
     "title": "Shifts & Holiday Calendar",
-    "subtitle": "Choose fixed weekly shifts, flexible shift scheduling, or free-form attendance.",
     "typeLabel": "Shift Mode",
     "types": {
       "fixedTitle": "Fixed Shifts",
-      "fixedDesc": "All group members clock in/out according to a recurring weekly schedule.",
+      "fixedDesc": "The whole group clocks in on a fixed weekly schedule.",
       "scheduledTitle": "Scheduled Shifts (Weekly / Monthly)",
-      "scheduledDesc": "Assign shifts per employee by day (ideal for operations, retail, and studio teams).",
+      "scheduledDesc": "Assign shifts to each employee by day.",
       "freeTitle": "Flexible / Free Attendance",
-      "freeDesc": "Employees can clock in/out at any time without fixed shift hours."
+      "freeDesc": "Clock in and out at any time, with no fixed hours."
     },
     "weeklyTableTitle": "Workday Shift Schedule",
     "quickDefaultShift": "Quick default shift:",
@@ -130,7 +127,6 @@
   },
   "method": {
     "title": "Clock-in Methods",
-    "subtitle": "Configure office GPS geofences, company Wi-Fi access points (BSSID), or office IP ranges.",
     "gps": {
       "title": "GPS Geofence Clock-in",
       "countBadge": "{{count}} locations",
@@ -163,16 +159,13 @@
   },
   "settings": {
     "title": "Attendance Rules & Policies",
-    "subtitle": "Photo verification, offsite clock-in rules, out-of-office visits, and business trips.",
     "requirePhotoTitle": "Require selfie verification on clock-in/out",
-    "requirePhotoDesc": "Require employees to attach a live photo each time they clock in or clock out.",
     "allowOffsiteTitle": "Allow offsite clock-in",
     "allowOffsiteDisabledDesc": "Enable GPS or Wi-Fi clock-in first before restricting offsite punches.",
     "allowOffsiteDesc": "When disabled, employees outside GPS geofences and off company Wi-Fi cannot clock in.",
     "maxCorrectionsTitle": "Monthly attendance correction limit",
     "maxCorrectionsHint": "Default is 3 times/month per employee (0 = unlimited).",
     "otToCompTitle": "Convert overtime (OT) to comp leave",
-    "otToCompDesc": "Automatically credit approved overtime hours into the employee's comp leave balance.",
     "otCompRateLabel": "Conversion rate:",
     "otCompRateUnit": "x (8h = 1 leave day)",
     "oooPolicyTitle": "Out-of-office attendance (Client visits / Events)",
@@ -189,7 +182,6 @@
     }
   },
   "footer": {
-    "notice": "Changes take effect immediately for all employees matching this group.",
     "cancel": "Cancel",
     "saving": "Saving...",
     "confirmSave": "Save Group"

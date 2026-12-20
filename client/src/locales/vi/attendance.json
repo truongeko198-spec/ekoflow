@@ -146,8 +146,8 @@
   "requests": {
     "createTitle": "Tạo đơn nghỉ phép / OT / Chi phí",
     "typesOption": {
-      "leave": "Đơn xin nghỉ phép (Tự động sync bảng công)",
-      "ot": "Đăng ký Tăng ca / OT (Tự động sync bảng công)",
+      "leave": "Đơn xin nghỉ phép",
+      "ot": "Đăng ký Tăng ca / OT",
       "expense": "Đề xuất thanh toán / Chi phí"
     },
     "titlePlaceholder": "Tiêu đề đơn (VD: Xin nghỉ phép 27/11)",

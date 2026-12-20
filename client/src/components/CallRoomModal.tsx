@@ -529,7 +529,6 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       {sideTab === 'notes' && (
         <div className="flex-1 flex flex-col min-h-0 p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2 text-[11px] text-[#DBE7FF]/75">
-            <span>Đồng bộ tự động vào EkoDocs</span>
             <span>{notesSaving ? 'Đang lưu...' : notesSavedAt ? `Đã lưu ${notesSavedAt}` : 'Sẵn sàng'}</span>
           </div>
 

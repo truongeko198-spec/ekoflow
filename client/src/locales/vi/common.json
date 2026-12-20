@@ -44,7 +44,7 @@
     "online": "Trực tuyến"
   },
   "errors": {
-    "storageQuotaExceeded": "Công ty đã hết dung lượng lưu trữ (gói Free tối đa 5 GB). Vui lòng xoá bớt tệp hoặc nâng cấp gói."
+    "storageQuotaExceeded": "Công ty đã hết dung lượng lưu trữ. Vui lòng xoá bớt tệp hoặc nâng cấp gói."
   },
   "units": {
     "minutes": "{{count}} phút",
@@ -60,7 +60,6 @@
   },
   "focus": {
     "title": "Cần xử lý",
-    "subtitle": "Quá hạn, duyệt và lời nhắc — xếp theo việc gấp",
     "overdue": "Quá hạn",
     "approval": "Chờ bạn duyệt",
     "due_today": "Hạn hôm nay",
@@ -73,7 +72,6 @@
     "more": "Xem thêm {{count}}",
     "collapse": "Thu gọn",
     "deskTitle": "Bàn việc",
-    "deskHint": "Việc gấp, đơn chờ duyệt và lời nhắc. Làm tại chỗ, không gọi AI.",
     "overview": "Tổng quan",
     "search": "Tìm trong bàn việc",
     "done": "Đánh dấu xong",
@@ -99,7 +97,6 @@
   },
   "workday": {
     "title": "Ngày làm việc",
-    "subtitle": "Lịch 8 giờ–18 giờ của {{name}}. Kéo việc vào ô giờ để đặt hạn.",
     "today": "Hôm nay",
     "prev": "Tuần trước",
     "next": "Tuần sau",
@@ -113,7 +110,7 @@
     "confirmReject": "Xác nhận từ chối",
     "chats": "Chat cần xem",
     "allDay": "Cả ngày",
-    "pick": "Chọn một việc trên lịch để sửa nội dung, trạng thái và bình luận.",
+    "pick": "Chọn một việc trên lịch.",
     "fieldTitle": "Tên việc",
     "status": "Trạng thái",
     "priority": "Mức",

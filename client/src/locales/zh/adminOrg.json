@@ -1,7 +1,6 @@
 {
   "members": {
     "title": "成员与部门",
-    "subtitle": "管理部门架构、RBAC 权限分配及账号密码重置。",
     "seatCounter": "{{used}} / {{max}} 个席位",
     "upgradePlan": "升级套餐",
     "addMember": "添加成员",
@@ -18,7 +17,7 @@
     "table": {
       "member": "成员",
       "email": "邮箱",
-      "rbacRole": "RBAC 角色",
+      "rbacRole": "角色",
       "status": "状态",
       "security": "安全"
     },
@@ -62,19 +61,16 @@
   },
   "groups": {
     "title": "用户组",
-    "subtitle": "按项目分组管理成员或快速分配权限。",
     "newNamePlaceholder": "新用户组名称...",
     "newDescPlaceholder": "描述...",
     "createBtn": "+ 创建用户组",
     "createdNotice": "已创建新用户组",
     "createError": "无法创建用户组",
     "deleteError": "无法删除用户组",
-    "membersUpdateError": "无法更新用户组成员",
-    "defaultDescription": "内部用户组"
+    "membersUpdateError": "无法更新用户组成员"
   },
   "rbac": {
-    "title": "RBAC 权限矩阵",
-    "subtitle": "管理企业内各角色组的操作权限范围。",
+    "title": "权限矩阵",
     "newRoleKeyPlaceholder": "角色标识（如 auditor）",
     "newRoleLabelPlaceholder": "显示名称（如 审计员）",
     "noCloneOption": "不复制权限",
@@ -106,18 +102,15 @@
   },
   "security": {
     "title": "安全、登录会话与审计日志",
-    "subtitle": "管理组织访问策略、远程注销会话并审计操作日志。",
     "toggleOn": "已开启",
     "toggleOff": "已关闭",
     "policyUpdateError": "无法更新安全策略",
     "demoSwitch": {
       "title": "允许体验账号快速切换 (Demo Quick-Switch)",
-      "desc": "正式上线时请关闭此项，以强制使用邮箱和密码登录验证。",
       "updatedNotice": "已更新 Demo Quick-Switch 策略"
     },
     "minPassword": {
       "title": "密码最小长度",
-      "desc": "适用于修改密码或创建新成员账号。",
       "updatedNotice": "已更新密码最小长度策略",
       "charsOption": "{{count}} 位字符"
     },
@@ -127,20 +120,16 @@
       "disabledNotice": "已关闭：{{name}}",
       "items": {
         "watermark_enabled": {
-          "title": "在文档中显示成员姓名水印",
-          "desc": "在 EkoDocs 与管理后台中叠加访问者身份水印。"
+          "title": "在文档中显示成员姓名水印"
         },
         "dlp_block_guest_download": {
-          "title": "禁止访客账号从 EkoDrive 下载文件",
-          "desc": "访客仅可在线预览，无法下载文件至个人设备。"
+          "title": "禁止访客账号从 EkoDrive 下载文件"
         },
         "dlp_require_share_password": {
-          "title": "创建外部分享链接时必须设置访问密码",
-          "desc": "未设置密码保护时禁止生成公开分享链接。"
+          "title": "创建外部分享链接时必须设置访问密码"
         },
         "dlp_external_share_disabled": {
-          "title": "关闭所有对外链接分享功能",
-          "desc": "严格禁止向外部人员发布公开下载链接。"
+          "title": "关闭所有对外链接分享功能"
         }
       }
     },
@@ -159,16 +148,13 @@
   },
   "orgSettings": {
     "title": "组织信息设置",
-    "subtitle": "显示在登录页、个人资料及导出单据中。",
     "defaultOrgName": "您的组织",
     "orgNameLabel": "组织名称",
     "orgPlanLabel": "组织服务套餐",
-    "planManagedHint": "套餐和配额由 EkoTech 调整，如需升级请联系 EkoTech。",
+    "planManagedHint": "如需升级套餐，请联系 EkoTech。",
     "defaultLocaleLabel": "组织默认语言",
-    "defaultLocaleDesc": "适用于尚未单独选择个人界面语言的组织成员。",
     "allowedDomainsLabel": "允许加入的企业邮箱域名",
     "allowedDomainsPlaceholder": "例如：company.cn, sub.com（用逗号分隔）",
-    "allowedDomainsDesc": "通过这些邮箱域名验证的用户可自动加入或快速提交加入申请。",
     "domainJoinModeLabel": "企业域名加入策略",
     "domainJoinModeApproval": "需要管理员审批",
     "domainJoinModeAuto": "自动立即加入",
@@ -181,7 +167,7 @@
     "support": {
       "noticePrefix": "来自 EkoTech Support 的通知：",
       "title": "EkoTech 技术支持（临时授权）",
-      "desc": "企业数据完全独立隔离。仅当您开启 2 小时临时授权时，EkoTech 技术人员才可进行远程诊断。",
+      "desc": "仅在您开启 2 小时授权期间，EkoTech 技术人员才可远程诊断。",
       "accessActiveBtn": "已开启授权 · 点击收回",
       "accessGrantBtn": "允许 EkoTech 支持（2 小时）",
       "accessGrantedNotice": "已开启 2 小时 EkoTech 支持授权",
@@ -214,11 +200,10 @@
     "codeJoinModeApproval": "发送申请，等待管理员批准（推荐）",
     "codeJoinModeInviteOnly": "仅限邀请",
     "codeJoinModeOpen": "持有代码即可直接加入",
-    "codeJoinModeDesc": "发送到邮箱或手机号的邀请始终可直接加入。已在公司的成员不受影响。"
+    "codeJoinModeDesc": "发送到邮箱或手机号的邀请始终可直接加入。"
   },
   "invites": {
     "title": "邀请链接与加入申请",
-    "subtitle": "生成带有效期和预设角色的邀请码，或审批申请加入企业的用户。",
     "roleLabel": "预设角色",
     "emailLabel": "邮箱或手机号（可选）",
     "emailPlaceholder": "user@company.com 或 +84 912 345 678",
@@ -247,9 +232,7 @@
   },
   "storage": {
     "title": "企业内部存储空间 ({{quota}})",
-    "subtitle": "您的企业当前拥有 {{quota}} 存储配额，包含云盘文件、聊天附件及会议录制文件。",
     "quotaTitle": "当前存储配额：{{quota}}",
-    "quotaSubtitle": "包含云盘文件、聊天附件和会议录制",
     "totalFilesLabel": "当前存储文件总数",
     "fileCount": "{{count}} 个文件",
     "usedSpaceLabel": "已用空间",

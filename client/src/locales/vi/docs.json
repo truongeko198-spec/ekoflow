@@ -227,7 +227,7 @@
       "saveTitleFailed": "Không thể lưu tiêu đề tài liệu",
       "loadCollabFailed": "Không tải được bình luận và liên kết tài liệu",
       "loadPermissionsFailed": "Không tải được cấu hình quyền truy cập",
-      "yjsSyncFailed": "Không đồng bộ được chỉnh sửa lên Yjs",
+      "yjsSyncFailed": "Không đồng bộ được chỉnh sửa",
       "missingCloudFileId": "Không nhận được mã tệp từ EkoDrive",
       "uploadFailed": "Tải tệp thất bại",
       "applyTemplateFailed": "Không áp dụng được mẫu tài liệu",

@@ -563,7 +563,6 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
               <SectionCard
                 id="sec-basic"
                 title={t('basic.title')}
-                subtitle={t('basic.subtitle')}
                 dataTestId="wizard-section-basic"
               >
                 <div className="space-y-4 text-xs">
@@ -708,9 +707,6 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
                     />
                     <div>
                       <div className="font-semibold">{t('basic.relocationSyncTitle')}</div>
-                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                        {t('basic.relocationSyncDesc')}
-                      </div>
                     </div>
                   </label>
 
@@ -803,7 +799,6 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
               <SectionCard
                 id="sec-shift"
                 title={t('shift.title')}
-                subtitle={t('shift.subtitle')}
                 dataTestId="wizard-section-shift"
               >
                 <div className="space-y-4 text-xs">
@@ -1046,7 +1041,6 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
               <SectionCard
                 id="sec-method"
                 title={t('method.title')}
-                subtitle={t('method.subtitle')}
                 dataTestId="wizard-section-method"
               >
                 <div className="space-y-4 text-xs">
@@ -1299,7 +1293,6 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
               <SectionCard
                 id="sec-settings"
                 title={t('settings.title')}
-                subtitle={t('settings.subtitle')}
                 dataTestId="wizard-section-settings"
               >
                 <div className="space-y-4 text-xs">
@@ -1315,9 +1308,6 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
                       <div className="font-semibold flex items-center gap-1.5">
                         <Camera className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={1.75} />
                         {t('settings.requirePhotoTitle')}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                        {t('settings.requirePhotoDesc')}
                       </div>
                     </div>
                   </label>
@@ -1372,7 +1362,6 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
                         />
                         <div>
                           <div className="font-semibold">{t('settings.otToCompTitle')}</div>
-                          <div className="text-[11px] text-[var(--text-muted)]">{t('settings.otToCompDesc')}</div>
                         </div>
                       </label>
                       {otToCompLeave && (
@@ -1442,10 +1431,7 @@ export const AttendanceGroupWizard: React.FC<AttendanceGroupWizardProps> = ({
       </div>
 
       {/* Sticky Footer Confirm / Cancel */}
-      <div className="px-6 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface-1)] flex items-center justify-between gap-3 shrink-0">
-        <div className="text-[11px] text-[var(--text-muted)]">
-          {t('footer.notice')}
-        </div>
+      <div className="px-6 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface-1)] flex items-center justify-end gap-3 shrink-0">
         <div className="flex items-center gap-2.5">
           <button
             type="button"

@@ -81,7 +81,6 @@
   "multidevice": {
     "scanHint": "Scan with your phone camera on the same Wi-Fi",
     "title": "Use EkoFlow on Phone & Tablet",
-    "description": "Open the link below in iOS Safari or Android Chrome, then tap \"Add to Home Screen\" to install as a native app.",
     "copied": "Copied",
     "copy": "Copy",
     "iosLabel": "iPhone / iPad (Safari):",
@@ -100,11 +99,10 @@
     "serverSavedUnverified": "Saved, but unable to verify connection",
     "desktopModeTitle": "Desktop App Connection Mode",
     "desktopModeRemote": "Shared Remote Server",
-    "desktopModeLocal": "Local Server (Self-host)",
-    "desktopModeDesc": "Desktop connects to the shared server by default. Enable local server mode only for self-hosting or development."
+    "desktopModeLocal": "Local Server (Self-host)"
   },
   "security": {
-    "noPasswordHint": "This account signs in via Email OTP or Google and has no password set yet. You can optionally set one below.",
+    "noPasswordHint": "You have no password yet. Set one below if you like.",
     "currentPassword": "Current password",
     "newPassword": "New password",
     "updatePasswordBtn": "Update password",
@@ -154,7 +152,7 @@
     "showLastSeen": "Let others see when I am active",
     "keywords": "Keywords that notify like a mention",
     "keywordsPlaceholder": "e.g. hussio, quote, koc",
-    "keywordsHint": "Group messages with these words notify you like a mention. Up to 10, separated by commas."
+    "keywordsHint": "Up to 10 words, separated by commas."
   },
   "appearance": {
     "themeTitle": "Display mode",
@@ -164,38 +162,30 @@
     "switchToDark": "Switch to dark",
     "switchToLight": "Switch to light",
     "languageTitle": "Interface language",
-    "languageDesc": "Choose the display language across your EkoFlow workspace",
     "languageUpdateError": "Could not save language preference to server",
     "realtimeSyncTitle": "Real-time online sync",
-    "realtimeConnected": "Securely connected to server",
+    "realtimeConnected": "Connected",
     "realtimeReconnecting": "Attempting to reconnect...",
     "timezoneTitle": "Time zone",
-    "timezoneDesc": "Calendar and times are shown in this time zone",
     "timezoneDefault": "Default ({{tz}})",
     "timezoneDevice": "This device ({{tz}})",
     "timezoneUpdateError": "Could not save time zone to server"
   },
   "diagnostics": {
     "title": "Connection & System Check",
-    "subtitle": "Diagnose server latency, push notifications, and session status.",
     "recheckBtn": "Re-check",
     "realtimeLabel": "Real-time connection",
     "realtimeStable": "Connected & stable",
     "realtimeReconnecting": "Reconnecting",
     "latencyLabel": "Server response latency",
     "measuring": "Measuring...",
-    "tenantIsolationLabel": "Workspace data isolation",
-    "tenantProtected": "Isolated & protected",
-    "checking": "Checking",
     "sessionsAndPushLabel": "Sessions & Push devices",
     "sessionsAndPushValue": "{{sessions}} sessions · {{devices}} push devices",
     "desktopClientTitle": "EkoFlow Desktop Client",
-    "desktopUpdateHint": "Check for new releases for the Windows desktop app.",
     "downloadUpdateBtn": "Download update",
     "checkingUpdates": "Checking...",
     "checkUpdatesBtn": "Check for updates",
     "autoStartTitle": "Launch EkoFlow with Windows",
-    "autoStartDesc": "Automatically open on sign-in and minimize to the system tray.",
     "autoStartReadError": "Unable to read system auto-start setting",
     "autoStartUpdateFailed": "Unable to update auto-start setting",
     "autoStartUpdateError": "Error updating auto-start setting"

@@ -10,13 +10,13 @@
   "steps": {
     "basic": "Thông tin cơ bản",
     "form": "Thiết kế biểu mẫu",
-    "process": "Thiết kế luồng (Mind-Map)",
+    "process": "Thiết kế luồng",
     "more": "Cài đặt nâng cao"
   },
   "stepsMobile": {
     "basic": "1. Cơ bản",
     "form": "2. Biểu mẫu",
-    "process": "3. Mind-Map",
+    "process": "3. Luồng duyệt",
     "more": "4. Nâng cao"
   },
   "errors": {
@@ -34,8 +34,7 @@
     "approverLabel": "Quản lý trực tiếp duyệt"
   },
   "templateGallery": {
-    "title": "Chọn mẫu quy trình Non-Code để khởi tạo nhanh",
-    "subtitle": "Toàn bộ biểu mẫu và sơ đồ Mind-Map đều có thể chỉnh sửa trực quan bằng thao tác bấm chọn — không cần viết mã.",
+    "title": "Chọn mẫu quy trình",
     "startBlank": "Tạo từ trang trắng",
     "fieldCount": "{{count}} trường biểu mẫu",
     "useTemplate": "Dùng mẫu này →"
@@ -175,17 +174,16 @@
     "startTitle": "Bắt đầu (Start)",
     "startSubtitleFallback": "Nhân sự gửi đề xuất",
     "endTitle": "Hoàn tất (End)",
-    "endSubtitle": "Chốt kết quả & Đồng bộ hệ thống",
     "addTriggerTitle": "Thêm bước hoặc tính năng ghép nối",
     "addConditionBranch": "Thêm nhánh điều kiện",
     "branchPriority": "Ưu tiên {{priority}}",
     "simMatched": "Đang khớp mô phỏng",
     "addMenu": {
       "approvalRouting": "Phê duyệt & Điều hướng",
-      "automation": "Ghép tính năng tự động (Non-Code)",
+      "automation": "Tự động hóa",
       "approver": { "label": "Người phê duyệt", "desc": "Quản lý / Giám đốc duyệt" },
       "handler": { "label": "Người xử lý nghiệp vụ", "desc": "Kế toán / Hành chính thực hiện" },
-      "conditionRouter": { "label": "Rẽ nhánh điều kiện", "desc": "Chia nhánh Mind-Map theo dữ liệu" },
+      "conditionRouter": { "label": "Rẽ nhánh điều kiện", "desc": "Chia nhánh theo dữ liệu" },
       "cc": { "label": "Gửi CC thông báo", "desc": "Báo người liên quan theo dõi" },
       "actionChat": { "label": "Gửi thẻ vào Kênh Chat", "desc": "Báo tự động vào nhóm EkoChat" },
       "actionTask": { "label": "Tạo Công việc (EkoTask)", "desc": "Tự giao Task khi gửi / khi duyệt" },
@@ -246,7 +244,6 @@
   },
   "simulator": {
     "title": "Chạy thử quy trình",
-    "description": "Nhập dữ liệu giả định để xem trực tiếp nhánh Mind-Map sáng xanh và thứ tự duyệt thực tế.",
     "amountLabel": "Số tiền đề xuất giả định (VND)",
     "selectPlaceholder": "-- Chọn --",
     "resultTitle": "Kết quả đường đi dự kiến",

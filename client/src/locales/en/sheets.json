@@ -32,7 +32,7 @@
     "localeToggleTitle": "Switch number format (VN / US)",
     "localeSwitchedVi": "Switched to Vietnamese number format (1.234,56)",
     "localeSwitchedEn": "Switched to US number format (1,234.56)",
-    "historyTitle": "Version history (auto-saved every 10 min)",
+    "historyTitle": "Version history",
     "history": "History",
     "share": "Share",
     "importCsvTitle": "Import local CSV file",
@@ -161,7 +161,6 @@
   },
   "history": {
     "title": "Version history",
-    "subtitle": "Auto-snapshots every 10 minutes while editing",
     "closeTitle": "Close history",
     "savingSnapshot": "Saving snapshot...",
     "saveSnapshot": "Save version now",

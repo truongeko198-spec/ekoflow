@@ -98,9 +98,6 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
             <h3 className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
               Phân tích dữ liệu · {tableName}
             </h3>
-            <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-              Tổng hợp theo trường phân loại và chỉ số giá trị thực tế
-            </p>
           </div>
         </div>
 
@@ -207,7 +204,6 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
         <div className="lg:col-span-3">
           <SectionCard
             title={`Phân bổ theo ${analytics?.group_field?.name || 'Nhóm'}`}
-            subtitle="Tỷ trọng giá trị và số lượng bản ghi từng nhóm"
           >
             {series.length === 0 ? (
               <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -249,7 +245,6 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
         <div className="lg:col-span-2">
           <SectionCard
             title="Bảng tổng hợp chi tiết"
-            subtitle="Số lượng và giá trị cộng dồn"
           >
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">

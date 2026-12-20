@@ -1,7 +1,6 @@
 {
   "header": {
-    "title": "OKRs & Sales Pipeline",
-    "subtitle": "Align multi-level OKR trees, track measurable Key Results, automate weekly check-in reminders, and manage your CRM pipeline."
+    "title": "OKRs & Sales Pipeline"
   },
   "actions": {
     "newDeal": "Add Deal",

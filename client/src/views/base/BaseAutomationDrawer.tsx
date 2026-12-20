@@ -168,7 +168,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
         { id: stepUid(), type: 'webhook', event_name: 'base.record_updated', webhook_url: '' },
       ]);
     }
-    onNotice('Đã áp dụng mẫu Mind-Map nhắc việc — bạn có thể chỉnh tiếp từng bước bên dưới');
+    onNotice('Đã áp dụng mẫu nhắc việc');
   }
 
   function updateStep(id: string, patch: Partial<ActionStepDraft>) {
@@ -233,7 +233,6 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
       open={open}
       onClose={onClose}
       title={`Tự động hóa & Nhắc việc · ${tableName}`}
-      subtitle="Ghép luồng Mind-Map Non-Code: Tự nhắc hạn chót, gửi Chat/Email, tạo Task hoặc chạy Webhook"
       width="md"
     >
       <div data-testid="base-automation-drawer" className="space-y-4">
@@ -244,7 +243,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
             if (v === 'logs') loadLogs();
           }}
           items={[
-            { id: 'rules', label: 'Quy tắc Mind-Map', count: automations.length, icon: Bot },
+            { id: 'rules', label: 'Quy tắc', count: automations.length, icon: Bot },
             { id: 'logs', label: 'Nhật ký chạy', count: logs.length, icon: History },
           ]}
         />
@@ -627,7 +626,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                 data-testid="auto-submit-btn"
                 className="studio-btn-primary w-full py-2 rounded-lg font-semibold cursor-pointer"
               >
-                {busy ? 'Đang lưu...' : 'Lưu quy tắc Mind-Map'}
+                {busy ? 'Đang lưu...' : 'Lưu quy tắc'}
               </button>
             </form>
 

@@ -90,7 +90,6 @@
     },
     "approverPrefix": "Approver:",
     "overriddenBy": "(Overridden by {{name}})",
-    "singleLevelDesc": "Single-level manager approval",
     "awaitingAction": "Pending"
   },
   "cancelModal": {
@@ -118,9 +117,9 @@
     "approveBtn": "Approve"
   },
   "override": {
-    "title": "Admin Override (act on current step)",
+    "title": "Admin Override",
     "openBtn": "Open Override",
-    "placeholder": "Enter required override reason (recorded in audit log)...",
+    "placeholder": "Enter reason (required)...",
     "cancelBtn": "Cancel",
     "rejectBtn": "Override Reject",
     "approveBtn": "Override Approve"
@@ -227,8 +226,8 @@
     "chatOpened": "Discussion group opened",
     "resubmittedEdited": "Updated & resubmitted request",
     "resubmittedQuick": "Resubmitted from step 1",
-    "workflowUpdated": "Mind-Map workflow updated",
-    "workflowCreated": "New Mind-Map workflow created",
+    "workflowUpdated": "Workflow updated",
+    "workflowCreated": "New workflow created",
     "delegationSaved": "Delegation saved"
   },
   "errors": {

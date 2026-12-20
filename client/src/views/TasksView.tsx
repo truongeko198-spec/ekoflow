@@ -1610,9 +1610,6 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 {t('calendar.today')}
               </button>
             </div>
-            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {canWrite ? t('calendar.hintWrite') : t('calendar.hintReadOnly')}
-            </span>
           </div>
 
           <div className="studio-card rounded-xl overflow-hidden w-full">

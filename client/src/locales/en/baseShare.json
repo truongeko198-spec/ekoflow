@@ -25,7 +25,7 @@
   "loadFailed": "Could not load sharing settings",
   "saveFailed": "Could not save sharing settings",
   "onlyOwner": "Only the table's creator or an admin can change sharing.",
-  "guestNote": "Guest accounts (partners/KOC) can only view, even if Can edit is picked. Guests only see a table once added here.",
+  "guestNote": "Guest accounts can only view.",
   "button": "Access",
   "buttonTitle": "Who can view and edit this table",
   "readOnly": "View only",

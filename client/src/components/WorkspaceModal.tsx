@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, Check, Info, KeyRound, Plus } from 'lucide-react';
+import { Building2, Check, KeyRound, Plus } from 'lucide-react';
 import { MotionModal, SegmentedTabs } from './ui';
 import type { Organization, OrganizationSummary } from '../types';
 import { useTranslation } from 'react-i18next';
@@ -201,12 +201,6 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                 <option value="Standard F3">Standard F3</option>
                 <option value="Startup Hybrid">Gói Khởi nghiệp</option>
               </select>
-            </div>
-            <div className="rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/20 p-3 text-[11px] text-[var(--text-secondary)] flex items-start gap-2">
-              <Info className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" strokeWidth={1.75} />
-              <span>
-                Hệ thống tự động tạo mã mời thành viên và không gian lưu trữ riêng cho công ty của bạn.
-              </span>
             </div>
             <div className="flex justify-end gap-2 pt-1">
               <button

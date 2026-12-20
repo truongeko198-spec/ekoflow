@@ -1041,9 +1041,6 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                   <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                     {t('multidevice.title')}
                   </div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    {t('multidevice.description')}
-                  </div>
                 </div>
 
                 {lanInfo && lanInfo.lan_urls.length > 0 && (
@@ -1221,7 +1218,6 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                       {t('multidevice.desktopModeLocal')}
                     </button>
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)]">{t('multidevice.desktopModeDesc')}</p>
                 </div>
               )}
             </div>
@@ -1559,7 +1555,6 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                 <Globe className="w-4 h-4 text-[var(--accent)] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0">
                   <div className="font-semibold">{t('appearance.languageTitle')}</div>
-                  <div className="text-[11px] text-[var(--text-muted)]">{t('appearance.languageDesc')}</div>
                 </div>
               </div>
               <LanguageSwitcher
@@ -1582,7 +1577,6 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                 <Clock className="w-4 h-4 text-[var(--accent)] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0">
                   <div className="font-semibold">{t('appearance.timezoneTitle')}</div>
-                  <div className="text-[11px] text-[var(--text-muted)]">{t('appearance.timezoneDesc')}</div>
                 </div>
               </div>
               <select
@@ -1628,9 +1622,6 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <div className="font-bold">{t('diagnostics.title')}</div>
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  {t('diagnostics.subtitle')}
-                </div>
               </div>
               <button
                 type="button"
@@ -1660,14 +1651,6 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
               </div>
 
               <div className="rounded-xl border border-[var(--border-hairline)] p-3 space-y-1">
-                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('diagnostics.tenantIsolationLabel')}</div>
-                <div className="font-bold flex items-center gap-1.5 text-[#0F9D76]">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>{diagnostics?.tenant_isolated ? t('diagnostics.tenantProtected') : t('diagnostics.checking')}</span>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[var(--border-hairline)] p-3 space-y-1">
                 <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('diagnostics.sessionsAndPushLabel')}</div>
                 <div className="font-bold font-num">
                   {t('diagnostics.sessionsAndPushValue', {
@@ -1683,9 +1666,11 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-semibold">{t('diagnostics.desktopClientTitle')}</div>
-                    <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      {updateCheckInfo?.message || t('diagnostics.desktopUpdateHint')}
-                    </div>
+                    {updateCheckInfo?.message && (
+                      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {updateCheckInfo.message}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     {updateCheckInfo?.updateAvailable && updateCheckInfo.downloadUrl && (
@@ -1722,9 +1707,6 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                     <label className="flex items-center justify-between gap-2 cursor-pointer">
                       <div>
                         <div className="font-medium">{t('diagnostics.autoStartTitle')}</div>
-                        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {t('diagnostics.autoStartDesc')}
-                        </div>
                       </div>
                       <input
                         type="checkbox"

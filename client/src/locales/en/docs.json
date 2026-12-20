@@ -227,7 +227,7 @@
       "saveTitleFailed": "Could not save document title",
       "loadCollabFailed": "Could not load comments and document links",
       "loadPermissionsFailed": "Could not load access permissions",
-      "yjsSyncFailed": "Could not sync changes to Yjs",
+      "yjsSyncFailed": "Could not sync changes",
       "missingCloudFileId": "Did not receive a file ID from EkoDrive",
       "uploadFailed": "File upload failed",
       "applyTemplateFailed": "Could not apply document template",

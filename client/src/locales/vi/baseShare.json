@@ -25,7 +25,7 @@
   "loadFailed": "Không tải được cài đặt chia sẻ",
   "saveFailed": "Không lưu được cài đặt chia sẻ",
   "onlyOwner": "Chỉ người tạo bảng hoặc quản trị mới đổi được cài đặt chia sẻ.",
-  "guestNote": "Tài khoản khách (CTV/KOC) chỉ được xem, kể cả khi chọn Được sửa. Khách chỉ thấy bảng khi được thêm vào đây.",
+  "guestNote": "Tài khoản khách chỉ được xem.",
   "button": "Quyền",
   "buttonTitle": "Ai được xem và sửa bảng này",
   "readOnly": "Chỉ xem",
