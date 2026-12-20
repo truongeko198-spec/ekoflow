@@ -614,6 +614,7 @@ export const api = {
   },
   adminRemoveUserFromOrg: (id: string) =>
     request<any>(`/api/admin/users/${id}/membership`, { method: 'DELETE' }),
+  adminRevokeAllSessions: () => request<{ ok: boolean; deleted: number }>('/api/admin/sessions/revoke-all', { method: 'POST' }),
   adminRevokeSession: (prefix: string) =>
     request<any>(`/api/admin/sessions/${prefix}`, { method: 'DELETE' }),
   adminUpdateRolePermissions: (roleKey: string, permissions: string[]) =>

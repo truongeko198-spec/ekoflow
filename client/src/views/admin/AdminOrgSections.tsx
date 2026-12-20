@@ -1383,6 +1383,35 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
             onNotice={onNotice}
           />
 
+          {isAdmin && (
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold">{t('security.signOutAll.title')}</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {t('security.signOutAll.hint')}
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="admin-sign-out-all"
+                onClick={async () => {
+                  if (!window.confirm(t('security.signOutAll.confirm'))) return;
+                  try {
+                    const res = await api.adminRevokeAllSessions();
+                    onNotice(t('security.signOutAll.done', { count: res.deleted }));
+                    await onReload();
+                  } catch (err: any) {
+                    onNotice(err?.message || t('security.policyUpdateError'));
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg border text-xs font-semibold text-[#DC2626] cursor-pointer hover:bg-[var(--bg-hover)] shrink-0"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                {t('security.signOutAll.button')}
+              </button>
+            </div>
+          )}
+
           {(
             [
               { key: 'chat_recall_window_minutes', label: 'security.messageWindows.recallTitle', fallback: 1440 },

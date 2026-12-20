@@ -167,6 +167,13 @@
       "title": "How long a sign-in lasts",
       "hint": "After this, every device has to sign in again.",
       "updatedNotice": "Sign-in duration updated"
+    },
+    "signOutAll": {
+      "title": "Sign everyone out",
+      "hint": "Use this if you suspect a password leak: every member's devices must sign in again, except this session.",
+      "button": "Sign out all",
+      "confirm": "Sign every member out on every device? Everyone will have to sign in again.",
+      "done": "Signed out {{count}} sessions"
     }
   },
   "orgSettings": {
