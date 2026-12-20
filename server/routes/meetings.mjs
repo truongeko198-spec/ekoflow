@@ -305,6 +305,13 @@ export function createMeetingsRouter({
     });
   });
 
+  // Only post into the call's channel if it belongs to the call's company and the caller can
+  // read it (older rows may carry a channel that was never checked).
+  const postableHuddleChannel = (huddle, user) => {
+    const ch = requireOrgRow(db, 'channels', huddle.channel_id, huddle.org_id || 'org-ekotech');
+    return ch && canAccessChannel(ch, user) ? ch : null;
+  };
+
   // Start an instant or calendar-linked video call + auto-create linked EkoDocs note (max 5 users, 60 min)
   router.post('/api/huddles/start', requireAuth, (req, res) => {
     const orgId = resolveOrgId(req);
@@ -316,6 +323,7 @@ export function createMeetingsRouter({
     } = req.body || {};
 
     let resolvedChannelId = String(channel_id || '').trim();
+    const channelPicked = Boolean(resolvedChannelId) && !(resolvedChannelId === 'ch-general' && orgId !== 'org-ekotech');
     if (!resolvedChannelId || (resolvedChannelId === 'ch-general' && orgId !== 'org-ekotech')) {
       const defCh = db
         .prepare("SELECT id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? AND visibility = 'public' ORDER BY created_at ASC LIMIT 1")
@@ -330,12 +338,18 @@ export function createMeetingsRouter({
       if (ev.creator_id !== req.user.id && (!Array.isArray(evAtts) || !evAtts.includes(req.user.id))) {
         return res.status(403).json({ error: 'Bạn không có trong danh sách tham dự sự kiện này' });
       }
-    } else if (resolvedChannelId) {
+    }
+    // The call's channel is where its summary and action list get posted, so it must be a
+    // channel of this company that the caller can read, with or without a calendar event.
+    if (resolvedChannelId) {
       const chRow = requireOrgRow(db, 'channels', resolvedChannelId, orgId);
-      if (!chRow) return res.status(404).json({ error: 'Không tìm thấy kênh cho cuộc họp này' });
-      if (!canAccessChannel(chRow, req.user)) {
+      const reachable = Boolean(chRow) && canAccessChannel(chRow, req.user);
+      if (!reachable && (channelPicked || !calendar_event_id)) {
+        if (!chRow) return res.status(404).json({ error: 'Không tìm thấy kênh cho cuộc họp này' });
         return res.status(403).json({ error: 'Bạn không có quyền mở cuộc họp trong kênh này' });
       }
+      // A calendar call with no channel chosen simply has none if the default one is out of reach.
+      if (!reachable) resolvedChannelId = '';
     }
 
     const callLimits = getOrgCallLimits(orgId);
@@ -827,7 +841,7 @@ export function createMeetingsRouter({
     closeRtcRoom(req.params.id, 'Cuộc họp đã kết thúc');
 
     if (post_summary && existing.channel_id) {
-      const ch = db.prepare('SELECT id FROM channels WHERE id = ?').get(existing.channel_id);
+      const ch = postableHuddleChannel(existing, req.user);
       if (ch) {
         const participants = parseJson(existing.participants_json, []);
         const previewLines = String(existing.notes_md || '')
@@ -1029,7 +1043,7 @@ export function createMeetingsRouter({
       }
 
       if (post_to_channel && existing.channel_id && createdTasks.length > 0) {
-        const ch = db.prepare('SELECT id FROM channels WHERE id = ?').get(existing.channel_id);
+        const ch = postableHuddleChannel(existing, req.user);
         if (ch) {
           const msgId = `msg-${uuid().slice(0, 8)}`;
           const bullets = createdTasks.map((t, i) => `${i + 1}. ${t.title}`).join('\n');
