@@ -144,7 +144,16 @@ async function run() {
       assert.deepEqual(g.data, { items: [], has_more: false });
     });
 
-    console.log(`R126 approvals history: ${passed}/3 passed`);
+    await step('4. An older request opened from a link still loads on its own', async () => {
+      const flow = await admin.get('/api/approvals/ap-r126-0/flow');
+      assert.equal(flow.status, 200);
+      assert.equal(flow.data.approval.id, 'ap-r126-0');
+      assert.equal(flow.data.approval.status, 'rejected');
+      assert.ok(flow.data.approval.created_at);
+      assert.equal((await member.get('/api/approvals/ap-r126-0/flow')).status, 404);
+    });
+
+    console.log(`R126 approvals history: ${passed}/4 passed`);
   } catch (err) {
     console.error(serverErr.slice(-2000));
     throw err;

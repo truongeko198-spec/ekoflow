@@ -54,6 +54,7 @@ interface ApprovalsViewProps {
   onClearInitialApprovalId?: () => void;
   hasOlderApprovals?: boolean;
   onLoadOlderApprovals?: () => Promise<void>;
+  onEnsureApproval?: (id: string) => Promise<ApprovalItem | null>;
 }
 
 const TEMPLATE_DEFS = [
@@ -77,6 +78,7 @@ export const ApprovalsView: React.FC<ApprovalsViewProps> = ({
   onOpenChannel,
   hasOlderApprovals = false,
   onLoadOlderApprovals,
+  onEnsureApproval,
   initialApprovalId,
   onClearInitialApprovalId,
 }) => {
@@ -376,17 +378,28 @@ export const ApprovalsView: React.FC<ApprovalsViewProps> = ({
 
   useEffect(() => {
     if (!initialApprovalId) return;
-    const ap = approvals.find((a) => a.id === initialApprovalId);
-    if (ap) {
-      if (ap.status !== 'pending') setFilterTab('done');
-      else if (ap.requester_id === currentUserId) setFilterTab('mine');
-      else setFilterTab('pending');
-    } else if (filterTab === 'workflows') {
-      setFilterTab('pending');
-    }
-    setSelectedId(initialApprovalId);
-    void loadFlowDetail(initialApprovalId);
+    const targetId = initialApprovalId;
     onClearInitialApprovalId?.();
+    let cancelled = false;
+    (async () => {
+      let ap = approvals.find((a) => a.id === targetId) || null;
+      if (!ap && onEnsureApproval) {
+        ap = await onEnsureApproval(targetId).catch(() => null);
+      }
+      if (cancelled) return;
+      if (ap) {
+        if (ap.status !== 'pending') setFilterTab('done');
+        else if (ap.requester_id === currentUserId) setFilterTab('mine');
+        else setFilterTab('pending');
+      } else if (filterTab === 'workflows') {
+        setFilterTab('pending');
+      }
+      setSelectedId(targetId);
+      void loadFlowDetail(targetId);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [initialApprovalId]);
 
   const selectedApproval = useMemo(

@@ -419,6 +419,19 @@ export function useWorkspace() {
     setApprovalsHasMore(Boolean(page.has_more));
   }, [approvals]);
 
+  const ensureApprovalLoaded = useCallback(
+    async (id: string): Promise<ApprovalItem | null> => {
+      const known = approvals.find((a) => a.id === id);
+      if (known) return known;
+      const flow = await api.getApprovalFlow(id);
+      const item = flow?.approval as ApprovalItem | undefined;
+      if (!item) return null;
+      setApprovals((prev) => (prev.some((a) => a.id === item.id) ? prev : [...prev, item]));
+      return item;
+    },
+    [approvals],
+  );
+
   const refreshCloud = useCallback(async () => {
     if (!getAuthToken()) return;
     try {
@@ -1520,6 +1533,7 @@ export function useWorkspace() {
     approvals,
     approvalsHasMore,
     loadOlderApprovals,
+    ensureApprovalLoaded,
     projects,
     tasks,
     docs,
