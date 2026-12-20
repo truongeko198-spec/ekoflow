@@ -5967,6 +5967,8 @@ app.post('/api/attendance/auto-close-stale', requireAuth, (req, res) => {
   res.json({ ok: true, now, closed });
 });
 
+const SELF_CHECKIN_MODES = ['onsite', 'wfh', 'remote'];
+
 app.post('/api/checkins/toggle', requireAuth, (req, res) => {
   const {
     mode = 'onsite',
@@ -5979,6 +5981,11 @@ app.post('/api/checkins/toggle', requireAuth, (req, res) => {
     photo_url = null,
     attendance_context = 'normal',
   } = req.body || {};
+  // Only ways of working are picked here. Leave ('leave', 'leave_half') counts as a paid day
+  // off in the timesheet, so it comes only from an approved leave request, never a self check-in.
+  if (!SELF_CHECKIN_MODES.includes(String(mode))) {
+    return res.status(400).json({ error: 'Hình thức chấm công không hợp lệ (tại văn phòng, tại nhà hoặc từ xa)', code: 'CHECKIN_MODE_INVALID' });
+  }
   const now = getEffectiveAttNowIso(req.body?.now);
   const clientIp = extractClientIp(req);
   const autoClosedCount = autoCloseStaleOpenShifts({ userId: req.user.id, nowIso: now });
