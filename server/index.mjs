@@ -2882,7 +2882,7 @@ app.get('/api/channels/:id/messages', requireAuth, (req, res) => {
     if (filter === 'pinned') clauses.push('COALESCE(m.is_pinned, 0) = 1');
     else if (filter === 'urgent') clauses.push('COALESCE(m.is_urgent, 0) = 1');
     else if (filter === 'mentions') {
-      clauses.push("(m.mentions_json LIKE ? OR m.mentions_json LIKE '%\"all\"%' OR lower(m.content) LIKE '%@all%')");
+      clauses.push("(m.mentions_json LIKE ? OR m.mentions_json LIKE '%\"all\"%')");
       params.push(`%"${req.user.id}"%`);
     }
 
