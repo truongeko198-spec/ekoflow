@@ -88,6 +88,13 @@ async function run() {
     let withdrawApprovalId = '';
 
     await step('1. Multi-step request with cc_user_ids + cloud_files hydrates cc_users & notifies CC', async () => {
+      const quote = await member.http.post('/api/cloud/files/create-text', {
+        name: 'baogia-koc.pdf',
+        mime_type: 'application/pdf',
+        content: 'Bao gia KOC',
+        visibility: 'team',
+      });
+      assert.equal(quote.status, 201);
       const reqRes = await member.http.post('/api/approvals/request', {
         workflow_id: 'wf-expense-tier',
         title: 'Thanh toán sự kiện KOC 15M',
@@ -95,7 +102,7 @@ async function run() {
         reason: 'Tổ chức Mega Live',
         custom_fields: { cost_center: 'MKT-LIVE', payment_method: 'Chuyển khoản công ty' },
         cc_user_ids: [hr.user.id],
-        cloud_files: [{ id: 'cf-demo-1', name: 'baogia-koc.pdf', size: 120000 }],
+        cloud_files: [{ id: quote.data.file.id, name: 'renamed-by-client.pdf', size: 120000 }],
       });
       assert.equal(reqRes.status, 201);
       flowApprovalId = reqRes.data.approval.id;

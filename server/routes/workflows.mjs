@@ -21,6 +21,7 @@ import {
 } from '../db.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { isUserInOrg } from '../utils/guards.mjs';
+import { resolveCloudFileRefs, sendCloudRefError } from '../utils/cloudFileRefs.mjs';
 import { createNotification } from './enterprise.mjs';
 import { autoLinkEntities } from './knowledgePro.mjs';
 import { dispatchWebhookEvent } from '../utils/webhooks.mjs';
@@ -1455,6 +1456,8 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (!String(title || '').trim()) throw httpErr(400, 'Thiếu tiêu đề đề xuất');
     const amount = Number(amount_vnd) || 0;
     if (amount < 0) throw httpErr(400, 'Số tiền không hợp lệ');
+    const approvalCloudRefs = resolveCloudFileRefs(db, { user, orgId, refs: cloud_files });
+    if (!approvalCloudRefs.ok) throw httpErr(approvalCloudRefs.status, approvalCloudRefs.error);
 
     let wf = null;
     if (workflow_id) {
@@ -1570,7 +1573,7 @@ export function createWorkflowsRouter({ db, broadcast }) {
         1,
         totalStages,
         JSON.stringify(fields),
-        JSON.stringify(Array.isArray(cloud_files) ? cloud_files : []),
+        JSON.stringify(approvalCloudRefs.refs),
         JSON.stringify(cleanCc),
       );
 
@@ -2204,7 +2207,12 @@ export function createWorkflowsRouter({ db, broadcast }) {
     const nextReason = reason !== undefined ? String(reason) : approval.reason;
     const existingFields = parseJson(approval.custom_fields_json, {});
     const nextFields = custom_fields && typeof custom_fields === 'object' ? { ...existingFields, ...custom_fields } : existingFields;
-    const nextFiles = Array.isArray(cloud_files) ? cloud_files : parseJson(approval.cloud_files_json, []);
+    let nextFiles = parseJson(approval.cloud_files_json, []);
+    if (cloud_files !== undefined) {
+      const resolved = resolveCloudFileRefs(db, { user: req.user, orgId, refs: cloud_files, previous: nextFiles });
+      if (!resolved.ok) return sendCloudRefError(res, resolved);
+      nextFiles = resolved.refs;
+    }
 
     const wf = approval.workflow_id
       ? serializeWorkflow(db.prepare('SELECT * FROM approval_workflows WHERE id = ? AND org_id = ?').get(approval.workflow_id, orgId))
@@ -2613,10 +2621,12 @@ export function createWorkflowsRouter({ db, broadcast }) {
     const content = String(req.body?.content || '').trim();
     if (!content) return res.status(400).json({ error: 'Nội dung bình luận trống' });
     if (content.length > 2000) return res.status(400).json({ error: 'Bình luận tối đa 2000 ký tự' });
+    const commentFiles = resolveCloudFileRefs(db, { user: req.user, orgId: getUserOrgId(req), refs: req.body?.attachments, max: 10 });
+    if (!commentFiles.ok) return sendCloudRefError(res, commentFiles);
     const id = `acm-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
     db.prepare('INSERT INTO approval_comments (id, approval_id, user_id, content, attachments_json, created_at) VALUES (?,?,?,?,?,?)').run(
-      id, approval.id, req.user.id, content, JSON.stringify(Array.isArray(req.body?.attachments) ? req.body.attachments : []), now,
+      id, approval.id, req.user.id, content, JSON.stringify(commentFiles.refs), now,
     );
     if (approval.requester_id !== req.user.id) {
       createNotification(db, broadcast, {
