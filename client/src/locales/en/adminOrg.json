@@ -304,5 +304,14 @@
     "count": "{{count}} people",
     "submit": "Send invitations",
     "result": "Created {{created}} invitations, skipped {{skipped}} lines (duplicate, already a member, already invited or invalid)"
+  },
+  "ipAllowlist": {
+    "title": "Allow EkoFlow only from company networks",
+    "off": "Off: any network can be used.",
+    "active": "On with {{count}} addresses. People outside these networks are blocked, except EkoTech operators.",
+    "save": "Save list",
+    "turnOff": "Turn off",
+    "saved": "Saved {{count}} allowed addresses",
+    "cleared": "Network restriction turned off"
   }
 }
