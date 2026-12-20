@@ -57,7 +57,9 @@
     "removeFromOrgTitle": "Gỡ khỏi công ty này (tài khoản và các công ty khác của họ giữ nguyên)",
     "removeFromOrgConfirm": "Gỡ {{name}} khỏi công ty này? Họ sẽ rời mọi kênh của công ty.",
     "removedFromOrg": "Đã gỡ {{name}} khỏi công ty",
-    "removeFromOrgError": "Không thể gỡ nhân sự khỏi công ty"
+    "removeFromOrgError": "Không thể gỡ nhân sự khỏi công ty",
+    "twoFactorCounter": "2FA: {{on}}/{{total}}",
+    "twoFactorOn": "Đã bật xác thực hai lớp"
   },
   "groups": {
     "title": "Nhóm người dùng (User Groups)",

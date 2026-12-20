@@ -57,7 +57,9 @@
     "removeFromOrgTitle": "Remove from this company (their account and other companies stay)",
     "removeFromOrgConfirm": "Remove {{name}} from this company? They will leave all of its channels.",
     "removedFromOrg": "Removed {{name}} from the company",
-    "removeFromOrgError": "Could not remove the member from the company"
+    "removeFromOrgError": "Could not remove the member from the company",
+    "twoFactorCounter": "2FA: {{on}}/{{total}}",
+    "twoFactorOn": "Two-factor authentication on"
   },
   "groups": {
     "title": "User Groups",

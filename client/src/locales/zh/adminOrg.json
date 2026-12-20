@@ -57,7 +57,9 @@
     "removeFromOrgTitle": "从本公司移除（其账号及其他公司不受影响）",
     "removeFromOrgConfirm": "将 {{name}} 从本公司移除？其将退出本公司的所有频道。",
     "removedFromOrg": "已将 {{name}} 从公司移除",
-    "removeFromOrgError": "无法将成员从公司移除"
+    "removeFromOrgError": "无法将成员从公司移除",
+    "twoFactorCounter": "2FA：{{on}}/{{total}}",
+    "twoFactorOn": "已开启两步验证"
   },
   "groups": {
     "title": "用户组",
