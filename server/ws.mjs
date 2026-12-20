@@ -30,6 +30,7 @@ import {
   populateSheetYdoc,
   projectYjsToSheetRow,
 } from './utils/sheetYjs.mjs';
+import { checkProtectedRangeEdits } from './utils/sheetXlsx.mjs';
 
 let wss = null;
 let wsDeps = {
@@ -343,8 +344,9 @@ function authorizeCollabJoin(socket, roomType, entityId) {
         return { allowed: false, error: 'Bạn không có quyền truy cập bảng tính này' };
       }
       const canWrite = (level === 'edit' || level === 'owner') && user?.role_key !== 'guest';
+      const isOwnerOrAdmin = level === 'owner' || user?.role_key === 'admin' || row.owner_id === user?.id;
       notifyCollabJoin('sheet', row, user, canWrite);
-      return { allowed: true, canWrite, orgId };
+      return { allowed: true, canWrite, isOwnerOrAdmin, orgId };
     }
   } else if (roomType === 'base') {
     const row = wsDeps.db.prepare('SELECT * FROM base_tables WHERE id = ?').get(entityId);
@@ -882,6 +884,7 @@ export function attachWebSocket(server, deps = {}) {
             name: socket.user?.name || 'Thành viên',
             color: COLLAB_COLORS[colorIdx],
             canWrite: access.canWrite,
+            isOwnerOrAdmin: Boolean(access.isOwnerOrAdmin),
             activeId: null,
             activeLabel: null,
           });
@@ -952,6 +955,61 @@ export function attachWebSocket(server, deps = {}) {
             return;
           }
           const bytes = Buffer.from(updateB64, 'base64');
+          if (roomType === 'sheet' && !peerMeta.isOwnerOrAdmin) {
+            const existingTabs = extractTabsFromSheetYdoc(room.ydoc) || [];
+            const hasProtected = existingTabs.some(
+              (t) => Array.isArray(t?.protectedRanges) && t.protectedRanges.length > 0,
+            );
+            if (hasProtected) {
+              let guard = { ok: true };
+              const cloneDoc = new Y.Doc();
+              try {
+                Y.applyUpdate(cloneDoc, Y.encodeStateAsUpdate(room.ydoc));
+                Y.applyUpdate(cloneDoc, new Uint8Array(bytes));
+                const nextTabs = extractTabsFromSheetYdoc(cloneDoc) || [];
+                guard = checkProtectedRangeEdits({
+                  existingTabs,
+                  nextTabs,
+                  userId: socket.userId,
+                  isOwnerOrAdmin: false,
+                });
+              } finally {
+                cloneDoc.destroy();
+              }
+              if (!guard.ok) {
+                const stateB64 = Buffer.from(Y.encodeStateAsUpdate(room.ydoc)).toString('base64');
+                sendJson(socket, 'collab:reset', {
+                  roomType: 'sheet',
+                  entityId,
+                  title: room.ydoc.getMap('meta')?.get('title') ?? null,
+                  tabs: existingTabs,
+                  locale: room.ydoc.getMap('meta')?.get('locale') ?? 'vi',
+                  updateB64: stateB64,
+                  resetEpoch: currentEpoch,
+                });
+                sendJson(socket, 'collab:sync', {
+                  roomType: 'sheet',
+                  entityId,
+                  selfPeerId: socket.peerId,
+                  canWrite: peerMeta.canWrite,
+                  resetEpoch: currentEpoch,
+                  updateB64: stateB64,
+                });
+                sendJson(socket, 'collab:denied', {
+                  roomType: 'sheet',
+                  entityId,
+                  reason: guard.reason || 'protected_range',
+                  coord: guard.coord || null,
+                  range: guard.range || null,
+                  error:
+                    guard.reason === 'cannot_remove_lock'
+                      ? 'Không thể xóa hoặc sửa quy tắc khóa vùng của người khác'
+                      : 'Vùng ô này đang được khóa, không thể chỉnh sửa',
+                });
+                return;
+              }
+            }
+          }
           Y.applyUpdate(room.ydoc, new Uint8Array(bytes));
           room.lastEditorId = socket.userId;
           schedulePersistCollabRoom(roomKey, room);

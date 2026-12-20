@@ -1117,7 +1117,10 @@ export interface SheetCell {
   wrap?: boolean;
   fontSize?: number;
   align?: 'left' | 'center' | 'right';
-  fmt?: 'text' | 'number' | 'vnd' | 'pct';
+  fmt?: 'text' | 'number' | 'vnd' | 'pct' | 'date';
+  decimals?: number;
+  dateFormat?: 'dd/MM/yyyy' | 'yyyy-MM-dd' | 'dd/MM/yyyy HH:mm';
+  border?: { top?: string; right?: string; bottom?: string; left?: string };
   bg?: string;
   color?: string;
 }
@@ -1136,6 +1139,26 @@ export interface SheetCellComment {
   updated_at: string;
 }
 
+export interface SheetMergeRange {
+  start: string;
+  end: string;
+}
+
+export interface SheetDataValidation {
+  range: string;
+  type: 'list';
+  options: string[];
+  allowCustom?: boolean;
+}
+
+export interface SheetProtectedRange {
+  id: string;
+  range: string;
+  label?: string;
+  ownerId?: string;
+  lockedByName?: string;
+}
+
 export interface SheetTab {
   id: string;
   name: string;
@@ -1145,6 +1168,9 @@ export interface SheetTab {
   frozenCols?: number;
   conditionalRules?: SheetConditionalRule[];
   comments?: Record<string, SheetCellComment>;
+  merges?: SheetMergeRange[];
+  validations?: SheetDataValidation[];
+  protectedRanges?: SheetProtectedRange[];
 }
 
 export interface SpreadsheetDoc {
