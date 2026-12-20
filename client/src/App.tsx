@@ -958,6 +958,7 @@ function MainWorkspaceApp() {
           approvals={ws.approvals}
           hasOlderApprovals={ws.approvalsHasMore}
           onLoadOlderApprovals={ws.loadOlderApprovals}
+          onEnsureApproval={ws.ensureApprovalLoaded}
           users={ws.users}
           cloudFiles={ws.cloudFiles}
           currentUserId={ws.currentUserId}
