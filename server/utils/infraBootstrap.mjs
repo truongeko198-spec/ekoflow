@@ -134,7 +134,7 @@ export function getInfraReadinessReport({ db, dataDir }) {
     journalMode = db.prepare('PRAGMA journal_mode').get()?.journal_mode || journalMode;
     const qc = db.prepare('PRAGMA quick_check').get();
     sqliteOk = qc?.quick_check === 'ok';
-    const ftsCnt = db.prepare("SELECT COUNT(*) as c FROM sqlite_master WHERE type='table' AND name IN ('fts_messages', 'fts_docs', 'fts_tasks', 'fts_emails')").get()?.c || 0;
+    const ftsCnt = db.prepare("SELECT COUNT(*) as c FROM sqlite_master WHERE type='table' AND name IN ('messages_fts', 'fts_docs', 'fts_tasks', 'fts_emails')").get()?.c || 0;
     ftsReady = ftsCnt >= 4;
   } catch {}
 
