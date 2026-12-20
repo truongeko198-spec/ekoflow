@@ -1281,6 +1281,27 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
 
         {settingsTab === 'devices' && (
           <div className="space-y-2" data-testid="settings-devices-list">
+            {sessions.filter((s) => !s.is_current).length > 0 && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  data-testid="settings-sign-out-others"
+                  onClick={async () => {
+                    if (!window.confirm(t('devices.signOutOthersConfirm'))) return;
+                    try {
+                      await api.revokeMyOtherSessions();
+                      await loadSessions();
+                    } catch (err: any) {
+                      window.alert(err?.message || t('devices.signOutOthersError'));
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg border text-xs font-semibold text-[#DC2626] cursor-pointer hover:bg-[var(--bg-hover)]"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  {t('devices.signOutOthers')}
+                </button>
+              </div>
+            )}
             {sessionsLoading ? (
               <div className="text-xs py-4 text-center text-[var(--text-muted)]">{t('devices.loading')}</div>
             ) : sessions.length === 0 ? (

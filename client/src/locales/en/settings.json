@@ -115,7 +115,10 @@
     "empty": "No active sessions.",
     "currentBadge": "Current",
     "sessionMeta": "IP: {{ip}} · Active {{date}} {{time}}",
-    "revokeTitle": "Revoke this session"
+    "revokeTitle": "Revoke this session",
+    "signOutOthers": "Sign out other devices",
+    "signOutOthersConfirm": "Sign out of every other device? This device stays signed in.",
+    "signOutOthersError": "Could not sign out other devices"
   },
   "notifications": {
     "pushTitle": "Push notifications on this device",

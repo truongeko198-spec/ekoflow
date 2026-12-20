@@ -115,7 +115,10 @@
     "empty": "暂无活跃会话。",
     "currentBadge": "当前设备",
     "sessionMeta": "IP: {{ip}} · 活跃于 {{date}} {{time}}",
-    "revokeTitle": "注销此会话"
+    "revokeTitle": "注销此会话",
+    "signOutOthers": "退出其他设备",
+    "signOutOthersConfirm": "退出所有其他设备？本设备保持登录。",
+    "signOutOthersError": "无法退出其他设备"
   },
   "notifications": {
     "pushTitle": "本设备推送通知",
