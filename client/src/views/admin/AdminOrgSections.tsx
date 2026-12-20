@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowRightLeft,
   Building2,
+  ShieldCheck,
   Check,
   Copy,
   Download,
@@ -255,6 +256,17 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               >
                 {t('members.seatCounter', { used: usedSeats, max: maxSeats })}
               </span>
+              <span
+                className="px-2.5 py-1 rounded-lg border text-[11px] font-semibold font-num inline-flex items-center gap-1"
+                style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
+                data-testid="admin-2fa-counter"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                {t('members.twoFactorCounter', {
+                  on: data.users.filter((u) => u.active && u.id !== 'u-ekobot' && u.totp_enabled).length,
+                  total: data.users.filter((u) => u.active && u.id !== 'u-ekobot').length,
+                })}
+              </span>
               <button
                 type="button"
                 onClick={() => {
@@ -411,7 +423,14 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                             {u.avatar_initials}
                           </div>
                           <div>
-                            <div className="font-semibold">{u.name}</div>
+                            <div className="font-semibold flex items-center gap-1">
+                              {u.name}
+                              {u.totp_enabled && (
+                                <span title={t('members.twoFactorOn')} data-testid={`member-2fa-${u.id}`}>
+                                  <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{u.role} · {u.department}</div>
                           </div>
                         </div>
