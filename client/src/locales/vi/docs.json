@@ -105,6 +105,21 @@
     "toasts": {
       "docSaved": "Đã lưu tài liệu"
     },
+    "offline": {
+      "savedPending": "Đã lưu ngoại tuyến — chờ có mạng để đồng bộ",
+      "viewingCached": "Đang xem bản lưu trên máy",
+      "synced": "Đã đồng bộ tài liệu trực tuyến",
+      "conflict409": "Tài liệu trên máy chủ đã thay đổi khi bạn ngoại tuyến. Chọn giữ bản sửa bằng cách lưu thành bản sao hoặc ghi đè.",
+      "conflict403": "Bạn không còn quyền ghi đè lên tài liệu gốc sau khi có mạng lại. Bạn có thể lưu bản sửa ngoại tuyến thành một bản sao mới.",
+      "conflictRejected": "Máy chủ không nhận bản sửa ngoại tuyến của tài liệu này (mã {{status}}), có thể tài liệu đã bị xóa. Bản sửa vẫn được giữ trên máy: hãy lưu thành bản sao.",
+      "saveAsCopy": "Lưu thành bản sao",
+      "overwrite": "Ghi đè",
+      "copySuffix": "Bản sao ngoại tuyến",
+      "resolving": "Đang xử lý...",
+      "conflictResolvedCopy": "Đã lưu bản sửa ngoại tuyến thành bản sao mới",
+      "conflictResolvedOverwrite": "Đã ghi đè bản sửa ngoại tuyến lên máy chủ",
+      "conflictResolveError": "Không thể xử lý xung đột đồng bộ"
+    },
     "blocks": {
       "insertTitle": "Chèn block (+ hoặc gõ /)",
       "deleteBlock": "Xóa khối",

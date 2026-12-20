@@ -44,7 +44,18 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, getServerBaseUrl } from '../api';
+import {
+  getEntityOutboxItem,
+  hasPendingEntityOutbox,
+  loadSheetCache,
+  loadSheetsListCache,
+  removeOutbox,
+  saveSheetCache,
+  saveSheetsListCache,
+  upsertEntityOutboxItem,
+  type OfflineOutboxItem,
+} from '../utils/offlineStore';
 import { formatDate, formatNumber, getIntlLocale } from '../utils/fmt';
 import { useCollabRoom } from '../hooks/useCollabRoom';
 import {
@@ -218,6 +229,10 @@ export const SheetView: React.FC<SheetViewProps> = ({
   const [editOriginalValue, setEditOriginalValue] = useState<string>('');
   const [fillPreviewRange, setFillPreviewRange] = useState<{ r1: number; r2: number; c1: number; c2: number } | null>(null);
   const [metaSaveState, setMetaSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [offlinePending, setOfflinePending] = useState(false);
+  const [loadedFromOffline, setLoadedFromOffline] = useState(false);
+  const [offlineConflict, setOfflineConflict] = useState<OfflineOutboxItem | null>(null);
+  const [resolvingConflict, setResolvingConflict] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [snapshots, setSnapshots] = useState<SheetSnapshot[]>([]);
@@ -288,38 +303,116 @@ export const SheetView: React.FC<SheetViewProps> = ({
   };
 
   useEffect(() => {
-    setList(spreadsheets);
-    if (!selectedSheetId && spreadsheets[0]?.id) {
-      setSelectedSheetId(spreadsheets[0].id);
+    const srvKey = getServerBaseUrl() || 'local';
+    if (spreadsheets.length > 0) {
+      setList(spreadsheets);
+      void saveSheetsListCache(srvKey, spreadsheets);
+      if (!selectedSheetId && spreadsheets[0]?.id) {
+        setSelectedSheetId(spreadsheets[0].id);
+      }
+      return;
     }
+    loadSheetsListCache(srvKey)
+      .then((cached) => {
+        if (Array.isArray(cached) && cached.length > 0) {
+          setList(cached);
+          if (!selectedSheetId && cached[0]?.id) {
+            setSelectedSheetId(cached[0].id);
+          }
+        }
+      })
+      .catch(() => { /* IndexedDB fallback unavailable */ });
   }, [spreadsheets, selectedSheetId]);
+
+  const applyLoadedSpreadsheet = (loaded: SpreadsheetDoc, fromOffline = false) => {
+    expectedVersionRef.current = Number(loaded.version || 1);
+    pendingSaveDocRef.current = null;
+    setMetaSaveState('saved');
+    setLoadedFromOffline(fromOffline);
+    setDoc(loaded);
+    const firstTab = loaded.tabs?.[0]?.id || 'tab-1';
+    setActiveTabId(firstTab);
+    const initialCells = loaded.tabs?.[0]?.cells || {};
+    const defaultCoord = initialCells['E6'] ? 'E6' : 'A1';
+    setSelectedCoord(defaultCoord);
+    setSelectionAnchor(defaultCoord);
+    setSelectionEnd(defaultCoord);
+    setEditingCoord(null);
+    setFormulaDraft(initialCells[defaultCoord]?.v || '');
+    setUndoStack([]);
+    setRedoStack([]);
+  };
 
   const loadSelectedSheet = (sheetId: string) => {
     if (!sheetId) return;
     setLoadError(null);
-    api
-      .getSheet(sheetId)
-      .then((loaded: SpreadsheetDoc) => {
-        expectedVersionRef.current = Number(loaded.version || 1);
-        pendingSaveDocRef.current = null;
-        setMetaSaveState('saved');
-        setDoc(loaded);
-        const firstTab = loaded.tabs?.[0]?.id || 'tab-1';
-        setActiveTabId(firstTab);
-        const initialCells = loaded.tabs?.[0]?.cells || {};
-        const defaultCoord = initialCells['E6'] ? 'E6' : 'A1';
-        setSelectedCoord(defaultCoord);
-        setSelectionAnchor(defaultCoord);
-        setSelectionEnd(defaultCoord);
-        setEditingCoord(null);
-        setFormulaDraft(initialCells[defaultCoord]?.v || '');
-        setUndoStack([]);
-        setRedoStack([]);
+    const srvKey = getServerBaseUrl() || 'local';
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+    Promise.all([
+      hasPendingEntityOutbox('sheet:patch', sheetId),
+      getEntityOutboxItem('sheet:patch', sheetId),
+    ])
+      .then(async ([hasPending, outboxItem]) => {
+        setOfflinePending(hasPending);
+        setOfflineConflict(outboxItem?.conflict ? outboxItem : null);
+        if (isOffline || hasPending) {
+          const cached = await loadSheetCache(srvKey, sheetId);
+          if (cached) {
+            applyLoadedSpreadsheet(cached, true);
+            return;
+          }
+          if (isOffline) {
+            setLoadError(t('errors.loadError'));
+            return;
+          }
+        }
+        try {
+          const loaded: SpreadsheetDoc = await api.getSheet(sheetId);
+          void saveSheetCache(srvKey, loaded);
+          applyLoadedSpreadsheet(loaded, false);
+        } catch (err: any) {
+          if (!err?.status) {
+            const cached = await loadSheetCache(srvKey, sheetId);
+            if (cached) {
+              applyLoadedSpreadsheet(cached, true);
+              return;
+            }
+          }
+          setLoadError(err?.message || t('errors.loadError'));
+        }
       })
       .catch((err: any) => {
         setLoadError(err?.message || t('errors.loadError'));
       });
   };
+
+  useEffect(() => {
+    const onSynced = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (detail?.kind === 'sheet:patch' && detail?.entityId === doc?.id) {
+        setOfflinePending(false);
+        setLoadedFromOffline(false);
+        setOfflineConflict(null);
+        if (detail?.data?.version) {
+          expectedVersionRef.current = Number(detail.data.version);
+        }
+        showToast(t('offline.synced'));
+      }
+    };
+    const onConflict = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (detail?.kind === 'sheet:patch' && detail?.entityId === doc?.id && detail?.item) {
+        setOfflinePending(true);
+        setOfflineConflict(detail.item);
+      }
+    };
+    window.addEventListener('ekoflow:offline-synced', onSynced);
+    window.addEventListener('ekoflow:offline-conflict', onConflict);
+    return () => {
+      window.removeEventListener('ekoflow:offline-synced', onSynced);
+      window.removeEventListener('ekoflow:offline-conflict', onConflict);
+    };
+  }, [doc?.id]);
 
   useEffect(() => {
     if (!selectedSheetId) return;
@@ -686,6 +779,19 @@ export const SheetView: React.FC<SheetViewProps> = ({
     const pending = pendingSaveDocRef.current;
     if (!pending) return true;
     pendingSaveDocRef.current = null;
+    const srvKey = getServerBaseUrl() || 'local';
+    void saveSheetCache(srvKey, pending);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await upsertEntityOutboxItem('sheet:patch', pending.id, {
+        title: pending.title,
+        locale: pending.locale || 'vi',
+        tabs: pending.tabs,
+        expected_version: expectedVersionRef.current,
+      });
+      setOfflinePending(true);
+      setMetaSaveState('saved');
+      return true;
+    }
     setMetaSaveState('saving');
     try {
       const tabsMeta = (pending.tabs || []).map(({ cells: _omitCells, ...meta }) => meta);
@@ -696,9 +802,21 @@ export const SheetView: React.FC<SheetViewProps> = ({
         expected_version: expectedVersionRef.current,
       });
       expectedVersionRef.current = Number(updated.version || expectedVersionRef.current + 1);
+      void saveSheetCache(srvKey, updated);
       setMetaSaveState('saved');
       return true;
     } catch (err: any) {
+      if (!err?.status) {
+        await upsertEntityOutboxItem('sheet:patch', pending.id, {
+          title: pending.title,
+          locale: pending.locale || 'vi',
+          tabs: pending.tabs,
+          expected_version: expectedVersionRef.current,
+        });
+        setOfflinePending(true);
+        setMetaSaveState('saved');
+        return true;
+      }
       if (err?.status === 409 && err?.latest) {
         expectedVersionRef.current = Number(err.latest.version || err.current_version || expectedVersionRef.current);
         setDoc(err.latest);
@@ -748,7 +866,18 @@ export const SheetView: React.FC<SheetViewProps> = ({
       }, 'local');
     } catch {}
     const nextTabs = tabs.map((t) => (t.id === currentTab.id ? { ...t, cells: nextCells } : t));
-    setDoc((prev) => (prev ? { ...prev, tabs: nextTabs } : prev));
+    const nextDoc = { ...doc, tabs: nextTabs, updated_at: new Date().toISOString() };
+    setDoc(nextDoc);
+    const srvKey = getServerBaseUrl() || 'local';
+    void saveSheetCache(srvKey, nextDoc);
+    if ((typeof navigator !== 'undefined' && !navigator.onLine) || !(window as any).__ekoflowWsOpen) {
+      void upsertEntityOutboxItem('sheet:patch', doc.id, {
+        title: doc.title,
+        locale: doc.locale || 'vi',
+        tabs: nextTabs,
+        expected_version: expectedVersionRef.current,
+      }).then(() => setOfflinePending(true));
+    }
   }
 
   function updateTabMeta(patch: Partial<SheetTab>) {
@@ -1649,7 +1778,21 @@ export const SheetView: React.FC<SheetViewProps> = ({
                 style={{ color: 'var(--text-primary)' }}
               />
               <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-                {effectiveSaveStatus === 'disconnected' ? (
+                {offlinePending ? (
+                  <span
+                    data-testid="sheet-save-status"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  >
+                    <WifiOff className="w-3 h-3" /> {t('offline.savedPending')}
+                  </span>
+                ) : loadedFromOffline ? (
+                  <span
+                    data-testid="sheet-save-status"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  >
+                    <WifiOff className="w-3 h-3" /> {t('offline.viewingCached')}
+                  </span>
+                ) : effectiveSaveStatus === 'disconnected' ? (
                   <span
                     data-testid="sheet-save-status"
                     className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300"
@@ -1796,6 +1939,98 @@ export const SheetView: React.FC<SheetViewProps> = ({
         <section className="flex-1 flex flex-col overflow-hidden min-w-0">
           {doc ? (
             <>
+              {offlineConflict?.conflict && (
+                <div
+                  data-testid="sheet-offline-conflict-banner"
+                  className="shrink-0 px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border-amber-500/30 text-xs"
+                >
+                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-medium">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>
+                      {offlineConflict.conflict.status === 403
+                        ? t('offline.conflict403')
+                        : offlineConflict.conflict.status === 409
+                          ? t('offline.conflict409')
+                          : t('offline.conflictRejected', { status: offlineConflict.conflict.status })}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      data-testid="sheet-conflict-copy-btn"
+                      disabled={resolvingConflict}
+                      onClick={async () => {
+                        if (!offlineConflict?.id) return;
+                        setResolvingConflict(true);
+                        try {
+                          const p = offlineConflict.payload || {};
+                          const copyTitle = `${String(p.title || doc.title)} (${t('offline.copySuffix')})`;
+                          const created: any = await api.createSheet({
+                            title: copyTitle,
+                            folder: doc.folder,
+                            tabs: Array.isArray(p.tabs) ? p.tabs : doc.tabs,
+                            locale: (p.locale || doc.locale || 'vi') as 'vi' | 'en',
+                          });
+                          await removeOutbox(offlineConflict.id);
+                          setOfflineConflict(null);
+                          setOfflinePending(false);
+                          setLoadedFromOffline(false);
+                          window.dispatchEvent(new CustomEvent('ekoflow:offline-conflict-resolved'));
+                          if (created?.id) {
+                            setList((prev) => [created, ...prev]);
+                            setDoc(created);
+                            expectedVersionRef.current = Number(created.version || 1);
+                            setSelectedSheetId(created.id);
+                          }
+                          showToast(t('offline.conflictResolvedCopy'));
+                        } catch (err: any) {
+                          showToast(err?.message || t('offline.conflictResolveError'));
+                        } finally {
+                          setResolvingConflict(false);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-md border border-amber-600/40 bg-white dark:bg-transparent text-amber-900 dark:text-amber-100 font-semibold hover:bg-amber-500/15 cursor-pointer disabled:opacity-50"
+                    >
+                      {resolvingConflict ? t('offline.resolving') : t('offline.saveAsCopy')}
+                    </button>
+                    {offlineConflict.conflict.status === 409 && (
+                      <button
+                        type="button"
+                        data-testid="sheet-conflict-overwrite-btn"
+                        disabled={resolvingConflict}
+                        onClick={async () => {
+                          if (!offlineConflict?.id) return;
+                          setResolvingConflict(true);
+                          try {
+                            const { expected_version: _omitVer, ...overwriteBody } = offlineConflict.payload || {};
+                            const updated: any = await api.patchSheet(doc.id, overwriteBody);
+                            const srvKey = getServerBaseUrl() || 'local';
+                            if (updated?.id) {
+                              setDoc(updated);
+                              setList((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+                              expectedVersionRef.current = Number(updated.version || expectedVersionRef.current + 1);
+                              void saveSheetCache(srvKey, updated);
+                            }
+                            await removeOutbox(offlineConflict.id);
+                            setOfflineConflict(null);
+                            setOfflinePending(false);
+                            setLoadedFromOffline(false);
+                            window.dispatchEvent(new CustomEvent('ekoflow:offline-conflict-resolved'));
+                            showToast(t('offline.conflictResolvedOverwrite'));
+                          } catch (err: any) {
+                            showToast(err?.message || t('offline.conflictResolveError'));
+                          } finally {
+                            setResolvingConflict(false);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-md bg-amber-600 text-white font-semibold hover:bg-amber-700 cursor-pointer disabled:opacity-50"
+                      >
+                        {resolvingConflict ? t('offline.resolving') : t('offline.overwrite')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
               {/* Single-Row Enterprise Formatting Ribbon */}
               <div
                 data-testid="sheet-formatting-ribbon"
