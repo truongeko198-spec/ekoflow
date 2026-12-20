@@ -103,6 +103,7 @@ import { createTaskTemplatesRouter } from './routes/taskTemplates.mjs';
 import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './routes/taskLists.mjs';
 import { createAdminExportRouter } from './routes/adminExport.mjs';
 import { csvCell, csvRow } from './utils/csvExport.mjs';
+import { resolveCloudFileRefs, sendCloudRefError } from './utils/cloudFileRefs.mjs';
 import { createTaskStatusesRouter, resolveStatusForTask, normalizeStatusCategory } from './routes/taskStatuses.mjs';
 import {
   TASK_HIDDEN_ERROR,
@@ -3130,8 +3131,10 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     is_silent = false,
   } = req.body || {};
   if (messageTooLong(res, content)) return;
+  const cloudRefs = resolveCloudFileRefs(db, { user: req.user, orgId: getUserOrgId(req), refs: cloud_files });
+  if (!cloudRefs.ok) return sendCloudRefError(res, cloudRefs);
 
-  if (!content.trim() && !card_type && (!attachments || attachments.length === 0) && (!cloud_files || cloud_files.length === 0)) {
+  if (!content.trim() && !card_type && (!attachments || attachments.length === 0) && cloudRefs.refs.length === 0) {
     return res.status(400).json({ error: 'Nội dung tin nhắn trống' });
   }
 
@@ -3192,7 +3195,7 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     card_type,
     card_payload ? JSON.stringify(card_payload) : null,
     JSON.stringify(attachments || []),
-    JSON.stringify(cloud_files || []),
+    JSON.stringify(cloudRefs.refs),
     JSON.stringify(mentionIds),
     '{}',
     0,
@@ -4128,6 +4131,8 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
 
   const id = `task-${uuid().slice(0, 8)}`;
   const orgId = getUserOrgId(req);
+  const taskCloudRefs = resolveCloudFileRefs(db, { user: req.user, orgId, refs: cloud_files });
+  if (!taskCloudRefs.ok) return sendCloudRefError(res, taskCloudRefs);
   const createdAt = new Date().toISOString();
   const completedAt = status === 'done' ? createdAt : null;
 
@@ -4207,7 +4212,7 @@ app.post('/api/tasks', requirePermission(db, 'task:write'), (req, res) => {
     null,
     JSON.stringify(tags),
     JSON.stringify(normalizedSubs),
-    JSON.stringify(cloud_files),
+    JSON.stringify(taskCloudRefs.refs),
     project_id || 'proj-ekotech',
     effectiveSourceChannelId,
     effectiveSourceMessageId,
@@ -4491,6 +4496,12 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
   const existing = loadEditableTask(req, res, req.params.id);
   if (!existing) return;
   const b = req.body || {};
+  let nextTaskCloudRefs = null;
+  if (b.cloud_files !== undefined) {
+    const resolved = resolveCloudFileRefs(db, { user: req.user, orgId, refs: b.cloud_files, previous: parseJson(existing.cloud_files_json, []) });
+    if (!resolved.ok) return sendCloudRefError(res, resolved);
+    nextTaskCloudRefs = resolved.refs;
+  }
   if (b.visibility !== undefined) {
     if (!TASK_VISIBILITIES.includes(String(b.visibility))) {
       return res.status(400).json({ error: 'Chế độ hiển thị công việc không hợp lệ' });
@@ -4640,7 +4651,7 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
     nextReminderSentAt,
     b.tags !== undefined ? JSON.stringify(b.tags) : existing.tags_json,
     JSON.stringify(nextSubs),
-    b.cloud_files !== undefined ? JSON.stringify(b.cloud_files) : (existing.cloud_files_json || '[]'),
+    nextTaskCloudRefs ? JSON.stringify(nextTaskCloudRefs) : (existing.cloud_files_json || '[]'),
     b.project_id !== undefined ? b.project_id : (existing.project_id || 'proj-ekotech'),
     nextRecurrenceRule,
     JSON.stringify(nextRecCfg),
@@ -4762,7 +4773,7 @@ app.patch('/api/tasks/:id', requirePermission(db, 'task:write'), (req, res) => {
       meta: { total: nextSubs.length, done: nextSubs.filter((s) => s.done).length },
     });
   }
-  if (b.cloud_files !== undefined && String(existing.cloud_files_json || '[]') !== JSON.stringify(b.cloud_files)) {
+  if (nextTaskCloudRefs && String(existing.cloud_files_json || '[]') !== JSON.stringify(nextTaskCloudRefs)) {
     const oldFiles = parseJson(existing.cloud_files_json, []);
     const newFiles = Array.isArray(b.cloud_files) ? b.cloud_files : [];
     const diffSummary =
@@ -5105,7 +5116,9 @@ app.post('/api/tasks/:id/comments', requireAuth, (req, res) => {
   if (!visibleFound) return;
   const existing = visibleFound.row;
   const content = String(req.body?.content || '').trim();
-  const attachments = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
+  const resolvedAttachments = resolveCloudFileRefs(db, { user: req.user, orgId, refs: req.body?.attachments, max: 10 });
+  if (!resolvedAttachments.ok) return sendCloudRefError(res, resolvedAttachments);
+  const attachments = resolvedAttachments.refs;
   if (!content && attachments.length === 0) {
     return res.status(400).json({ error: 'Nội dung bình luận hoặc tệp đính kèm không được trống' });
   }
@@ -5156,9 +5169,12 @@ app.patch('/api/tasks/:id/comments/:commentId', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'Chỉ tác giả mới được chỉnh sửa bình luận này' });
   }
   const nextContent = req.body?.content !== undefined ? String(req.body.content).trim() : cRow.content;
-  const nextAttachments = req.body?.attachments !== undefined
-    ? (Array.isArray(req.body.attachments) ? req.body.attachments : [])
-    : parseJson(cRow.attachments_json, []);
+  let nextAttachments = parseJson(cRow.attachments_json, []);
+  if (req.body?.attachments !== undefined) {
+    const resolved = resolveCloudFileRefs(db, { user: req.user, orgId, refs: req.body.attachments, previous: nextAttachments, max: 10 });
+    if (!resolved.ok) return sendCloudRefError(res, resolved);
+    nextAttachments = resolved.refs;
+  }
   if (!nextContent && nextAttachments.length === 0) {
     return res.status(400).json({ error: 'Nội dung bình luận không được trống' });
   }
@@ -5698,6 +5714,8 @@ app.post('/api/docs', requirePermission(db, 'notes:write'), (req, res) => {
   } = req.body || {};
   const id = `doc-${uuid().slice(0, 8)}`;
   const orgId = getUserOrgId(req);
+  const docCloudRefs = resolveCloudFileRefs(db, { user: req.user, orgId, refs: cloud_files });
+  if (!docCloudRefs.ok) return sendCloudRefError(res, docCloudRefs);
   const now = new Date().toISOString();
   const safeVis = ['org', 'restricted', 'private'].includes(visibility) ? visibility : 'org';
   const safeOrgAccess = org_access === 'edit' ? 'edit' : 'view';
@@ -5710,7 +5728,7 @@ app.post('/api/docs', requirePermission(db, 'notes:write'), (req, res) => {
     ? encryptField(rawBlocksJson, { db, orgId, aad: `doc:${id}` })
     : rawBlocksJson;
   db.prepare(`INSERT INTO docs (id,org_id,title,emoji,category,cover_gradient,blocks_json,author_id,visibility,org_access,updated_at,created_at,doc_type,folder,tags_json,pinned,cloud_files_json,current_version,parent_id,full_width,show_cover,location_space,starred,last_opened_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(id, orgId, title, emoji, category, cover_gradient, storedBlocksJson, req.user.id, safeVis, safeOrgAccess, now, now, doc_type === 'note' ? 'note' : 'wiki', folder || category, JSON.stringify(tags), pinned ? 1 : 0, JSON.stringify(cloud_files), 1, parent_id || null, full_width ? 1 : 0, show_cover ? 1 : 0, location_space || 'drive', starred ? 1 : 0, now);
+    .run(id, orgId, title, emoji, category, cover_gradient, storedBlocksJson, req.user.id, safeVis, safeOrgAccess, now, now, doc_type === 'note' ? 'note' : 'wiki', folder || category, JSON.stringify(tags), pinned ? 1 : 0, JSON.stringify(docCloudRefs.refs), 1, parent_id || null, full_width ? 1 : 0, show_cover ? 1 : 0, location_space || 'drive', starred ? 1 : 0, now);
   db.prepare('INSERT INTO doc_revisions (id,doc_id,version_num,title,blocks_json,editor_id,summary,created_at) VALUES (?,?,?,?,?,?,?,?)')
     .run(`rev-${uuid().slice(0, 8)}`, id, 1, title, rawBlocksJson, req.user.id, 'Khởi tạo tài liệu', now);
   resetDocYjsRoom({ db, orgId, docId: id, title, blocks });
@@ -5740,8 +5758,14 @@ app.patch('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => {
   if (level !== 'edit' && level !== 'owner') {
     return res.status(403).json({ error: 'Bạn chỉ có quyền xem/bình luận, không được chỉnh sửa tài liệu này' });
   }
-  recordAdminPrivateAccess(db, { kind: 'doc', row: existing, user: req.user, mode: 'edit', via: 'api', notify: notifyAdminPrivateEdit });
   const b = req.body || {};
+  let nextDocCloudRefs = null;
+  if (b.cloud_files !== undefined) {
+    const resolved = resolveCloudFileRefs(db, { user: req.user, orgId, refs: b.cloud_files, previous: parseJson(existing.cloud_files_json, []) });
+    if (!resolved.ok) return sendCloudRefError(res, resolved);
+    nextDocCloudRefs = resolved.refs;
+  }
+  recordAdminPrivateAccess(db, { kind: 'doc', row: existing, user: req.user, mode: 'edit', via: 'api', notify: notifyAdminPrivateEdit });
   const currVer = Number(existing.current_version || 1);
   if (b.expected_version !== undefined && Number(b.expected_version) !== currVer) {
     return res.status(409).json({
@@ -5782,7 +5806,7 @@ app.patch('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => {
       b.starred !== undefined ? (b.starred ? 1 : 0) : (existing.starred || 0),
       b.location_space ?? existing.location_space ?? 'drive',
       b.last_opened_at ?? existing.last_opened_at ?? existing.updated_at,
-      b.cloud_files !== undefined ? JSON.stringify(b.cloud_files) : (existing.cloud_files_json || '[]'),
+      nextDocCloudRefs ? JSON.stringify(nextDocCloudRefs) : (existing.cloud_files_json || '[]'),
       b.parent_id !== undefined ? b.parent_id : (existing.parent_id || null),
       b.full_width !== undefined ? (b.full_width ? 1 : 0) : (existing.full_width || 0),
       b.show_cover !== undefined ? (b.show_cover ? 1 : 0) : (existing.show_cover || 0),

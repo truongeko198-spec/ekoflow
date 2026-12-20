@@ -126,8 +126,15 @@ async function run() {
       await admin.client.patch(`/api/tasks/${taskId1}`, {
         subtasks: [{ id: 'sub-r26-1', text: 'Kiểm tra đầu ra', done: false }],
       });
+      const spec = await admin.client.post('/api/cloud/files/create-text', {
+        name: 'Spec-R26.pdf',
+        mime_type: 'application/pdf',
+        content: 'Spec R26',
+        visibility: 'team',
+      });
+      assert.equal(spec.status, 201);
       await admin.client.patch(`/api/tasks/${taskId1}`, {
-        cloud_files: [{ id: 'cf-r26', name: 'Spec-R26.pdf', mime_type: 'application/pdf', size_bytes: 1024 }],
+        cloud_files: [{ id: spec.data.file.id, name: 'Spec-R26.pdf', mime_type: 'application/pdf', size_bytes: 1024 }],
       });
 
       const details = await admin.client.get(`/api/tasks/${taskId1}/details`);
@@ -154,10 +161,17 @@ async function run() {
       const beforeTask = await admin.client.get(`/api/tasks/${taskId1}/details`);
       assert.ok(!(beforeTask.data.task.follower_ids || []).includes(thaovy.user.id));
 
+      const shot = await ducminh.client.post('/api/cloud/files/create-text', {
+        name: 'Screenshot.png',
+        mime_type: 'image/png',
+        content: 'png',
+        visibility: 'team',
+      });
+      assert.equal(shot.status, 201);
       const cRes = await ducminh.client.post(`/api/tasks/${taskId1}/comments`, {
         content: 'Nhờ @Thảo Vy kiểm tra giúp tệp này nhé',
         mentions: [thaovy.user.id],
-        attachments: [{ id: 'att-r26-1', name: 'Screenshot.png', mime_type: 'image/png', size_bytes: 2048 }],
+        attachments: [{ id: shot.data.file.id, name: 'Screenshot.png', mime_type: 'image/png', size_bytes: 2048 }],
       });
       assert.equal(cRes.status, 201, `Comment failed: ${JSON.stringify(cRes.data)}`);
       const commentId = cRes.data.comment.id;
