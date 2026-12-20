@@ -336,5 +336,13 @@
     "cleared": "Đã tắt giới hạn mạng",
     "currentIp": "Địa chỉ hiện tại của bạn: {{ip}}",
     "addCurrent": "Thêm địa chỉ này"
+  },
+  "uploadPolicy": {
+    "title": "Chặn loại tệp khi tải lên",
+    "executablesHint": "Áp dụng cho tệp gửi trong chat và tải lên Cloud.",
+    "blockExecutables": "Chặn tệp chạy được (.exe, .bat, .js...)",
+    "extraTitle": "Đuôi tệp chặn thêm, cách nhau bằng dấu phẩy",
+    "save": "Lưu",
+    "saved": "Đã cập nhật quy định tải tệp"
   }
 }

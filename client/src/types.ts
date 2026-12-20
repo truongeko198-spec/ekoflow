@@ -77,6 +77,8 @@ export interface Organization {
     chat_recall_window_minutes?: number;
     chat_edit_window_minutes?: number;
     login_ip_allowlist?: string[];
+    upload_block_executables?: boolean;
+    upload_blocked_extensions?: string[];
     require_2fa?: 'off' | 'admins' | 'all';
   };
   updated_at: string;

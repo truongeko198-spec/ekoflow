@@ -22,6 +22,7 @@ import { describeDevice } from '../utils/deviceLabel.mjs';
 import { ipMatchesAllowlist, normalizeAllowlist } from '../utils/ipAllowlist.mjs';
 import { normalizeSessionTtlDays, normalizeTwoFactorMode } from '../utils/orgSecurityPolicy.mjs';
 import { DEFAULT_EDIT_WINDOW_MINUTES, DEFAULT_RECALL_WINDOW_MINUTES, normalizeWindowMinutes } from '../utils/messageWindows.mjs';
+import { normalizeBlockedExtensions } from '../utils/uploadPolicy.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { getCloudStats } from '../cloud.mjs';
 import { disconnectRevokedSessions } from '../ws.mjs';
@@ -393,6 +394,16 @@ export function createEnterpriseRouter({ db, broadcast }) {
       }
       if ('chat_edit_window_minutes' in policies) {
         nextPolicies.chat_edit_window_minutes = normalizeWindowMinutes(policies.chat_edit_window_minutes, DEFAULT_EDIT_WINDOW_MINUTES);
+      }
+      if ('upload_block_executables' in policies) {
+        nextPolicies.upload_block_executables = Boolean(policies.upload_block_executables);
+      }
+      if ('upload_blocked_extensions' in policies) {
+        const { extensions, invalid } = normalizeBlockedExtensions(policies.upload_blocked_extensions);
+        if (invalid.length) {
+          return res.status(400).json({ error: `Đuôi tệp không hợp lệ: ${invalid.slice(0, 5).join(', ')}`, code: 'UPLOAD_EXT_INVALID', invalid });
+        }
+        nextPolicies.upload_blocked_extensions = extensions;
       }
     }
     const now = new Date().toISOString();

@@ -106,6 +106,7 @@ import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './route
 import { createAdminExportRouter } from './routes/adminExport.mjs';
 import { csvCell, csvRow } from './utils/csvExport.mjs';
 import { resolveCloudFileRefs, sendCloudRefError } from './utils/cloudFileRefs.mjs';
+import { blockedUploadExtension, readUploadPolicy, uploadBlockedResponse } from './utils/uploadPolicy.mjs';
 import { createTaskStatusesRouter, resolveStatusForTask, normalizeStatusCategory } from './routes/taskStatuses.mjs';
 import {
   TASK_HIDDEN_ERROR,
@@ -1146,6 +1147,8 @@ app.post('/api/cloud/uploads/init', requirePermission(db, 'cloud:upload'), (req,
   if (!name?.trim() || !Array.isArray(chunk_hashes)) {
     return res.status(400).json({ error: 'Thiếu thông tin tệp cần tải lên' });
   }
+  const initBlockedExt = blockedUploadExtension(name, getOrgUploadPolicy(orgId));
+  if (initBlockedExt) return res.status(400).json(uploadBlockedResponse(initBlockedExt));
   const cleanFolderId = String(folder_id || 'fld-root').trim() || 'fld-root';
   if (cleanFolderId !== 'fld-root') {
     const targetFld = db
@@ -1374,6 +1377,11 @@ app.post('/api/cloud/uploads/:sessionId/complete', requirePermission(db, 'cloud:
 });
 
 // Admin data-loss-prevention switches (Admin > Organization > policies).
+function getOrgUploadPolicy(orgId) {
+  const row = db.prepare('SELECT policies_json FROM organizations WHERE id = ?').get(orgId || 'org-ekotech');
+  return readUploadPolicy(parseJson(row?.policies_json, {}));
+}
+
 function getOrgDlpPolicies(orgId) {
   const row = db.prepare('SELECT policies_json FROM organizations WHERE id = ?').get(orgId || 'org-ekotech');
   const p = parseJson(row?.policies_json, {}) || {};
@@ -1428,6 +1436,8 @@ app.post('/api/cloud/files/create-text', requirePermission(db, 'cloud:upload'), 
   const orgId = getUserOrgId(req);
   const { name, folder_id = 'fld-root', content = '', mime_type = 'text/markdown', visibility = 'team' } = req.body || {};
   if (!name?.trim()) return res.status(400).json({ error: 'Thiếu tên tệp' });
+  const textBlockedExt = blockedUploadExtension(name, getOrgUploadPolicy(orgId));
+  if (textBlockedExt) return res.status(400).json(uploadBlockedResponse(textBlockedExt));
   const cleanFolderId = String(folder_id || 'fld-root').trim() || 'fld-root';
   if (cleanFolderId !== 'fld-root') {
     const targetFld = db
@@ -1533,6 +1543,10 @@ app.patch('/api/cloud/files/:id', requirePermission(db, 'cloud:edit'), (req, res
   if (!canMutateCloudFile(existing, req.user)) return res.status(403).json({ error: 'Bạn không có quyền chỉnh sửa tệp này' });
   const b = req.body || {};
   const name = b.name?.trim() || existing.name;
+  if (name !== existing.name) {
+    const renameBlockedExt = blockedUploadExtension(name, getOrgUploadPolicy(orgId));
+    if (renameBlockedExt) return res.status(400).json(uploadBlockedResponse(renameBlockedExt));
+  }
   let folder_id = existing.folder_id;
   if (b.folder_id !== undefined) {
     const cleanFid = String(b.folder_id || 'fld-root').trim() || 'fld-root';
@@ -3819,6 +3833,14 @@ app.post('/api/upload', requirePermission(db, 'chat:write'), chatUploadQuotaPrec
       try { fs.unlinkSync(f.path); } catch {}
     }
     return res.status(400).json({ error: uploadedFiles.length === 0 ? 'Không có tệp nào' : 'Mỗi lần gửi tối đa 20 tệp' });
+  }
+  const uploadPolicy = getOrgUploadPolicy(getUserOrgId(req));
+  const blockedExt = uploadedFiles.map((f) => blockedUploadExtension(decodeUtf8Filename(f.originalname), uploadPolicy)).find(Boolean);
+  if (blockedExt) {
+    for (const f of allUploaded) {
+      try { fs.unlinkSync(f.path); } catch {}
+    }
+    return res.status(400).json(uploadBlockedResponse(blockedExt));
   }
   let uploadChannel = null;
   if (channelId) {
