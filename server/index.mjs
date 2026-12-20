@@ -3203,7 +3203,7 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
     }
     if (existing.recalled && nextPinned) return res.status(400).json({ error: 'Không thể ghim tin nhắn đã thu hồi' });
     if (nextPinned) {
-      const pinnedCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE channel_id = ? AND is_pinned = 1').get(existing.channel_id)?.c || 0;
+      const pinnedCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE channel_id = ? AND is_pinned = 1 AND COALESCE(recalled, 0) = 0').get(existing.channel_id)?.c || 0;
       if (pinnedCount >= MAX_PINNED_PER_CHAT) {
         return res.status(400).json({ error: `Mỗi cuộc trò chuyện ghim tối đa ${MAX_PINNED_PER_CHAT} tin. Hãy bỏ ghim bớt.`, code: 'PIN_LIMIT' });
       }
@@ -3258,7 +3258,9 @@ app.post('/api/messages/:id/recall', requireAuth, (req, res) => {
           : 'Chỉ người gửi hoặc Quản trị nhóm mới có thể thu hồi',
     });
   }
-  db.prepare("UPDATE messages SET recalled = 1, content = 'Tin nhắn đã được thu hồi', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?")
+  // A recalled message is also unpinned: it no longer shows in the pinned bar and must not
+  // hold one of the chat's pin slots.
+  db.prepare("UPDATE messages SET recalled = 1, is_pinned = 0, content = 'Tin nhắn đã được thu hồi', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?")
     .run(new Date().toISOString(), req.params.id);
   db.prepare('DELETE FROM message_edit_history WHERE message_id = ?').run(req.params.id);
   const rawUpdated = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(req.params.id);
@@ -3508,7 +3510,7 @@ app.delete('/api/messages/:id', requireAuth, (req, res) => {
   const replyCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE thread_root_id = ?').get(existing.id)?.c || 0;
   if (replyCount > 0) {
     db.prepare(
-      "UPDATE messages SET recalled = 1, content = 'Tin nhắn đã bị xóa', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?",
+      "UPDATE messages SET recalled = 1, is_pinned = 0, content = 'Tin nhắn đã bị xóa', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?",
     ).run(new Date().toISOString(), existing.id);
     db.prepare('DELETE FROM message_edit_history WHERE message_id = ?').run(existing.id);
     const tomb = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(existing.id);
