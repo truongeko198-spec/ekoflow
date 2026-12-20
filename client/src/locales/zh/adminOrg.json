@@ -336,5 +336,13 @@
     "cleared": "已关闭网络限制",
     "currentIp": "你当前的地址：{{ip}}",
     "addCurrent": "添加此地址"
+  },
+  "uploadPolicy": {
+    "title": "上传时屏蔽文件类型",
+    "executablesHint": "适用于聊天中发送和上传到云盘的文件。",
+    "blockExecutables": "屏蔽可执行文件（.exe、.bat、.js…）",
+    "extraTitle": "其他要屏蔽的扩展名，用逗号分隔",
+    "save": "保存",
+    "saved": "已更新上传规则"
   }
 }

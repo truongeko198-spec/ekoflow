@@ -337,5 +337,13 @@
     "cleared": "Network restriction turned off",
     "currentIp": "Your current address: {{ip}}",
     "addCurrent": "Add this address"
+  },
+  "uploadPolicy": {
+    "title": "Block file types on upload",
+    "executablesHint": "Applies to files sent in chat and uploaded to Cloud.",
+    "blockExecutables": "Block executable files (.exe, .bat, .js...)",
+    "extraTitle": "Other extensions to block, separated by commas",
+    "save": "Save",
+    "saved": "Upload rules updated"
   }
 }

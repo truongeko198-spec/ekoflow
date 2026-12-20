@@ -24,6 +24,7 @@ import { AdminDataExportPanel } from './AdminDataExportPanel';
 import { BulkInvitePanel } from './BulkInvitePanel';
 import { csvRow } from '../../utils/csv';
 import { IpAllowlistPanel } from './IpAllowlistPanel';
+import { UploadPolicyPanel } from './UploadPolicyPanel';
 import { MemberHandoverModal, type HandoverFollowUp } from './MemberHandoverModal';
 import { SUPPORTED_LOCALES, type AppLocale } from '../../i18n';
 import type { AdminConsolePayload, OrgInviteItem, OrgJoinRequestItem, RolePermissionItem, SupportTicketItem, User } from '../../types';
@@ -1397,6 +1398,14 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
 
           <IpAllowlistPanel
             rules={Array.isArray(policies.login_ip_allowlist) ? policies.login_ip_allowlist : []}
+            isAdmin={isAdmin}
+            onSaved={onReload}
+            onNotice={onNotice}
+          />
+
+          <UploadPolicyPanel
+            blockExecutables={Boolean(policies.upload_block_executables)}
+            blockedExtensions={Array.isArray(policies.upload_blocked_extensions) ? policies.upload_blocked_extensions : []}
             isAdmin={isAdmin}
             onSaved={onReload}
             onNotice={onNotice}
