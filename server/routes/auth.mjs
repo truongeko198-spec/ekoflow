@@ -1,4 +1,5 @@
 import { getPublicOrigin } from '../utils/requestOrigin.mjs';
+import { twoFactorRequiredFor } from '../utils/orgSecurityPolicy.mjs';
 import crypto from 'node:crypto';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
@@ -262,6 +263,9 @@ export function createAuthRouter({ db }) {
     });
     if (!secret || !verifyTotpCode(secret, code)) {
       return res.status(400).json({ error: 'Mã 2FA không chính xác, không thể tắt bảo vệ' });
+    }
+    if (twoFactorRequiredFor(db, req.user)) {
+      return res.status(403).json({ error: 'Công ty bắt buộc xác thực hai lớp, không thể tắt.', code: 'TWO_FACTOR_REQUIRED_BY_ORG' });
     }
     db.prepare("UPDATE users SET totp_enabled = 0, totp_secret_enc = '' WHERE id = ?").run(req.user.id);
     writeAudit(db, {

@@ -154,6 +154,19 @@
       "hours": "{{count}} hours",
       "days": "{{count}} days",
       "updatedNotice": "Message time limits updated"
+    },
+    "twoFactorPolicy": {
+      "title": "Require two-factor authentication",
+      "hint": "People without 2FA must turn it on before they continue. Turn it on for your own account first.",
+      "off": "Not required",
+      "admins": "Admins",
+      "all": "Everyone",
+      "updatedNotice": "Two-factor requirement updated"
+    },
+    "sessionTtl": {
+      "title": "How long a sign-in lasts",
+      "hint": "After this, every device has to sign in again.",
+      "updatedNotice": "Sign-in duration updated"
     }
   },
   "orgSettings": {

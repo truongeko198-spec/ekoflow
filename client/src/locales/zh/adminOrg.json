@@ -154,6 +154,19 @@
       "hours": "{{count}} 小时",
       "days": "{{count}} 天",
       "updatedNotice": "已更新消息时限"
+    },
+    "twoFactorPolicy": {
+      "title": "强制两步验证",
+      "hint": "未开启 2FA 的人需先开启才能继续使用。请先为自己的账号开启。",
+      "off": "不强制",
+      "admins": "管理员",
+      "all": "所有成员",
+      "updatedNotice": "已更新两步验证要求"
+    },
+    "sessionTtl": {
+      "title": "登录保持时长",
+      "hint": "超过此时长后，所有设备都需要重新登录。",
+      "updatedNotice": "已更新登录保持时长"
     }
   },
   "orgSettings": {

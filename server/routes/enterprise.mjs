@@ -19,6 +19,7 @@ import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
 import { ipMatchesAllowlist, normalizeAllowlist } from '../utils/ipAllowlist.mjs';
+import { normalizeSessionTtlDays, normalizeTwoFactorMode } from '../utils/orgSecurityPolicy.mjs';
 import { DEFAULT_EDIT_WINDOW_MINUTES, DEFAULT_RECALL_WINDOW_MINUTES, normalizeWindowMinutes } from '../utils/messageWindows.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { getCloudStats } from '../cloud.mjs';
@@ -356,6 +357,20 @@ export function createEnterpriseRouter({ db, broadcast }) {
       policies && typeof policies === 'object'
         ? { ...curPolicies, ...policies, default_locale: nextDefaultLocale }
         : { ...curPolicies, default_locale: nextDefaultLocale };
+    if (policies && typeof policies === 'object' && 'require_2fa' in policies) {
+      const mode = normalizeTwoFactorMode(policies.require_2fa);
+      if (mode !== 'off' && !req.user.totp_enabled) {
+        return res.status(400).json({
+          error: 'Hãy bật xác thực hai lớp cho tài khoản của bạn trước khi bắt buộc cả công ty.',
+          code: 'TWO_FACTOR_SELF_REQUIRED',
+        });
+      }
+      nextPolicies.require_2fa = mode;
+      nextPolicies.require_2fa_admin = mode !== 'off';
+    }
+    if (policies && typeof policies === 'object' && 'session_ttl_days' in policies) {
+      nextPolicies.session_ttl_days = normalizeSessionTtlDays(policies.session_ttl_days);
+    }
     if (policies && typeof policies === 'object' && 'login_ip_allowlist' in policies) {
       const { rules, invalid } = normalizeAllowlist(policies.login_ip_allowlist);
       if (invalid.length) {

@@ -188,5 +188,22 @@
     "autoStartReadError": "无法读取开机自启动设置",
     "autoStartUpdateFailed": "无法更新开机自启动设置",
     "autoStartUpdateError": "更新开机自启动设置时出错"
+  },
+  "twoFactor": {
+    "title": "两步验证 (2FA)",
+    "on": "已开启。登录时还需要验证器应用中的验证码。",
+    "off": "已关闭。开启后即使密码泄露账号也更安全。",
+    "requiredByOrg": "公司要求开启两步验证。",
+    "start": "开启两步验证",
+    "step1": "将下方密钥添加到验证器应用（Google Authenticator、Microsoft Authenticator、Authy 或 1Password），然后输入应用显示的 6 位验证码。",
+    "openApp": "在本机的验证器应用中打开",
+    "verifyLabel": "应用中的 6 位验证码",
+    "verify": "确认",
+    "disableLabel": "输入当前 6 位验证码以关闭",
+    "disable": "关闭 2FA",
+    "error": "操作失败，请重试",
+    "gateTitle": "开启两步验证后继续",
+    "gateBody": "公司要求所有账号使用两步验证，大约需要一分钟。",
+    "signOut": "退出登录"
   }
 }

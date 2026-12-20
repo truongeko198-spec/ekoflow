@@ -231,6 +231,7 @@ import {
 import { exportDocToDocxBuffer, importDocxBufferToBlocks } from './utils/docDocx.mjs';
 import { getClientIp } from './utils/clientIp.mjs';
 import { enforceOrgIpAllowlist } from './utils/ipAllowlist.mjs';
+import { enforceOrgTwoFactor, twoFactorRequiredFor } from './utils/orgSecurityPolicy.mjs';
 import {
   addVnDays,
   adjustRruleForSplit,
@@ -326,6 +327,7 @@ app.use(
 );
 app.use(attachUser(db));
 app.use(enforceOrgIpAllowlist(db, getClientIp));
+app.use(enforceOrgTwoFactor(db));
 
 function decodeUtf8Filename(name) {
   if (!name) return 'file';
@@ -595,7 +597,11 @@ app.use('/api/pulse', createPulseRouter({ db, broadcast, createNotification }));
 app.use(createMeetingsRouter({ db, requireAuth, broadcast, closeRtcRoom, serializeHuddle, serializeDoc, enrichMessageForUser, serializeMessageForBroadcast, getUserOrgId, createNotification, getRoomPeers }));
 
 app.get('/api/bootstrap', requireAuth, (req, res) => {
-  res.json(getBootstrapData(req.user, req.userPermissions));
+  const twoFactorRequired = twoFactorRequiredFor(db, req.user);
+  if (twoFactorRequired && !req.user.totp_enabled) {
+    return res.json({ auth: { user: req.user }, security: { two_factor_required: true, two_factor_pending: true } });
+  }
+  res.json({ ...getBootstrapData(req.user, req.userPermissions), security: { two_factor_required: twoFactorRequired, two_factor_pending: false } });
 });
 
 // ================= ADMIN & RBAC =================

@@ -189,5 +189,22 @@
     "autoStartReadError": "Unable to read system auto-start setting",
     "autoStartUpdateFailed": "Unable to update auto-start setting",
     "autoStartUpdateError": "Error updating auto-start setting"
+  },
+  "twoFactor": {
+    "title": "Two-factor authentication (2FA)",
+    "on": "On. Signing in also needs a code from your authenticator app.",
+    "off": "Off. Turn it on to protect your account if your password leaks.",
+    "requiredByOrg": "Your company requires two-factor authentication.",
+    "start": "Turn on two-factor authentication",
+    "step1": "Add the key below to your authenticator app (Google Authenticator, Microsoft Authenticator, Authy or 1Password), then enter the 6-digit code it shows.",
+    "openApp": "Open in an authenticator app on this phone",
+    "verifyLabel": "6-digit code from the app",
+    "verify": "Confirm",
+    "disableLabel": "Enter your current 6-digit code to turn it off",
+    "disable": "Turn off 2FA",
+    "error": "That didn't work, please try again",
+    "gateTitle": "Turn on two-factor authentication to continue",
+    "gateBody": "Your company requires two-factor authentication for every account. It takes about a minute.",
+    "signOut": "Sign out"
   }
 }

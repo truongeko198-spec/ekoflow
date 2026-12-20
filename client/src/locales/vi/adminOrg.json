@@ -154,6 +154,19 @@
       "hours": "{{count}} giờ",
       "days": "{{count}} ngày",
       "updatedNotice": "Đã cập nhật thời hạn tin nhắn"
+    },
+    "twoFactorPolicy": {
+      "title": "Bắt buộc xác thực hai lớp",
+      "hint": "Người chưa bật 2FA sẽ phải bật trước khi dùng tiếp. Bạn cần bật 2FA cho chính mình trước.",
+      "off": "Không bắt buộc",
+      "admins": "Quản trị viên",
+      "all": "Mọi thành viên",
+      "updatedNotice": "Đã cập nhật yêu cầu xác thực hai lớp"
+    },
+    "sessionTtl": {
+      "title": "Thời gian giữ đăng nhập",
+      "hint": "Quá thời gian này, mọi thiết bị phải đăng nhập lại.",
+      "updatedNotice": "Đã cập nhật thời gian giữ đăng nhập"
     }
   },
   "orgSettings": {

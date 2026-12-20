@@ -279,6 +279,18 @@ export function createSession(db, userId, meta = {}) {
   return token;
 }
 
+function sessionOutlivedOrgLimit(db, sess, orgId) {
+  try {
+    const row = db.prepare('SELECT policies_json FROM organizations WHERE id = ?').get(orgId);
+    const days = Math.trunc(Number(JSON.parse(row?.policies_json || '{}')?.session_ttl_days));
+    if (!Number.isFinite(days) || days < 1) return false;
+    const started = new Date(sess.created_at).getTime();
+    return Number.isFinite(started) && Date.now() - started > Math.min(days, 90) * 24 * 3600 * 1000;
+  } catch {
+    return false;
+  }
+}
+
 export function validateSessionToken(db, token) {
   if (!token || typeof token !== 'string') return null;
   const hashed = hashSessionToken(token);
@@ -309,6 +321,7 @@ export function validateSessionToken(db, token) {
   } catch {
     // ignore if table not ready
   }
+  if (activeOrgId && sessionOutlivedOrgLimit(db, sess, activeOrgId)) return null;
   const hydratedUser = { ...user, active_org_id: activeOrgId, role_key: effectiveRoleKey };
   const effectiveLocale = resolveEffectiveUserLocale(db, hydratedUser);
   return {
