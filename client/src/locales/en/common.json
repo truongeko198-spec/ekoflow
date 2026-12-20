@@ -44,7 +44,7 @@
     "online": "Online"
   },
   "errors": {
-    "storageQuotaExceeded": "Organization storage quota exceeded (Free plan limit is 5 GB). Please free up space or upgrade your plan."
+    "storageQuotaExceeded": "Your company has run out of storage. Please delete some files or upgrade your plan."
   },
   "units": {
     "minutes": "{{count}} min",
@@ -62,7 +62,6 @@
   },
   "focus": {
     "title": "Needs you",
-    "subtitle": "Overdue, approvals and mentions — most urgent first",
     "overdue": "Overdue",
     "approval": "Waiting on you",
     "due_today": "Due today",
@@ -75,7 +74,6 @@
     "more": "Show {{count}} more",
     "collapse": "Show less",
     "deskTitle": "Work desk",
-    "deskHint": "Overdue work, approvals and mentions. Act here, no AI.",
     "overview": "Overview",
     "search": "Search this desk",
     "done": "Mark done",
@@ -101,7 +99,6 @@
   },
   "workday": {
     "title": "Workday",
-    "subtitle": "08:00–18:00 for {{name}}. Drag a task onto an hour to schedule it.",
     "today": "Today",
     "prev": "Previous week",
     "next": "Next week",
@@ -115,7 +112,7 @@
     "confirmReject": "Confirm reject",
     "chats": "Chats to open",
     "allDay": "All day",
-    "pick": "Select a task on the grid to edit it and comment.",
+    "pick": "Select a task on the grid.",
     "fieldTitle": "Title",
     "status": "Status",
     "priority": "Priority",

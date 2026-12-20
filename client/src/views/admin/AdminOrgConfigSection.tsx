@@ -116,12 +116,7 @@ export const AdminOrgConfigSection: React.FC<Props> = ({ onNotice, onGeminiKeyCh
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold">{t('title')}</h2>
-          <p className="text-xs" style={muted}>
-            {t('subtitle')}
-          </p>
-        </div>
+        <h2 className="text-lg font-bold">{t('title')}</h2>
         <button
           type="button"
           onClick={() => void load()}
@@ -221,9 +216,6 @@ export const AdminOrgConfigSection: React.FC<Props> = ({ onNotice, onGeminiKeyCh
                 />
                 <span>
                   <span className="font-semibold">{t('ai.dictionaryLabel')}</span>
-                  <span className="block" style={muted}>
-                    {t('ai.dictionaryHint')}
-                  </span>
                 </span>
               </label>
             </>,
@@ -256,7 +248,6 @@ export const AdminOrgConfigSection: React.FC<Props> = ({ onNotice, onGeminiKeyCh
                   <span style={{ color: 'var(--status-warning-text, #d97706)' }}>{t('mail.systemNone')}</span>
                 )}
               </div>
-              <p style={muted}>{t('mail.hint')}</p>
               {onOpenMailGateway && (
                 <button type="button" onClick={onOpenMailGateway} className="studio-btn-secondary px-3 py-2 rounded-lg cursor-pointer">
                   {t('mail.open')}

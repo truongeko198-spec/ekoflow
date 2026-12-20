@@ -1267,7 +1267,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       e.preventDefault();
                       setFolderEditor({ folder: cf, initial: [] });
                     }}
-                    title={t('folders.editHint')}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] font-semibold cursor-pointer ${
                       isActive ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)]'
                     }`}

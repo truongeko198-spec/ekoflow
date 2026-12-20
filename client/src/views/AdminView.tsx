@@ -56,7 +56,7 @@ const ORG_NAV = [
   { id: 'workflows', label: 'Quy trình Phê duyệt', icon: GitBranch },
   { id: 'rbac', label: 'Ma trận Phân quyền', icon: Shield },
   { id: 'webhooks', label: 'Webhook & Tích hợp', icon: Webhook },
-  { id: 'resources', label: 'Bộ nhớ nội bộ (50 GB)', icon: HardDrive },
+  { id: 'resources', label: 'Bộ nhớ nội bộ', icon: HardDrive },
   { id: 'billing', label: 'Gói cước & Thanh toán', icon: CreditCard },
   { id: 'security', label: 'Bảo mật & tuân thủ', icon: ShieldCheck },
   { id: 'org-settings', label: 'Cài đặt tổ chức', icon: Settings },
@@ -327,7 +327,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         { label: 'Ma trận Phân quyền RBAC', icon: Shield, color: '#0052FF', act: () => { setMode('org'); setOrgSection('rbac'); } },
                         { label: 'Nhóm chấm công & Ca làm', icon: Clock, color: '#0EA5E9', act: () => { setMode('org'); setOrgSection('attendance-groups'); } },
                         { label: 'Phê duyệt & Quy trình', icon: CheckSquare, color: '#0E9F6E', act: () => { setMode('org'); setOrgSection('workflows'); } },
-                        { label: 'Bộ nhớ nội bộ (50 GB)', icon: HardDrive, color: '#0B1F5C', act: () => { setMode('org'); setOrgSection('resources'); } },
+                        { label: 'Bộ nhớ nội bộ', icon: HardDrive, color: '#0B1F5C', act: () => { setMode('org'); setOrgSection('resources'); } },
                       ].map((p) => {
                         const Icon = p.icon;
                         return (

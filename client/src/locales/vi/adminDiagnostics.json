@@ -1,7 +1,6 @@
 {
   "nav": "Chẩn đoán hệ thống",
   "title": "Chẩn đoán hệ thống",
-  "subtitle": "Kiểm tra nhanh máy chủ EkoFlow: kết nối, mail, đăng nhập Google, cuộc gọi, sao lưu, ổ đĩa và giờ hệ thống.",
   "running": "Đang kiểm tra…",
   "runAgain": "Kiểm tra lại",
   "loadFailed": "Không tải được kết quả chẩn đoán",
@@ -129,7 +128,6 @@
     "step4": "Chép Client ID và Client secret vào GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trong file .env của máy chủ rồi khởi động lại.",
     "origin": "JavaScript origin",
     "redirect": "Redirect URI",
-    "httpsNote": "Thử trên chính máy chủ thì http://localhost dùng được. Cho nhân viên dùng từ máy khác thì cần HTTPS và tên miền.",
-    "envNote": "Mục này đọc từ biến môi trường của máy chủ, nên phải sửa file .env rồi khởi động lại EkoFlow."
+    "httpsNote": "Thử trên chính máy chủ thì http://localhost dùng được. Cho nhân viên dùng từ máy khác thì cần HTTPS và tên miền."
   }
 }

@@ -1042,7 +1042,7 @@ app.post('/api/cloud/uploads/init', requirePermission(db, 'cloud:upload'), (req,
   } = req.body || {};
 
   if (!name?.trim() || !Array.isArray(chunk_hashes)) {
-    return res.status(400).json({ error: 'Thiếu thông tin tệp hoặc danh sách chunk_hashes' });
+    return res.status(400).json({ error: 'Thiếu thông tin tệp cần tải lên' });
   }
   const cleanFolderId = String(folder_id || 'fld-root').trim() || 'fld-root';
   if (cleanFolderId !== 'fld-root') {
@@ -1150,18 +1150,18 @@ app.put(
   (req, res) => {
     const sess = db.prepare('SELECT * FROM cloud_upload_sessions WHERE id = ?').get(req.params.sessionId);
     if (!sess || (sess.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy phiên upload' });
-    if (sess.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền tải chunk vào phiên upload này' });
+    if (sess.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền tải lên phiên này' });
 
     const idx = Number(req.params.index);
     const expectedHashes = parseJson(sess.chunk_hashes_json, []);
     const expectedHash = expectedHashes[idx];
-    if (!expectedHash) return res.status(400).json({ error: 'Chỉ số chunk không hợp lệ' });
+    if (!expectedHash) return res.status(400).json({ error: 'Phần tải lên không hợp lệ' });
 
     const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || '');
     const actualHash = sha256(buf);
     const clientHeaderHash = req.headers['x-chunk-hash'];
     if (actualHash !== expectedHash || (clientHeaderHash && clientHeaderHash !== actualHash)) {
-      return res.status(400).json({ error: 'Hash SHA-256 của chunk không khớp — dữ liệu có thể bị lỗi' });
+      return res.status(400).json({ error: 'Dữ liệu tải lên bị lỗi, vui lòng thử lại' });
     }
 
     const stored = storeChunk(db, buf);
@@ -1186,7 +1186,7 @@ app.post('/api/cloud/uploads/:sessionId/complete', requirePermission(db, 'cloud:
   let actualSizeBytes = 0;
   for (const h of chunkHashes) {
     if (!chunkExists(h)) {
-      return res.status(400).json({ error: `Thiếu chunk ${h.slice(0, 8)} trên đĩa` });
+      return res.status(400).json({ error: `Tệp tải lên chưa đầy đủ, vui lòng thử lại` });
     }
     const chRow = db.prepare('SELECT size_bytes FROM cloud_chunks WHERE hash = ?').get(h);
     actualSizeBytes += Number(chRow?.size_bytes || 0);
@@ -1285,13 +1285,13 @@ function getOrgDlpPolicies(orgId) {
 app.get('/api/cloud/files/:id/content', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const file = getOrgCloudFile(req.params.id, orgId);
-  if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
+  if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   const level = cloudFileAccessLevel(db, file, req.user, orgId);
   if (level === null) {
     return res.status(403).json({ error: 'Bạn không có quyền xem tệp này' });
   }
   if (Number(file.trashed) === 1 && (req.user.role_key === 'guest' || level !== 'edit')) {
-    return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
+    return res.status(404).json({ error: 'Không tìm thấy tệp' });
   }
   if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
     return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });

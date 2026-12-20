@@ -105,8 +105,6 @@
   },
   "calendar": {
     "today": "今天",
-    "hintWrite": "点击日期创建任务 · 拖拽卡片调整截止日期",
-    "hintReadOnly": "点击任务卡片查看详情",
     "dueMoved": "已将截止日期调整为 {{date}}",
     "addQuickTask": "+ 任务"
   },
@@ -256,7 +254,6 @@
   "statuses": {
     "button": "状态",
     "title": "任务状态",
-    "hint": "每个状态属于一个分组：待办、进行中、待审核或已完成。报表仍按分组统计。",
     "orgGroup": "全公司通用",
     "listGroup": "仅限清单 {{name}}",
     "empty": "暂无状态",
@@ -294,10 +291,8 @@
     "close": "关闭",
     "tabTask": "任务模板",
     "tabList": "清单模板",
-    "taskHint": "使用模板创建任务及其子任务和检查项。",
     "taskHintList": "新任务将加入清单“{{name}}”。",
     "dueDate": "截止日期",
-    "listHint": "使用模板创建带分组、状态和任务的新清单。",
     "saveListPlaceholder": "“{{name}}”的模板名称",
     "saveList": "将清单存为模板",
     "loading": "加载中…",

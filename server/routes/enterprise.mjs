@@ -313,7 +313,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
         api_quota_monthly !== undefined && Number(api_quota_monthly) && Number(api_quota_monthly) !== Number(existing.api_quota_monthly);
       if (planChanged || storageChanged || apiChanged) {
         return res.status(403).json({
-          error: 'Đổi gói, hạn mức lưu trữ hoặc hạn mức API do EkoTech thực hiện. Vui lòng liên hệ EkoTech để nâng cấp.',
+          error: 'Đổi gói hoặc hạn mức lưu trữ do EkoTech thực hiện. Vui lòng liên hệ EkoTech để nâng cấp.',
           code: 'PLAN_CHANGE_FORBIDDEN',
         });
       }

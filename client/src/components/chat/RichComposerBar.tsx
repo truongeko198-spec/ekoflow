@@ -282,7 +282,6 @@ export const RichComposerBar: React.FC<RichComposerBarProps> = ({
               <span
                 className="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0"
                 style={{ background: 'var(--bg-hover)', color: 'var(--text-muted)' }}
-                title="Bản dịch gần đúng bằng từ điển nội bộ, chưa qua AI"
               >
                 Gần đúng
               </span>

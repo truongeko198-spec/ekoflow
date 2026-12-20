@@ -348,7 +348,6 @@ export const WorkdayView: React.FC<WorkdayViewProps> = ({
       <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-1)]">
         <div>
           <h1 className="text-base font-bold">{t('workday.title')}</h1>
-          <p className="text-[11px] text-[var(--text-muted)]">{t('workday.subtitle', { name: currentUser?.name || '' })}</p>
         </div>
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={() => setAnchor(today)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] cursor-pointer">

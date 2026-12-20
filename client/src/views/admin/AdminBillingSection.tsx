@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CreditCard, QrCode, Receipt, ShieldCheck, Users } from 'lucide-react';
+import { CreditCard, Receipt, ShieldCheck, Users } from 'lucide-react';
 import { api, formatDateShort, formatVnd } from '../../api';
 import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
 import type { BillingSummaryPayload } from '../../types';
@@ -49,12 +49,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
   return (
     <div className="space-y-4 text-xs" data-testid="admin-billing-section">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold">Gói cước &amp; Thanh toán Startup</h2>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Miễn phí tối đa 15 nhân sự mỗi công ty · Vượt mức chỉ $2.50/user/tháng hoặc $1.99/user/tháng khi mua cả năm.
-          </p>
-        </div>
+        <h2 className="text-base font-bold">Gói cước &amp; Thanh toán Startup</h2>
         <button
           type="button"
           data-testid="open-billing-modal-btn"
@@ -122,9 +117,6 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
             <span>Mua cả năm:</span>
             <span className="font-num font-extrabold text-[#0052FF]">$1.99 / user / tháng</span>
           </div>
-          <div className="text-[11px] flex items-center gap-1.5 pt-1" style={{ color: 'var(--text-muted)' }}>
-            <QrCode className="w-3.5 h-3.5" /> Hỗ trợ Thẻ Visa/MC &amp; VietQR 24/7
-          </div>
         </div>
       </div>
 
@@ -143,7 +135,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
 
         {invoices.length === 0 ? (
           <div className="p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            Tổ chức đang sử dụng gói Startup Free (tối đa 15 nhân sự, chưa phát sinh hóa đơn).
+            Chưa có hóa đơn nào.
           </div>
         ) : (
           <div className="overflow-x-auto">

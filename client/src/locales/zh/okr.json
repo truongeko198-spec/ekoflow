@@ -1,7 +1,6 @@
 {
   "header": {
-    "title": "目标 OKR 与商机管理",
-    "subtitle": "关联多级目标 OKR 树，按实际指标追踪关键结果 KR，开启每周进度更新提醒与 CRM 销售漏斗。"
+    "title": "目标 OKR 与商机管理"
   },
   "actions": {
     "newDeal": "新建商机",

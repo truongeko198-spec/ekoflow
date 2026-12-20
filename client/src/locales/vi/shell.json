@@ -57,7 +57,7 @@
     "resetDefault": "Mặc định",
     "done": "Xong",
     "edit": "Chỉnh sửa",
-    "editBarHint": "Thanh điều hướng dưới ({{count}}/{{max}}) — chạm để gỡ hoặc thêm từ lưới"
+    "editBarHint": "Thanh điều hướng dưới ({{count}}/{{max}})"
   },
   "offline": {
     "offlineCached": "Đang ngoại tuyến — hiển thị bộ nhớ đệm",
@@ -124,7 +124,7 @@
     "quickActionsTitle": "Tác vụ điều phối nhanh",
     "quickActions": {
       "bundleLauncher": "Khởi tạo Dự án 5-trong-1 (Liên kết sẵn)",
-      "approvalBuilder": "Thiết kế Mind-Map Phê duyệt Non-Code"
+      "approvalBuilder": "Thiết kế quy trình phê duyệt"
     },
     "jumpToModuleTitle": "Đi tới phân hệ",
     "hints": {
@@ -189,7 +189,7 @@
   },
   "app": {
     "loadingWorkspace": "Đang tải không gian làm việc...",
-    "booting": "Đang khởi động EkoFlow Studio..."
+    "booting": "Đang khởi động EkoFlow..."
   },
   "quickCreateDefaults": {
     "meetingTitle": "Cuộc họp nhanh",
@@ -211,7 +211,7 @@
   "forcePassword": {
     "title": "Yêu cầu đổi mật khẩu lần đầu",
     "description": "Quản trị viên yêu cầu bạn đổi mật khẩu trước khi tiếp tục sử dụng tài khoản.",
-    "resetDescription": "Bạn vừa vào bằng mã gửi qua email. Hãy đặt mật khẩu mới; các thiết bị khác sẽ bị đăng xuất.",
+    "resetDescription": "Hãy đặt mật khẩu mới; các thiết bị khác sẽ bị đăng xuất.",
     "currentPlaceholder": "Mật khẩu tạm thời hiện tại",
     "newPlaceholder": "Mật khẩu mới (tối thiểu 6 ký tự)",
     "submit": "Lưu mật khẩu & Tiếp tục",

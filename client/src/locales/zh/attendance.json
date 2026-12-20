@@ -146,8 +146,8 @@
   "requests": {
     "createTitle": "发起请假 / 加班 / 报销申请",
     "typesOption": {
-      "leave": "请假申请（自动同步考勤月历）",
-      "ot": "加班申请（自动同步考勤月历）",
+      "leave": "请假申请",
+      "ot": "加班申请",
       "expense": "费用报销申请"
     },
     "titlePlaceholder": "申请标题（例如：11月27日年假申请）",

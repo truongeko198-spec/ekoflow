@@ -468,7 +468,7 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
 
   router.get('/admin/mail/oauth-apps', requireAuth, (req, res) => {
     if (!hasPermission(db, req.user, '*') && !hasPermission(db, req.user, 'mail:admin')) {
-      return res.status(403).json({ error: 'Không đủ quyền xem cấu hình OAuth2 Email' });
+      return res.status(403).json({ error: 'Không đủ quyền xem cấu hình email' });
     }
     const orgId = getUserOrgId(req);
     const origin = getRequestOrigin(req);

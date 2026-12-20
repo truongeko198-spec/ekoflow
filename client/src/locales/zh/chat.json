@@ -32,7 +32,7 @@
     "markAllReadTitle": "全部标为已读",
     "markAllReadSuccess": "已将所有会话标为已读",
     "searchPlaceholder": "搜索群组或同事...",
-    "savedEmpty": "暂无收藏消息。点击任意消息上的书签图标即可快速收藏。",
+    "savedEmpty": "暂无收藏消息。",
     "privateGroupTitle": "私密群聊",
     "onlineTitle": "在线",
     "mutedChannelTitle": "已开启消息免打扰",
@@ -79,7 +79,6 @@
     "createdNotice": "已创建分组「{{name}}」并包含 #{{channel}}",
     "newTitle": "新建聊天文件夹",
     "editTitle": "编辑聊天文件夹",
-    "editHint": "双击或右键编辑",
     "searchChats": "搜索聊天...",
     "selectedCount": "已选 {{count}}",
     "delete": "删除文件夹",
@@ -327,7 +326,6 @@
     "search": {
       "placeholder": "邮箱或手机号",
       "button": "查找",
-      "hint": "请输入完整的邮箱或手机号，不提供列表浏览。",
       "noMatch": "未找到匹配的人，或对方已关闭搜索。",
       "self": "这是你自己的账号。",
       "sent": "好友请求已发送。"
@@ -354,7 +352,7 @@
       "contacts": "好友（{{count}}）",
       "blocked": "已屏蔽（{{count}}）"
     },
-    "empty": "还没有好友。可通过邮箱或手机号查找。",
+    "empty": "还没有好友。",
     "notices": {
       "accepted": "你们已成为好友，可以私聊了。"
     },

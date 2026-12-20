@@ -1187,7 +1187,6 @@ export const ApprovalsView: React.FC<ApprovalsViewProps> = ({
                       ) : (
                         <div className="flex items-center justify-between text-xs">
                           <span>
-                            {t('timeline.singleLevelDesc')} ·{' '}
                             <b>
                               {selectedApproval.decided_by
                                 ? getUser(selectedApproval.decided_by)?.name || selectedApproval.decided_by

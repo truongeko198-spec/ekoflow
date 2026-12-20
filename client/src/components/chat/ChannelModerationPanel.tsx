@@ -333,9 +333,6 @@ export const ChannelModerationPanel: React.FC<Props> = ({ channel, onChannelUpda
             ))}
           </select>
         </div>
-        <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-          Mỗi thành viên phải chờ giữa hai tin nhắn. Quản trị không bị giới hạn.
-        </div>
       </div>
 
       <div className="studio-card rounded-lg p-2.5 space-y-2">

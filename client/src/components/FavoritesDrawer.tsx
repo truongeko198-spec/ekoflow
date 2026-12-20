@@ -54,7 +54,6 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({ open, onClose,
       open={open}
       onClose={onClose}
       title="Mục đã lưu & Yêu thích"
-      subtitle="Tin nhắn, Email và Tài liệu quan trọng được lưu lại từ không gian làm việc"
       width="md"
     >
       <div className="space-y-3 text-xs" data-testid="favorites-drawer">

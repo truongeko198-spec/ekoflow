@@ -173,7 +173,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
       await uploadToCloudChunked(editedFile, {
         file_id: file.id,
         folder_id: file.folder_id,
-        change_note: `Chỉnh sửa ảnh trong Image Studio (v${file.current_version_num + 1})`,
+        change_note: `Chỉnh sửa ảnh (v${file.current_version_num + 1})`,
       });
       onSaved();
       onClose();
@@ -192,7 +192,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
         <div className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-              Image Studio · {file.name}
+              {file.name}
             </span>
           </div>
 
@@ -329,7 +329,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
               className="studio-btn-primary rounded-lg px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
-              {saving ? 'Đang băm & lưu...' : `Lưu bản mới (v${file.current_version_num + 1})`}
+              {saving ? 'Đang lưu...' : `Lưu bản mới (v${file.current_version_num + 1})`}
             </button>
           )}
         </div>

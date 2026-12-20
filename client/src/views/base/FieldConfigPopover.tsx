@@ -136,7 +136,6 @@ export function FieldConfigPopover({
   const [showTypePicker, setShowTypePicker] = useState(
     mode === 'create' && (typeof window === 'undefined' || window.innerWidth >= 720),
   );
-  const [showShortcutHint, setShowShortcutHint] = useState(false);
   const [typeSearch, setTypeSearch] = useState('');
 
   // Select options
@@ -418,25 +417,7 @@ export function FieldConfigPopover({
               </span>
               <ChevronRight className={`w-4 h-4 text-[var(--text-muted)] transition-transform ${showTypePicker ? 'rotate-90 sm:rotate-0 text-[#0052FF]' : ''}`} />
             </button>
-            <button
-              type="button"
-              onClick={() => setShowShortcutHint((v) => !v)}
-              className="w-full px-2.5 py-2 bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-2)] flex items-center justify-between text-left text-[11px] text-[var(--text-muted)]"
-            >
-              <span className="flex items-center gap-1.5">
-                <span>Khám phá phím tắt trường</span>
-                <Info className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-              </span>
-              <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            </button>
           </div>
-          {showShortcutHint && (
-            <div className="px-2.5 py-2 rounded-lg bg-blue-50/70 border border-blue-100 text-[11px] text-blue-800 space-y-0.5">
-              <div>• Nhấp tiêu đề cột để mở menu 14 thao tác nhanh</div>
-              <div>• Kéo mép phải tiêu đề cột để thay đổi độ rộng</div>
-              <div>• Click vào số thứ tự `#` ở mỗi dòng để mở Drawer chi tiết</div>
-            </div>
-          )}
         </div>
 
         {/* Dynamic Type-Specific Configuration & Default Value */}

@@ -10,13 +10,13 @@
   "steps": {
     "basic": "Basic Info",
     "form": "Form Design",
-    "process": "Flow Design (Mind-Map)",
+    "process": "Flow Design",
     "more": "Advanced Settings"
   },
   "stepsMobile": {
     "basic": "1. Basic",
     "form": "2. Form",
-    "process": "3. Mind-Map",
+    "process": "3. Flow",
     "more": "4. Advanced"
   },
   "errors": {
@@ -34,8 +34,7 @@
     "approverLabel": "Direct Manager Approval"
   },
   "templateGallery": {
-    "title": "Choose a No-Code Workflow Preset to Start Quickly",
-    "subtitle": "All form fields and Mind-Map flows can be customized visually with point-and-click editing — no coding required.",
+    "title": "Choose a workflow template",
     "startBlank": "Start from Blank",
     "fieldCount": "{{count}} form fields",
     "useTemplate": "Use template →"
@@ -175,17 +174,16 @@
     "startTitle": "Start",
     "startSubtitleFallback": "Employee submits request",
     "endTitle": "End",
-    "endSubtitle": "Finalize outcome & Sync systems",
     "addTriggerTitle": "Add step or automation",
     "addConditionBranch": "Add condition branch",
     "branchPriority": "Priority {{priority}}",
     "simMatched": "Matched in simulation",
     "addMenu": {
       "approvalRouting": "Approval & Routing",
-      "automation": "No-Code Automations",
+      "automation": "Automations",
       "approver": { "label": "Approver", "desc": "Manager / Executive approval" },
       "handler": { "label": "Handler", "desc": "Finance / Admin execution" },
-      "conditionRouter": { "label": "Condition Branch", "desc": "Split Mind-Map paths by rules" },
+      "conditionRouter": { "label": "Condition Branch", "desc": "Split paths by rules" },
       "cc": { "label": "CC Notification", "desc": "Notify stakeholders to follow" },
       "actionChat": { "label": "Send Chat Card", "desc": "Auto-post to EkoChat channel" },
       "actionTask": { "label": "Create Task (EkoTask)", "desc": "Auto-assign task on submit / approve" },
@@ -246,7 +244,6 @@
   },
   "simulator": {
     "title": "Test Workflow",
-    "description": "Enter sample values to preview the highlighted Mind-Map path and approval sequence in real time.",
     "amountLabel": "Sample Request Amount (VND)",
     "selectPlaceholder": "-- Select --",
     "resultTitle": "Projected Route",

@@ -8,7 +8,7 @@
     "importCsv": "Unable to import CSV file",
     "deleteRecord": "Unable to delete record",
     "deleteSelected": "Unable to delete selected records",
-    "saveFieldSchema": "Unable to save field schema to server",
+    "saveFieldSchema": "Unable to save field structure",
     "saveNewField": "Error saving new field",
     "deleteField": "Unable to delete field",
     "enableFieldAutomation": "Unable to enable change reminder automation",
@@ -158,7 +158,6 @@
   },
   "publicForm": {
     "heading": "Public Form (No login required)",
-    "subtitle": "Anyone with the link can submit records directly into this table (with IP anti-spam protection).",
     "createLinkBtn": "+ Create public link",
     "defaultTitle": "Form · {{tableName}}",
     "enabled": "Enabled",

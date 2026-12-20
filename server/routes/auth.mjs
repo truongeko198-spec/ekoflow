@@ -923,7 +923,7 @@ export function createAuthRouter({ db }) {
     const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
     const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
     if (!googleClientId || !googleClientSecret) {
-      return res.status(503).json({ error: 'Chưa cấu hình Google OAuth', code: 'GOOGLE_NOT_CONFIGURED' });
+      return res.status(503).json({ error: 'Chưa cấu hình đăng nhập bằng Google', code: 'GOOGLE_NOT_CONFIGURED' });
     }
     const rawPlatform = String(req.query?.platform || 'web').trim().toLowerCase();
     const platform = ['web', 'desktop', 'android'].includes(rawPlatform) ? rawPlatform : 'web';
@@ -973,7 +973,7 @@ export function createAuthRouter({ db }) {
       const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
       const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
       if (!googleClientId || !googleClientSecret) {
-        return res.status(503).json({ error: 'Chưa cấu hình Google OAuth', code: 'GOOGLE_NOT_CONFIGURED' });
+        return res.status(503).json({ error: 'Chưa cấu hình đăng nhập bằng Google', code: 'GOOGLE_NOT_CONFIGURED' });
       }
       const state = String(req.query?.state || '').trim();
       const authCode = String(req.query?.code || '').trim();
@@ -995,7 +995,7 @@ export function createAuthRouter({ db }) {
         const expectedBuf = Buffer.from(state);
         const cookieBuf = Buffer.from(cookieState);
         if (!cookieState || cookieBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(cookieBuf, expectedBuf)) {
-          return res.status(400).json({ error: 'Cookie trạng thái OAuth không khớp hoặc bị thiếu', code: 'OAUTH_INVALID_STATE' });
+          return res.status(400).json({ error: 'Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn, vui lòng thử lại', code: 'OAUTH_INVALID_STATE' });
         }
       }
 
@@ -1014,7 +1014,7 @@ export function createAuthRouter({ db }) {
         signal: AbortSignal.timeout(10000),
       });
       if (!tokenResp.ok) {
-        return res.status(401).json({ error: 'Không đổi được mã Google OAuth lấy token', code: 'OAUTH_TOKEN_EXCHANGE_FAILED' });
+        return res.status(401).json({ error: 'Không đăng nhập được bằng Google, vui lòng thử lại', code: 'OAUTH_TOKEN_EXCHANGE_FAILED' });
       }
       const tokenPayload = await tokenResp.json();
       const claims = await verifyGoogleIdToken(tokenPayload?.id_token, googleClientId);
@@ -1181,7 +1181,7 @@ export function createAuthRouter({ db }) {
   // Legacy POST /api/auth/google disabled in favor of OAuth Code + PKCE flow
   router.post('/google', (_req, res) => {
     return res.status(400).json({
-      error: 'Vui lòng sử dụng luồng Google OAuth qua /api/auth/google/start',
+      error: 'Vui lòng đăng nhập bằng nút Google',
       code: 'GOOGLE_USE_OAUTH_CODE_FLOW',
     });
   });

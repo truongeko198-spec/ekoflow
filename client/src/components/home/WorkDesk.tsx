@@ -86,7 +86,6 @@ export const WorkDesk: React.FC<WorkDeskProps> = ({
       <aside className="bg-[var(--bg-surface-1)] border border-[var(--border-hairline)] rounded-xl p-3 h-fit space-y-3">
         <div>
           <h2 className="text-sm font-bold text-[var(--text-primary)]">{t('focus.deskTitle')}</h2>
-          <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-snug">{t('focus.deskHint')}</p>
         </div>
         <label className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-2 py-1.5">
           <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />

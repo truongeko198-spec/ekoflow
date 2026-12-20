@@ -145,12 +145,7 @@ export const PlatformOpsPortal: React.FC = () => {
         >
           <div className="flex items-center gap-2.5">
             <img src="/brand/ekotech-appicon-blue.svg" alt="EkoTech" className="w-9 h-9 rounded-xl" />
-            <div>
-              <h1 className="text-base font-extrabold">EkoTech Platform Ops</h1>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Cổng quản trị hạ tầng dành riêng cho đội ngũ EkoTech
-              </p>
-            </div>
+            <h1 className="text-base font-extrabold">EkoTech Platform Ops</h1>
           </div>
 
           {loginErr && (

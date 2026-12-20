@@ -32,7 +32,7 @@
     "markAllReadTitle": "Mark all as read",
     "markAllReadSuccess": "All chats marked as read",
     "searchPlaceholder": "Search groups or teammates...",
-    "savedEmpty": "No saved messages yet. Click the Bookmark icon on any message to save it for quick access.",
+    "savedEmpty": "No saved messages yet.",
     "privateGroupTitle": "Private group",
     "onlineTitle": "Online",
     "mutedChannelTitle": "Channel notifications muted",
@@ -79,7 +79,6 @@
     "createdNotice": "Created folder \"{{name}}\" with #{{channel}}",
     "newTitle": "New chat folder",
     "editTitle": "Edit chat folder",
-    "editHint": "Double-click or right-click to edit",
     "searchChats": "Search chats...",
     "selectedCount": "{{count}} selected",
     "delete": "Delete folder",
@@ -333,7 +332,6 @@
     "search": {
       "placeholder": "Email or phone number",
       "button": "Find",
-      "hint": "Enter an exact email or phone number. There is no list to browse.",
       "noMatch": "No match, or that person has turned off search.",
       "self": "That's your own account.",
       "sent": "Friend request sent."
@@ -360,7 +358,7 @@
       "contacts": "Friends ({{count}})",
       "blocked": "Blocked ({{count}})"
     },
-    "empty": "No friends yet. Find people by email or phone number.",
+    "empty": "No friends yet.",
     "notices": {
       "accepted": "You're now friends and can message each other."
     },

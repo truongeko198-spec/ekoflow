@@ -4,7 +4,6 @@ import {
   Copy,
   CreditCard,
   QrCode,
-  ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -293,7 +292,6 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     <span className="font-bold">Thanh toán theo tháng</span>
                     <span className="font-num font-extrabold text-sm text-[#0052FF]">$2.50 / user</span>
                   </div>
-                  <div className="text-[11px] mt-1 opacity-75">Linh hoạt từng tháng theo quy mô thực tế</div>
                 </button>
 
                 <button
@@ -387,9 +385,6 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: 'var(--border-subtle)' }}>
                       <div className="space-y-1">
                         <div className="font-bold text-[13px]">Thanh toán quét mã VietQR theo công ty</div>
-                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          Hỗ trợ mọi app ngân hàng tại Việt Nam. Tạo hóa đơn chứa nội dung chuyển khoản định danh để chống spam &amp; đối soát tự động.
-                        </p>
                       </div>
                       <button
                         type="button"
@@ -483,7 +478,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                       <label className="font-semibold">Số thẻ</label>
                       {cleanCardDigits.length >= 4 && (
                         <span className={`text-[10.5px] font-bold ${cardLuhnOk ? 'text-[#0F9D76]' : 'text-[#DC2626]'}`}>
-                          {cardBrand} {cardLuhnOk ? '· Hợp lệ (Luhn)' : '· Kiểm tra số thẻ'}
+                          {cardBrand} {cardLuhnOk ? '· Hợp lệ' : '· Kiểm tra số thẻ'}
                         </span>
                       )}
                     </div>
@@ -535,9 +530,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#0F9D76]" /> Chỉ lưu 4 số cuối thẻ, không lưu PAN/CVC thô
-                    </span>
+                    <span />
                     <button
                       type="submit"
                       disabled={busy}

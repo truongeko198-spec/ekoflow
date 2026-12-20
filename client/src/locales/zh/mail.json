@@ -86,7 +86,7 @@
     "deleteTooltip": "删除标签",
     "empty": "暂无标签",
     "assignTitle": "添加 / 移除标签",
-    "assignEmpty": "暂无标签，请在左侧栏新建标签。"
+    "assignEmpty": "暂无标签。"
   },
   "undo": {
     "sendingCountdown": "正在发送邮件 ({{seconds}}秒)",
@@ -116,10 +116,7 @@
   "empty": {
     "noAccountsTitle": "暂未连接任何邮箱",
     "noEmailsTitle": "此文件夹中暂无邮件。",
-    "noAccountsDesc": "连接 Gmail、Microsoft Outlook、Lark Mail 或自定义 IMAP/SMTP 邮箱，即可在 EkoFlow 中直接收发邮件。",
-    "noEmailsDesc": "邮箱已清空。点击刷新或写邮件即可开始。",
-    "connectAccountBtn": "立即连接邮箱",
-    "readingGreeting": "欢迎使用 EkoMail 邮箱"
+    "connectAccountBtn": "立即连接邮箱"
   },
   "reading": {
     "markUnreadShort": "标为未读",
@@ -187,7 +184,6 @@
   },
   "settings": {
     "title": "EkoMail 设置",
-    "subtitle": "自动过滤规则、默认签名与常用邮件模板",
     "tabs": {
       "rules": "规则",
       "signatures": "签名",
@@ -196,13 +192,12 @@
     },
     "undo": {
       "title": "撤回发送",
-      "description": "点击发送后在发件箱短暂保留邮件，以便随时撤回。",
       "off": "关闭（立即发送）",
       "secondsOption": "{{count}} 秒"
     },
     "rules": {
       "defaultLabelValue": "重要",
-      "createTitle": "创建自动分类规则（服务端运行）",
+      "createTitle": "创建自动分类规则",
       "namePlaceholder": "规则名称（例如：标记发票）",
       "fields": {
         "subject": "主题包含",
@@ -223,7 +218,7 @@
       "selectFolderPlaceholder": "选择文件夹...",
       "labelNamePlaceholder": "标签名称...",
       "saveButton": "保存规则",
-      "applyNowButton": "立即对邮箱应用规则（服务端）",
+      "applyNowButton": "立即应用规则",
       "fieldShort": {
         "sender": "发件人",
         "subject": "主题"
@@ -259,7 +254,6 @@
     "ooo": {
       "defaultSubject": "自动回复：当前不在办公室",
       "title": "休假自动回复 (OOO)",
-      "description": "在您休假期间收到同事内部邮件时，自动发送回复邮件。",
       "startDate": "开始日期",
       "endDate": "结束日期",
       "subjectLabel": "自动回复主题",

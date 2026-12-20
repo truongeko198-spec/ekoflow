@@ -106,7 +106,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
       setGwImapUser('');
       setGwImapPass('');
       await loadGatewayData();
-      onNotice('Đã lưu cấu hình cổng Email gửi/nhận ngoài (mật khẩu đã được mã hóa bảo mật)');
+      onNotice('Đã lưu cấu hình cổng Email gửi/nhận ngoài');
     } catch (err: any) {
       onNotice(err?.message || 'Không thể lưu cổng Email');
     } finally {
@@ -134,14 +134,9 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
     return (
       <div className="space-y-4" data-testid="admin-mail-gateway-panel">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold flex items-center gap-2">
-              <Server className="w-4 h-4 text-[#0052FF]" /> Cổng gửi/nhận Email bên ngoài (SMTP / IMAP / Webhook)
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Cấu hình máy chủ SMTP &amp; IMAP để gửi/nhận email 2 chiều với Gmail, Outlook và đối tác bên ngoài. Thông tin kết nối được bảo mật tự động theo chuẩn doanh nghiệp.
-            </p>
-          </div>
+          <h2 className="text-base font-bold flex items-center gap-2">
+            <Server className="w-4 h-4 text-[#0052FF]" /> Cổng gửi/nhận Email bên ngoài (SMTP / IMAP / Webhook)
+          </h2>
           <button
             type="button"
             onClick={loadGatewayData}
@@ -179,13 +174,8 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
           className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
-          <div className="space-y-0.5">
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#0052FF]" /> Kết nối 1 chạm Gmail &amp; Outlook (Quản lý mặc định bởi EkoTech)
-            </div>
-            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Ứng dụng OAuth2 dùng chung được vận hành sẵn ở tầng hệ thống; nhân sự chỉ cần bấm &ldquo;Kết nối 1 chạm&rdquo; trong EkoMail.
-            </div>
+          <div className="text-xs font-bold flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#0052FF]" /> Đăng nhập nhanh Gmail &amp; Outlook
           </div>
           <div className="flex items-center gap-2 text-[11px] font-bold">
             <span className={`px-2.5 py-1 rounded-full ${oauthApps.google?.configured ? 'bg-[#10B981]/15 text-[#0E9F6E]' : 'bg-black/5 dark:bg-white/10 text-[var(--text-muted)]'}`}>
@@ -481,12 +471,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
   if (section === 'addresses') {
     return (
       <div className="space-y-4">
-        <div>
-          <h2 className="text-base font-bold">Quản lý địa chỉ Email doanh nghiệp</h2>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Danh bạ hộp thư nội bộ gắn với tên miền đã xác minh của {data.organization?.name}.
-          </p>
-        </div>
+        <h2 className="text-base font-bold">Quản lý địa chỉ Email doanh nghiệp</h2>
 
         <div className="rounded-xl border overflow-x-auto" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
           <table className="w-full text-left border-collapse text-xs min-w-[560px]">
@@ -522,23 +507,15 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
     const watermark = Boolean(data.organization?.policies?.watermark_enabled);
     return (
       <div className="space-y-4 max-w-2xl">
-        <div>
-          <h2 className="text-base font-bold">
-            {section === 'security' ? 'Bảo mật và chống thư rác EkoMail' : 'Tuân thủ & Lưu trữ dữ liệu Email'}
-          </h2>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Áp dụng chính sách bảo mật thư điện tử toàn tổ chức {data.organization?.name}.
-          </p>
-        </div>
+        <h2 className="text-base font-bold">
+          {section === 'security' ? 'Bảo mật và chống thư rác EkoMail' : 'Tuân thủ & Lưu trữ dữ liệu Email'}
+        </h2>
 
         <div className="rounded-xl border divide-y" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
               <div className="text-xs font-bold flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#10B981]" /> Kiểm tra SPF / DKIM / DMARC bắt buộc
-              </div>
-              <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Cảnh báo tự động khi nhận email giả mạo tên miền doanh nghiệp.
               </div>
             </div>
             <span className="px-2.5 py-1 rounded bg-[#10B981]/12 text-[#10B981] text-[11px] font-bold">Luôn bật</span>
@@ -547,9 +524,6 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
               <div className="text-xs font-bold">Watermark bảo mật trên Email & Tài liệu nội bộ</div>
-              <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                Gắn dấu vết người xem lên màn hình đọc thư nhạy cảm.
-              </div>
             </div>
             <button
               type="button"
@@ -575,14 +549,9 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold flex items-center gap-2">
-            <Mail className="w-4 h-4 text-[#0052FF]" /> Quản lý tên miền
-          </h2>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-            Email &gt; Quản lý Dịch vụ &gt; Quản lý tên miền gửi/nhận của {data.organization?.name}.
-          </p>
-        </div>
+        <h2 className="text-base font-bold flex items-center gap-2">
+          <Mail className="w-4 h-4 text-[#0052FF]" /> Quản lý tên miền
+        </h2>
 
         {isAdmin && (
           <form onSubmit={handleAddDomain} className="flex items-center gap-2">

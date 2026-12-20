@@ -7,7 +7,6 @@
   "header": {
     "title": "EkoTech 平台基础设施与平台运维 (Distributor Ops)",
     "badge": "仅 EkoTech 可见 · 对合作租户隐藏",
-    "subtitle": "监控 Cloudflare R2（每租户 50GB）、Mesh 集群 RS(4,2)/RS(2,2)、数据完整性校验及全平台垃圾回收。",
     "backupNow": "立即备份 SQLite",
     "backupSuccess": "已完成 SQLite 热备份：{{fileName}} ({{size}})",
     "backupError": "无法创建 SQLite 备份",
@@ -17,11 +16,8 @@
     "orgsTitle": "平台入驻租户 / 品牌",
     "activeAccounts": "{{count}} 个活跃账号",
     "r2Title": "Cloudflare R2 总缓存",
-    "r2Subtitle": "默认配额 50 GB / 租户",
     "meshTitle": "全平台 Mesh 设备池",
-    "meshSubtitle": "零服务器成本的分布式存储",
-    "r2CostTitle": "预估 R2 月度成本",
-    "r2CostSubtitle": "全系统 $0 下行流量费用"
+    "r2CostTitle": "预估 R2 月度成本"
   },
   "serverStatus": {
     "uptimeLabel": "服务器运行时间",
@@ -35,7 +31,6 @@
   },
   "orgsTable": {
     "title": "租户管理：运行中的品牌与初创团队 ({{count}})",
-    "hint": "选择租户以操作 R2 与 Mesh",
     "colName": "企业 / 品牌名称",
     "colCode": "组织编码",
     "colPlan": "套餐",
@@ -102,7 +97,6 @@
     "title": "一键诊断与技术支持：{{name}}",
     "supportAccessActive": "租户已开启 2 小时临时授权",
     "zeroKnowledge": "零知识隔离（独立运行）",
-    "subtitle": "仅展示系统健康指标（不读取消息或文档内容）。所有支持操作均记入租户审计日志。",
     "rebuildFts": "重建 FTS5 索引",
     "rebuildFtsDrift": "重建 FTS5 索引（需处理）",
     "ftsSuccess": "已重建越南语 FTS5 全文检索索引",
@@ -130,7 +124,6 @@
   },
   "sendOtp": {
     "title": "向管理员发送 OTP 登录验证码（含审计日志）",
-    "subtitle": "向已验证的管理员邮箱发送一次性 OTP 登录码，取代直接重置密码。",
     "emailPlaceholder": "指定管理员邮箱（留空=主管理员）",
     "notePlaceholder": "支持备注（记入审计日志）...",
     "submitBtn": "发送管理员 OTP",
@@ -180,7 +173,6 @@
   "rtc": {
     "title": "全局默认视频会议基础设施（全平台 WebRTC TURN / SFU）",
     "turnActiveBadge": "TURN 凭据已启用",
-    "subtitle": "租户无需单独配置音视频；所有会议（人数与时长按套餐限制：免费版 5 人 · 45 分钟）自动使用免费 STUN 或此处配置的 TURN/SFU。",
     "turnUserPlaceholder": "TURN 用户名",
     "turnPassKeepPlaceholder": "••••••••（保持不变）",
     "turnPassPlaceholder": "TURN 密码",
@@ -191,7 +183,6 @@
   },
   "oauth": {
     "title": "全平台一键 OAuth2 登录应用（Gmail & Outlook）",
-    "subtitle": "在 EkoTech 平台运维配置一次 Client ID / Secret；所有租户在 EkoMail 中自动继承一键登录能力。",
     "statusConfigured": "已启用",
     "statusUnconfigured": "未配置",
     "googleTitle": "Google / Gmail 应用",
@@ -212,7 +203,6 @@
   },
   "infra": {
     "title": "开箱即用基础设施就绪状态 (Ready Out-of-the-Box)",
-    "subtitle": "SQLite WAL、越南语 FTS5、Web Push VAPID、7 天滚动自动备份及任务提醒 Worker 均在启动时自动激活。",
     "backupBtn": "立即备份数据库",
     "backupSuccess": "已完成数据库快速备份 ({{size}})",
     "backupError": "数据库备份失败",

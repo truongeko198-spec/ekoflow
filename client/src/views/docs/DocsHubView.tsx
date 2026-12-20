@@ -142,7 +142,6 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           <HardDrive className="w-4 h-4 shrink-0" />
           <div className="min-w-0">
             <div>EkoDrive</div>
-            <div className="text-[10px] truncate" style={{ color: 'var(--text-muted)' }}>Kho lưu trữ tệp doanh nghiệp</div>
           </div>
         </button>
 
@@ -303,7 +302,6 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-[13.5px] font-semibold">Mới</div>
-                    <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>Tạo tài liệu mới</div>
                   </div>
                 </div>
                 <ChevronDown className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
@@ -422,7 +420,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 for (let i = 0; i < list.length; i++) {
                   const f = list[i];
                   setHubUploadState(`Đang tải ${f.name} (${i + 1}/${list.length})...`);
-                  await uploadToCloudChunked(f, { folder_id: 'fld-root', change_note: 'Tải lên từ Docs Hub' }, (p) =>
+                  await uploadToCloudChunked(f, { folder_id: 'fld-root', change_note: 'Tải lên từ Tài liệu' }, (p) =>
                     setHubUploadState(`Đang tải ${f.name}: ${p.percent}%`),
                   );
                 }
@@ -442,9 +440,11 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-[13.5px] font-semibold">Tải lên</div>
-                <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>
-                  {hubUploadState || 'Tải tập tin cục bộ lên'}
-                </div>
+                {hubUploadState && (
+                  <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>
+                    {hubUploadState}
+                  </div>
+                )}
               </div>
             </button>
 
@@ -461,7 +461,6 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-[13.5px] font-semibold">Mẫu</div>
-                <div className="text-[11.5px] truncate" style={{ color: 'var(--text-muted)' }}>Đi tới thư viện mẫu</div>
               </div>
             </button>
           </div>

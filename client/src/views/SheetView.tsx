@@ -2989,9 +2989,6 @@ export const SheetView: React.FC<SheetViewProps> = ({
                             <History className="w-4 h-4 text-[#0052FF]" />
                             <span>{t('history.title')}</span>
                           </div>
-                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            {t('history.subtitle')}
-                          </div>
                         </div>
                         <button
                           type="button"

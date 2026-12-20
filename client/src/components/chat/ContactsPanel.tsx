@@ -95,7 +95,6 @@ export const ContactsPanel: React.FC<ContactsPanelProps> = ({ onOpenDm, busy }) 
           <Search className="w-3.5 h-3.5" /> {t('contacts.search.button')}
         </button>
       </form>
-      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('contacts.search.hint')}</p>
 
       {result === null && <div className="text-xs studio-card rounded-lg p-2.5">{t('contacts.search.noMatch')}</div>}
       {result && (

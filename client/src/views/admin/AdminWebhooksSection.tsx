@@ -67,14 +67,9 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
 
   return (
     <div className="space-y-5 max-w-5xl" data-testid="admin-webhooks-section">
-      <div>
-        <h2 className="text-base font-bold flex items-center gap-2">
-          <Webhook className="w-4 h-4 text-[#0052FF]" /> Webhook &amp; Tích hợp Doanh nghiệp
-        </h2>
-        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Gửi sự kiện thời gian thực (phê duyệt, công việc, sprint, thành viên) tới hệ thống ERP / CRM / BI nội bộ.
-        </p>
-      </div>
+      <h2 className="text-base font-bold flex items-center gap-2">
+        <Webhook className="w-4 h-4 text-[#0052FF]" /> Webhook &amp; Tích hợp Doanh nghiệp
+      </h2>
 
       {revealedSecret && (
         <div
@@ -101,7 +96,7 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
       )}
 
       {isAdmin && (
-        <SectionCard title="Thêm kết nối Webhook mới" subtitle="Hỗ trợ chữ ký HMAC SHA-256 ở header X-EkoFlow-Signature">
+        <SectionCard title="Thêm kết nối Webhook mới" subtitle="Chữ ký HMAC SHA-256 ở header X-EkoFlow-Signature">
           <form onSubmit={handleCreate} className="space-y-3 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -172,7 +167,7 @@ export const AdminWebhooksSection: React.FC<AdminWebhooksSectionProps> = ({ isAd
         </SectionCard>
       )}
 
-      <SectionCard title={`Danh sách Webhook (${webhooks.length})`} subtitle="Quản lý trạng thái, kiểm tra kết nối và nhật ký giao nhận">
+      <SectionCard title={`Danh sách Webhook (${webhooks.length})`}>
         {loading ? (
           <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>Đang tải...</div>
         ) : webhooks.length === 0 ? (

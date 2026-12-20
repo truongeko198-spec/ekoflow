@@ -25,7 +25,7 @@
   "loadFailed": "无法加载共享设置",
   "saveFailed": "无法保存共享设置",
   "onlyOwner": "只有表的创建者或管理员可以更改共享设置。",
-  "guestNote": "访客账号（合作方/KOC）只能查看，即使选择了可编辑。访客只有被添加到这里后才能看到此表。",
+  "guestNote": "访客账号只能查看。",
   "button": "权限",
   "buttonTitle": "谁可以查看和编辑此表",
   "readOnly": "仅查看",

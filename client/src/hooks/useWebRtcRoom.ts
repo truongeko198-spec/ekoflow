@@ -42,7 +42,7 @@ function classifyHardwareError(err: any, kind: 'camera' | 'mic' | 'screen'): str
     return `Không tìm thấy phần cứng ${label.toLowerCase()} trên máy tính.`;
   }
   if (name === 'AbortError' || name === 'SecurityError') {
-    return `Trình duyệt từ chối truy cập ${label.toLowerCase()} (SecurityError).`;
+    return `Trình duyệt từ chối truy cập ${label.toLowerCase()}.`;
   }
   return `Không thể kết nối ${label.toLowerCase()}: ${err?.message || 'Lỗi phần cứng'}.`;
 }

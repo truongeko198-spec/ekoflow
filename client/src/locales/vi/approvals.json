@@ -90,7 +90,6 @@
     },
     "approverPrefix": "Người duyệt:",
     "overriddenBy": "(Duyệt thay bởi {{name}})",
-    "singleLevelDesc": "Trình quản lý phê duyệt 1 cấp",
     "awaitingAction": "Chờ xử lý"
   },
   "cancelModal": {
@@ -118,9 +117,9 @@
     "approveBtn": "Phê duyệt"
   },
   "override": {
-    "title": "Quyền Admin Override (xử lý thay bước hiện tại)",
+    "title": "Admin xử lý thay",
     "openBtn": "Mở xử lý thay",
-    "placeholder": "Nhập lý do ghi đè bắt buộc (được lưu audit log)...",
+    "placeholder": "Nhập lý do (bắt buộc)...",
     "cancelBtn": "Hủy",
     "rejectBtn": "Override Từ chối",
     "approveBtn": "Override Duyệt"
@@ -227,8 +226,8 @@
     "chatOpened": "Đã mở nhóm thảo luận",
     "resubmittedEdited": "Đã cập nhật & gửi lại đề xuất",
     "resubmittedQuick": "Đã gửi lại từ bước 1",
-    "workflowUpdated": "Đã cập nhật quy trình Mind-Map",
-    "workflowCreated": "Đã tạo quy trình Mind-Map mới",
+    "workflowUpdated": "Đã cập nhật quy trình",
+    "workflowCreated": "Đã tạo quy trình mới",
     "delegationSaved": "Đã lưu ủy quyền"
   },
   "errors": {

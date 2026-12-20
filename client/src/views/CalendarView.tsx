@@ -1782,7 +1782,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 className="w-full px-2.5 py-1.5 rounded-lg border text-[12px] outline-none"
                 style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface)', color: 'var(--text-primary)' }}
               />
-              <span className="block text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{t('externalGuests.hint')}</span>
             </label>
 
             {availability && (
@@ -1964,9 +1963,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         size="md"
       >
         <div className="space-y-3 text-xs">
-          <p style={{ color: 'var(--text-secondary)' }}>
-            {t('subscribeModal.description')}
-          </p>
           {subLoading ? (
             <div style={{ color: 'var(--text-muted)' }}>{t('subscribeModal.loading')}</div>
           ) : (

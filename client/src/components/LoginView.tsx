@@ -13,7 +13,6 @@ import {
   QrCode,
   RefreshCw,
   Server,
-  ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -248,9 +247,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
         className="studio-input w-full rounded-xl px-3.5 py-2.5 text-center text-lg font-mono tracking-[0.35em] font-bold"
         placeholder="000000"
       />
-      <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-        {t('login.totpHint')}
-      </p>
     </div>
   ) : null;
 
@@ -466,15 +462,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                     <div className="flex-1 h-px" style={{ background: 'var(--border-subtle)' }} />
                   </div>
                 </>
-              ) : (
-                <div
-                  data-testid="login-google-admin-hint"
-                  className="text-[11px] rounded-xl border px-3 py-2 leading-relaxed"
-                  style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
-                >
-                  <Trans t={t} i18nKey="login.googleAdminHint" components={{ code: <code className="font-mono font-semibold" /> }} />
-                </div>
-              )}
+              ) : null}
             </>
           )}
 
@@ -486,15 +474,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
 
           {mode === 'otp' && (
             <div className="space-y-3.5">
-              {!otpConfigured && (
-                <div
-                  className="text-[11px] rounded-xl border px-3 py-2 leading-relaxed"
-                  style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
-                >
-                  <Trans t={t} i18nKey="otp.notConfiguredHint" components={{ code: <code className="font-mono font-semibold" /> }} />
-                </div>
-              )}
-
               {resetMode && (
                 <div
                   data-testid="login-reset-banner"
@@ -869,13 +848,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
             </div>
           )}
 
-          {/* Security Footer Pill */}
-          <div className="pt-3 border-t flex items-center justify-between text-[11px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" /> {t('footer.secureConnection')}
-            </span>
-            <span className="font-num">v4.0</span>
-          </div>
         </div>
 
         {/* Collapsible Internal QA Switcher (Only visible when /api/health reports demo:true) */}
@@ -936,11 +908,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
               </div>
             )}
           </div>
-        ) : (
-          <div className="text-center text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {t('footer.bootstrapAdmin')}
-          </div>
-        )}
+        ) : null}
 
         {/* Multi-Device Enterprise Server Selector */}
         <div className="text-center space-y-2 pt-1">
@@ -969,9 +937,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
                   {t('server.title')}
-                </span>
-                <span className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                  {t('server.subtitle')}
                 </span>
               </div>
               <input

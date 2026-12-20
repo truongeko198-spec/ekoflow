@@ -86,7 +86,7 @@
     "deleteTooltip": "Delete label",
     "empty": "No labels yet",
     "assignTitle": "Assign / remove labels",
-    "assignEmpty": "No labels yet. Create one in the left sidebar."
+    "assignEmpty": "No labels yet."
   },
   "undo": {
     "sendingCountdown": "Sending mail ({{seconds}}s)",
@@ -116,10 +116,7 @@
   "empty": {
     "noAccountsTitle": "No mailbox connected yet",
     "noEmailsTitle": "No emails in this folder.",
-    "noAccountsDesc": "Connect Gmail, Microsoft Outlook, Lark Mail, or custom IMAP/SMTP to send and receive emails directly in EkoFlow.",
-    "noEmailsDesc": "All caught up. Click Refresh or Compose a new email to get started.",
-    "connectAccountBtn": "Connect mailbox now",
-    "readingGreeting": "Enjoy your journey in EkoMail"
+    "connectAccountBtn": "Connect mailbox now"
   },
   "reading": {
     "markUnreadShort": "Unread",
@@ -187,7 +184,6 @@
   },
   "settings": {
     "title": "EkoMail Settings",
-    "subtitle": "Auto-filter rules, default signatures, and quick email templates",
     "tabs": {
       "rules": "Rules",
       "signatures": "Signatures",
@@ -196,13 +192,12 @@
     },
     "undo": {
       "title": "Undo Send",
-      "description": "Hold outgoing mail in Outbox briefly so you can cancel after clicking Send.",
       "off": "Off (send immediately)",
       "secondsOption": "{{count}} seconds"
     },
     "rules": {
       "defaultLabelValue": "Important",
-      "createTitle": "Create automatic mail rule (server-side)",
+      "createTitle": "Create automatic mail rule",
       "namePlaceholder": "Rule name (e.g., Label Invoices)",
       "fields": {
         "subject": "Subject contains",
@@ -223,7 +218,7 @@
       "selectFolderPlaceholder": "Select folder...",
       "labelNamePlaceholder": "Label name...",
       "saveButton": "Save rule",
-      "applyNowButton": "Apply rules to mailbox now (Server)",
+      "applyNowButton": "Apply rules now",
       "fieldShort": {
         "sender": "sender",
         "subject": "subject"
@@ -259,7 +254,6 @@
     "ooo": {
       "defaultSubject": "Auto-reply: Out of Office",
       "title": "Out of Office Auto-Reply (OOO)",
-      "description": "Automatically send a reply when colleagues email you internally while you are away.",
       "startDate": "Start date",
       "endDate": "End date",
       "subjectLabel": "Auto-reply subject",

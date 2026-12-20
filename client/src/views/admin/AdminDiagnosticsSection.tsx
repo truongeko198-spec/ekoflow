@@ -190,17 +190,11 @@ export const AdminDiagnosticsSection: React.FC<Props> = ({ onNotice }) => {
   };
 
   const mailRow = report?.rows.find((r) => r.key === 'mail');
-  const googleRow = report?.rows.find((r) => r.key === 'google');
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold">{t('title')}</h2>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {t('subtitle')}
-          </p>
-        </div>
+        <h2 className="text-lg font-bold">{t('title')}</h2>
         <div className="flex gap-2">
           <button
             type="button"
@@ -301,7 +295,6 @@ export const AdminDiagnosticsSection: React.FC<Props> = ({ onNotice }) => {
                         </div>
                       ))}
                       <p style={{ color: 'var(--text-muted)' }}>{t('google.httpsNote')}</p>
-                      {googleRow?.status !== 'ok' && <p style={{ color: 'var(--text-muted)' }}>{t('google.envNote')}</p>}
                     </div>
                   </React.Fragment>
                 );

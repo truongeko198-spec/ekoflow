@@ -83,9 +83,6 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
                 Đang sửa v{file.current_version_num}
               </span>
             </div>
-            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Tự động lưu lịch sử phiên bản (v{file.current_version_num + 1})
-            </div>
           </div>
 
           <div className="flex items-center gap-2">
@@ -180,7 +177,7 @@ export const FileEditorModal: React.FC<FileEditorModalProps> = ({ file, canEdit,
               className="studio-btn-primary rounded-lg px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
             >
               {saving ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
-              {saving ? 'Đang băm & lưu...' : `Lưu bản v${file.current_version_num + 1}`}
+              {saving ? 'Đang lưu...' : `Lưu bản v${file.current_version_num + 1}`}
             </button>
           ) : (
             <span className="text-xs font-semibold text-[#D97706]">Vai trò của bạn chỉ có quyền xem</span>

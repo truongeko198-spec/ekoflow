@@ -235,15 +235,10 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
-            <Clock className="w-5 h-5 text-[var(--accent)]" strokeWidth={1.75} />
-            Nhóm chấm công & Ca làm việc
-          </h2>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Thiết lập nhóm nhân sự chấm công, quy tắc GPS / Wi-Fi / Ảnh xác thực, thư viện ca và xếp lịch làm việc.
-          </p>
-        </div>
+        <h2 className="text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
+          <Clock className="w-5 h-5 text-[var(--accent)]" strokeWidth={1.75} />
+          Nhóm chấm công & Ca làm việc
+        </h2>
 
         <SegmentedTabs
           layoutId="admin-att-tabs"
@@ -262,7 +257,6 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       {subTab === 'groups' && (
         <SectionCard
           title="Danh sách Nhóm chấm công"
-          subtitle="Mỗi nhân sự được áp dụng quy tắc chấm công từ nhóm tương ứng."
           headerRight={
             <button
               type="button"
@@ -281,7 +275,6 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
             <EmptyState
               icon={Users}
               title="Chưa có Nhóm chấm công nào"
-              description="Tạo nhóm chấm công đầu tiên để áp dụng ca làm việc và phương thức GPS/Wi-Fi."
             />
           ) : (
             <div className="space-y-3">
@@ -360,7 +353,6 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       {subTab === 'shifts' && (
         <SectionCard
           title="Thư viện Ca làm việc"
-          subtitle="Khung giờ vào/ra, thời gian ân hạn đi muộn và thời gian nghỉ trưa."
           headerRight={
             <button
               type="button"
@@ -421,7 +413,6 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       {subTab === 'roster' && (
         <SectionCard
           title="Xếp ca làm việc cả tháng"
-          subtitle="Phân ca từng ngày cho toàn bộ tháng hoặc điền nhanh lịch T2–T6."
         >
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-hairline)]">
             <div className="flex flex-wrap items-center gap-2">
@@ -573,7 +564,6 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       {subTab === 'leave_types' && (
         <SectionCard
           title="Cấu hình Loại nghỉ phép & Tích lũy quỹ phép"
-          subtitle="Quản lý định mức năm, tỷ lệ cộng phép hàng tháng và kết chuyển phép tồn sang năm mới."
           headerRight={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -669,7 +659,6 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       {subTab === 'offsite' && (
         <SectionCard
           title="Báo cáo Chấm công Ngoài vùng (Offsite)"
-          subtitle="Theo dõi các lượt check-in ngoài phạm vi GPS/Wi-Fi văn phòng trong tháng."
           headerRight={
             <input
               type="month"
@@ -683,7 +672,6 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
             <EmptyState
               icon={MapPin}
               title="Không có lượt chấm ngoài vùng"
-              description={`Tháng ${offsiteMonth} chưa ghi nhận lượt check-in ngoài phạm vi quy định.`}
             />
           ) : (
             <div className="overflow-x-auto">

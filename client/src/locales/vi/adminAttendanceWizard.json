@@ -69,7 +69,6 @@
   },
   "basic": {
     "title": "Thông tin cơ bản",
-    "subtitle": "Đặt tên nhóm, phân công người phụ trách chấm công và quy tắc tự động gom thành viên.",
     "groupNameLabel": "Tên nhóm chấm công",
     "groupNamePlaceholder": "VD: Khối Văn phòng TP.HCM, Đội Vận hành Kho...",
     "ownersLabel": "Quản lý nhóm chấm công",
@@ -78,10 +77,9 @@
     "addSubOwnerOption": "+ Thêm phó quản lý...",
     "timezoneLabel": "Múi giờ của nhóm",
     "relocationSyncTitle": "Đồng bộ tự động khi điều chuyển nhân sự",
-    "relocationSyncDesc": "Khi có nhân sự mới gia nhập công ty hoặc chuyển sang phòng ban thỏa mãn điều kiện, hệ thống sẽ tự động thêm vào nhóm chấm công này.",
     "requiredMembersLabel": "Thành viên bắt buộc chấm công",
     "optionalMembersLabel": "Thành viên chấm công tự nguyện (Không bắt buộc)",
-    "optionalMembersDesc": "Những thành viên này mặc định được ghi nhận đủ công theo giờ chuẩn và vẫn có thể gửi đơn xin nghỉ phép hoặc làm thêm giờ.",
+    "optionalMembersDesc": "Mặc định được ghi nhận đủ công theo giờ chuẩn, vẫn gửi được đơn nghỉ phép và làm thêm giờ.",
     "modes": {
       "allStaff": "Tất cả nhân sự",
       "customRules": "Tùy chỉnh theo điều kiện",
@@ -95,15 +93,14 @@
   },
   "shift": {
     "title": "Ca làm việc & Lịch nghỉ lễ",
-    "subtitle": "Chọn loại ca cố định theo thứ, ca xếp lịch linh động hàng tuần hoặc ca tự do.",
     "typeLabel": "Loại ca làm việc",
     "types": {
       "fixedTitle": "Ca cố định",
-      "fixedDesc": "Tất cả thành viên trong nhóm chấm công theo khung giờ cố định lặp lại hàng tuần.",
+      "fixedDesc": "Cả nhóm chấm công theo khung giờ cố định hằng tuần.",
       "scheduledTitle": "Ca xếp lịch theo tuần/tháng",
-      "scheduledDesc": "Phân công ca linh động cho từng nhân viên theo ngày (phù hợp khối vận hành, bán hàng, studio).",
+      "scheduledDesc": "Phân ca từng nhân viên theo ngày.",
       "freeTitle": "Ca tự do",
-      "freeDesc": "Nhân viên chấm công vào/ra bất kỳ thời điểm nào mà không gán khung giờ cố định."
+      "freeDesc": "Chấm công vào/ra bất kỳ lúc nào, không gán khung giờ."
     },
     "weeklyTableTitle": "Thiết lập ca theo ngày làm việc",
     "quickDefaultShift": "Ca mặc định nhanh:",
@@ -130,7 +127,6 @@
   },
   "method": {
     "title": "Phương thức chấm công",
-    "subtitle": "Thiết lập tọa độ GPS văn phòng, trạm Wi-Fi công ty (BSSID) hoặc dải mạng nội bộ.",
     "gps": {
       "title": "Chấm công định vị GPS",
       "countBadge": "{{count}} vị trí",
@@ -163,16 +159,13 @@
   },
   "settings": {
     "title": "Cài đặt chấm công & Chính sách",
-    "subtitle": "Xác thực ảnh chụp, quy định chấm công ngoài khu vực, ra ngoài công việc và đi công tác.",
     "requirePhotoTitle": "Chụp ảnh xác thực khi chấm công",
-    "requirePhotoDesc": "Yêu cầu nhân viên đính kèm ảnh chụp thực tế mỗi lần chấm công vào ca hoặc tan ca.",
     "allowOffsiteTitle": "Cho phép chấm công ngoài khu vực (Offsite)",
     "allowOffsiteDisabledDesc": "Cần bật chấm công GPS hoặc Wi-Fi trước khi cấu hình giới hạn khu vực.",
     "allowOffsiteDesc": "Khi tắt, nhân viên đứng ngoài vùng GPS và khác Wi-Fi công ty sẽ bị từ chối chấm công.",
     "maxCorrectionsTitle": "Giới hạn giải trình chấm công / tháng",
     "maxCorrectionsHint": "Mặc định 3 lần/tháng cho mỗi nhân sự (0 = không giới hạn).",
     "otToCompTitle": "Quy đổi OT thành Phép nghỉ bù",
-    "otToCompDesc": "Khi đơn OT được duyệt, cộng tự động vào quỹ phép nghỉ bù.",
     "otCompRateLabel": "Hệ số quy đổi:",
     "otCompRateUnit": "x (8h = 1 ngày phép)",
     "oooPolicyTitle": "Chấm công khi ra ngoài công việc (Gặp khách hàng / Sự kiện)",
@@ -189,7 +182,6 @@
     }
   },
   "footer": {
-    "notice": "Thiết lập được áp dụng ngay cho các thành viên thỏa mãn điều kiện nhóm.",
     "cancel": "Hủy bỏ",
     "saving": "Đang lưu...",
     "confirmSave": "Xác nhận lưu"
