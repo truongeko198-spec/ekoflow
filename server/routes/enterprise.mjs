@@ -784,6 +784,10 @@ export function createEnterpriseRouter({ db, broadcast }) {
     res.json({ ok: true, deleted: result.changes });
   });
 
+  router.get('/admin/my-ip', requirePermission(db, '*'), (req, res) => {
+    res.json({ ip: getClientIp(req) });
+  });
+
   // ================= MAIL DOMAINS =================
   router.get('/admin/mail-domains', requirePermission(db, '*'), (req, res) => {
     const orgId = getUserOrgId(req);

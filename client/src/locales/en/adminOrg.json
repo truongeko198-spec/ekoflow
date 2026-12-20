@@ -334,6 +334,8 @@
     "save": "Save list",
     "turnOff": "Turn off",
     "saved": "Saved {{count}} allowed addresses",
-    "cleared": "Network restriction turned off"
+    "cleared": "Network restriction turned off",
+    "currentIp": "Your current address: {{ip}}",
+    "addCurrent": "Add this address"
   }
 }
