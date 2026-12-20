@@ -171,6 +171,7 @@ export function useWorkspace() {
 
   const [skills, setSkills] = useState<SkillConfig[]>([]);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
+  const [approvalsHasMore, setApprovalsHasMore] = useState(false);
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [docs, setDocs] = useState<DocItem[]>([]);
@@ -406,6 +407,18 @@ export function useWorkspace() {
     }
   }, [notifyErrorToast]);
 
+  const loadOlderApprovals = useCallback(async () => {
+    const oldestClosed = approvals
+      .filter((a) => a.status !== 'pending' && a.status !== 'cancel_pending')
+      .reduce<string | null>((min, a) => (!min || a.created_at < min ? a.created_at : min), null);
+    const page = await api.getApprovalHistory(oldestClosed);
+    setApprovals((prev) => {
+      const known = new Set(prev.map((a) => a.id));
+      return [...prev, ...page.items.filter((a: ApprovalItem) => !known.has(a.id))];
+    });
+    setApprovalsHasMore(Boolean(page.has_more));
+  }, [approvals]);
+
   const refreshCloud = useCallback(async () => {
     if (!getAuthToken()) return;
     try {
@@ -441,6 +454,7 @@ export function useWorkspace() {
     setDraftsByChannel(initialDrafts);
     setSkills(data.skills || []);
     setApprovals(data.approvals || []);
+    setApprovalsHasMore(Boolean(data.approvals_has_more));
     setProjects(data.projects || []);
     setTasks(data.tasks || []);
     setDocs(data.docs || []);
@@ -1504,6 +1518,8 @@ export function useWorkspace() {
     refreshCloud,
     skills,
     approvals,
+    approvalsHasMore,
+    loadOlderApprovals,
     projects,
     tasks,
     docs,

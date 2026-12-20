@@ -53,7 +53,10 @@
     "deleteTitle": "Xóa quy trình"
   },
   "list": {
-    "empty": "Không có phiếu đề xuất nào."
+    "empty": "Không có phiếu đề xuất nào.",
+    "loadOlder": "Xem phiếu cũ hơn",
+    "loadingOlder": "Đang tải...",
+    "loadOlderFailed": "Không tải được phiếu cũ hơn"
   },
   "detail": {
     "discussBtn": "Thảo luận",

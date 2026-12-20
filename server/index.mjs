@@ -30,6 +30,8 @@ import {
   toVnDateParts,
   addVnCalendarDays,
   getBootstrapData,
+  decorateApprovalsForUser,
+  loadClosedApprovalsPage,
   parseJson,
   canAccessChannel,
   PERSONAL_CHANNEL_ORG,
@@ -5865,6 +5867,15 @@ app.post('/api/docs/:id/restore', requirePermission(db, 'notes:write'), (req, re
   const restored = serializeDoc(rawRestored);
   broadcast('doc:created', docBroadcastMeta(restored), null, { orgId, docRow: rawRestored });
   res.json(restored);
+});
+
+app.get('/api/approvals/history', requireAuth, (req, res) => {
+  if (req.user.role_key === 'guest') return res.json({ items: [], has_more: false });
+  const orgId = getUserOrgId(req);
+  const before = typeof req.query.before === 'string' && !Number.isNaN(Date.parse(req.query.before)) ? req.query.before : null;
+  const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 200);
+  const page = loadClosedApprovalsPage(req.user, orgId, { before, limit });
+  res.json({ items: decorateApprovalsForUser(page.rows, req.user, orgId), has_more: page.has_more });
 });
 
 app.get('/api/approvals/export/csv', requireAuth, (req, res) => {

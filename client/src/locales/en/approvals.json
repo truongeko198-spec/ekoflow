@@ -53,7 +53,10 @@
     "deleteTitle": "Delete workflow"
   },
   "list": {
-    "empty": "No approval requests found."
+    "empty": "No approval requests found.",
+    "loadOlder": "Show older requests",
+    "loadingOlder": "Loading...",
+    "loadOlderFailed": "Could not load older requests"
   },
   "detail": {
     "discussBtn": "Discuss",

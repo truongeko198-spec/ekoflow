@@ -53,7 +53,10 @@
     "deleteTitle": "删除流程"
   },
   "list": {
-    "empty": "暂无审批单。"
+    "empty": "暂无审批单。",
+    "loadOlder": "查看更早的申请",
+    "loadingOlder": "加载中...",
+    "loadOlderFailed": "无法加载更早的申请"
   },
   "detail": {
     "discussBtn": "发起群聊",
