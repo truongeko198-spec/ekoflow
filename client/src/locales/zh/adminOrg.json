@@ -265,6 +265,33 @@
       "deals": "商机",
       "okrs": "OKR",
       "scheduled_messages": "定时消息（将取消）"
-    }
+    },
+    "beforeRemove": "此人仍有未交接的工作，请先交接再移出公司。",
+    "beforeLock": "此人仍有未交接的工作，请先交接再锁定账号。",
+    "skipRemove": "不交接，直接移出",
+    "skipLock": "不交接，直接锁定",
+    "submitRemove": "交接并移出",
+    "submitLock": "交接并锁定"
+  },
+  "dataExport": {
+    "title": "导出公司数据",
+    "subtitle": "以 CSV 格式下载成员列表或某个群聊的历史记录，可用 Excel 打开。每次导出都会记录在管理日志中。",
+    "members": "下载成员列表",
+    "channel": "群聊",
+    "channelPlaceholder": "选择群聊",
+    "messageCount": "{{count}} 条消息",
+    "from": "开始日期",
+    "to": "结束日期",
+    "messages": "下载聊天记录",
+    "note": "无法导出两人私聊。每次最多 50,000 条消息，时间为 UTC。",
+    "downloaded": "已下载 CSV",
+    "error": "无法导出数据"
+  },
+  "bulkInvite": {
+    "open": "批量邀请",
+    "label": "每行一个邮箱或手机号，可在逗号后加角色",
+    "count": "{{count}} 人",
+    "submit": "发送邀请",
+    "result": "已创建 {{created}} 个邀请，跳过 {{skipped}} 行（重复、已是成员、已有邀请或格式错误）"
   }
 }

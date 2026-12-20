@@ -19,7 +19,10 @@ import {
 import { api, formatBytes, formatDateShort, formatTimeShort } from '../../api';
 import { commsExtApi } from '../../api/commsExt';
 import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
-import { MemberHandoverModal } from './MemberHandoverModal';
+import { AdminDataExportPanel } from './AdminDataExportPanel';
+import { BulkInvitePanel } from './BulkInvitePanel';
+import { csvRow } from '../../utils/csv';
+import { MemberHandoverModal, type HandoverFollowUp } from './MemberHandoverModal';
 import { SUPPORTED_LOCALES, type AppLocale } from '../../i18n';
 import type { AdminConsolePayload, OrgInviteItem, OrgJoinRequestItem, RolePermissionItem, SupportTicketItem, User } from '../../types';
 
@@ -88,6 +91,11 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
   const [memberQuery, setMemberQuery] = useState('');
   const [newUserOpen, setNewUserOpen] = useState(false);
   const [handoverMember, setHandoverMember] = useState<User | null>(null);
+  const [handoverFollowUp, setHandoverFollowUp] = useState<HandoverFollowUp | undefined>(undefined);
+  const memberHoldsWork = async (userId: string) => {
+    const res = await api.adminGetHandover(userId);
+    return Number(res.counts.total) > 0;
+  };
   const [billingModalOpen, setBillingModalOpen] = useState(false);
   const [billingReason, setBillingReason] = useState<string | null>(null);
   const [uName, setUName] = useState('');
@@ -437,6 +445,11 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                           disabled={!isAdmin}
                           onClick={async () => {
                             try {
+                              if (u.active && (await memberHoldsWork(u.id))) {
+                                setHandoverFollowUp('lock');
+                                setHandoverMember(u);
+                                return;
+                              }
                               await api.adminUpdateUserRole(u.id, { active: !u.active });
                               await onReload();
                             } catch (err: any) {
@@ -493,6 +506,11 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                           <button
                             type="button"
                             onClick={async () => {
+                              if (await memberHoldsWork(u.id).catch(() => false)) {
+                                setHandoverFollowUp('remove');
+                                setHandoverMember(u);
+                                return;
+                              }
                               if (!window.confirm(t('members.removeFromOrgConfirm', { name: u.name }))) return;
                               try {
                                 await api.adminRemoveUserFromOrg(u.id);
@@ -522,9 +540,23 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
           <MemberHandoverModal
             member={handoverMember}
             users={data.users}
-            onClose={() => setHandoverMember(null)}
+            followUp={handoverFollowUp}
+            onFollowUp={async (kind) => {
+              if (kind === 'lock') {
+                await api.adminUpdateUserRole(handoverMember.id, { active: false });
+              } else {
+                await api.adminRemoveUserFromOrg(handoverMember.id);
+                onNotice(t('members.removedFromOrg', { name: handoverMember.name }));
+              }
+              await onReload();
+            }}
+            onClose={() => {
+              setHandoverMember(null);
+              setHandoverFollowUp(undefined);
+            }}
             onDone={async (message) => {
               setHandoverMember(null);
+              setHandoverFollowUp(undefined);
               onNotice(message);
               await onReload();
               onRefreshBootstrap();
@@ -722,6 +754,16 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                   </button>
                 </div>
               </form>
+
+              <BulkInvitePanel
+                defaultRole={invRoleKey}
+                expiresHours={Number(invExpiresHours) || 168}
+                onDone={async (message) => {
+                  const list = await api.adminListInvites();
+                  setInvites(Array.isArray(list) ? list.filter((i) => !i.revoked_at) : []);
+                  onNotice(message);
+                }}
+              />
 
               <div className="space-y-1.5 max-h-52 overflow-y-auto pt-1">
                 {invites.length === 0 ? (
@@ -1206,9 +1248,9 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
     });
 
     function exportAuditCsv() {
-      const lines = ['"Time","Actor","Action","Target","Detail"'];
+      const lines = [csvRow(['Time', 'Actor', 'Action', 'Target', 'Detail'])];
       for (const l of filteredLogs) {
-        lines.push(`"${l.created_at}","${getUser(l.actor_id)?.name || l.actor_id}","${l.action}","${l.target_type}","${JSON.stringify(l.detail).replace(/"/g, '""')}"`);
+        lines.push(csvRow([l.created_at, getUser(l.actor_id)?.name || l.actor_id, l.action, l.target_type, JSON.stringify(l.detail)]));
       }
       const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1222,6 +1264,8 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
     return (
       <div className="space-y-5">
         <h2 className="text-base font-bold">{t('security.title')}</h2>
+
+        {isAdmin && <AdminDataExportPanel onNotice={onNotice} />}
 
         {/* Security Policy Switches */}
         <div className="rounded-xl border divide-y" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>

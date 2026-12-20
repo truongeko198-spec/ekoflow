@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { canAccessChannel, parseJson, searchFtsIds } from '../db.mjs';
+import { csvRow } from '../utils/csvExport.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
 import { docAccessLevel } from './knowledgePro.mjs';
 import { decryptSecret, encryptSecret, secretAad } from '../cryptoVault.mjs';
@@ -295,11 +296,10 @@ export function createPlatformEnterpriseRouter({ db }) {
   router.get('/admin/audit-logs/export', admin, (req, res) => {
     const rows = queryAuditLogs(req);
     const users = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
-    const lines = ['"Time","Actor","Action","TargetType","TargetId","Detail"'];
+    const lines = [csvRow(['Time', 'Actor', 'Action', 'TargetType', 'TargetId', 'Detail'])];
     for (const r of rows) {
       const actor = users.get(r.actor_id) || r.actor_id || '';
-      const detail = JSON.stringify(r.detail || {}).replace(/"/g, '""');
-      lines.push(`"${r.created_at}","${actor}","${r.action}","${r.target_type}","${r.target_id}","${detail}"`);
+      lines.push(csvRow([r.created_at, actor, r.action, r.target_type, r.target_id, JSON.stringify(r.detail || {})]));
     }
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="ekoflow-audit-logs.csv"');

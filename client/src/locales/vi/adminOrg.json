@@ -265,6 +265,33 @@
       "deals": "Cơ hội bán hàng",
       "okrs": "OKR",
       "scheduled_messages": "Tin hẹn giờ (sẽ hủy)"
-    }
+    },
+    "beforeRemove": "Người này vẫn còn công việc đang giữ. Hãy bàn giao trước khi gỡ khỏi công ty.",
+    "beforeLock": "Người này vẫn còn công việc đang giữ. Hãy bàn giao trước khi khóa tài khoản.",
+    "skipRemove": "Gỡ luôn, không bàn giao",
+    "skipLock": "Khóa luôn, không bàn giao",
+    "submitRemove": "Bàn giao rồi gỡ",
+    "submitLock": "Bàn giao rồi khóa"
+  },
+  "dataExport": {
+    "title": "Xuất dữ liệu công ty",
+    "subtitle": "Tải danh sách nhân sự hoặc lịch sử một nhóm chat dưới dạng CSV mở được bằng Excel. Mỗi lần xuất đều ghi vào nhật ký quản trị.",
+    "members": "Tải danh sách nhân sự",
+    "channel": "Nhóm chat",
+    "channelPlaceholder": "Chọn nhóm chat",
+    "messageCount": "{{count}} tin",
+    "from": "Từ ngày",
+    "to": "Đến ngày",
+    "messages": "Tải lịch sử chat",
+    "note": "Không xuất được tin nhắn riêng giữa hai người. Mỗi lần tối đa 50.000 tin, giờ theo UTC.",
+    "downloaded": "Đã tải tệp CSV",
+    "error": "Không xuất được dữ liệu"
+  },
+  "bulkInvite": {
+    "open": "Mời nhiều người cùng lúc",
+    "label": "Mỗi dòng một email hoặc số điện thoại, có thể thêm vai trò sau dấu phẩy",
+    "count": "{{count}} người",
+    "submit": "Gửi lời mời",
+    "result": "Đã tạo {{created}} lời mời, bỏ qua {{skipped}} dòng (trùng, đã là thành viên, đã có lời mời hoặc sai định dạng)"
   }
 }

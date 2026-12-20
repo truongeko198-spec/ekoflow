@@ -593,6 +593,25 @@ export const api = {
       `/api/admin/users/${encodeURIComponent(id)}/handover`,
       { method: 'POST', body: JSON.stringify({ successor_id: successorId }) },
     ),
+  adminExportChannels: () =>
+    request<{ id: string; name: string; type: string; visibility: string; member_count: number; message_count: number }[]>(
+      '/api/admin/export/channels',
+    ),
+  downloadAdminCsv: async (path: string, filename: string) => {
+    const token = getAuthToken();
+    const res = await fetch(apiUrl(path), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error || `Lỗi ${res.status}`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
   adminRemoveUserFromOrg: (id: string) =>
     request<any>(`/api/admin/users/${id}/membership`, { method: 'DELETE' }),
   adminRevokeSession: (prefix: string) =>
@@ -606,6 +625,11 @@ export const api = {
   adminDeleteMailDomain: (id: string) =>
     request<any>(`/api/admin/mail-domains/${id}`, { method: 'DELETE' }),
   adminListInvites: () => request<any[]>('/api/admin/invites'),
+  adminBulkInvite: (entries: { email?: string; phone?: string; role_key?: string }[], expiresHours?: number) =>
+    request<{ created: any[]; skipped: { index: number; contact?: string; reason: string }[] }>('/api/admin/invites/bulk', {
+      method: 'POST',
+      body: JSON.stringify({ entries, expires_hours: expiresHours }),
+    }),
   adminCreateInvite: (body: { role_key?: string; email?: string | null; phone?: string; max_uses?: number; expires_hours?: number | null }) =>
     request<any>('/api/admin/invites', { method: 'POST', body: JSON.stringify(body) }),
   adminRevokeInvite: (id: string) =>

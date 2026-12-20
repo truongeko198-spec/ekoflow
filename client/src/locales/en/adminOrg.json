@@ -266,6 +266,33 @@
       "deals": "Deals",
       "okrs": "OKRs",
       "scheduled_messages": "Scheduled messages (cancelled)"
-    }
+    },
+    "beforeRemove": "This person still holds work. Hand it over before removing them from the company.",
+    "beforeLock": "This person still holds work. Hand it over before locking the account.",
+    "skipRemove": "Remove without handover",
+    "skipLock": "Lock without handover",
+    "submitRemove": "Hand over and remove",
+    "submitLock": "Hand over and lock"
+  },
+  "dataExport": {
+    "title": "Export company data",
+    "subtitle": "Download the member list or one chat group's history as CSV for Excel. Every export is recorded in the admin log.",
+    "members": "Download member list",
+    "channel": "Chat group",
+    "channelPlaceholder": "Pick a chat group",
+    "messageCount": "{{count}} messages",
+    "from": "From",
+    "to": "To",
+    "messages": "Download chat history",
+    "note": "One-to-one chats cannot be exported. Up to 50,000 messages per export, times in UTC.",
+    "downloaded": "CSV downloaded",
+    "error": "Could not export data"
+  },
+  "bulkInvite": {
+    "open": "Invite several people at once",
+    "label": "One email or phone number per line, optionally followed by a comma and a role",
+    "count": "{{count}} people",
+    "submit": "Send invitations",
+    "result": "Created {{created}} invitations, skipped {{skipped}} lines (duplicate, already a member, already invited or invalid)"
   }
 }
