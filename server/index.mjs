@@ -210,6 +210,7 @@ import {
   isUserOnline,
 } from './ws.mjs';
 import { isCompanyMember, isMultiCompanyUser, otherCompanyIds, MULTI_ORG_MESSAGE } from './utils/orgMembership.mjs';
+import { performHandover, summarizeHandover, validateSuccessor } from './utils/memberHandover.mjs';
 import { migrateAllLegacyDocsToYjs, normalizeDocBlocks } from './utils/docYjs.mjs';
 import {
   countSheetCells,
@@ -765,6 +766,61 @@ app.patch('/api/admin/users/:id/role', requirePermission(db, '*'), (req, res) =>
   }
   broadcast('user:updated', updated, null, { orgId });
   res.json(updated);
+});
+
+app.get('/api/admin/users/:id/handover', requirePermission(db, '*'), (req, res) => {
+  const orgId = getUserOrgId(req);
+  if (!isCompanyMember(db, req.params.id, orgId)) return res.status(404).json({ error: 'Không tìm thấy nhân sự trong tổ chức' });
+  res.json({ user_id: req.params.id, counts: summarizeHandover(db, req.params.id, orgId) });
+});
+
+app.post('/api/admin/users/:id/handover', requirePermission(db, '*'), (req, res) => {
+  const orgId = getUserOrgId(req);
+  const userId = req.params.id;
+  if (!isCompanyMember(db, userId, orgId)) return res.status(404).json({ error: 'Không tìm thấy nhân sự trong tổ chức' });
+  const successorId = String(req.body?.successor_id || '').trim();
+  const check = validateSuccessor(db, { userId, successorId, orgId });
+  if (!check.ok) return res.status(check.status).json({ error: check.error, code: check.code });
+
+  const { counts, taskIds, approvalIds, channelIds } = performHandover(db, { userId, successorId, orgId });
+
+  for (const taskId of taskIds) {
+    const row = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId);
+    if (row) broadcast('task:updated', serializeTask(row), null, { orgId });
+  }
+  const departing = db.prepare('SELECT name FROM users WHERE id = ?').get(userId);
+  for (const channelId of channelIds) {
+    insertSystemMessage(channelId, `${departing?.name || 'Thành viên'} đã bàn giao quyền chủ nhóm cho ${check.successor.name}`);
+    const updatedChannel = enrichChannelForUser(db.prepare('SELECT * FROM channels WHERE id = ?').get(channelId), successorId);
+    broadcast('channel:updated', updatedChannel, null, { orgId });
+  }
+  if (counts.total > 0) {
+    createNotification(db, broadcast, {
+      user_id: successorId,
+      org_id: orgId,
+      type: 'system',
+      title: `Bạn nhận bàn giao công việc từ ${departing?.name || 'một đồng nghiệp'}`,
+      body: [
+        counts.tasks ? `${counts.tasks} công việc` : '',
+        counts.approval_steps ? `${counts.approval_steps} bước phê duyệt` : '',
+        counts.docs + counts.sheets + counts.bases ? `${counts.docs + counts.sheets + counts.bases} tài liệu` : '',
+        counts.files + counts.folders ? `${counts.files + counts.folders} tệp và thư mục` : '',
+        counts.channels ? `${counts.channels} nhóm chat` : '',
+      ]
+        .filter(Boolean)
+        .join(', '),
+      target_tab: approvalIds.length ? 'approvals' : 'tasks',
+    });
+  }
+  writeAudit(db, {
+    actor_id: req.user.id,
+    org_id: orgId,
+    action: 'admin.member_handover',
+    target_type: 'user',
+    target_id: userId,
+    detail: { successor_id: successorId, ...counts },
+  });
+  res.json({ ok: true, successor_id: successorId, counts });
 });
 
 // Remove a person from the current company only. Their account, password and other

@@ -583,6 +583,16 @@ export const api = {
     request(`/api/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify(body) }),
   adminResetUserPassword: (id: string, body?: { password?: string; must_change_password?: boolean }) =>
     request<any>(`/api/admin/users/${id}/reset-password`, { method: 'POST', body: JSON.stringify(body || {}) }),
+  adminGetHandover: (id: string) =>
+    request<{ user_id: string; counts: Record<
+      'tasks' | 'approval_steps' | 'docs' | 'sheets' | 'bases' | 'files' | 'folders' | 'channels' | 'task_lists' | 'deals' | 'okrs' | 'scheduled_messages' | 'total',
+      number
+    > }>(`/api/admin/users/${encodeURIComponent(id)}/handover`),
+  adminRunHandover: (id: string, successorId: string) =>
+    request<{ ok: boolean; successor_id: string; counts: Record<string, number> & { total: number } }>(
+      `/api/admin/users/${encodeURIComponent(id)}/handover`,
+      { method: 'POST', body: JSON.stringify({ successor_id: successorId }) },
+    ),
   adminRemoveUserFromOrg: (id: string) =>
     request<any>(`/api/admin/users/${id}/membership`, { method: 'DELETE' }),
   adminRevokeSession: (prefix: string) =>

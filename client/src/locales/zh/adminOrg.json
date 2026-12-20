@@ -237,5 +237,34 @@
     "fileCount": "{{count}} 个文件",
     "usedSpaceLabel": "已用空间",
     "freeSpaceLabel": "剩余可用"
+  },
+  "handover": {
+    "button": "交接",
+    "buttonTitle": "将此人未完成的工作转交给同事",
+    "title": "交接 {{name}} 的工作",
+    "subtitle": "未完成的任务、文档、文件、待审批事项和群主身份将转给你选择的同事。",
+    "loading": "正在统计...",
+    "loadError": "无法加载待交接内容",
+    "nothing": "没有需要交接的工作。",
+    "successorLabel": "交接给",
+    "successorPlaceholder": "选择同事",
+    "submit": "交接",
+    "cancel": "取消",
+    "runError": "无法完成交接",
+    "done": "已将 {{name}} 的 {{count}} 项工作交接给 {{successor}}",
+    "items": {
+      "tasks": "任务",
+      "approval_steps": "待审批",
+      "docs": "文档",
+      "sheets": "表格",
+      "bases": "多维表格",
+      "files": "文件",
+      "folders": "文件夹",
+      "channels": "群聊",
+      "task_lists": "任务清单",
+      "deals": "商机",
+      "okrs": "OKR",
+      "scheduled_messages": "定时消息（将取消）"
+    }
   }
 }
