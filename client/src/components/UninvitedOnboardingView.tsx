@@ -168,6 +168,14 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
             boxShadow: 'var(--shadow-popover)',
           }}
         >
+          {/* Invitations to this email (or the step to verify it) come first, whichever tab is open. */}
+          <MyOrgInvites
+            onAccept={onAcceptInvite}
+            email={user?.email}
+            emailVerified={user ? user.email_verified !== false : undefined}
+            onVerified={onRefresh}
+          />
+
           <SegmentedTabs
             fullWidth
             size="md"
@@ -233,7 +241,6 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
             </form>
           )}
 
-          {tab === 'invite' && <MyOrgInvites onAccept={onAcceptInvite} />}
 
           {tab === 'invite' && (
             <form onSubmit={handleJoinByInvite} className="space-y-3.5">

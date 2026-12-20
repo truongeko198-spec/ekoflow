@@ -15,6 +15,10 @@ interface WorkspaceModalProps {
   onCreateOrg: (name: string, plan?: string) => Promise<any>;
   onJoinOrg: (orgCode: string) => Promise<any>;
   onAcceptInvite: (inviteId: string) => Promise<unknown>;
+  /** The signed-in account's email, and whether it is verified (needed to see email invitations). */
+  email?: string;
+  emailVerified?: boolean;
+  onEmailVerified?: () => void | Promise<void>;
 }
 
 export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
@@ -27,6 +31,9 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
   onCreateOrg,
   onJoinOrg,
   onAcceptInvite,
+  email,
+  emailVerified,
+  onEmailVerified,
 }) => {
   const { t } = useTranslation('auth');
   const [tab, setTab] = useState<'list' | 'create' | 'join'>(initialTab);
@@ -230,7 +237,13 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
 
         {tab === 'join' && (
           <form onSubmit={handleJoin} className="space-y-3">
-            <MyOrgInvites onAccept={onAcceptInvite} onAccepted={onClose} />
+            <MyOrgInvites
+              onAccept={onAcceptInvite}
+              onAccepted={onClose}
+              email={email}
+              emailVerified={emailVerified}
+              onVerified={onEmailVerified}
+            />
             {notice && (
               <div className="rounded-xl px-3 py-2 text-xs bg-[var(--bg-surface-hover)] text-[var(--text-secondary)]">{notice}</div>
             )}

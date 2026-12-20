@@ -25,5 +25,12 @@ export function isCompanyMember(db, userId, orgId) {
   return Boolean(u?.active_org_id && u.active_org_id === orgId);
 }
 
+// Whether the account has proved it owns its email (a code sent there, or a Google sign-in).
+// An invitation made out to an email, or a company that lets in everyone on its domain, only
+// applies once this is true: anyone can type someone else's address when registering.
+export function isEmailVerified(user) {
+  return user?.email_verified === true || Number(user?.email_verified) === 1;
+}
+
 export const MULTI_ORG_MESSAGE =
   'Nhân sự này còn thuộc công ty khác, nên tài khoản dùng chung không thể bị thay đổi từ công ty này. Hãy gỡ họ khỏi công ty thay vì khóa hoặc đặt lại mật khẩu.';

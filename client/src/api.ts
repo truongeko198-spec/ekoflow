@@ -380,6 +380,13 @@ export const api = {
     request<{ id: string; org_id: string; org_name: string; role_key: string; invited_by_name: string | null; expires_at: string }[]>(
       '/api/orgs/invites/mine',
     ),
+  requestEmailVerification: () =>
+    request<{ ok: boolean; already_verified?: boolean }>('/api/auth/verify-email/request', { method: 'POST' }),
+  confirmEmailVerification: (code: string) =>
+    request<{ ok: boolean; needs_onboarding: boolean; onboarding_state: string }>('/api/auth/verify-email/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
   acceptOrgInvite: (id: string) =>
     request<{ organization: OrganizationSummary; organizations: OrganizationSummary[] }>(
       `/api/orgs/invites/${encodeURIComponent(id)}/accept`,
