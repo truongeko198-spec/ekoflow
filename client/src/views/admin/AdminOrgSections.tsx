@@ -1316,6 +1316,54 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               <option value={10}>{t('security.minPassword.charsOption', { count: 10 })}</option>
             </select>
           </div>
+
+          {(
+            [
+              { key: 'chat_recall_window_minutes', label: 'security.messageWindows.recallTitle', fallback: 1440 },
+              { key: 'chat_edit_window_minutes', label: 'security.messageWindows.editTitle', fallback: 0 },
+            ] as const
+          ).map((item) => {
+            const current = policies[item.key] ?? item.fallback;
+            const options = [0, 5, 15, 60, 1440, 10080];
+            return (
+              <div key={item.key} className="p-4 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold">{t(item.label)}</div>
+                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    {t('security.messageWindows.hint')}
+                  </div>
+                </div>
+                <select
+                  disabled={!isAdmin}
+                  value={current}
+                  data-testid={`policy-${item.key}`}
+                  onChange={async (e) => {
+                    try {
+                      await api.adminUpdateOrganization({ policies: { [item.key]: Number(e.target.value) } });
+                      await onReload();
+                      onRefreshBootstrap();
+                      onNotice(t('security.messageWindows.updatedNotice'));
+                    } catch (err: any) {
+                      onNotice(err?.message || t('security.policyUpdateError'));
+                    }
+                  }}
+                  className="studio-input rounded-lg px-2.5 py-1 text-xs font-semibold"
+                >
+                  {(options.includes(current) ? options : [...options, current].sort((a, b) => a - b)).map((m) => (
+                    <option key={m} value={m}>
+                      {m === 0
+                        ? t('security.messageWindows.unlimited')
+                        : m % 1440 === 0
+                          ? t('security.messageWindows.days', { count: m / 1440 })
+                          : m % 60 === 0
+                            ? t('security.messageWindows.hours', { count: m / 60 })
+                            : t('security.messageWindows.minutes', { count: m })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          })}
         </div>
 
         {/* DLP & Data Protection Toggles */}

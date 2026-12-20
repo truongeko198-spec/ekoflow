@@ -144,6 +144,16 @@
       "filterPlaceholder": "Filter action / detail...",
       "exportCsvBtn": "CSV",
       "downloadAllBtn": "Download all"
+    },
+    "messageWindows": {
+      "recallTitle": "Time limit to recall or delete a message",
+      "editTitle": "Time limit to edit a message",
+      "hint": "Applies to people's own messages. Group owners and admins can always recall.",
+      "unlimited": "No limit",
+      "minutes": "{{count}} minutes",
+      "hours": "{{count}} hours",
+      "days": "{{count}} days",
+      "updatedNotice": "Message time limits updated"
     }
   },
   "orgSettings": {

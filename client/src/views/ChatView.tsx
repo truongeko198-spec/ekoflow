@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_MESSAGE_WINDOWS, withinMessageWindow, type MessageWindows } from '../utils/messageWindows';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { decorateChatStream } from '../utils/chatTimeline';
 import { sortChatChannels } from '../utils/chatList';
@@ -138,6 +139,7 @@ function cleanChatPreview(raw: string): { text: string; isVideo: boolean } {
 }
 
 interface ChatViewProps {
+  messageWindows?: MessageWindows;
   channels: Channel[];
   activeChannelId: string;
   onSelectChannel: (id: string) => void;
@@ -329,6 +331,7 @@ function renderFormattedText(
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
+  messageWindows = DEFAULT_MESSAGE_WINDOWS,
   channels,
   activeChannelId,
   onSelectChannel,
@@ -486,6 +489,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const prevChannelIdRef = useRef<string>(activeChannelId);
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) || channels[0];
+  const canModerateActive =
+    hasPerm('*') || ['owner', 'admin'].includes((activeChannel?.members || []).find((m) => m.user_id === currentUserId)?.member_role || '');
+  const canEditOwn = (m: ChatMessage) => withinMessageWindow(m.created_at, messageWindows.editMinutes);
+  const canRecallOwn = (m: ChatMessage) => canModerateActive || withinMessageWindow(m.created_at, messageWindows.recallMinutes);
   const seamHold = useRef<{ id: string; lastReadAt: string | null; unreadCount: number; openedAt: string } | null>(null);
   if (activeChannel && seamHold.current?.id !== activeChannel.id) {
     seamHold.current = {
@@ -2553,30 +2560,34 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         </button>
                         {isMe && (
                           <>
-                            <button
-                              onClick={() => {
-                                setEditingMsg(m);
-                                setEditDraft(m.content);
-                              }}
-                              title={t('actions.edit')}
-                              className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={async () => {
-                                try {
-                                  await api.recallMessage(m.id);
-                                  showNotice(t('actions.recalledSuccess'));
-                                } catch (err) {
-                                  showNotice(err instanceof Error ? err.message : t('errors.recallMessage'));
-                                }
-                              }}
-                              title={t('actions.recall')}
-                              className="p-1 hover:bg-red-500/10 rounded text-[#DC2626] cursor-pointer"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
+                            {canEditOwn(m) && (
+                              <button
+                                onClick={() => {
+                                  setEditingMsg(m);
+                                  setEditDraft(m.content);
+                                }}
+                                title={t('actions.edit')}
+                                className="p-1 hover:bg-[var(--bg-hover)] rounded cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {canRecallOwn(m) && (
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    await api.recallMessage(m.id);
+                                    showNotice(t('actions.recalledSuccess'));
+                                  } catch (err) {
+                                    showNotice(err instanceof Error ? err.message : t('errors.recallMessage'));
+                                  }
+                                }}
+                                title={t('actions.recall')}
+                                className="p-1 hover:bg-red-500/10 rounded text-[#DC2626] cursor-pointer"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </>
                         )}
                       </div>
@@ -3338,31 +3349,35 @@ export const ChatView: React.FC<ChatViewProps> = ({
             )}
             {contextMenu.msg.sender_id === currentUserId && (
               <>
-                <button
-                  onClick={() => {
-                    setEditingMsg(contextMenu.msg);
-                    setEditDraft(contextMenu.msg.content);
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer font-medium"
-                >
-                  <Edit3 className="w-3.5 h-3.5" /> {t('actions.editMessage')}
-                </button>
-                <button
-                  onClick={async () => {
-                    const msgId = contextMenu.msg.id;
-                    setContextMenu(null);
-                    try {
-                      await api.recallMessage(msgId);
-                      showNotice(t('actions.recalledSuccess'));
-                    } catch (err) {
-                      showNotice(err instanceof Error ? err.message : t('errors.recallMessage'));
-                    }
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-red-500/10 cursor-pointer font-medium text-[#DC2626]"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" /> {t('actions.recallMessage')}
-                </button>
+                {canEditOwn(contextMenu.msg) && (
+                  <button
+                    onClick={() => {
+                      setEditingMsg(contextMenu.msg);
+                      setEditDraft(contextMenu.msg.content);
+                      setContextMenu(null);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer font-medium"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> {t('actions.editMessage')}
+                  </button>
+                )}
+                {canRecallOwn(contextMenu.msg) && (
+                  <button
+                    onClick={async () => {
+                      const msgId = contextMenu.msg.id;
+                      setContextMenu(null);
+                      try {
+                        await api.recallMessage(msgId);
+                        showNotice(t('actions.recalledSuccess'));
+                      } catch (err) {
+                        showNotice(err instanceof Error ? err.message : t('errors.recallMessage'));
+                      }
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-red-500/10 cursor-pointer font-medium text-[#DC2626]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> {t('actions.recallMessage')}
+                  </button>
+                )}
               </>
             )}
           </div>

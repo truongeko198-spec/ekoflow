@@ -74,6 +74,8 @@ export interface Organization {
     session_ttl_days?: number;
     watermark_enabled?: boolean;
     require_2fa_admin?: boolean;
+    chat_recall_window_minutes?: number;
+    chat_edit_window_minutes?: number;
   };
   updated_at: string;
 }

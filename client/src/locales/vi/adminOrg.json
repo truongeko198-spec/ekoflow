@@ -144,6 +144,16 @@
       "filterPlaceholder": "Lọc action / chi tiết...",
       "exportCsvBtn": "CSV",
       "downloadAllBtn": "Tải toàn bộ"
+    },
+    "messageWindows": {
+      "recallTitle": "Thời hạn thu hồi và xóa tin nhắn",
+      "editTitle": "Thời hạn sửa tin nhắn",
+      "hint": "Áp dụng cho tin của chính mình. Chủ và quản trị nhóm vẫn thu hồi được bất cứ lúc nào.",
+      "unlimited": "Không giới hạn",
+      "minutes": "{{count}} phút",
+      "hours": "{{count}} giờ",
+      "days": "{{count}} ngày",
+      "updatedNotice": "Đã cập nhật thời hạn tin nhắn"
     }
   },
   "orgSettings": {
