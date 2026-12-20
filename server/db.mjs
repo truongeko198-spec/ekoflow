@@ -2245,6 +2245,9 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_docs_org_updated_desc ON docs(org_id, updated_at DESC);
   CREATE INDEX IF NOT EXISTS idx_emails_org_created_desc ON emails(org_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_checkins_org_user_date ON checkins(org_id, user_id, work_date);
+  CREATE INDEX IF NOT EXISTS idx_checkins_org_in ON checkins(org_id, checked_in_at);
+  CREATE INDEX IF NOT EXISTS idx_standups_org_created ON standups(org_id, created_at);
+  CREATE INDEX IF NOT EXISTS idx_kudos_org_created ON kudos(org_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_calendar_org_date ON calendar_events(org_id, event_date);
   CREATE INDEX IF NOT EXISTS idx_calendar_org_start ON calendar_events(org_id, start_at);
   CREATE INDEX IF NOT EXISTS idx_calendar_room_start ON calendar_events(org_id, room_id, start_at);
@@ -5524,6 +5527,11 @@ export function seedCleanProduction() {
   });
 }
 
+const BOOTSTRAP_RECENT_FILES = 300;
+const BOOTSTRAP_RECENT_ITEMS = 50;
+const BOOTSTRAP_RECENT_CHECKINS = 2000;
+const BOOTSTRAP_CHECKIN_DAYS = 3;
+
 export function getBootstrapData(currentUser = null, permissions = []) {
   const isGuest = currentUser?.role_key === 'guest';
   if (currentUser && !currentUser.active_org_id) {
@@ -5674,7 +5682,7 @@ export function getBootstrapData(currentUser = null, permissions = []) {
         .map(serializeDoc);
   const accessibleChannelIds = new Set(channels.map((c) => c.id));
   const files = db
-    .prepare("SELECT * FROM files WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC")
+    .prepare(`SELECT * FROM files WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC LIMIT ${BOOTSTRAP_RECENT_FILES}`)
     .all(activeOrgId)
     .filter((f) => {
       if (!currentUser) return false;
@@ -5684,13 +5692,23 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     });
   const standups = isGuest
     ? []
-    : db.prepare("SELECT * FROM standups WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC").all(activeOrgId);
+    : db
+        .prepare(`SELECT * FROM standups WHERE org_id = ? ORDER BY created_at DESC LIMIT ${BOOTSTRAP_RECENT_ITEMS}`)
+        .all(activeOrgId);
   const checkins = isGuest
     ? []
-    : db.prepare("SELECT * FROM checkins WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY checked_in_at DESC").all(activeOrgId);
+    : db
+        .prepare(
+          `SELECT * FROM checkins WHERE org_id = ?
+             AND (checked_out_at IS NULL OR checked_in_at >= ?)
+           ORDER BY checked_in_at DESC LIMIT ${BOOTSTRAP_RECENT_CHECKINS}`,
+        )
+        .all(activeOrgId, new Date(Date.now() - BOOTSTRAP_CHECKIN_DAYS * 24 * 3600 * 1000).toISOString());
   const kudos = isGuest
     ? []
-    : db.prepare("SELECT * FROM kudos WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC").all(activeOrgId);
+    : db
+        .prepare(`SELECT * FROM kudos WHERE org_id = ? ORDER BY created_at DESC LIMIT ${BOOTSTRAP_RECENT_ITEMS}`)
+        .all(activeOrgId);
   const deals = isGuest
     ? []
     : db.prepare("SELECT * FROM deals WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC").all(activeOrgId);
