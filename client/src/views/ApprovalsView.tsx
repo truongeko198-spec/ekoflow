@@ -52,6 +52,8 @@ interface ApprovalsViewProps {
   onOpenChannel?: (channelId: string) => void;
   initialApprovalId?: string | null;
   onClearInitialApprovalId?: () => void;
+  hasOlderApprovals?: boolean;
+  onLoadOlderApprovals?: () => Promise<void>;
 }
 
 const TEMPLATE_DEFS = [
@@ -73,6 +75,8 @@ export const ApprovalsView: React.FC<ApprovalsViewProps> = ({
   onCreated,
   onRefreshChannels,
   onOpenChannel,
+  hasOlderApprovals = false,
+  onLoadOlderApprovals,
   initialApprovalId,
   onClearInitialApprovalId,
 }) => {
@@ -141,6 +145,7 @@ export const ApprovalsView: React.FC<ApprovalsViewProps> = ({
   }
 
   const [filterTab, setFilterTab] = useState<'pending' | 'mine' | 'cc' | 'done' | 'workflows'>('pending');
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedFlow, setSelectedFlow] = useState<any | null>(null);
@@ -845,6 +850,29 @@ export const ApprovalsView: React.FC<ApprovalsViewProps> = ({
                   </button>
                 );
               })
+            )}
+            {hasOlderApprovals && filterTab !== 'pending' && onLoadOlderApprovals && (
+              <div className="p-3 text-center">
+                <button
+                  type="button"
+                  data-testid="approvals-load-older"
+                  disabled={loadingOlder}
+                  onClick={async () => {
+                    setLoadingOlder(true);
+                    try {
+                      await onLoadOlderApprovals();
+                    } catch (err: any) {
+                      notify(err?.message || t('list.loadOlderFailed'));
+                    } finally {
+                      setLoadingOlder(false);
+                    }
+                  }}
+                  className="text-xs font-medium px-3 py-1.5 rounded-[6px] border disabled:opacity-60"
+                  style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
+                >
+                  {loadingOlder ? t('list.loadingOlder') : t('list.loadOlder')}
+                </button>
+              </div>
             )}
           </aside>
 

@@ -5541,6 +5541,90 @@ const BOOTSTRAP_RECENT_ITEMS = 50;
 const BOOTSTRAP_RECENT_CHECKINS = 2000;
 const BOOTSTRAP_CHECKIN_DAYS = 3;
 
+export const BOOTSTRAP_CLOSED_APPROVALS = 200;
+const OPEN_APPROVAL_STATUSES = ['pending', 'cancel_pending'];
+
+export function decorateApprovalsForUser(rows, currentUser, activeOrgId) {
+  const todayVn = toVnDateParts(new Date().toISOString()).workDate;
+  const openIds = rows.filter((r) => OPEN_APPROVAL_STATUSES.includes(r.status)).map((r) => r.id);
+  const pendingStepsByApproval = new Map();
+  if (openIds.length > 0) {
+    const activeSteps = db
+      .prepare(
+        `SELECT s.* FROM approval_steps s
+         JOIN approvals a ON s.approval_id = a.id
+         WHERE COALESCE(a.org_id, 'org-ekotech') = ?
+           AND a.status IN ('pending', 'cancel_pending')
+           AND s.step_order = a.current_step
+           AND s.status = 'pending'`,
+      )
+      .all(activeOrgId);
+    for (const s of activeSteps) {
+      if (!pendingStepsByApproval.has(s.approval_id)) pendingStepsByApproval.set(s.approval_id, []);
+      pendingStepsByApproval.get(s.approval_id).push(s);
+    }
+  }
+  return rows.map((row) => {
+    const base = serializeApproval(row);
+    const activeRows = pendingStepsByApproval.get(row.id) || [];
+    const canDecide =
+      Boolean(currentUser) &&
+      OPEN_APPROVAL_STATUSES.includes(row.status) &&
+      activeRows.some((s) => canUserDecideStep(currentUser, s, row, { todayVn }).allowed);
+    const eligibleSet = new Set();
+    for (const s of activeRows) {
+      const elig = getEligibleApproversForStep(s, {
+        orgId: row.org_id || activeOrgId,
+        requesterId: row.requester_id,
+        todayVn,
+      });
+      for (const uid of elig.approverIds) eligibleSet.add(uid);
+      for (const uid of elig.delegatedUserIds) eligibleSet.add(uid);
+    }
+    return {
+      ...base,
+      can_decide: canDecide,
+      current_step_approvers: [...eligibleSet],
+    };
+  });
+}
+
+/** Closed approvals visible to the user, newest first, created before `before` (ISO time). */
+export function loadClosedApprovalsPage(currentUser, activeOrgId, { before = null, limit = BOOTSTRAP_CLOSED_APPROVALS } = {}) {
+  const picked = [];
+  let cursor = before;
+  const batch = 500;
+  for (;;) {
+    const rows = db
+      .prepare(
+        `SELECT * FROM approvals
+         WHERE COALESCE(org_id, 'org-ekotech') = ? AND status NOT IN ('pending', 'cancel_pending')
+           AND (? IS NULL OR created_at < ?)
+         ORDER BY created_at DESC LIMIT ${batch}`,
+      )
+      .all(activeOrgId, cursor, cursor);
+    for (const row of rows) {
+      if (currentUser && !canViewApproval(currentUser, row)) continue;
+      if (picked.length === limit) return { rows: picked, has_more: true };
+      picked.push(row);
+    }
+    if (rows.length < batch) return { rows: picked, has_more: false };
+    cursor = rows[rows.length - 1].created_at;
+  }
+}
+
+function loadBootstrapApprovals(currentUser, activeOrgId) {
+  const openRows = db
+    .prepare(
+      "SELECT * FROM approvals WHERE COALESCE(org_id, 'org-ekotech') = ? AND status IN ('pending', 'cancel_pending') ORDER BY created_at DESC",
+    )
+    .all(activeOrgId)
+    .filter((row) => !currentUser || canViewApproval(currentUser, row));
+  const closed = loadClosedApprovalsPage(currentUser, activeOrgId);
+  const rows = [...openRows, ...closed.rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return { items: decorateApprovalsForUser(rows, currentUser, activeOrgId), has_more: closed.has_more };
+}
+
 export function getBootstrapData(currentUser = null, permissions = []) {
   const isGuest = currentUser?.role_key === 'guest';
   if (currentUser && !currentUser.active_org_id) {
@@ -5615,52 +5699,8 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     .sort((a, b) => Number(b.pinned_chat) - Number(a.pinned_chat) || b.last_message_at.localeCompare(a.last_message_at));
 
   const skills = db.prepare('SELECT * FROM skills_config ORDER BY usage_count DESC').all().map(serializeSkill);
-  const rawApprovals = isGuest
-    ? []
-    : db
-        .prepare("SELECT * FROM approvals WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC")
-        .all(activeOrgId);
-  const todayVn = toVnDateParts(new Date().toISOString()).workDate;
-  const pendingStepsByApproval = new Map();
-  if (!isGuest && rawApprovals.length > 0) {
-    const activeSteps = db
-      .prepare(
-        `SELECT s.* FROM approval_steps s
-         JOIN approvals a ON s.approval_id = a.id
-         WHERE COALESCE(a.org_id, 'org-ekotech') = ?
-           AND a.status IN ('pending', 'cancel_pending')
-           AND s.step_order = a.current_step
-           AND s.status = 'pending'`,
-      )
-      .all(activeOrgId);
-    for (const s of activeSteps) {
-      if (!pendingStepsByApproval.has(s.approval_id)) pendingStepsByApproval.set(s.approval_id, []);
-      pendingStepsByApproval.get(s.approval_id).push(s);
-    }
-  }
-  const approvals = rawApprovals.filter((row) => !currentUser || canViewApproval(currentUser, row)).map((row) => {
-    const base = serializeApproval(row);
-    const activeRows = pendingStepsByApproval.get(row.id) || [];
-    const canDecide =
-      Boolean(currentUser) &&
-      (row.status === 'pending' || row.status === 'cancel_pending') &&
-      activeRows.some((s) => canUserDecideStep(currentUser, s, row, { todayVn }).allowed);
-    const eligibleSet = new Set();
-    for (const s of activeRows) {
-      const elig = getEligibleApproversForStep(s, {
-        orgId: row.org_id || activeOrgId,
-        requesterId: row.requester_id,
-        todayVn,
-      });
-      for (const uid of elig.approverIds) eligibleSet.add(uid);
-      for (const uid of elig.delegatedUserIds) eligibleSet.add(uid);
-    }
-    return {
-      ...base,
-      can_decide: canDecide,
-      current_step_approvers: [...eligibleSet],
-    };
-  });
+  const approvalPage = isGuest ? { items: [], has_more: false } : loadBootstrapApprovals(currentUser, activeOrgId);
+  const approvals = approvalPage.items;
   const projects = db
     .prepare("SELECT * FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
     .all(activeOrgId);
@@ -5846,6 +5886,7 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     channels,
     skills,
     approvals,
+    approvals_has_more: approvalPage.has_more,
     projects,
     tasks,
     docs,

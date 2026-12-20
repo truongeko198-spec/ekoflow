@@ -1402,6 +1402,10 @@ export const api = {
   transferApprovalStep: (id: string, body: { to_user_id: string; comment?: string }) =>
     request<any>(`/api/approvals/${id}/transfer`, { method: 'POST', body: JSON.stringify(body) }),
   getApprovalComments: (id: string) => request<any[]>(`/api/approvals/${id}/comments`),
+  getApprovalHistory: (before: string | null, limit = 100) =>
+    request<{ items: any[]; has_more: boolean }>(
+      `/api/approvals/history?limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}`,
+    ),
   addApprovalComment: (id: string, content: string) =>
     request<any>(`/api/approvals/${id}/comments`, { method: 'POST', body: JSON.stringify({ content }) }),
   getLeaveBalances: (all = false) => request<any[]>(`/api/attendance/leave-balances${all ? '?all=1' : ''}`),

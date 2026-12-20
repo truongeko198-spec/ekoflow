@@ -956,6 +956,8 @@ function MainWorkspaceApp() {
       {ws.activeTab === 'approvals' && (
         <ApprovalsView
           approvals={ws.approvals}
+          hasOlderApprovals={ws.approvalsHasMore}
+          onLoadOlderApprovals={ws.loadOlderApprovals}
           users={ws.users}
           cloudFiles={ws.cloudFiles}
           currentUserId={ws.currentUserId}
