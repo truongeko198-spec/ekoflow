@@ -176,6 +176,8 @@
     "loadingOlder": "Đang tải tin nhắn cũ...",
     "loadOlder": "Tải tin nhắn cũ hơn",
     "typing": "Đang nhập...",
+    "typingOne": "{{name}} đang nhập...",
+    "typingMany": "{{name}} và {{count}} người khác đang nhập...",
     "uploading": "Đang gửi tệp... {{percent}}%",
     "cancel": "Hủy",
     "stagedCount": "Đính kèm: {{count}} tệp",

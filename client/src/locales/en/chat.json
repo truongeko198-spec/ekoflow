@@ -177,6 +177,8 @@
     "loadingOlder": "Loading older messages...",
     "loadOlder": "Load older messages",
     "typing": "Typing...",
+    "typingOne": "{{name}} is typing...",
+    "typingMany": "{{name}} and {{count}} others are typing...",
     "uploading": "Uploading... {{percent}}%",
     "cancel": "Cancel",
     "stagedCount_one": "Attached: {{count}} file",

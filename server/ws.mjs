@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import * as Y from 'yjs';
 import { parseCookies } from './auth.mjs';
 import { canAccessHuddle } from './utils/guards.mjs';
+import { getOfficeLimits } from './utils/officeLimits.mjs';
 
 function safeParseJson(raw, fallback) {
   try {
@@ -591,7 +592,8 @@ export function attachWebSocket(server, deps = {}) {
     docBroadcastMeta: deps.docBroadcastMeta || null,
     serializeTask: deps.serializeTask || null,
   };
-  wss = new WebSocketServer({ server, path: '/ws' });
+  wss = new WebSocketServer({ server, path: '/ws', maxPayload: wsMaxPayloadBytes() });
+  wss.on('error', (err) => console.error('[ws] server error', err?.message || err));
 
   wss.on('connection', (socket, req) => {
     socket.isAlive = true;
@@ -627,6 +629,11 @@ export function attachWebSocket(server, deps = {}) {
     socket.on('pong', () => {
       socket.isAlive = true;
     });
+
+    // A frame that is too large or malformed (bad UTF-8, bad opcode) makes ws emit 'error' on
+    // this socket and close it. Without a listener that error is thrown and takes the whole
+    // server down, so any client could crash it. ws closes the socket itself (1009 / 1007).
+    socket.on('error', () => {});
 
     socket.on('close', () => {
       presenceLeave(socket);
@@ -669,13 +676,29 @@ export function attachWebSocket(server, deps = {}) {
         }
 
         if (msg.type === 'typing:start' || msg.type === 'typing:stop') {
-          const chId = msg.payload?.channel_id;
+          // The app sends channelId; older clients sent channel_id.
+          const chId = shortId(msg.payload?.channel_id) || shortId(msg.payload?.channelId);
           if (!chId || !wsDeps.db || !wsDeps.canAccessChannel) return;
+          const typingState = (socket.typingState ||= new Map());
+          const last = typingState.get(chId);
+          const nowMs = Date.now();
+          if (msg.type === 'typing:start') {
+            if (last?.active && nowMs - last.at < TYPING_MIN_INTERVAL_MS) return;
+          } else if (!last?.active) {
+            return; // nothing to stop
+          }
           const chRow = wsDeps.db.prepare('SELECT * FROM channels WHERE id = ?').get(chId);
           if (!chRow || !wsDeps.canAccessChannel(chRow, socket.user)) return;
+          typingState.set(chId, { active: msg.type === 'typing:start', at: nowMs });
+          if (typingState.size > 200) typingState.delete(typingState.keys().next().value);
           broadcast(
             msg.type,
-            { ...(msg.payload || {}), userId: socket.userId },
+            {
+              channel_id: chId,
+              topic_id: shortId(msg.payload?.topic_id),
+              thread_root_id: shortId(msg.payload?.thread_root_id),
+              userId: socket.userId,
+            },
             socket,
             { orgId: chRow.org_id || socket.user?.active_org_id || 'org-ekotech' },
           );
@@ -980,6 +1003,25 @@ export function attachWebSocket(server, deps = {}) {
 
   wss.on('close', () => clearInterval(interval));
   return wss;
+}
+
+// The ws default is 100 MB per message. The largest thing a client legitimately sends is a Yjs
+// update carrying a whole document or sheet (up to docMaxBytes / sheetMaxBytes, 5 MB by
+// default), base64-encoded inside JSON: about 4/3 of that plus a small envelope. Anything
+// bigger is refused (the socket closes with 1009). EKOFLOW_WS_MAX_PAYLOAD overrides it.
+export function wsMaxPayloadBytes() {
+  const override = Number(process.env.EKOFLOW_WS_MAX_PAYLOAD);
+  if (Number.isFinite(override) && override > 0) return Math.floor(override);
+  const { docMaxBytes, sheetMaxBytes } = getOfficeLimits();
+  return Math.ceil((Math.max(docMaxBytes, sheetMaxBytes) * 4) / 3) + 256 * 1024;
+}
+
+// "Typing" is relayed at most once per TYPING_MIN_INTERVAL_MS per socket and chat, and only
+// with the fields peers need, so a client cannot fan arbitrary payloads out to a whole chat.
+export const TYPING_MIN_INTERVAL_MS = 2000;
+function shortId(v) {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s && s.length <= 80 ? s : null;
 }
 
 const USER_SCOPED_EVENTS = new Set([
