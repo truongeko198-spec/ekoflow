@@ -109,6 +109,7 @@
       "mail": "Mail",
       "calendar": "Calendar",
       "approval": "Approval",
+      "security": "Security",
       "default": "Notification"
     }
   },
