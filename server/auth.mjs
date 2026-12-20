@@ -262,6 +262,12 @@ export function writeAudit(db, { actor_id, org_id = null, action, target_type, t
   }
 }
 
+let sessionCreatedHook = null;
+
+export function onSessionCreated(fn) {
+  sessionCreatedHook = typeof fn === 'function' ? fn : null;
+}
+
 export function createSession(db, userId, meta = {}) {
   const token = crypto.randomBytes(32).toString('hex');
   const storedToken = hashSessionToken(token);
@@ -276,6 +282,13 @@ export function createSession(db, userId, meta = {}) {
   db.prepare(
     'INSERT INTO sessions (token, token_prefix, user_id, expires_at, created_at, device_info, ip_address, last_active_at, auth_method) VALUES (?,?,?,?,?,?,?,?,?)',
   ).run(storedToken, tokenPrefix, userId, expiresAt, nowIso, deviceInfo, ipAddress, nowIso, authMethod);
+  if (sessionCreatedHook && !meta.silent) {
+    try {
+      sessionCreatedHook({ userId, deviceInfo, ipAddress, authMethod });
+    } catch (err) {
+      console.error('[auth] session hook failed', err?.message || err);
+    }
+  }
   return token;
 }
 

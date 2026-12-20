@@ -64,6 +64,7 @@ import { decryptField, encryptField } from './cryptoVault.mjs';
 import { CHANNEL_SCAN_CAP, fieldEncryptionOn, filterRowsByDecryptedText } from './utils/encryptedMessageSearch.mjs';
 import {
   attachUser,
+  onSessionCreated,
   DEFAULT_ROLES,
   getRolePermissions,
   getUserOrgId,
@@ -232,6 +233,7 @@ import { exportDocToDocxBuffer, importDocxBufferToBlocks } from './utils/docDocx
 import { getClientIp } from './utils/clientIp.mjs';
 import { enforceOrgIpAllowlist } from './utils/ipAllowlist.mjs';
 import { enforceOrgTwoFactor, twoFactorRequiredFor } from './utils/orgSecurityPolicy.mjs';
+import { describeDevice } from './utils/deviceLabel.mjs';
 import {
   addVnDays,
   adjustRruleForSplit,
@@ -328,6 +330,28 @@ app.use(
 app.use(attachUser(db));
 app.use(enforceOrgIpAllowlist(db, getClientIp));
 app.use(enforceOrgTwoFactor(db));
+
+onSessionCreated(({ userId, deviceInfo, ipAddress }) => {
+  const { key, label } = describeDevice(deviceInfo);
+  const now = new Date().toISOString();
+  const known = db.prepare('SELECT 1 FROM known_devices WHERE user_id = ? AND device_key = ?').get(userId, key);
+  const hasAny = known || db.prepare('SELECT 1 FROM known_devices WHERE user_id = ? LIMIT 1').get(userId);
+  db.prepare(
+    `INSERT INTO known_devices (user_id, device_key, label, first_seen_at, last_seen_at, last_ip) VALUES (?,?,?,?,?,?)
+     ON CONFLICT(user_id, device_key) DO UPDATE SET last_seen_at = excluded.last_seen_at, last_ip = excluded.last_ip`,
+  ).run(userId, key, label, now, now, ipAddress || null);
+  if (known || !hasAny) return;
+  const user = db.prepare('SELECT active_org_id FROM users WHERE id = ?').get(userId);
+  createNotification(db, broadcast, {
+    user_id: userId,
+    org_id: user?.active_org_id || null,
+    type: 'security',
+    title: `Đăng nhập mới trên ${label}`,
+    body: `Địa chỉ ${ipAddress || 'không rõ'}. Nếu không phải bạn, hãy đổi mật khẩu và đăng xuất thiết bị đó trong Cài đặt > Thiết bị.`,
+    target_tab: 'home',
+    urgent: true,
+  });
+});
 
 function decodeUtf8Filename(name) {
   if (!name) return 'file';

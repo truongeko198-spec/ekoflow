@@ -107,6 +107,7 @@ export function createAuthRouter({ db }) {
     const token = createSession(db, user.id, {
       deviceInfo: req.headers['user-agent'] || 'Demo Switch',
       ipAddress: getClientIp(req),
+      silent: true,
     });
     setSessionCookie(res, token);
     const safe = sanitizeUser(user, resolveEffectiveUserLocale(db, user));
