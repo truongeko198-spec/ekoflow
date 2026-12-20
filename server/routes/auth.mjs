@@ -1,4 +1,5 @@
 import { getPublicOrigin } from '../utils/requestOrigin.mjs';
+import { describeDevice } from '../utils/deviceLabel.mjs';
 import { twoFactorRequiredFor } from '../utils/orgSecurityPolicy.mjs';
 import crypto from 'node:crypto';
 import express from 'express';
@@ -191,6 +192,7 @@ export function createAuthRouter({ db }) {
       rows.map((s) => ({
         token_prefix: s.token_prefix || s.token.slice(0, 12),
         device_info: s.device_info,
+        device_label: describeDevice(s.device_info).label,
         ip_address: s.ip_address,
         created_at: s.created_at,
         last_active_at: s.last_active_at || s.created_at,

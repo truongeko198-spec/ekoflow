@@ -18,6 +18,7 @@ import { canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.m
 import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
+import { describeDevice } from '../utils/deviceLabel.mjs';
 import { ipMatchesAllowlist, normalizeAllowlist } from '../utils/ipAllowlist.mjs';
 import { normalizeSessionTtlDays, normalizeTwoFactorMode } from '../utils/orgSecurityPolicy.mjs';
 import { DEFAULT_EDIT_WINDOW_MINUTES, DEFAULT_RECALL_WINDOW_MINUTES, normalizeWindowMinutes } from '../utils/messageWindows.mjs';
@@ -736,7 +737,14 @@ export function createEnterpriseRouter({ db, broadcast }) {
          ORDER BY s.created_at DESC LIMIT 100`,
       )
       .all(nowIso, orgId, orgId);
-    res.json(rows.map((s) => ({ ...s, token: undefined, token_prefix: s.token_prefix || s.token.slice(0, 12) })));
+    res.json(
+      rows.map((s) => ({
+        ...s,
+        token: undefined,
+        token_prefix: s.token_prefix || s.token.slice(0, 12),
+        device_label: describeDevice(s.device_info).label,
+      })),
+    );
   });
 
   router.delete('/admin/sessions/:prefix', requirePermission(db, '*'), (req, res) => {

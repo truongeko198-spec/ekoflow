@@ -1314,7 +1314,7 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5">
-                      <span className="truncate max-w-[240px]">{s.device_info}</span>
+                      <span className="truncate max-w-[240px]" title={s.device_info}>{s.device_label || s.device_info}</span>
                       {s.is_current && <StatusBadge tone="success" label={t('devices.currentBadge')} />}
                     </div>
                     <div className="text-[11px] tabular-nums mt-0.5 text-[var(--text-muted)]">
