@@ -76,6 +76,7 @@ export interface Organization {
     require_2fa_admin?: boolean;
     chat_recall_window_minutes?: number;
     chat_edit_window_minutes?: number;
+    login_ip_allowlist?: string[];
   };
   updated_at: string;
 }

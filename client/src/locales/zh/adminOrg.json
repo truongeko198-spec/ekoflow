@@ -303,5 +303,14 @@
     "count": "{{count}} 人",
     "submit": "发送邀请",
     "result": "已创建 {{created}} 个邀请，跳过 {{skipped}} 行（重复、已是成员、已有邀请或格式错误）"
+  },
+  "ipAllowlist": {
+    "title": "仅允许从公司网络使用 EkoFlow",
+    "off": "已关闭：任何网络都可使用。",
+    "active": "已开启，共 {{count}} 个地址。不在这些网络中的人将被阻止（EkoTech 运维除外）。",
+    "save": "保存列表",
+    "turnOff": "关闭限制",
+    "saved": "已保存 {{count}} 个允许的地址",
+    "cleared": "已关闭网络限制"
   }
 }

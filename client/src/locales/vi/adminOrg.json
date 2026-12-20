@@ -303,5 +303,14 @@
     "count": "{{count}} người",
     "submit": "Gửi lời mời",
     "result": "Đã tạo {{created}} lời mời, bỏ qua {{skipped}} dòng (trùng, đã là thành viên, đã có lời mời hoặc sai định dạng)"
+  },
+  "ipAllowlist": {
+    "title": "Chỉ cho dùng EkoFlow từ mạng của công ty",
+    "off": "Đang tắt: mọi mạng đều dùng được.",
+    "active": "Đang bật với {{count}} địa chỉ. Người ngoài các mạng này bị chặn, trừ đội vận hành EkoTech.",
+    "save": "Lưu danh sách",
+    "turnOff": "Tắt giới hạn",
+    "saved": "Đã lưu {{count}} địa chỉ được phép",
+    "cleared": "Đã tắt giới hạn mạng"
   }
 }

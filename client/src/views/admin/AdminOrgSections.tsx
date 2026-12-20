@@ -22,6 +22,7 @@ import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
 import { AdminDataExportPanel } from './AdminDataExportPanel';
 import { BulkInvitePanel } from './BulkInvitePanel';
 import { csvRow } from '../../utils/csv';
+import { IpAllowlistPanel } from './IpAllowlistPanel';
 import { MemberHandoverModal, type HandoverFollowUp } from './MemberHandoverModal';
 import { SUPPORTED_LOCALES, type AppLocale } from '../../i18n';
 import type { AdminConsolePayload, OrgInviteItem, OrgJoinRequestItem, RolePermissionItem, SupportTicketItem, User } from '../../types';
@@ -1316,6 +1317,13 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               <option value={10}>{t('security.minPassword.charsOption', { count: 10 })}</option>
             </select>
           </div>
+
+          <IpAllowlistPanel
+            rules={Array.isArray(policies.login_ip_allowlist) ? policies.login_ip_allowlist : []}
+            isAdmin={isAdmin}
+            onSaved={onReload}
+            onNotice={onNotice}
+          />
 
           {(
             [
