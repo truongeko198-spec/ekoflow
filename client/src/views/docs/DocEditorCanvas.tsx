@@ -44,9 +44,18 @@ import {
   CheckSquare,
   AlertCircle,
 } from 'lucide-react';
-import { api, formatBytes, formatDateShort, formatTimeShort, formatVnd, uploadToCloudChunked, withAuthUrl } from '../../api';
+import { api, formatBytes, formatDateShort, formatTimeShort, formatVnd, getServerBaseUrl, uploadToCloudChunked, withAuthUrl } from '../../api';
 import { contentExtApi } from '../../api/contentExt';
 import { useCollabRoom } from '../../hooks/useCollabRoom';
+import {
+  getEntityOutboxItem,
+  hasPendingEntityOutbox,
+  loadDocCache,
+  removeOutbox,
+  saveDocCache,
+  upsertEntityOutboxItem,
+  type OfflineOutboxItem,
+} from '../../utils/offlineStore';
 import { CloudPickerModal } from '../../components/chat/CloudPickerModal';
 import { MotionDrawer, MotionModal, SegmentedTabs, StatusBadge } from '../../components/ui';
 import { DOC_STARTER_TEMPLATES, type DocStarterTemplate } from './docTemplates';
@@ -229,6 +238,7 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
   const [blocksDraft, setBlocksDraft] = useState<DocBlock[]>(doc.blocks?.length ? doc.blocks : [{ id: 'b0', type: 'p', text: '' }]);
   const [readOnly, setReadOnly] = useState(!canWrite);
   const [titleSaveState, setTitleSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [offlinePending, setOfflinePending] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'err' } | null>(null);
   const [menuOpen, setMenuOpen] = useState<'edit' | 'more' | null>(null);
   const [slashBlockIdx, setSlashBlockIdx] = useState<number | null>(null);
@@ -283,6 +293,8 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
   const [linkTargetId, setLinkTargetId] = useState('');
   const [linkLabel, setLinkLabel] = useState('');
   const [tocOpen, setTocOpen] = useState(false);
+  const [offlineConflict, setOfflineConflict] = useState<OfflineOutboxItem | null>(null);
+  const [resolvingConflict, setResolvingConflict] = useState(false);
 
   const docHeadings = useMemo(() => extractDocHeadings(blocksDraft), [blocksDraft]);
   const docStats = useMemo(() => computeDocStats(titleDraft, blocksDraft), [titleDraft, blocksDraft]);
@@ -323,15 +335,86 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
     const pending = pendingTitleSaveRef.current;
     if (!pending) return;
     pendingTitleSaveRef.current = null;
+    const srvKey = getServerBaseUrl() || 'local';
+    const cachedDoc = { ...doc, id: pending.id, title: pending.title, blocks: blocksDraft, updated_at: new Date().toISOString() };
+    void saveDocCache(srvKey, cachedDoc);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await upsertEntityOutboxItem('doc:patch', pending.id, {
+        title: pending.title,
+        blocks: blocksDraft,
+        expected_version: savedVersion || doc.current_version || 1,
+      });
+      setOfflinePending(true);
+      setTitleSaveState('saved');
+      return;
+    }
     try {
       await api.patchDoc(pending.id, { title: pending.title });
       setTitleSaveState('saved');
     } catch (err: any) {
+      if (!err?.status) {
+        await upsertEntityOutboxItem('doc:patch', pending.id, {
+          title: pending.title,
+          blocks: blocksDraft,
+          expected_version: savedVersion || doc.current_version || 1,
+        });
+        setOfflinePending(true);
+        setTitleSaveState('saved');
+        return;
+      }
       pendingTitleSaveRef.current = pending;
       setTitleSaveState('error');
       flash(err?.message || t('editor.errors.saveTitleFailed'), 'err');
     }
   }
+
+  useEffect(() => {
+    const srvKey = getServerBaseUrl() || 'local';
+    let cancelled = false;
+    (async () => {
+      const existingOutbox = await getEntityOutboxItem('doc:patch', doc.id);
+      const pending = Boolean(existingOutbox) || (await hasPendingEntityOutbox('doc:patch', doc.id));
+      if (cancelled) return;
+      setOfflinePending(pending);
+      setOfflineConflict(existingOutbox?.conflict ? existingOutbox : null);
+      if (pending || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+        const cached = await loadDocCache(srvKey, doc.id);
+        if (!cancelled && cached) {
+          if (typeof cached.title === 'string') setTitleDraft(cached.title);
+          if (Array.isArray(cached.blocks) && cached.blocks.length > 0) setBlocksDraft(cached.blocks);
+          return;
+        }
+      }
+      void saveDocCache(srvKey, doc);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [doc.id]);
+
+  useEffect(() => {
+    const onSynced = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (detail?.kind === 'doc:patch' && detail?.entityId === doc.id) {
+        setOfflinePending(false);
+        setOfflineConflict(null);
+        flash(t('editor.offline.synced'));
+      }
+    };
+    const onConflict = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (detail?.kind === 'doc:patch' && detail?.entityId === doc.id && detail?.item) {
+        setOfflinePending(true);
+        setOfflineConflict(detail.item);
+      }
+    };
+    window.addEventListener('ekoflow:offline-synced', onSynced);
+    window.addEventListener('ekoflow:offline-conflict', onConflict);
+    return () => {
+      window.removeEventListener('ekoflow:offline-synced', onSynced);
+      window.removeEventListener('ekoflow:offline-conflict', onConflict);
+    };
+  }, [doc.id]);
 
   useEffect(() => {
     if (lastDocIdRef.current !== doc.id) {
@@ -566,6 +649,23 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
   function updateBlocks(next: DocBlock[], recordUndo = false) {
     if (recordUndo) pushDocUndo(blocksDraft);
     setBlocksDraft(next);
+    const srvKey = getServerBaseUrl() || 'local';
+    void saveDocCache(srvKey, {
+      ...doc,
+      title: titleDraft,
+      blocks: next,
+      updated_at: new Date().toISOString(),
+    });
+    const isOfflineNow = (typeof navigator !== 'undefined' && !navigator.onLine) || !(window as any).__ekoflowWsOpen;
+    if (isOfflineNow) {
+      void upsertEntityOutboxItem('doc:patch', doc.id, {
+        title: titleDraft,
+        blocks: next,
+        expected_version: savedVersion || doc.current_version || 1,
+      }).then(() => {
+        setOfflinePending(true);
+      });
+    }
     try {
       const yBlocks = collabYdoc.getMap<string>('blocks');
       const yBlockTexts = collabYdoc.getMap<Y.Text>('blockTexts');
@@ -729,7 +829,14 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
           </span>
 
           <div className="flex items-center gap-1.5 ml-2 shrink-0 whitespace-nowrap" data-testid="doc-save-status">
-            {syncState === 'disconnected' ? (
+            {offlinePending ? (
+              <span
+                data-testid="doc-offline-pending-badge"
+                className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300"
+              >
+                {t('editor.offline.savedPending')}
+              </span>
+            ) : syncState === 'disconnected' ? (
               <>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F59E0B]/15 text-[#D97706]">
                   {t('editor.sync.disconnected')}
@@ -1075,6 +1182,90 @@ export const DocEditorCanvas: React.FC<DocEditorCanvasProps> = ({
           </div>
         </div>
       </header>
+
+      {offlineConflict?.conflict && (
+        <div
+          data-testid="doc-offline-conflict-banner"
+          className="shrink-0 px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border-amber-500/30 text-xs"
+        >
+          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-medium">
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>
+              {offlineConflict.conflict.status === 403
+                ? t('editor.offline.conflict403')
+                : offlineConflict.conflict.status === 409
+                  ? t('editor.offline.conflict409')
+                  : t('editor.offline.conflictRejected', { status: offlineConflict.conflict.status })}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="doc-conflict-copy-btn"
+              disabled={resolvingConflict}
+              onClick={async () => {
+                if (!offlineConflict?.id) return;
+                setResolvingConflict(true);
+                try {
+                  const p = offlineConflict.payload || {};
+                  const copyTitle = `${String(p.title || titleDraft || doc.title || t('editor.untitled'))} (${t('editor.offline.copySuffix')})`;
+                  const created: any = await api.createDoc({
+                    title: copyTitle,
+                    emoji: doc.emoji,
+                    category: doc.category || 'SOP',
+                    doc_type: doc.doc_type || 'wiki',
+                    location_space: doc.location_space || 'drive',
+                    folder: doc.folder || 'SOP',
+                    blocks: Array.isArray(p.blocks) ? p.blocks : blocksDraft,
+                  });
+                  await removeOutbox(offlineConflict.id);
+                  setOfflineConflict(null);
+                  setOfflinePending(false);
+                  window.dispatchEvent(new CustomEvent('ekoflow:offline-conflict-resolved'));
+                  flash(t('editor.offline.conflictResolvedCopy'));
+                  if (created?.id) onOpenDoc(created.id);
+                } catch (err: any) {
+                  flash(err?.message || t('editor.offline.conflictResolveError'), 'err');
+                } finally {
+                  setResolvingConflict(false);
+                }
+              }}
+              className="px-2.5 py-1 rounded-md border border-amber-600/40 bg-white dark:bg-transparent text-amber-900 dark:text-amber-100 font-semibold hover:bg-amber-500/15 cursor-pointer disabled:opacity-50"
+            >
+              {resolvingConflict ? t('editor.offline.resolving') : t('editor.offline.saveAsCopy')}
+            </button>
+            {offlineConflict.conflict.status === 409 && (
+              <button
+                type="button"
+                data-testid="doc-conflict-overwrite-btn"
+                disabled={resolvingConflict}
+                onClick={async () => {
+                  if (!offlineConflict?.id) return;
+                  setResolvingConflict(true);
+                  try {
+                    const { expected_version: _omitVer, ...overwriteBody } = offlineConflict.payload || {};
+                    const updated: any = await api.patchDoc(doc.id, overwriteBody);
+                    const srvKey = getServerBaseUrl() || 'local';
+                    if (updated?.id) void saveDocCache(srvKey, updated);
+                    await removeOutbox(offlineConflict.id);
+                    setOfflineConflict(null);
+                    setOfflinePending(false);
+                    window.dispatchEvent(new CustomEvent('ekoflow:offline-conflict-resolved'));
+                    flash(t('editor.offline.conflictResolvedOverwrite'));
+                  } catch (err: any) {
+                    flash(err?.message || t('editor.offline.conflictResolveError'), 'err');
+                  } finally {
+                    setResolvingConflict(false);
+                  }
+                }}
+                className="px-2.5 py-1 rounded-md bg-amber-600 text-white font-semibold hover:bg-amber-700 cursor-pointer disabled:opacity-50"
+              >
+                {resolvingConflict ? t('editor.offline.resolving') : t('editor.offline.overwrite')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Main White Paper Canvas */}
       <div className="flex-1 overflow-y-auto">

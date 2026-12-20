@@ -59,7 +59,13 @@ export function storeChunk(db, buffer) {
 
 export function readChunkPlainBuffer(hash) {
   const raw = fs.readFileSync(getChunkPath(hash));
-  return decryptChunkBuffer(raw);
+  const plain = decryptChunkBuffer(raw);
+  // Khối CAS được đặt tên theo sha256 của nội dung gốc: kiểm lại để một tệp khối bị tráo
+  // (kể cả khối mã hóa hợp lệ của tệp khác) không được trả về dưới tên khối này.
+  if (sha256(plain) !== String(hash)) {
+    throw new Error(`Cloud chunk ${String(hash).slice(0, 12)} failed integrity check`);
+  }
+  return plain;
 }
 
 export function encryptLegacyChunks(db) {
