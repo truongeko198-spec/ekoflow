@@ -1528,7 +1528,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                 {data.activeSessions.map((s) => (
                   <tr key={s.token_prefix} className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
                     <td className="py-2 px-3.5 font-semibold">{s.user_name}</td>
-                    <td className="py-2 px-3.5 truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }}>{s.device_info}</td>
+                    <td className="py-2 px-3.5 truncate max-w-[220px]" style={{ color: 'var(--text-secondary)' }} title={s.device_info}>{s.device_label || s.device_info}</td>
                     <td className="py-2 px-3.5 font-num text-[11px]" style={{ color: 'var(--text-muted)' }}>{s.ip_address}</td>
                     <td className="py-2 px-3.5 font-num text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       {formatDateShort(s.last_active_at)} {formatTimeShort(s.last_active_at)}

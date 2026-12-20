@@ -126,6 +126,7 @@ export interface Department {
 export interface UserSessionItem {
   token_prefix: string;
   device_info: string;
+  device_label?: string;
   ip_address: string;
   created_at: string;
   last_active_at: string;
@@ -166,6 +167,7 @@ export interface AdminSessionItem {
   user_name: string;
   user_email: string;
   device_info: string;
+  device_label?: string;
   ip_address: string;
   created_at: string;
   last_active_at: string;

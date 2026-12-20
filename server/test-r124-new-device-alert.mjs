@@ -119,7 +119,17 @@ async function run() {
       assert.equal((await alerts(other)).length, 0);
     });
 
-    console.log(`R124 new device alert: ${passed}/3 passed`);
+    await step('4. Device lists show readable names', async () => {
+      const me = await loginAs('giahuy@ekotech.io.vn', CHROME_WIN);
+      const mine = await me.get('/api/auth/sessions');
+      assert.equal(mine.status, 200);
+      assert.ok(mine.data.some((x) => x.device_label === 'Safari trên iOS'), JSON.stringify(mine.data.map((x) => x.device_label)));
+      const admin = await loginAs('minhanh@ekotech.io.vn', CHROME_WIN);
+      const all = await admin.get('/api/admin/sessions');
+      assert.ok(all.data.some((x) => x.device_label === 'Chrome trên Windows'));
+    });
+
+    console.log(`R124 new device alert: ${passed}/4 passed`);
   } catch (err) {
     console.error(serverErr.slice(-2000));
     throw err;
