@@ -338,7 +338,7 @@ export function getCloudStats(db, orgId = null) {
   let chatBytes = 0;
   try {
     chatBytes =
-      db.prepare('SELECT COALESCE(SUM(size_bytes), 0) as s FROM files WHERE org_id = ? AND in_cloud = 0').get(orgId)?.s || 0;
+      db.prepare("SELECT COALESCE(SUM(size_bytes), 0) as s FROM files WHERE COALESCE(org_id, 'org-ekotech') = ? AND in_cloud = 0").get(orgId)?.s || 0;
   } catch {}
   const officeBytes = getOrgOfficeBytes(db, orgId);
   const orgRow = db.prepare('SELECT plan, storage_quota_bytes FROM organizations WHERE id = ?').get(orgId);
