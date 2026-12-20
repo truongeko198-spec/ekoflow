@@ -249,7 +249,7 @@ export function createPlatformEnterpriseRouter({ db }) {
     const type = String(req.query.type || 'all');
     if (q.length < 1) return res.json({ q: '', results: [] });
     const out = runUnifiedGlobalSearch(db, { req, qRaw: q, type });
-    res.json({ q: out.q, results: out.results });
+    res.json({ q: out.q, results: out.results, ...(out.message_scan_capped ? { message_scan_capped: true } : {}) });
   });
 
   // ---------- Admin filtered audit logs & CSV export ----------

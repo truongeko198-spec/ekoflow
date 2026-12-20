@@ -205,6 +205,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const [query, setQuery] = useState('');
   const [activeType, setActiveType] = useState<SearchFilterType>('all');
   const [results, setResults] = useState<UnifiedResultItem[]>([]);
+  const [scanCapped, setScanCapped] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => loadRecentSearches());
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -314,6 +315,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         if (!cancelled) {
           const list = Array.isArray(res?.results) ? res.results : [];
           setResults(list);
+          setScanCapped(Boolean(res?.message_scan_capped));
           setSelectedIdx(0);
         }
       } catch {
@@ -321,6 +323,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           const legacy = await api.search(q);
           if (!cancelled) {
             setResults(normalizeLegacySearch(legacy, activeType, t('search.legacySheetFallback')));
+            setScanCapped(Boolean(legacy?.message_scan_capped));
             setSelectedIdx(0);
           }
         } catch {
@@ -538,6 +541,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               {searching && (
                 <div className="text-xs px-3 py-2 text-[var(--text-muted)]">
                   {t('search.searching')}
+                </div>
+              )}
+
+              {hasQuery && !searching && !searchError && scanCapped && (
+                <div className="text-[11px] px-3 py-1.5 text-[var(--text-muted)]" role="note">
+                  {t('search.messageScanCapped')}
                 </div>
               )}
 

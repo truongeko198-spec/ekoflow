@@ -135,6 +135,7 @@
       "close": "Esc Close"
     },
     "legacySheetFallback": "Sheets",
+    "messageScanCapped": "Messages are encrypted: only the most recent ones were searched, older ones may be missing.",
     "filters": {
       "all": "All",
       "message": "Messages",

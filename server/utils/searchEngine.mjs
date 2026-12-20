@@ -16,6 +16,7 @@ import { cloudFileAccessLevel } from './cloudAcl.mjs';
 import { canViewBase } from './baseAccess.mjs';
 import { foldVi } from './mailEngine.mjs';
 import { buildTaskAccessContext, canViewTaskWith } from './taskAccess.mjs';
+import { GLOBAL_SCAN_CAP, fieldEncryptionOn, filterRowsByDecryptedText } from './encryptedMessageSearch.mjs';
 
 function extractSnippet(text, query, maxLen = 110) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
@@ -140,6 +141,7 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
   };
 
   // 1. Messages (channel ACL + org + Vietnamese FTS5)
+  let messageScanCapped = false;
   if (want('message')) {
     const msgStmt = db.prepare(
       "SELECT m.*, c.name as _ch_name, c.visibility as _ch_visibility, c.type as _ch_type, COALESCE(c.org_id, 'org-ekotech') as _ch_org_id FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.id = ? AND m.recalled = 0 AND COALESCE(c.org_id, 'org-ekotech') = ?",
@@ -208,22 +210,56 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
       }
     }
 
+    // Field encryption: the index and LIKE only see ciphertext, so their hits on encrypted rows
+    // are noise. Decrypt the newest messages of the chats this user can open and match those.
+    if (fieldEncryptionOn()) {
+      for (let i = candidates.length - 1; i >= 0; i--) {
+        if (String(candidates[i].content || '').startsWith('ekof1:')) {
+          seen.delete(candidates[i].id);
+          candidates.splice(i, 1);
+        }
+      }
+      const openChannelIds = db
+        .prepare(
+          "SELECT id, name, visibility, type, COALESCE(org_id, 'org-ekotech') AS org_id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ? OR id IN (SELECT value FROM json_each(?))",
+        )
+        .all(orgId, JSON.stringify(personalIds))
+        .filter((c) => canAccessChannel(c, req.user))
+        .map((c) => c.id);
+      const scanned = openChannelIds.length
+        ? db
+            .prepare(
+              "SELECT m.*, c.name as _ch_name, c.visibility as _ch_visibility, c.type as _ch_type, COALESCE(c.org_id, 'org-ekotech') as _ch_org_id FROM messages m JOIN channels c ON c.id = m.channel_id WHERE m.recalled = 0 AND m.channel_id IN (SELECT value FROM json_each(?)) ORDER BY m.created_at DESC LIMIT ?",
+            )
+            .all(JSON.stringify(openChannelIds), GLOBAL_SCAN_CAP)
+        : [];
+      for (const r of filterRowsByDecryptedText(db, scanned, q, (row) => row._ch_org_id)) {
+        if (seen.has(r.id)) continue;
+        seen.add(r.id);
+        candidates.push(r);
+      }
+      messageScanCapped = scanned.length >= GLOBAL_SCAN_CAP;
+    }
+
     let added = 0;
     for (const m of candidates) {
       const chAcl = { id: m.channel_id, name: m._ch_name, visibility: m._ch_visibility, type: m._ch_type, org_id: m._ch_org_id };
       if (!canAccessChannel(chAcl, req.user)) continue;
-      legacy.messages.push(serializeMessage(m));
+      const { _plain, ...row } = m;
+      const serialized = serializeMessage(row);
+      const plainText = _plain ?? serialized.content;
+      legacy.messages.push(serialized);
       results.push({
         type: 'message',
         id: m.id,
-        title: extractSnippet(m.content, q, 120),
+        title: extractSnippet(plainText, q, 120),
         subtitle:
           m._ch_org_id === 'personal' ? `@${dmPeerName.get(m.channel_id, req.user.id)?.name || m._ch_name || 'tin nhắn riêng'}` : `#${m._ch_name || 'kênh'}`,
         channel_id: m.channel_id,
         topic_id: m.topic_id || null,
         target_tab: 'chat',
         target_id: `${m.channel_id}#${m.id}`,
-        score: scoreMatch(m.content, '', q, ftsSet.has(m.id), m.created_at),
+        score: scoreMatch(plainText, '', q, ftsSet.has(m.id) || _plain !== undefined, m.created_at),
         created_at: m.created_at,
       });
       added++;
@@ -815,5 +851,6 @@ export function runUnifiedGlobalSearch(db, { req, qRaw, type = 'all' }) {
     return String(b.created_at || '').localeCompare(String(a.created_at || ''));
   });
 
-  return { q: qLower, results, legacy };
+  // message_scan_capped: field encryption is on and only the newest messages were searched.
+  return { q: qLower, results, legacy, ...(messageScanCapped ? { message_scan_capped: true } : {}) };
 }

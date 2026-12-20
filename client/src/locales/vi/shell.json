@@ -133,6 +133,7 @@
       "close": "Esc Đóng"
     },
     "legacySheetFallback": "Bảng tính",
+    "messageScanCapped": "Tin nhắn đang được mã hóa: chỉ tìm trong các tin gần đây nhất, tin cũ hơn có thể không hiện.",
     "filters": {
       "all": "Tất cả",
       "message": "Tin nhắn",
