@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { messageWindowsFromPolicies } from './utils/messageWindows';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'motion/react';
 import { AlertCircle, X } from 'lucide-react';
@@ -810,6 +811,7 @@ function MainWorkspaceApp() {
 
       {ws.activeTab === 'chat' && (
         <ChatView
+          messageWindows={messageWindowsFromPolicies(ws.organization?.policies as Record<string, unknown> | undefined)}
           channels={ws.channels}
           activeChannelId={ws.activeChannelId}
           onSelectChannel={ws.selectChannel}

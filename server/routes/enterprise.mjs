@@ -17,6 +17,7 @@ import {
 import { canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.mjs';
 import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
+import { DEFAULT_EDIT_WINDOW_MINUTES, DEFAULT_RECALL_WINDOW_MINUTES, normalizeWindowMinutes } from '../utils/messageWindows.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { getCloudStats } from '../cloud.mjs';
 import { disconnectRevokedSessions } from '../ws.mjs';
@@ -353,6 +354,14 @@ export function createEnterpriseRouter({ db, broadcast }) {
       policies && typeof policies === 'object'
         ? { ...curPolicies, ...policies, default_locale: nextDefaultLocale }
         : { ...curPolicies, default_locale: nextDefaultLocale };
+    if (policies && typeof policies === 'object') {
+      if ('chat_recall_window_minutes' in policies) {
+        nextPolicies.chat_recall_window_minutes = normalizeWindowMinutes(policies.chat_recall_window_minutes, DEFAULT_RECALL_WINDOW_MINUTES);
+      }
+      if ('chat_edit_window_minutes' in policies) {
+        nextPolicies.chat_edit_window_minutes = normalizeWindowMinutes(policies.chat_edit_window_minutes, DEFAULT_EDIT_WINDOW_MINUTES);
+      }
+    }
     const now = new Date().toISOString();
 
     db.prepare(

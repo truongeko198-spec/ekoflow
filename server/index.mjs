@@ -213,6 +213,7 @@ import {
 } from './ws.mjs';
 import { isCompanyMember, isMultiCompanyUser, otherCompanyIds, MULTI_ORG_MESSAGE } from './utils/orgMembership.mjs';
 import { performHandover, summarizeHandover, validateSuccessor } from './utils/memberHandover.mjs';
+import { describeWindow, getMessageWindows, isWithinWindow } from './utils/messageWindows.mjs';
 import { migrateAllLegacyDocsToYjs, normalizeDocBlocks } from './utils/docYjs.mjs';
 import {
   countSheetCells,
@@ -3269,6 +3270,15 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
   if (content !== undefined && existing.sender_id !== req.user.id) {
     return res.status(403).json({ error: 'Chỉ người gửi mới có thể sửa nội dung tin nhắn' });
   }
+  if (content !== undefined) {
+    const { editMinutes } = getMessageWindows(db, chAccess.channel.org_id || getUserOrgId(req));
+    if (!isWithinWindow(existing.created_at, editMinutes)) {
+      return res.status(403).json({
+        error: `Chỉ sửa được tin nhắn trong vòng ${describeWindow(editMinutes)} sau khi gửi`,
+        code: 'EDIT_WINDOW_PASSED',
+      });
+    }
+  }
   if (content !== undefined && messageTooLong(res, content)) return;
   if (content !== undefined && !String(content).trim()) {
     const hasFiles =
@@ -3349,14 +3359,15 @@ app.post('/api/messages/:id/recall', requireAuth, (req, res) => {
   const chAccess = requireChannelAccess(db, req.user, existing.channel_id, canAccessChannel);
   if (!chAccess.ok) return res.status(chAccess.status).json({ error: chAccess.error });
   const isGroupAdmin = isChannelGroupAdmin(db, chAccess.channel, req.user, hasPermission);
-  const ageMs = Date.now() - new Date(existing.created_at).getTime();
-  const within24h = Number.isFinite(ageMs) && ageMs <= 24 * 3600 * 1000;
-  if (!isGroupAdmin && (existing.sender_id !== req.user.id || !within24h)) {
+  const { recallMinutes } = getMessageWindows(db, chAccess.channel.org_id || getUserOrgId(req));
+  const withinWindow = isWithinWindow(existing.created_at, recallMinutes);
+  if (!isGroupAdmin && (existing.sender_id !== req.user.id || !withinWindow)) {
     return res.status(403).json({
       error:
         existing.sender_id === req.user.id
-          ? 'Chỉ có thể thu hồi tin nhắn trong vòng 24 giờ sau khi gửi'
+          ? `Chỉ có thể thu hồi tin nhắn trong vòng ${describeWindow(recallMinutes)} sau khi gửi`
           : 'Chỉ người gửi hoặc Quản trị nhóm mới có thể thu hồi',
+      code: existing.sender_id === req.user.id ? 'RECALL_WINDOW_PASSED' : 'FORBIDDEN',
     });
   }
   // Recalling a message also unpins it.
@@ -3606,10 +3617,20 @@ app.delete('/api/messages/:id', requireAuth, (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
   const chAccess = requireChannelAccess(db, req.user, existing.channel_id, canAccessChannel);
   if (!chAccess.ok) return res.status(chAccess.status).json({ error: chAccess.error });
-  if (existing.sender_id !== req.user.id && !isChannelGroupAdmin(db, chAccess.channel, req.user, hasPermission)) {
+  const deleterIsGroupAdmin = isChannelGroupAdmin(db, chAccess.channel, req.user, hasPermission);
+  if (existing.sender_id !== req.user.id && !deleterIsGroupAdmin) {
     return res.status(403).json({ error: 'Không có quyền xóa tin nhắn của người khác' });
   }
   const delOrgId = chAccess.channel.org_id || getUserOrgId(req);
+  if (!deleterIsGroupAdmin) {
+    const { recallMinutes } = getMessageWindows(db, delOrgId);
+    if (!isWithinWindow(existing.created_at, recallMinutes)) {
+      return res.status(403).json({
+        error: `Chỉ có thể xóa tin nhắn trong vòng ${describeWindow(recallMinutes)} sau khi gửi`,
+        code: 'RECALL_WINDOW_PASSED',
+      });
+    }
+  }
   // A message that started a thread stays as a "deleted" placeholder so its replies keep their place.
   const replyCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE thread_root_id = ?').get(existing.id)?.c || 0;
   if (replyCount > 0) {

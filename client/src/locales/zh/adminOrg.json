@@ -144,6 +144,16 @@
       "filterPlaceholder": "筛选操作 / 详情...",
       "exportCsvBtn": "CSV",
       "downloadAllBtn": "下载全部"
+    },
+    "messageWindows": {
+      "recallTitle": "撤回和删除消息的时限",
+      "editTitle": "编辑消息的时限",
+      "hint": "适用于本人发送的消息。群主和群管理员随时可以撤回。",
+      "unlimited": "不限制",
+      "minutes": "{{count}} 分钟",
+      "hours": "{{count}} 小时",
+      "days": "{{count}} 天",
+      "updatedNotice": "已更新消息时限"
     }
   },
   "orgSettings": {
