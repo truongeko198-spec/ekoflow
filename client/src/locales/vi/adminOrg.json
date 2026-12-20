@@ -333,6 +333,8 @@
     "save": "Lưu danh sách",
     "turnOff": "Tắt giới hạn",
     "saved": "Đã lưu {{count}} địa chỉ được phép",
-    "cleared": "Đã tắt giới hạn mạng"
+    "cleared": "Đã tắt giới hạn mạng",
+    "currentIp": "Địa chỉ hiện tại của bạn: {{ip}}",
+    "addCurrent": "Thêm địa chỉ này"
   }
 }

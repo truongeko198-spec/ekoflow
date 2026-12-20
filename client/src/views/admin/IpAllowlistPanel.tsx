@@ -15,10 +15,21 @@ export const IpAllowlistPanel: React.FC<IpAllowlistPanelProps> = ({ rules, isAdm
   const [text, setText] = useState(rules.join('\n'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [myIp, setMyIp] = useState('');
 
   useEffect(() => {
     setText(rules.join('\n'));
   }, [rules]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    api
+      .adminMyIp()
+      .then((res) => setMyIp(res.ip || ''))
+      .catch(() => setMyIp(''));
+  }, [isAdmin]);
+
+  const listed = text.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
 
   async function save(next: string) {
     setBusy(true);
@@ -57,6 +68,21 @@ export const IpAllowlistPanel: React.FC<IpAllowlistPanelProps> = ({ rules, isAdm
         placeholder={'203.0.113.10\n198.51.100.0/24'}
         className="studio-input w-full rounded-lg px-2.5 py-2 text-xs font-mono"
       />
+      {myIp && (
+        <div className="flex items-center justify-between gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+          <span>{t('ipAllowlist.currentIp', { ip: myIp })}</span>
+          {isAdmin && !listed.includes(myIp) && (
+            <button
+              type="button"
+              onClick={() => setText((prev) => (prev.trim() ? `${prev.trim()}\n${myIp}` : myIp))}
+              data-testid="admin-ip-allowlist-add-mine"
+              className="font-semibold text-[#0052FF] hover:underline cursor-pointer"
+            >
+              {t('ipAllowlist.addCurrent')}
+            </button>
+          )}
+        </div>
+      )}
       {error && <div className="text-[11px] text-[#DC2626]">{error}</div>}
       {isAdmin && (
         <div className="flex justify-end gap-2">

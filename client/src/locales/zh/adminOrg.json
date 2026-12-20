@@ -333,6 +333,8 @@
     "save": "保存列表",
     "turnOff": "关闭限制",
     "saved": "已保存 {{count}} 个允许的地址",
-    "cleared": "已关闭网络限制"
+    "cleared": "已关闭网络限制",
+    "currentIp": "你当前的地址：{{ip}}",
+    "addCurrent": "添加此地址"
   }
 }

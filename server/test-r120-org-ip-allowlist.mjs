@@ -143,7 +143,14 @@ async function run() {
       assert.equal((await member.get('/api/bootstrap')).status, 200);
     });
 
-    console.log(`R120 org IP allowlist: ${passed}/4 passed`);
+    await step('5. An admin can see the address they are using, to add it to the list', async () => {
+      const r = await companyAdmin.get('/api/admin/my-ip');
+      assert.equal(r.status, 200);
+      assert.ok(['127.0.0.1', '::1'].includes(r.data.ip), r.data.ip);
+      assert.equal((await member.get('/api/admin/my-ip')).status, 403);
+    });
+
+    console.log(`R120 org IP allowlist: ${passed}/5 passed`);
   } catch (err) {
     console.error(serverErr.slice(-2000));
     throw err;
