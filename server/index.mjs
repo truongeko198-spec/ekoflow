@@ -100,6 +100,8 @@ import { createBaseProRouter } from './routes/basePro.mjs';
 import { createWorkProRouter } from './routes/workPro.mjs';
 import { createTaskTemplatesRouter } from './routes/taskTemplates.mjs';
 import { createTaskListsRouter, canEditTaskList, getTaskListRole } from './routes/taskLists.mjs';
+import { createAdminExportRouter } from './routes/adminExport.mjs';
+import { csvRow } from './utils/csvExport.mjs';
 import { createTaskStatusesRouter, resolveStatusForTask, normalizeStatusCategory } from './routes/taskStatuses.mjs';
 import {
   TASK_HIDDEN_ERROR,
@@ -554,6 +556,7 @@ const workflowsRouter = createWorkflowsRouter({ db, broadcast });
 app.use('/api', workflowsRouter);
 app.use('/api', createBaseProRouter({ db, broadcast, createNotification }));
 app.use('/api', createTaskListsRouter({ db, broadcast }));
+app.use('/api', createAdminExportRouter({ db }));
 app.use('/api', createTaskTemplatesRouter({ db, broadcast }));
 app.use('/api', createTaskStatusesRouter({ db, broadcast }));
 app.use('/api', createContactsRouter({ db, broadcast, createNotification }));
@@ -2281,7 +2284,7 @@ app.post('/api/channels', requirePermission(db, 'channel:create'), (req, res) =>
 });
 
 app.post('/api/channels/dm', requireAuth, (req, res) => {
-  const { target_user_id } = req.body || {};
+  const target_user_id = String(req.body?.target_user_id || '');
   const orgId = getUserOrgId(req);
   const target = db.prepare('SELECT * FROM users WHERE id = ?').get(target_user_id);
   if (!target) return res.status(404).json({ error: 'Không tìm thấy đồng đội' });
@@ -5812,11 +5815,10 @@ app.get('/api/approvals/export/csv', requireAuth, (req, res) => {
     rows = rows.filter((r) => r.status !== 'pending');
   }
   const userMap = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = ['"Mã phiếu","Tiêu đề","Loại","Người đề xuất","Giá trị (VND)","Trạng thái","Ngày tạo","Lý do"'];
+  const lines = [csvRow(['Mã phiếu', 'Tiêu đề', 'Loại', 'Người đề xuất', 'Giá trị (VND)', 'Trạng thái', 'Ngày tạo', 'Lý do'])];
   for (const r of rows) {
     lines.push(
-      [
+      csvRow([
         r.id,
         r.title,
         r.type,
@@ -5825,9 +5827,7 @@ app.get('/api/approvals/export/csv', requireAuth, (req, res) => {
         r.status,
         r.created_at,
         r.reason || '',
-      ]
-        .map(esc)
-        .join(','),
+      ]),
     );
   }
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

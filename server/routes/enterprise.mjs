@@ -398,18 +398,18 @@ export function createEnterpriseRouter({ db, broadcast }) {
     res.json(rows);
   });
 
-  router.post('/admin/invites', requirePermission(db, '*'), (req, res) => {
-    const orgId = getUserOrgId(req);
-    const { email = null, phone = null, role_key = 'member', expires_hours = 72, max_uses = 10 } = req.body || {};
-    const validRoles = new Set(['admin', 'manager', 'member', 'guest']);
-    const cleanRole = validRoles.has(String(role_key || '').trim()) ? String(role_key).trim() : 'member';
+  const INVITE_ROLES = new Set(['admin', 'manager', 'member', 'guest']);
+  const MAX_BULK_INVITES = 200;
+
+  function createOrgInvite({ orgId, actor, email = null, phone = null, role_key = 'member', expires_hours = 72, max_uses = 10 }) {
+    const cleanRole = INVITE_ROLES.has(String(role_key || '').trim()) ? String(role_key).trim() : 'member';
     const cleanEmail = email ? String(email).trim().toLowerCase() : null;
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return res.status(400).json({ error: 'Địa chỉ email lời mời không hợp lệ' });
+      return { ok: false, status: 400, code: 'INVALID_EMAIL', error: 'Địa chỉ email lời mời không hợp lệ' };
     }
     const cleanPhone = !cleanEmail && phone ? normalizePhoneNumber(phone) : '';
     if (!cleanEmail && phone && !cleanPhone) {
-      return res.status(400).json({ error: 'Số điện thoại lời mời không hợp lệ' });
+      return { ok: false, status: 400, code: 'INVALID_PHONE', error: 'Số điện thoại lời mời không hợp lệ' };
     }
     const hrs = Math.max(1, Math.min(24 * 30, Number(expires_hours) || 72));
     const maxUses = cleanEmail || cleanPhone ? 1 : Math.max(1, Math.min(500, Number(max_uses) || 10));
@@ -420,16 +420,16 @@ export function createEnterpriseRouter({ db, broadcast }) {
     db.prepare(
       `INSERT INTO org_invites (id, org_id, code, email, phone, role_key, created_by, max_uses, uses_count, expires_at, created_at)
        VALUES (?,?,?,?,?,?,?,?,0,?,?)`,
-    ).run(id, orgId, code, cleanEmail, cleanPhone || null, cleanRole, req.user.id, maxUses, expiresAt, now.toISOString());
+    ).run(id, orgId, code, cleanEmail, cleanPhone || null, cleanRole, actor.id, maxUses, expiresAt, now.toISOString());
     writeAudit(db, {
-      actor_id: req.user.id,
+      actor_id: actor.id,
       org_id: orgId,
       action: 'admin.invite_create',
       target_type: 'org_invite',
       target_id: id,
       detail: { email: cleanEmail, phone: cleanPhone || null, role_key: cleanRole, max_uses: maxUses, expires_at: expiresAt },
     });
-    // Tell an existing account about an email invitation, so they don't need the code.
+    // An existing account invited by email is told in the app, so they don't need the code.
     if (cleanEmail) {
       const invitee = db.prepare('SELECT id FROM users WHERE lower(email) = ? AND active = 1').get(cleanEmail);
       const alreadyMember = invitee
@@ -440,7 +440,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
         createNotification(db, broadcast, {
           user_id: invitee.id,
           type: 'org_invite',
-          title: `${req.user.name || 'Quản trị viên'} mời bạn vào ${orgName}`,
+          title: `${actor.name || 'Quản trị viên'} mời bạn vào ${orgName}`,
           body: 'Mở Công ty → Tham gia để nhận lời mời.',
           target_tab: 'home',
           target_type: 'org_invite',
@@ -450,7 +450,72 @@ export function createEnterpriseRouter({ db, broadcast }) {
         });
       }
     }
-    res.status(201).json(db.prepare('SELECT * FROM org_invites WHERE id = ?').get(id));
+    return { ok: true, invite: db.prepare('SELECT * FROM org_invites WHERE id = ?').get(id) };
+  }
+
+  router.post('/admin/invites', requirePermission(db, '*'), (req, res) => {
+    const result = createOrgInvite({ ...(req.body || {}), orgId: getUserOrgId(req), actor: req.user });
+    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    res.status(201).json(result.invite);
+  });
+
+  router.post('/admin/invites/bulk', requirePermission(db, '*'), (req, res) => {
+    const orgId = getUserOrgId(req);
+    const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+    if (entries.length === 0) return res.status(400).json({ error: 'Danh sách mời đang trống', code: 'EMPTY' });
+    if (entries.length > MAX_BULK_INVITES) {
+      return res.status(400).json({ error: `Mỗi lần mời tối đa ${MAX_BULK_INVITES} người`, code: 'TOO_MANY', max: MAX_BULK_INVITES });
+    }
+    const expiresHours = req.body?.expires_hours;
+    const nowIso = new Date().toISOString();
+    const seen = new Set();
+    const created = [];
+    const skipped = [];
+    for (const [index, entry] of entries.entries()) {
+      const rawEmail = String(entry?.email || '').trim().toLowerCase();
+      const rawPhone = rawEmail ? '' : String(entry?.phone || '').trim();
+      const contact = rawEmail || (rawPhone ? normalizePhoneNumber(rawPhone) || rawPhone : '');
+      if (!contact) {
+        skipped.push({ index, reason: 'missing' });
+        continue;
+      }
+      if (seen.has(contact)) {
+        skipped.push({ index, contact, reason: 'duplicate' });
+        continue;
+      }
+      seen.add(contact);
+      const existing = rawEmail
+        ? db.prepare('SELECT id FROM users WHERE lower(email) = ?').get(rawEmail)
+        : db.prepare("SELECT id FROM users WHERE phone_normalized = ? AND phone_normalized != ''").get(contact);
+      if (existing && db.prepare('SELECT 1 FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, existing.id)) {
+        skipped.push({ index, contact, reason: 'member' });
+        continue;
+      }
+      const pending = db
+        .prepare(
+          `SELECT 1 FROM org_invites WHERE org_id = ? AND revoked_at IS NULL AND uses_count < max_uses AND expires_at > ?
+             AND ${rawEmail ? 'lower(email) = ?' : 'phone = ?'}`,
+        )
+        .get(orgId, nowIso, contact);
+      if (pending) {
+        skipped.push({ index, contact, reason: 'pending' });
+        continue;
+      }
+      const result = createOrgInvite({
+        orgId,
+        actor: req.user,
+        email: rawEmail || null,
+        phone: rawEmail ? null : rawPhone,
+        role_key: entry?.role_key,
+        expires_hours: expiresHours,
+      });
+      if (!result.ok) {
+        skipped.push({ index, contact, reason: result.code === 'INVALID_PHONE' ? 'invalid_phone' : 'invalid_email' });
+        continue;
+      }
+      created.push(result.invite);
+    }
+    res.status(created.length ? 201 : 200).json({ created, skipped });
   });
 
   router.delete('/admin/invites/:id', requirePermission(db, '*'), (req, res) => {

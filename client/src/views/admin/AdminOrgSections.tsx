@@ -19,6 +19,8 @@ import {
 import { api, formatBytes, formatDateShort, formatTimeShort } from '../../api';
 import { commsExtApi } from '../../api/commsExt';
 import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
+import { AdminDataExportPanel } from './AdminDataExportPanel';
+import { BulkInvitePanel } from './BulkInvitePanel';
 import { MemberHandoverModal } from './MemberHandoverModal';
 import { SUPPORTED_LOCALES, type AppLocale } from '../../i18n';
 import type { AdminConsolePayload, OrgInviteItem, OrgJoinRequestItem, RolePermissionItem, SupportTicketItem, User } from '../../types';
@@ -723,6 +725,16 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                 </div>
               </form>
 
+              <BulkInvitePanel
+                defaultRole={invRoleKey}
+                expiresHours={Number(invExpiresHours) || 168}
+                onDone={async (message) => {
+                  const list = await api.adminListInvites();
+                  setInvites(Array.isArray(list) ? list.filter((i) => !i.revoked_at) : []);
+                  onNotice(message);
+                }}
+              />
+
               <div className="space-y-1.5 max-h-52 overflow-y-auto pt-1">
                 {invites.length === 0 ? (
                   <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -1222,6 +1234,8 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
     return (
       <div className="space-y-5">
         <h2 className="text-base font-bold">{t('security.title')}</h2>
+
+        {isAdmin && <AdminDataExportPanel onNotice={onNotice} />}
 
         {/* Security Policy Switches */}
         <div className="rounded-xl border divide-y" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
