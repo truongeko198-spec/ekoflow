@@ -2246,6 +2246,15 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_emails_org_created_desc ON emails(org_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_checkins_org_user_date ON checkins(org_id, user_id, work_date);
   CREATE INDEX IF NOT EXISTS idx_checkins_org_in ON checkins(org_id, checked_in_at);
+  CREATE TABLE IF NOT EXISTS known_devices (
+    user_id TEXT NOT NULL,
+    device_key TEXT NOT NULL,
+    label TEXT NOT NULL,
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    last_ip TEXT,
+    PRIMARY KEY (user_id, device_key)
+  );
   CREATE INDEX IF NOT EXISTS idx_standups_org_created ON standups(org_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_kudos_org_created ON kudos(org_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_calendar_org_date ON calendar_events(org_id, event_date);
