@@ -46,7 +46,7 @@
     "leaveLabel": "Nghỉ: {{name}}"
   },
   "week": {
-    "emptyHint": "Trống · Nháy đúp thêm việc"
+    "emptyHint": "Trống"
   },
   "day": {
     "createAtTime": "+ Tạo lịch họp lúc {{time}}"
@@ -190,7 +190,6 @@
   },
   "subscribeModal": {
     "title": "Đăng ký lịch cá nhân (.ics)",
-    "description": "Dùng liên kết bí mật dưới đây để đồng bộ một chiều lịch cá nhân của bạn vào Google Calendar, Apple Calendar hoặc Outlook:",
     "loading": "Đang tạo liên kết bí mật...",
     "copy": "Chép",
     "rotate": "Thu hồi & tạo link mới"
@@ -238,7 +237,6 @@
   "externalGuests": {
     "label": "Khách mời bên ngoài (email)",
     "placeholder": "vd: doitac@congty.com, khach@gmail.com",
-    "hint": "Mỗi người sẽ nhận thư mời kèm tệp lịch. Email trùng với người trong công ty sẽ được thêm vào danh sách tham dự.",
     "noMailAccount": "Đã lưu sự kiện, nhưng chưa gửi được thư mời ra ngoài vì bạn chưa kết nối email gửi đi trong Thư.",
     "invitesSent": "Đã gửi thư mời tới {{count}} khách bên ngoài",
     "status": {

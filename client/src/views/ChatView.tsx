@@ -416,6 +416,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [inSearchType, setInSearchType] = useState<'all' | 'file' | 'image' | 'link'>('all');
   const [inSearchResults, setInSearchResults] = useState<ChatMessage[]>([]);
   const [inSearchTotal, setInSearchTotal] = useState(0);
+  const [inSearchScanCapped, setInSearchScanCapped] = useState(false);
   const [inSearchHasMore, setInSearchHasMore] = useState(false);
   const [inSearchLoading, setInSearchLoading] = useState(false);
   const [streamFilter, setStreamFilter] = useState<'all' | 'pinned' | 'urgent' | 'files'>('all');
@@ -606,6 +607,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       });
       setInSearchResults((prev) => (append ? [...prev, ...res.messages] : res.messages));
       setInSearchTotal(res.totalCount);
+      if (!append) setInSearchScanCapped(res.scanCapped);
       setInSearchHasMore(res.hasMore);
     } catch (err) {
       showNotice(err instanceof Error ? err.message : t('errors.searchChannel'));
@@ -1265,7 +1267,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       e.preventDefault();
                       setFolderEditor({ folder: cf, initial: [] });
                     }}
-                    title={t('folders.editHint')}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] font-semibold cursor-pointer ${
                       isActive ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)]'
                     }`}
@@ -2218,7 +2219,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
             {hasActiveServerSearch && (
               <div data-testid="chat-search-results" className="rounded-xl border p-2 max-h-56 overflow-y-auto space-y-1 bg-[var(--bg-canvas)]" style={{ borderColor: 'var(--border-subtle)' }}>
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase px-1" style={{ color: 'var(--text-muted)' }}>
-                  <span>{inSearchLoading ? t('search.searching') : t('search.resultsCount', { count: inSearchTotal })}</span>
+                  <span>
+                    {inSearchLoading ? t('search.searching') : t('search.resultsCount', { count: inSearchTotal })}
+                    {!inSearchLoading && inSearchScanCapped && (
+                      <span className="ml-1 normal-case font-medium" title={t('search.scanCappedHint')}>
+                        · {t('search.scanCapped')}
+                      </span>
+                    )}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -2968,11 +2976,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div ref={streamEndRef} />
         </div>
 
-        {typingUserIds.filter((id) => id !== currentUserId).length > 0 && (
-          <div className="px-6 py-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            {t('stream.typing')}
-          </div>
-        )}
+        {(() => {
+          const names = typingUserIds
+            .filter((id) => id !== currentUserId)
+            .map((id) => users.find((u) => u.id === id)?.name)
+            .filter(Boolean) as string[];
+          if (!names.length) return null;
+          return (
+            <div className="px-6 py-1 text-[11px]" style={{ color: 'var(--text-muted)' }} aria-live="polite">
+              {names.length === 1
+                ? t('stream.typingOne', { name: names[0] })
+                : t('stream.typingMany', { name: names[0], count: names.length - 1 })}
+            </div>
+          );
+        })()}
 
         {uploading && (
           <div className="mx-4 mb-2 p-2.5 rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[#0052FF] flex justify-between">

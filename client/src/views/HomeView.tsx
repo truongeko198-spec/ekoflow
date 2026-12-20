@@ -713,7 +713,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {/* Pending Approvals For Current User */}
             <SectionCard
               title="Đơn chờ tôi duyệt"
-              subtitle="Các yêu cầu đang tới lượt xử lý của bạn (qua quy trình duyệt)"
               headerRight={
                 <div className="flex items-center gap-2">
                   <StatusBadge
@@ -736,7 +735,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={FileCheck2}
                   title="Không có đơn từ tồn đọng"
-                  description="Tất cả yêu cầu phê duyệt hiện tại đã được xử lý."
                   action={
                     <button
                       type="button"
@@ -840,7 +838,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </SectionCard>
 
             {focusItems.length > 0 && (
-              <SectionCard title={t('focus.title')} subtitle={t('focus.subtitle')}>
+              <SectionCard title={t('focus.title')}>
                 <div className="flex flex-wrap gap-1 mb-2">
                   {FOCUS_FILTERS.map((key) => {
                     const count = key === 'all' ? focusItems.length : focusItems.filter((item) => item.reason === key).length;
@@ -897,7 +895,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {/* My Tasks Today & Personal Reminders */}
             <SectionCard
               title="Việc của tôi hôm nay"
-              subtitle="Công việc được giao cho bạn và nhắc việc cá nhân"
               headerRight={
                 <div className="flex items-center gap-2">
                   <SegmentedTabs
@@ -918,7 +915,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     compact
                     icon={CheckSquare}
                     title="Đã hoàn thành toàn bộ công việc"
-                    description="Chưa có đầu việc mới nào đang mở."
                     action={
                       <button
                         type="button"
@@ -983,7 +979,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={BellRing}
                   title="Chưa có nhắc việc cá nhân"
-                  description="Tạo nhanh lời nhắc để không bỏ lỡ đầu việc quan trọng."
                   action={
                     <button
                       type="button"
@@ -1048,7 +1043,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {/* Today's Schedule */}
             <SectionCard
               title="Lịch trình hôm nay"
-              subtitle={todayEvents.length > 0 ? 'Các cuộc họp & sự kiện trong ngày' : 'Lịch trình sắp tới trong tháng'}
               headerRight={
                 <button
                   type="button"
@@ -1071,7 +1065,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={CalendarDays}
                   title="Chưa có lịch họp sắp tới"
-                  description="Lịch trình của bạn hiện đang trống trong tháng này."
                 />
               ) : (
                 <div className="space-y-2">
@@ -1112,7 +1105,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {/* Team Activity Feed */}
             <SectionCard
               title="Hoạt động gần đây"
-              subtitle="Nhật ký thao tác mới nhất trong không gian làm việc"
               headerRight={
                 recentEmails.length > 0 ? (
                   <button
@@ -1138,7 +1130,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   compact
                   icon={Activity}
                   title="Chưa có hoạt động mới"
-                  description="Các cập nhật công việc, tài liệu và phê duyệt sẽ xuất hiện tại đây."
                 />
               ) : (
                 <div className="divide-y divide-[var(--border-hairline)]">

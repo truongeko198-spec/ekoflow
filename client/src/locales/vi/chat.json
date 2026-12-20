@@ -32,7 +32,7 @@
     "markAllReadTitle": "Đánh dấu tất cả là đã đọc",
     "markAllReadSuccess": "Đã đánh dấu đã đọc toàn bộ kênh",
     "searchPlaceholder": "Tìm nhóm hoặc đồng đội...",
-    "savedEmpty": "Chưa có tin nhắn đã lưu. Bấm biểu tượng Bookmark trên bất kỳ tin nhắn nào để lưu nhanh.",
+    "savedEmpty": "Chưa có tin nhắn đã lưu.",
     "privateGroupTitle": "Nhóm riêng tư",
     "onlineTitle": "Đang trực tuyến",
     "mutedChannelTitle": "Đang tắt thông báo kênh",
@@ -79,7 +79,6 @@
     "createdNotice": "Đã tạo nhóm lọc \"{{name}}\" chứa #{{channel}}",
     "newTitle": "Thư mục chat mới",
     "editTitle": "Sửa thư mục chat",
-    "editHint": "Nhấp đúp hoặc chuột phải để sửa",
     "searchChats": "Tìm cuộc trò chuyện...",
     "selectedCount": "Đã chọn {{count}}",
     "delete": "Xoá thư mục",
@@ -149,7 +148,7 @@
     "viewAll": "Xem tất cả"
   },
   "search": {
-    "placeholder": "Tìm tin nhắn bằng FTS5 tiếng Việt...",
+    "placeholder": "Tìm tin nhắn...",
     "allSenders": "Tất cả người gửi",
     "types": {
       "all": "Mọi loại",
@@ -169,13 +168,17 @@
     "resultsCount": "{{count}} kết quả tìm thấy",
     "clearFilters": "Xóa bộ lọc",
     "noResults": "Không tìm thấy tin nhắn phù hợp.",
-    "loadMore": "Tải thêm kết quả..."
+    "loadMore": "Tải thêm kết quả...",
+    "scanCapped": "chỉ trong các tin gần đây",
+    "scanCappedHint": "Nội dung đang được mã hóa nên chỉ tìm được trong các tin gần đây nhất; tin cũ hơn có thể không hiện."
   },
   "stream": {
     "dropToSend": "Thả tệp hoặc ảnh vào đây để gửi & lưu vào EkoDrive",
     "loadingOlder": "Đang tải tin nhắn cũ...",
     "loadOlder": "Tải tin nhắn cũ hơn",
     "typing": "Đang nhập...",
+    "typingOne": "{{name}} đang nhập...",
+    "typingMany": "{{name}} và {{count}} người khác đang nhập...",
     "uploading": "Đang gửi tệp... {{percent}}%",
     "cancel": "Hủy",
     "stagedCount": "Đính kèm: {{count}} tệp",
@@ -323,7 +326,6 @@
     "search": {
       "placeholder": "Email hoặc số điện thoại",
       "button": "Tìm",
-      "hint": "Nhập đúng email hoặc số điện thoại. Không có danh sách để duyệt.",
       "noMatch": "Không tìm thấy ai khớp, hoặc người đó đã tắt tìm kiếm.",
       "self": "Đây là tài khoản của bạn.",
       "sent": "Đã gửi lời mời kết bạn."
@@ -350,7 +352,7 @@
       "contacts": "Bạn bè ({{count}})",
       "blocked": "Đã chặn ({{count}})"
     },
-    "empty": "Chưa có bạn bè. Tìm bằng email hoặc số điện thoại để kết bạn.",
+    "empty": "Chưa có bạn bè.",
     "notices": {
       "accepted": "Hai bạn đã là bạn bè, có thể nhắn tin riêng."
     },

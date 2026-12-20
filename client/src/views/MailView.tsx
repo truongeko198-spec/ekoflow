@@ -1687,9 +1687,6 @@ export const MailView: React.FC<MailViewProps> = ({
               <div className="font-semibold text-[var(--text-primary)]">
                 {mailAccounts.length === 0 ? t('empty.noAccountsTitle') : t('empty.noEmailsTitle')}
               </div>
-              <div className="text-[11px] leading-relaxed">
-                {mailAccounts.length === 0 ? t('empty.noAccountsDesc') : t('empty.noEmailsDesc')}
-              </div>
               {mailAccounts.length === 0 && (
                 <button
                   type="button"
@@ -2563,9 +2560,6 @@ export const MailView: React.FC<MailViewProps> = ({
               <circle cx="24" cy="54" r="7" fill="#10B981" fillOpacity="0.2" stroke="#10B981" strokeWidth="1.8" />
               <path d="m21 54 2 2 4-4" stroke="#10B981" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <div className="text-[13px] font-medium" style={{ color: 'var(--text-muted)' }}>
-              {t('empty.readingGreeting')}
-            </div>
             <button
               type="button"
               onClick={openNewCompose}
@@ -2721,7 +2715,6 @@ export const MailView: React.FC<MailViewProps> = ({
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         title={t('settings.title')}
-        subtitle={t('settings.subtitle')}
         width="md"
       >
         <div data-testid="mail-settings-drawer" className="space-y-4 text-xs">
@@ -2742,12 +2735,7 @@ export const MailView: React.FC<MailViewProps> = ({
                 className="rounded-[8px] border p-3 flex items-center justify-between gap-2"
                 style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
               >
-                <div>
-                  <div className="font-bold">{t('settings.undo.title')}</div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    {t('settings.undo.description')}
-                  </div>
-                </div>
+                <div className="font-bold">{t('settings.undo.title')}</div>
                 <select
                   data-testid="mail-undo-delay-select"
                   value={undoSendSeconds}
@@ -3123,12 +3111,7 @@ export const MailView: React.FC<MailViewProps> = ({
               style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
             >
               <label className="flex items-center justify-between gap-2 cursor-pointer">
-                <div>
-                  <div className="font-bold">{t('settings.ooo.title')}</div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    {t('settings.ooo.description')}
-                  </div>
-                </div>
+                <div className="font-bold">{t('settings.ooo.title')}</div>
                 <input
                   type="checkbox"
                   data-testid="mail-ooo-toggle"

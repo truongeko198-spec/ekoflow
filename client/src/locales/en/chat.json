@@ -32,7 +32,7 @@
     "markAllReadTitle": "Mark all as read",
     "markAllReadSuccess": "All chats marked as read",
     "searchPlaceholder": "Search groups or teammates...",
-    "savedEmpty": "No saved messages yet. Click the Bookmark icon on any message to save it for quick access.",
+    "savedEmpty": "No saved messages yet.",
     "privateGroupTitle": "Private group",
     "onlineTitle": "Online",
     "mutedChannelTitle": "Channel notifications muted",
@@ -79,7 +79,6 @@
     "createdNotice": "Created folder \"{{name}}\" with #{{channel}}",
     "newTitle": "New chat folder",
     "editTitle": "Edit chat folder",
-    "editHint": "Double-click or right-click to edit",
     "searchChats": "Search chats...",
     "selectedCount": "{{count}} selected",
     "delete": "Delete folder",
@@ -170,13 +169,17 @@
     "resultsCount_other": "{{count}} results found",
     "clearFilters": "Clear filters",
     "noResults": "No matching messages found.",
-    "loadMore": "Load more results..."
+    "loadMore": "Load more results...",
+    "scanCapped": "recent messages only",
+    "scanCappedHint": "Messages are encrypted, so only the most recent ones can be searched; older ones may be missing."
   },
   "stream": {
     "dropToSend": "Drop files or images here to send & save to EkoDrive",
     "loadingOlder": "Loading older messages...",
     "loadOlder": "Load older messages",
     "typing": "Typing...",
+    "typingOne": "{{name}} is typing...",
+    "typingMany": "{{name}} and {{count}} others are typing...",
     "uploading": "Uploading... {{percent}}%",
     "cancel": "Cancel",
     "stagedCount_one": "Attached: {{count}} file",
@@ -329,7 +332,6 @@
     "search": {
       "placeholder": "Email or phone number",
       "button": "Find",
-      "hint": "Enter an exact email or phone number. There is no list to browse.",
       "noMatch": "No match, or that person has turned off search.",
       "self": "That's your own account.",
       "sent": "Friend request sent."
@@ -356,7 +358,7 @@
       "contacts": "Friends ({{count}})",
       "blocked": "Blocked ({{count}})"
     },
-    "empty": "No friends yet. Find people by email or phone number.",
+    "empty": "No friends yet.",
     "notices": {
       "accepted": "You're now friends and can message each other."
     },

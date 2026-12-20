@@ -49,7 +49,7 @@ export async function fileToBase64(file: File): Promise<string> {
 
 export async function sha256BytesHex(bytes: Uint8Array): Promise<string> {
   if (!crypto?.subtle) {
-    throw new Error('WebCrypto SHA-256 yêu cầu môi trường bảo mật HTTPS hoặc localhost');
+    throw new Error('Cần mở bằng HTTPS hoặc localhost để xử lý tệp');
   }
   const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
   return bytesToHex(new Uint8Array(digest));
@@ -158,7 +158,7 @@ export interface ClientWrapMeta {
 
 export async function deriveVaultKey(passphrase: string, saltHex: string): Promise<CryptoKey> {
   if (!crypto?.subtle) {
-    throw new Error('Mã hóa Zero-Knowledge trên trình duyệt yêu cầu HTTPS hoặc localhost');
+    throw new Error('Cần mở bằng HTTPS hoặc localhost để mã hóa tệp');
   }
   const enc = new TextEncoder();
   const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
@@ -266,7 +266,7 @@ export async function reconstructAndDecryptClientSide(
     );
     fileDekRaw = new Uint8Array(unwrappedAb);
   } catch {
-    throw new Error('Sai Mật khẩu Kho mật — không thể mở khóa tệp E2EE');
+    throw new Error('Sai mật khẩu kho mật, không mở được tệp');
   }
 
   const fileKey = await crypto.subtle.importKey('raw', fileDekRaw as BufferSource, 'AES-GCM', false, ['decrypt']);
@@ -280,7 +280,7 @@ export async function reconstructAndDecryptClientSide(
   if (expectedOriginalSha256) {
     const actualOrig = await sha256BytesHex(plainBytes);
     if (actualOrig.toLowerCase() !== expectedOriginalSha256.toLowerCase()) {
-      throw new Error('Kiểm chứng toàn vẹn SHA-256 tệp sau giải mã thất bại');
+      throw new Error('Tệp sau khi giải mã không khớp bản gốc');
     }
   }
   return plainBytes;

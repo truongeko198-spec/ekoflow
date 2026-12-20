@@ -1545,7 +1545,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!newSprint.name.trim()) return;
-                await api.createSprint({ ...newSprint, name: newSprint.name.trim(), project_id: projectFilter === 'all' ? 'proj-ekotech' : projectFilter });
+                await api.createSprint({ ...newSprint, name: newSprint.name.trim(), project_id: projectFilter === 'all' ? undefined : projectFilter });
                 setNewSprint({ name: '', goal: '', start_date: vnTodayIso(0), end_date: vnTodayIso(13) });
                 setSprintModalOpen(false);
                 await refreshWorkPro();
@@ -1610,9 +1610,6 @@ export const TasksView: React.FC<TasksViewProps> = ({
                 {t('calendar.today')}
               </button>
             </div>
-            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {canWrite ? t('calendar.hintWrite') : t('calendar.hintReadOnly')}
-            </span>
           </div>
 
           <div className="studio-card rounded-xl overflow-hidden w-full">

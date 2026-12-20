@@ -114,7 +114,7 @@ export default function TaskTemplatesPanel({ activeList, currentUserId, isAdmin,
 
         {kind === 'task' ? (
           <div className="space-y-1" style={{ color: 'var(--text-muted)' }}>
-            <p>{activeList ? t('templates.taskHintList', { name: activeList.name }) : t('templates.taskHint')}</p>
+            {activeList && <p>{t('templates.taskHintList', { name: activeList.name })}</p>}
             <label className="flex items-center gap-2">
               <span>{t('templates.dueDate')}</span>
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="studio-input rounded-lg px-2 py-1 text-xs" />
@@ -122,7 +122,6 @@ export default function TaskTemplatesPanel({ activeList, currentUserId, isAdmin,
           </div>
         ) : (
           <div className="space-y-2">
-            <p style={{ color: 'var(--text-muted)' }}>{t('templates.listHint')}</p>
             {activeList && (
               <form onSubmit={saveList} className="flex gap-1.5">
                 <input

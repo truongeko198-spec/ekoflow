@@ -86,7 +86,7 @@
     "deleteTooltip": "Xóa nhãn",
     "empty": "Chưa có nhãn nào",
     "assignTitle": "Gắn / gỡ nhãn",
-    "assignEmpty": "Chưa có nhãn nào. Hãy tạo nhãn ở thanh bên trái."
+    "assignEmpty": "Chưa có nhãn nào."
   },
   "undo": {
     "sendingCountdown": "Đang đẩy thư ({{seconds}}s)",
@@ -116,10 +116,7 @@
   "empty": {
     "noAccountsTitle": "Chưa có hộp thư nào được kết nối",
     "noEmailsTitle": "Không có email nào trong mục này.",
-    "noAccountsDesc": "Kết nối hộp thư Gmail, Microsoft Outlook, Lark Mail hoặc IMAP/SMTP riêng để nhận và gửi thư trực tiếp trên EkoFlow.",
-    "noEmailsDesc": "Hộp thư đang sạch sẽ. Nhấn Đồng bộ hoặc Soạn thư mới để bắt đầu làm việc.",
-    "connectAccountBtn": "Kết nối hộp thư ngay",
-    "readingGreeting": "Hãy tận hưởng hành trình của bạn trong EkoMail"
+    "connectAccountBtn": "Kết nối hộp thư ngay"
   },
   "reading": {
     "markUnreadShort": "Chưa đọc",
@@ -187,7 +184,6 @@
   },
   "settings": {
     "title": "Tùy chỉnh EkoMail",
-    "subtitle": "Quy tắc lọc tự động, chữ ký mặc định và mẫu email dùng nhanh",
     "tabs": {
       "rules": "Bộ lọc",
       "signatures": "Chữ ký",
@@ -196,13 +192,12 @@
     },
     "undo": {
       "title": "Hoàn tác gửi (Undo Send)",
-      "description": "Giữ thư ở Hộp chờ gửi để cho phép hủy sau khi bấm Gửi.",
       "off": "Tắt (gửi ngay)",
       "secondsOption": "{{count}} giây"
     },
     "rules": {
       "defaultLabelValue": "Quan trọng",
-      "createTitle": "Tạo quy tắc phân loại tự động (chạy trên Server)",
+      "createTitle": "Tạo quy tắc phân loại tự động",
       "namePlaceholder": "Tên quy tắc (vd: Gắn nhãn Hóa đơn)",
       "fields": {
         "subject": "Tiêu đề chứa",
@@ -223,7 +218,7 @@
       "selectFolderPlaceholder": "Chọn thư mục...",
       "labelNamePlaceholder": "Tên nhãn...",
       "saveButton": "Lưu quy tắc",
-      "applyNowButton": "Áp dụng quy tắc ngay lên hộp thư (Server)",
+      "applyNowButton": "Áp dụng quy tắc ngay",
       "fieldShort": {
         "sender": "người gửi",
         "subject": "tiêu đề"
@@ -259,7 +254,6 @@
     "ooo": {
       "defaultSubject": "Phản hồi tự động: Hiện tôi đang vắng mặt",
       "title": "Tự động trả lời khi vắng mặt (OOO)",
-      "description": "Tự động gửi thư phản hồi khi đồng nghiệp gửi Email nội bộ trong thời gian bạn nghỉ phép.",
       "startDate": "Từ ngày",
       "endDate": "Đến ngày",
       "subjectLabel": "Tiêu đề tự động",

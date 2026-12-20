@@ -765,7 +765,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
                           className="w-full px-2 py-1.5 rounded-[5px] text-left text-[11.5px] font-semibold text-[#0052FF] hover:bg-[var(--accent-soft)] flex items-center gap-1.5 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5 shrink-0" />
-                          <span>+ Thêm tài khoản Email (Gmail, Outlook, Lark...)</span>
+                          <span>+ Thêm tài khoản Email (Gmail, Outlook...)</span>
                         </button>
                       )}
                       {onOpenMailGateway && (

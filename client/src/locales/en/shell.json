@@ -57,7 +57,7 @@
     "resetDefault": "Default",
     "done": "Done",
     "edit": "Edit",
-    "editBarHint": "Bottom navigation bar ({{count}}/{{max}}) — tap to remove or add from grid"
+    "editBarHint": "Bottom navigation bar ({{count}}/{{max}})"
   },
   "offline": {
     "offlineCached": "Offline — showing cached data",
@@ -126,7 +126,7 @@
     "quickActionsTitle": "Quick orchestration actions",
     "quickActions": {
       "bundleLauncher": "Launch 5-in-1 Linked Project Bundle",
-      "approvalBuilder": "Design No-Code Approval Mind-Map"
+      "approvalBuilder": "Design approval workflow"
     },
     "jumpToModuleTitle": "Go to module",
     "hints": {
@@ -135,6 +135,7 @@
       "close": "Esc Close"
     },
     "legacySheetFallback": "Sheets",
+    "messageScanCapped": "Messages are encrypted: only the most recent ones were searched, older ones may be missing.",
     "filters": {
       "all": "All",
       "message": "Messages",
@@ -190,7 +191,7 @@
   },
   "app": {
     "loadingWorkspace": "Loading workspace...",
-    "booting": "Starting EkoFlow Studio..."
+    "booting": "Starting EkoFlow..."
   },
   "quickCreateDefaults": {
     "meetingTitle": "Quick meeting",
@@ -212,7 +213,7 @@
   "forcePassword": {
     "title": "Password change required",
     "description": "Your administrator requires you to change your password before continuing.",
-    "resetDescription": "You signed in with a code sent by email. Set a new password; your other devices will be signed out.",
+    "resetDescription": "Set a new password; your other devices will be signed out.",
     "currentPlaceholder": "Current temporary password",
     "newPlaceholder": "New password (minimum 6 characters)",
     "submit": "Save password & Continue",

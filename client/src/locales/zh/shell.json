@@ -57,7 +57,7 @@
     "resetDefault": "恢复默认",
     "done": "完成",
     "edit": "编辑",
-    "editBarHint": "底部导航栏 ({{count}}/{{max}}) — 点击移除或从下方添加"
+    "editBarHint": "底部导航栏 ({{count}}/{{max}})"
   },
   "offline": {
     "offlineCached": "当前已离线 — 显示本地缓存",
@@ -124,7 +124,7 @@
     "quickActionsTitle": "快捷协作操作",
     "quickActions": {
       "bundleLauncher": "一键创建五合一联动项目套件",
-      "approvalBuilder": "设计无代码审批流程导图"
+      "approvalBuilder": "设计审批流程"
     },
     "jumpToModuleTitle": "前往模块",
     "hints": {
@@ -133,6 +133,7 @@
       "close": "Esc 关闭"
     },
     "legacySheetFallback": "表格",
+    "messageScanCapped": "消息已加密：仅搜索了最近的消息，较早的消息可能不会显示。",
     "filters": {
       "all": "全部",
       "message": "消息",
@@ -188,7 +189,7 @@
   },
   "app": {
     "loadingWorkspace": "正在加载工作空间...",
-    "booting": "正在启动 EkoFlow Studio..."
+    "booting": "正在启动 EkoFlow..."
   },
   "quickCreateDefaults": {
     "meetingTitle": "快速会议",
@@ -210,7 +211,7 @@
   "forcePassword": {
     "title": "首次登录需修改密码",
     "description": "管理员要求您在继续使用账号前修改初始密码。",
-    "resetDescription": "您刚通过邮件验证码登录。请设置新密码，其他设备将被退出登录。",
+    "resetDescription": "请设置新密码，其他设备将被退出登录。",
     "currentPlaceholder": "当前临时密码",
     "newPlaceholder": "新密码（至少 6 位字符）",
     "submit": "保存密码并继续",

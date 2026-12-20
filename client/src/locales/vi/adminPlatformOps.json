@@ -7,7 +7,6 @@
   "header": {
     "title": "Hạ tầng Nền tảng EkoTech (Distributor Ops)",
     "badge": "Chỉ EkoTech thấy · Ẩn với Brand đối tác",
-    "subtitle": "Giám sát Cloudflare R2 (50GB/công ty), cụm Mesh RS(4,2)/RS(2,2), kiểm chứng dữ liệu và thu gom rác toàn hệ thống.",
     "backupNow": "Backup SQLite ngay",
     "backupSuccess": "Đã sao lưu nóng SQLite: {{fileName}} ({{size}})",
     "backupError": "Không thể tạo bản sao lưu SQLite",
@@ -17,11 +16,8 @@
     "orgsTitle": "Brand / Công ty trên sàn",
     "activeAccounts": "{{count}} tài khoản đang hoạt động",
     "r2Title": "Tổng đệm Cloudflare R2",
-    "r2Subtitle": "Hạn mức mặc định 50 GB / đối tác",
     "meshTitle": "Kho thiết bị Mesh toàn sàn",
-    "meshSubtitle": "Lưu trữ phân tán không chi phí server",
-    "r2CostTitle": "Ước tính chi phí R2 / tháng",
-    "r2CostSubtitle": "$0 Egress Bandwidth toàn hệ thống"
+    "r2CostTitle": "Ước tính chi phí R2 / tháng"
   },
   "serverStatus": {
     "uptimeLabel": "Uptime máy chủ",
@@ -35,7 +31,6 @@
   },
   "orgsTable": {
     "title": "Danh sách Brand & Startup đối tác đang vận hành ({{count}})",
-    "hint": "Chọn một công ty để thao tác R2 & Mesh",
     "colName": "Tên công ty / Brand",
     "colCode": "Mã tổ chức",
     "colPlan": "Gói",
@@ -102,7 +97,6 @@
     "title": "Chẩn đoán & Hỗ trợ 1 chạm: {{name}}",
     "supportAccessActive": "Công ty đang mở ủy quyền 2 giờ",
     "zeroKnowledge": "Zero-Knowledge (Độc lập)",
-    "subtitle": "Chỉ hiển thị chỉ số sức khỏe hệ thống (không đọc nội dung chat/tài liệu). Mọi thao tác hỗ trợ đều ghi vào Audit Log của công ty.",
     "rebuildFts": "Tái tạo FTS5",
     "rebuildFtsDrift": "Tái tạo FTS5 (Cần xử lý)",
     "ftsSuccess": "Đã tái tạo chỉ mục tìm kiếm FTS5 tiếng Việt",
@@ -130,7 +124,6 @@
   },
   "sendOtp": {
     "title": "Gửi mã đăng nhập OTP cho Admin (Có Audit Log)",
-    "subtitle": "Gửi mã OTP một lần tới email quản trị đã xác minh thay cho đặt lại mật khẩu trực tiếp.",
     "emailPlaceholder": "Email admin cụ thể (để trống = Admin chính)",
     "notePlaceholder": "Ghi chú hỗ trợ (ghi vào Audit Log)...",
     "submitBtn": "Gửi OTP cho Admin",
@@ -180,7 +173,6 @@
   "rtc": {
     "title": "Hạ tầng Video Call mặc định (WebRTC TURN / SFU toàn sàn)",
     "turnActiveBadge": "TURN Credential đang bật",
-    "subtitle": "Startup không cần cài đặt gọi video; toàn bộ phòng họp (giới hạn người và phút theo gói: Free 5 người · 45 phút) tự động dùng STUN miễn phí hoặc TURN/SFU cấu hình tại đây.",
     "turnUserPlaceholder": "TURN Username",
     "turnPassKeepPlaceholder": "•••••••• (Giữ nguyên)",
     "turnPassPlaceholder": "TURN Password",
@@ -191,7 +183,6 @@
   },
   "oauth": {
     "title": "Ứng dụng Kết nối 1 chạm OAuth2 Toàn sàn (Gmail & Outlook)",
-    "subtitle": "Khai báo Client ID / Secret một lần tại EkoTech Ops; mọi Startup tự động kế thừa nút đăng nhập 1 chạm trong EkoMail.",
     "statusConfigured": "Đang hoạt động",
     "statusUnconfigured": "Chưa cấu hình",
     "googleTitle": "Google / Gmail App",
@@ -212,7 +203,6 @@
   },
   "infra": {
     "title": "Sức khỏe Hạ tầng Cài sẵn (Ready Out-of-the-Box)",
-    "subtitle": "SQLite WAL, FTS5 Tiếng Việt, Web Push VAPID, Sao lưu tự động 7 ngày & Worker Nhắc việc đều tự kích hoạt khi khởi động.",
     "backupBtn": "Sao lưu DB ngay",
     "backupSuccess": "Đã sao lưu nhanh DB ({{size}})",
     "backupError": "Lỗi sao lưu DB",

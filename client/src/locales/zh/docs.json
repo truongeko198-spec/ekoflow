@@ -227,7 +227,7 @@
       "saveTitleFailed": "无法保存文档标题",
       "loadCollabFailed": "无法加载文档评论与关联",
       "loadPermissionsFailed": "无法加载访问权限配置",
-      "yjsSyncFailed": "无法将修改同步至 Yjs",
+      "yjsSyncFailed": "无法同步修改",
       "missingCloudFileId": "未从 EkoDrive 获取到文件 ID",
       "uploadFailed": "文件上传失败",
       "applyTemplateFailed": "无法应用文档模板",

@@ -95,7 +95,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
         if (res?.providers) setLocalOAuthStatus(res.providers);
       })
       .catch((err: unknown) => {
-        setErrorMsg(err instanceof Error ? err.message : 'Không kiểm tra được trạng thái kết nối OAuth');
+        setErrorMsg(err instanceof Error ? err.message : 'Không kiểm tra được trạng thái kết nối');
       });
     if (editingAccount) {
       setProvider(editingAccount.provider || 'custom');
@@ -178,11 +178,11 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
           onSaved(
             d.account,
             editingAccount ? 'update' : 'create',
-            `Đã kết nối ${d.account.email_address} qua OAuth2 thành công!`,
+            `Đã kết nối ${d.account.email_address}`,
           );
           onClose();
         } else {
-          setErrorMsg(d.error || 'Xác thực OAuth2 không thành công');
+          setErrorMsg(d.error || 'Kết nối không thành công');
         }
       };
 
@@ -194,7 +194,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
       }, 600);
     } catch (err: any) {
       setOauthBusyProvider(null);
-      setErrorMsg(err?.message || 'Không thể bắt đầu kết nối OAuth2');
+      setErrorMsg(err?.message || 'Không thể bắt đầu kết nối');
     }
   };
 
@@ -326,11 +326,11 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
           >
             <div className="flex items-center justify-between gap-2">
               <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-primary)' }}>
-                OAuth2
+                Đăng nhập nhanh
               </div>
               {editingAccount?.auth_type === 'oauth2' && (
                 <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-[#0E9F6E] text-[10px] font-bold">
-                  Đang dùng OAuth2 ({editingAccount.oauth_provider || editingAccount.provider})
+                  Đang đăng nhập bằng {editingAccount.oauth_provider || editingAccount.provider}
                 </span>
               )}
             </div>
@@ -393,7 +393,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                   }
                   className="text-[11px] font-semibold text-[#0052FF] hover:underline cursor-pointer"
                 >
-                  Kết nối lại OAuth2
+                  Kết nối lại
                 </button>
               </div>
             )}

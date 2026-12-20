@@ -18,6 +18,7 @@ import {
   writeAudit,
 } from '../auth.mjs';
 import { createLoginRateLimiter } from '../middleware/rateLimit.mjs';
+import { disconnectRevokedSessions } from '../ws.mjs';
 import { decryptSecret, encryptSecret, ensureOrgDek } from '../cryptoVault.mjs';
 import { parseJson, provisionStartupStarterKit } from '../db.mjs';
 import { buildOtpAuthUri, generateTotpSecret, verifyTotpCode } from '../utils/totp.mjs';
@@ -25,6 +26,7 @@ import { getPlanStorageQuotaBytes } from '../utils/planConfig.mjs';
 import { getPilotMailDriverStatus, sendPilotOtpMail } from '../utils/pilotMailer.mjs';
 import { getClientIp, isLoopbackIp } from '../utils/clientIp.mjs';
 import { hashOtpCode } from '../utils/otpSecret.mjs';
+import { isEmailVerified } from '../utils/orgMembership.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 
 export function createAuthRouter({ db }) {
@@ -123,6 +125,7 @@ export function createAuthRouter({ db }) {
   router.post('/logout', (req, res) => {
     if (req.authToken) {
       db.prepare('DELETE FROM sessions WHERE token = ? OR token = ?').run(hashSessionToken(req.authToken), req.authToken);
+      disconnectRevokedSessions(db, req.user?.id || null, 'logout');
     }
     clearSessionCookie(res);
     res.json({ ok: true });
@@ -161,6 +164,7 @@ export function createAuthRouter({ db }) {
     if (currentToken) {
       revoked = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token <> ?').run(req.user.id, currentToken).changes;
       db.prepare("UPDATE sessions SET auth_method = 'otp' WHERE token = ? AND auth_method = 'otp_reset'").run(currentToken);
+      if (revoked > 0) disconnectRevokedSessions(db, req.user.id, 'password_changed');
     }
     writeAudit(db, {
       actor_id: req.user.id,
@@ -198,6 +202,7 @@ export function createAuthRouter({ db }) {
       .prepare("DELETE FROM sessions WHERE user_id = ? AND (substr(COALESCE(token_prefix, ''), 1, ?) = ? OR substr(token, 1, ?) = ?)")
       .run(req.user.id, prefix.length, prefix, prefix.length, prefix);
     if (result.changes > 0) {
+      disconnectRevokedSessions(db, req.user.id, 'session_revoked');
       writeAudit(db, { actor_id: req.user.id, action: 'auth.session_revoke', target_type: 'session', target_id: prefix });
     }
     res.json({ ok: true, deleted: result.changes });
@@ -514,6 +519,10 @@ export function createAuthRouter({ db }) {
     const now = new Date().toISOString();
     const cleanEmail = String(user.email || '').trim().toLowerCase();
     const emailDomain = cleanEmail.split('@')[1] || '';
+    const emailVerified = isEmailVerified(user);
+    // Set when an invitation or a company domain matches the email but the account has not
+    // proved it owns that email yet: the person is asked to verify it first.
+    let needsVerification = false;
 
     // Path (a): User provides a company name to create a new Free org
     const cleanCompany = String(companyName || '').trim();
@@ -543,7 +552,9 @@ export function createAuthRouter({ db }) {
       const notExpired = !inviteRow.expires_at || new Date(inviteRow.expires_at).getTime() > Date.now();
       const hasUses = Number(inviteRow.uses_count || 0) < Number(inviteRow.max_uses || 1);
       const emailOk = !inviteRow.email || inviteRow.email.toLowerCase() === cleanEmail;
-      if (notRevoked && notExpired && hasUses && emailOk) {
+      const ownsEmail = !inviteRow.email || emailVerified;
+      if (notRevoked && notExpired && hasUses && emailOk && !ownsEmail) needsVerification = true;
+      if (notRevoked && notExpired && hasUses && emailOk && ownsEmail) {
         const existingMem = db
           .prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?')
           .get(inviteRow.org_id, user.id);
@@ -586,6 +597,11 @@ export function createAuthRouter({ db }) {
       for (const o of allOrgs) {
         const domains = parseJson(o.allowed_domains_json, []).map((d) => String(d || '').toLowerCase());
         if (!domains.includes(emailDomain)) continue;
+        // Neither joining nor asking to join on the strength of an unproven address.
+        if (!emailVerified) {
+          needsVerification = true;
+          break;
+        }
         if (o.domain_join_mode === 'auto') {
           const curUsers = countOrgActiveUsers(db, o.id);
           if (curUsers < Number(o.max_users || FREE_SEAT_LIMIT)) {
@@ -619,7 +635,7 @@ export function createAuthRouter({ db }) {
     return {
       orgId: null,
       roleKey: 'member',
-      onboardingState: pendingAny ? 'pending_approval' : 'uninvited',
+      onboardingState: pendingAny ? 'pending_approval' : needsVerification ? 'verify_email' : 'uninvited',
     };
   }
 
@@ -704,6 +720,85 @@ export function createAuthRouter({ db }) {
     });
   });
 
+  // Send a 6-digit code to an email, with the resend cooldown and per-email / per-IP limits.
+  // Returns null once sent, or { status, body } when a limit refuses it.
+  async function issueEmailOtp({ req, cleanEmail, locale, purpose }) {
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const ip = getClientIp(req);
+
+    // 60-second resend cooldown per email
+    const latestForEmail = db
+      .prepare('SELECT created_at FROM email_otps WHERE email = ? ORDER BY created_at DESC LIMIT 1')
+      .get(cleanEmail);
+    if (latestForEmail && nowMs - new Date(latestForEmail.created_at).getTime() < 60_000) {
+      return { status: 429, body: { error: 'Vui lòng đợi 60 giây trước khi yêu cầu gửi lại mã mới', code: 'OTP_COOLDOWN' } };
+    }
+
+    // Hourly per-email limit & 10-min per-IP limit
+    const maxPerHour = Math.max(1, Number(process.env.EKOFLOW_OTP_EMAIL_LIMIT || 6));
+    const maxPerIp = Math.max(1, Number(process.env.EKOFLOW_OTP_IP_LIMIT || 10));
+    const oneHourAgo = new Date(nowMs - 3600_000).toISOString();
+    const tenMinAgo = new Date(nowMs - 600_000).toISOString();
+    const emailCount =
+      db.prepare('SELECT COUNT(*) as c FROM email_otps WHERE email = ? AND created_at > ?').get(cleanEmail, oneHourAgo)?.c || 0;
+    if (emailCount >= maxPerHour) {
+      return { status: 429, body: { error: 'Bạn đã gửi quá nhiều yêu cầu OTP. Vui lòng thử lại sau.', code: 'OTP_RATE_LIMITED' } };
+    }
+    const ipCount =
+      db.prepare('SELECT COUNT(*) as c FROM email_otps WHERE ip_address = ? AND created_at > ?').get(ip, tenMinAgo)?.c || 0;
+    if (ipCount >= maxPerIp) {
+      return { status: 429, body: { error: 'Quá nhiều yêu cầu từ địa chỉ mạng này. Vui lòng thử lại sau.', code: 'OTP_RATE_LIMITED' } };
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const id = `otp-${uuid().slice(0, 10)}`;
+    const expiresAt = new Date(nowMs + 10 * 60_000).toISOString();
+
+    // Invalidate previous active OTPs for this email
+    db.prepare('UPDATE email_otps SET used_at = ? WHERE email = ? AND used_at IS NULL').run(nowIso, cleanEmail);
+    db.prepare(
+      `INSERT INTO email_otps (id, email, code_hash, purpose, locale, attempts, max_attempts, expires_at, ip_address, created_at)
+       VALUES (?,?,?,?,?,0,5,?,?,?)`,
+    ).run(id, cleanEmail, hashOtpCode(cleanEmail, code), purpose, locale, expiresAt, ip, nowIso);
+
+    await sendPilotOtpMail({ to: cleanEmail, code, locale });
+    return null;
+  }
+
+  // Check a code against the newest one sent to this email, counting wrong tries.
+  // Returns { ok: true, otpRow, nowIso } (the caller marks it used) or { ok: false, status, body }.
+  function checkEmailOtpCode(cleanEmail, rawCode) {
+    const otpRow = db
+      .prepare('SELECT * FROM email_otps WHERE email = ? ORDER BY created_at DESC, rowid DESC LIMIT 1')
+      .get(cleanEmail);
+    if (!otpRow || otpRow.used_at) {
+      return { ok: false, status: 400, body: { error: 'Mã OTP không hợp lệ hoặc đã được sử dụng', code: 'OTP_INVALID' } };
+    }
+    if (new Date(otpRow.expires_at).getTime() <= Date.now()) {
+      return { ok: false, status: 400, body: { error: 'Mã OTP đã hết hạn', code: 'OTP_EXPIRED' } };
+    }
+    if (Number(otpRow.attempts || 0) >= Number(otpRow.max_attempts || 5)) {
+      return { ok: false, status: 400, body: { error: 'Đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.', code: 'OTP_MAX_ATTEMPTS' } };
+    }
+
+    const expectedHash = Buffer.from(otpRow.code_hash, 'hex');
+    const actualHash = Buffer.from(hashOtpCode(cleanEmail, rawCode), 'hex');
+    const matched = expectedHash.length === actualHash.length && crypto.timingSafeEqual(expectedHash, actualHash);
+
+    const nowIso = new Date().toISOString();
+    if (!matched) {
+      const nextAttempts = Number(otpRow.attempts || 0) + 1;
+      if (nextAttempts >= Number(otpRow.max_attempts || 5)) {
+        db.prepare('UPDATE email_otps SET attempts = ?, used_at = ? WHERE id = ?').run(nextAttempts, nowIso, otpRow.id);
+        return { ok: false, status: 400, body: { error: 'Sai mã OTP 5 lần, mã đã bị huỷ. Vui lòng yêu cầu mã mới.', code: 'OTP_MAX_ATTEMPTS' } };
+      }
+      db.prepare('UPDATE email_otps SET attempts = ? WHERE id = ?').run(nextAttempts, otpRow.id);
+      return { ok: false, status: 400, body: { error: 'Mã OTP không chính xác', code: 'OTP_INVALID' } };
+    }
+    return { ok: true, otpRow, nowIso };
+  }
+
   // ================= A2: EMAIL OTP AUTHENTICATION =================
   router.post('/otp/request', async (req, res) => {
     try {
@@ -722,46 +817,8 @@ export function createAuthRouter({ db }) {
         return res.status(503).json({ error: 'Chưa cấu hình gửi mail', code: 'MAIL_NOT_CONFIGURED' });
       }
 
-      const nowMs = Date.now();
-      const nowIso = new Date(nowMs).toISOString();
-      const ip = getClientIp(req);
-
-      // 60-second resend cooldown per email
-      const latestForEmail = db
-        .prepare('SELECT created_at FROM email_otps WHERE email = ? ORDER BY created_at DESC LIMIT 1')
-        .get(cleanEmail);
-      if (latestForEmail && nowMs - new Date(latestForEmail.created_at).getTime() < 60_000) {
-        return res.status(429).json({ error: 'Vui lòng đợi 60 giây trước khi yêu cầu gửi lại mã mới', code: 'OTP_COOLDOWN' });
-      }
-
-      // Hourly per-email limit & 10-min per-IP limit
-      const maxPerHour = Math.max(1, Number(process.env.EKOFLOW_OTP_EMAIL_LIMIT || 6));
-      const maxPerIp = Math.max(1, Number(process.env.EKOFLOW_OTP_IP_LIMIT || 10));
-      const oneHourAgo = new Date(nowMs - 3600_000).toISOString();
-      const tenMinAgo = new Date(nowMs - 600_000).toISOString();
-      const emailCount =
-        db.prepare('SELECT COUNT(*) as c FROM email_otps WHERE email = ? AND created_at > ?').get(cleanEmail, oneHourAgo)?.c || 0;
-      if (emailCount >= maxPerHour) {
-        return res.status(429).json({ error: 'Bạn đã gửi quá nhiều yêu cầu OTP. Vui lòng thử lại sau.', code: 'OTP_RATE_LIMITED' });
-      }
-      const ipCount =
-        db.prepare('SELECT COUNT(*) as c FROM email_otps WHERE ip_address = ? AND created_at > ?').get(ip, tenMinAgo)?.c || 0;
-      if (ipCount >= maxPerIp) {
-        return res.status(429).json({ error: 'Quá nhiều yêu cầu từ địa chỉ mạng này. Vui lòng thử lại sau.', code: 'OTP_RATE_LIMITED' });
-      }
-
-      const code = String(crypto.randomInt(100000, 1000000));
-      const id = `otp-${uuid().slice(0, 10)}`;
-      const expiresAt = new Date(nowMs + 10 * 60_000).toISOString();
-
-      // Invalidate previous active OTPs for this email
-      db.prepare('UPDATE email_otps SET used_at = ? WHERE email = ? AND used_at IS NULL').run(nowIso, cleanEmail);
-      db.prepare(
-        `INSERT INTO email_otps (id, email, code_hash, purpose, locale, attempts, max_attempts, expires_at, ip_address, created_at)
-         VALUES (?,?,?,?,?,0,5,?,?,?)`,
-      ).run(id, cleanEmail, hashOtpCode(cleanEmail, code), 'auth', locale, expiresAt, ip, nowIso);
-
-      await sendPilotOtpMail({ to: cleanEmail, code, locale });
+      const limited = await issueEmailOtp({ req, cleanEmail, locale, purpose: 'auth' });
+      if (limited) return res.status(limited.status).json(limited.body);
 
       // Always return the exact same neutral message so email existence cannot be enumerated
       return res.json({
@@ -789,33 +846,9 @@ export function createAuthRouter({ db }) {
         return res.status(400).json({ error: 'Vui lòng nhập email và mã OTP gồm 6 chữ số', code: 'OTP_INVALID_INPUT' });
       }
 
-      const otpRow = db
-        .prepare('SELECT * FROM email_otps WHERE email = ? ORDER BY created_at DESC, rowid DESC LIMIT 1')
-        .get(cleanEmail);
-      if (!otpRow || otpRow.used_at) {
-        return res.status(400).json({ error: 'Mã OTP không hợp lệ hoặc đã được sử dụng', code: 'OTP_INVALID' });
-      }
-      if (new Date(otpRow.expires_at).getTime() <= Date.now()) {
-        return res.status(400).json({ error: 'Mã OTP đã hết hạn', code: 'OTP_EXPIRED' });
-      }
-      if (Number(otpRow.attempts || 0) >= Number(otpRow.max_attempts || 5)) {
-        return res.status(400).json({ error: 'Đã nhập sai quá 5 lần. Vui lòng yêu cầu mã mới.', code: 'OTP_MAX_ATTEMPTS' });
-      }
-
-      const expectedHash = Buffer.from(otpRow.code_hash, 'hex');
-      const actualHash = Buffer.from(hashOtpCode(cleanEmail, rawCode), 'hex');
-      const matched = expectedHash.length === actualHash.length && crypto.timingSafeEqual(expectedHash, actualHash);
-
-      const nowIso = new Date().toISOString();
-      if (!matched) {
-        const nextAttempts = Number(otpRow.attempts || 0) + 1;
-        if (nextAttempts >= Number(otpRow.max_attempts || 5)) {
-          db.prepare('UPDATE email_otps SET attempts = ?, used_at = ? WHERE id = ?').run(nextAttempts, nowIso, otpRow.id);
-          return res.status(400).json({ error: 'Sai mã OTP 5 lần, mã đã bị huỷ. Vui lòng yêu cầu mã mới.', code: 'OTP_MAX_ATTEMPTS' });
-        }
-        db.prepare('UPDATE email_otps SET attempts = ? WHERE id = ?').run(nextAttempts, otpRow.id);
-        return res.status(400).json({ error: 'Mã OTP không chính xác', code: 'OTP_INVALID' });
-      }
+      const checked = checkEmailOtpCode(cleanEmail, rawCode);
+      if (!checked.ok) return res.status(checked.status).json(checked.body);
+      const { otpRow, nowIso } = checked;
 
       // Tài khoản đã bật 2FA thì mã email thôi chưa đủ: phải nhập thêm mã TOTP, như đăng nhập bằng mật khẩu.
       // Thiếu mã TOTP thì giữ nguyên mã email để người dùng gửi lại kèm TOTP; sai mã TOTP thì tính là một lần thử sai.
@@ -890,7 +923,7 @@ export function createAuthRouter({ db }) {
     const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
     const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
     if (!googleClientId || !googleClientSecret) {
-      return res.status(503).json({ error: 'Chưa cấu hình Google OAuth', code: 'GOOGLE_NOT_CONFIGURED' });
+      return res.status(503).json({ error: 'Chưa cấu hình đăng nhập bằng Google', code: 'GOOGLE_NOT_CONFIGURED' });
     }
     const rawPlatform = String(req.query?.platform || 'web').trim().toLowerCase();
     const platform = ['web', 'desktop', 'android'].includes(rawPlatform) ? rawPlatform : 'web';
@@ -940,7 +973,7 @@ export function createAuthRouter({ db }) {
       const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
       const googleClientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
       if (!googleClientId || !googleClientSecret) {
-        return res.status(503).json({ error: 'Chưa cấu hình Google OAuth', code: 'GOOGLE_NOT_CONFIGURED' });
+        return res.status(503).json({ error: 'Chưa cấu hình đăng nhập bằng Google', code: 'GOOGLE_NOT_CONFIGURED' });
       }
       const state = String(req.query?.state || '').trim();
       const authCode = String(req.query?.code || '').trim();
@@ -962,7 +995,7 @@ export function createAuthRouter({ db }) {
         const expectedBuf = Buffer.from(state);
         const cookieBuf = Buffer.from(cookieState);
         if (!cookieState || cookieBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(cookieBuf, expectedBuf)) {
-          return res.status(400).json({ error: 'Cookie trạng thái OAuth không khớp hoặc bị thiếu', code: 'OAUTH_INVALID_STATE' });
+          return res.status(400).json({ error: 'Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn, vui lòng thử lại', code: 'OAUTH_INVALID_STATE' });
         }
       }
 
@@ -981,7 +1014,7 @@ export function createAuthRouter({ db }) {
         signal: AbortSignal.timeout(10000),
       });
       if (!tokenResp.ok) {
-        return res.status(401).json({ error: 'Không đổi được mã Google OAuth lấy token', code: 'OAUTH_TOKEN_EXCHANGE_FAILED' });
+        return res.status(401).json({ error: 'Không đăng nhập được bằng Google, vui lòng thử lại', code: 'OAUTH_TOKEN_EXCHANGE_FAILED' });
       }
       const tokenPayload = await tokenResp.json();
       const claims = await verifyGoogleIdToken(tokenPayload?.id_token, googleClientId);
@@ -1148,8 +1181,70 @@ export function createAuthRouter({ db }) {
   // Legacy POST /api/auth/google disabled in favor of OAuth Code + PKCE flow
   router.post('/google', (_req, res) => {
     return res.status(400).json({
-      error: 'Vui lòng sử dụng luồng Google OAuth qua /api/auth/google/start',
+      error: 'Vui lòng đăng nhập bằng nút Google',
       code: 'GOOGLE_USE_OAUTH_CODE_FLOW',
+    });
+  });
+
+  // Prove a signed-in account owns its email: a code is sent there and typed back.
+  router.post('/verify-email/request', requireAuth, async (req, res) => {
+    try {
+      const row = db.prepare('SELECT email, email_verified, locale FROM users WHERE id = ?').get(req.user.id);
+      if (!row) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
+      if (isEmailVerified(row)) return res.json({ ok: true, already_verified: true });
+      const cleanEmail = String(row.email || '').trim().toLowerCase();
+      if (!getPilotMailDriverStatus().configured) {
+        return res.status(503).json({
+          error: 'Máy chủ chưa cấu hình gửi mail nên chưa xác minh email được. Hãy nhờ quản trị gửi mã mời không gắn email.',
+          code: 'MAIL_NOT_CONFIGURED',
+        });
+      }
+      const locale = VALID_LOCALES.has(row.locale) ? row.locale : 'vi';
+      const limited = await issueEmailOtp({ req, cleanEmail, locale, purpose: 'verify_email' });
+      if (limited) return res.status(limited.status).json(limited.body);
+      return res.json({ ok: true, cooldown_sec: 60, expires_in_sec: 600 });
+    } catch (err) {
+      return res.status(err?.status || 500).json({ error: err?.message || 'Không thể gửi mã lúc này', code: err?.code || 'OTP_REQUEST_FAILED' });
+    }
+  });
+
+  router.post('/verify-email/confirm', requireAuth, (req, res) => {
+    const row = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+    if (!row) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
+    if (!isEmailVerified(row)) {
+      const rawCode = String(req.body?.code || '').trim();
+      if (!/^\d{6}$/.test(rawCode)) return res.status(400).json({ error: 'Vui lòng nhập mã gồm 6 chữ số', code: 'OTP_INVALID_INPUT' });
+      const checked = checkEmailOtpCode(String(row.email || '').trim().toLowerCase(), rawCode);
+      if (!checked.ok) return res.status(checked.status).json(checked.body);
+      db.prepare('UPDATE email_otps SET used_at = ? WHERE id = ?').run(checked.nowIso, checked.otpRow.id);
+      db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?').run(row.id);
+      writeAudit(db, {
+        actor_id: row.id,
+        org_id: row.active_org_id || null,
+        action: 'auth.email_verified',
+        target_type: 'user',
+        target_id: row.id,
+        detail: { ip_address: getClientIp(req) },
+      });
+    }
+    let user = db.prepare('SELECT * FROM users WHERE id = ?').get(row.id);
+    // Someone not in any company yet goes straight into the one that invited this email (or
+    // that takes this email's domain), as an email-code sign-in would.
+    const hasCompany = db.prepare('SELECT 1 FROM organization_members WHERE user_id = ? LIMIT 1').get(user.id);
+    let resolved = null;
+    if (!hasCompany) {
+      resolved = resolveVerifiedUserOrganization({ user });
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+    const orgId = resolved ? resolved.orgId : user.active_org_id || null;
+    const roleKey = resolved ? resolved.roleKey : user.role_key;
+    const safe = sanitizeUser({ ...user, active_org_id: orgId, role_key: roleKey }, resolveEffectiveUserLocale(db, user));
+    res.json({
+      ok: true,
+      user: safe,
+      permissions: orgId ? getRolePermissions(db, roleKey, orgId) : [],
+      needs_onboarding: !orgId,
+      onboarding_state: resolved ? resolved.onboardingState : orgId ? 'ready' : 'uninvited',
     });
   });
 

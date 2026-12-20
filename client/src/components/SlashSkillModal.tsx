@@ -80,7 +80,7 @@ export const SlashSkillModal: React.FC<SlashSkillModalProps> = ({
 
   const titles: Record<string, string> = {
     approve: 'Tạo phiếu Phê duyệt (/approve)',
-    task: 'Giao việc tức thì (/task)',
+    task: 'Giao việc (/task)',
     poll: 'Tạo Bình chọn nhóm (/poll)',
     standup: 'Daily Standup 60s (/standup)',
     kudos: 'Bắn Kudos & XP (/kudos)',

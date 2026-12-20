@@ -155,12 +155,7 @@ export default function TaskStatusManager({ statuses, activeList, canManageOrg, 
         data-testid="task-status-manager"
       >
         <div className="flex items-center justify-between">
-          <div>
-            <div className="text-sm font-extrabold">{t('statuses.title')}</div>
-            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              {t('statuses.hint')}
-            </div>
-          </div>
+          <div className="text-sm font-extrabold">{t('statuses.title')}</div>
           <button type="button" onClick={onClose} className="p-1 cursor-pointer">
             <X className="w-4 h-4" />
           </button>

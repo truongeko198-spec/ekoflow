@@ -10,7 +10,7 @@
   "steps": {
     "basic": "基础信息",
     "form": "表单设计",
-    "process": "流程设计 (Mind-Map)",
+    "process": "流程设计",
     "more": "高级设置"
   },
   "stepsMobile": {
@@ -34,8 +34,7 @@
     "approverLabel": "直属主管审批"
   },
   "templateGallery": {
-    "title": "选择无代码流程模板快速创建",
-    "subtitle": "所有表单字段与思维导图流程图均可点选可视化编辑，无需编写代码。",
+    "title": "选择流程模板",
     "startBlank": "从空白创建",
     "fieldCount": "{{count}} 个表单字段",
     "useTemplate": "使用此模板 →"
@@ -175,14 +174,13 @@
     "startTitle": "开始 (Start)",
     "startSubtitleFallback": "员工发起审批",
     "endTitle": "结束 (End)",
-    "endSubtitle": "归档结果并同步系统",
     "addTriggerTitle": "添加节点或自动化动作",
     "addConditionBranch": "添加条件分支",
     "branchPriority": "优先级 {{priority}}",
     "simMatched": "模拟已命中",
     "addMenu": {
       "approvalRouting": "审批与条件路由",
-      "automation": "无代码自动化连接",
+      "automation": "自动化",
       "approver": { "label": "审批节点", "desc": "主管 / 负责人审批" },
       "handler": { "label": "办理节点", "desc": "财务 / 行政执行办理" },
       "conditionRouter": { "label": "条件分支", "desc": "按表单数据拆分审批路径" },
@@ -246,7 +244,6 @@
   },
   "simulator": {
     "title": "流程模拟测试",
-    "description": "输入模拟数据，实时查看命中的思维导图分支路径及审批顺序。",
     "amountLabel": "模拟申请金额 (VND)",
     "selectPlaceholder": "-- 请选择 --",
     "resultTitle": "预计流转路径",

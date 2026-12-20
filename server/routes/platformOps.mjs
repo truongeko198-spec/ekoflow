@@ -221,7 +221,7 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
     let ftsDrift = false;
     try {
       const msgC = db.prepare('SELECT COUNT(*) as c FROM messages WHERE COALESCE(recalled, 0) = 0').get()?.c || 0;
-      const ftsC = db.prepare('SELECT COUNT(*) as c FROM fts_messages').get()?.c || 0;
+      const ftsC = db.prepare('SELECT COUNT(*) as c FROM messages_fts').get()?.c || 0;
       const docC = db.prepare('SELECT COUNT(*) as c FROM docs').get()?.c || 0;
       const ftsDocC = db.prepare('SELECT COUNT(*) as c FROM fts_docs').get()?.c || 0;
       ftsDrift = msgC !== ftsC || docC !== ftsDocC;

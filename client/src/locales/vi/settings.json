@@ -81,7 +81,6 @@
   "multidevice": {
     "scanHint": "Quét bằng camera điện thoại cùng Wi-Fi",
     "title": "Dùng EkoFlow trên Điện thoại & Tablet",
-    "description": "Mở link dưới đây trên iOS Safari hoặc Android Chrome, sau đó chọn \"Thêm vào Màn hình chính\" để cài như ứng dụng gốc.",
     "copied": "Đã chép",
     "copy": "Sao chép",
     "iosLabel": "iPhone / iPad (Safari):",
@@ -100,11 +99,10 @@
     "serverSavedUnverified": "Đã lưu nhưng chưa kiểm tra được",
     "desktopModeTitle": "Chế độ kết nối ứng dụng Desktop",
     "desktopModeRemote": "Máy chủ chung (Từ xa)",
-    "desktopModeLocal": "Máy chủ cục bộ (Self-host)",
-    "desktopModeDesc": "Mặc định ứng dụng kết nối máy chủ từ xa. Chỉ bật máy chủ cục bộ khi tự vận hành hoặc phát triển."
+    "desktopModeLocal": "Máy chủ cục bộ (Self-host)"
   },
   "security": {
-    "noPasswordHint": "Tài khoản này đang đăng nhập qua Email OTP hoặc Google và chưa có mật khẩu. Bạn có thể đặt mật khẩu tuỳ chọn bên dưới.",
+    "noPasswordHint": "Bạn chưa có mật khẩu. Đặt mật khẩu bên dưới nếu muốn.",
     "currentPassword": "Mật khẩu hiện tại",
     "newPassword": "Mật khẩu mới",
     "updatePasswordBtn": "Cập nhật mật khẩu",
@@ -153,7 +151,7 @@
     "showLastSeen": "Cho người khác thấy khi tôi đang hoạt động",
     "keywords": "Từ khóa báo như nhắc tên",
     "keywordsPlaceholder": "vd: hussio, báo giá, koc",
-    "keywordsHint": "Tin trong nhóm có các từ này sẽ báo cho bạn như khi được nhắc tên. Tối đa 10 từ, cách nhau bằng dấu phẩy."
+    "keywordsHint": "Tối đa 10 từ, cách nhau bằng dấu phẩy."
   },
   "appearance": {
     "themeTitle": "Chế độ hiển thị",
@@ -163,38 +161,30 @@
     "switchToDark": "Chuyển tối",
     "switchToLight": "Chuyển sáng",
     "languageTitle": "Ngôn ngữ giao diện",
-    "languageDesc": "Chọn ngôn ngữ hiển thị cho toàn bộ không gian làm việc EkoFlow",
     "languageUpdateError": "Không thể lưu tuỳ chọn ngôn ngữ lên máy chủ",
-    "realtimeSyncTitle": "Đồng bộ trực tuyến thời gian thực",
-    "realtimeConnected": "Đang kết nối an toàn với máy chủ",
+    "realtimeSyncTitle": "Kết nối trực tuyến",
+    "realtimeConnected": "Đã kết nối",
     "realtimeReconnecting": "Đang thử kết nối lại...",
     "timezoneTitle": "Múi giờ",
-    "timezoneDesc": "Lịch và giờ giấc hiển thị theo múi giờ này",
     "timezoneDefault": "Mặc định ({{tz}})",
     "timezoneDevice": "Theo máy này ({{tz}})",
     "timezoneUpdateError": "Không thể lưu múi giờ lên máy chủ"
   },
   "diagnostics": {
     "title": "Kiểm tra kết nối & Hệ thống",
-    "subtitle": "Chẩn đoán độ trễ máy chủ, thông báo đẩy và trạng thái phiên làm việc.",
     "recheckBtn": "Kiểm tra lại",
-    "realtimeLabel": "Kết nối thời gian thực",
+    "realtimeLabel": "Kết nối",
     "realtimeStable": "Đang kết nối ổn định",
     "realtimeReconnecting": "Đang kết nối lại",
     "latencyLabel": "Độ trễ phản hồi máy chủ",
     "measuring": "Đang đo...",
-    "tenantIsolationLabel": "Cô lập dữ liệu công ty",
-    "tenantProtected": "Đang bảo vệ riêng biệt",
-    "checking": "Đang kiểm tra",
     "sessionsAndPushLabel": "Phiên & Thiết bị nhận thông báo",
     "sessionsAndPushValue": "{{sessions}} phiên · {{devices}} thiết bị đẩy",
     "desktopClientTitle": "EkoFlow Desktop Client",
-    "desktopUpdateHint": "Kiểm tra bản phát hành mới cho ứng dụng Windows.",
     "downloadUpdateBtn": "Tải bản mới",
     "checkingUpdates": "Đang kiểm tra...",
     "checkUpdatesBtn": "Kiểm tra phiên bản mới",
     "autoStartTitle": "Khởi động EkoFlow cùng Windows",
-    "autoStartDesc": "Tự mở ứng dụng khi đăng nhập máy tính và thu gọn dưới khay hệ thống.",
     "autoStartReadError": "Không đọc được cài đặt khởi động cùng hệ thống",
     "autoStartUpdateFailed": "Không thể cập nhật tuỳ chọn tự khởi động",
     "autoStartUpdateError": "Lỗi cập nhật tự khởi động"

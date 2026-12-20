@@ -329,9 +329,6 @@ export const PermissionCenter: React.FC<PermissionCenterProps> = ({ onNotice }) 
           <div className="font-bold text-[13px] text-[var(--text-primary)]">
             Quyền ứng dụng &amp; Phần cứng thiết bị
           </div>
-          <div className="text-[11px] text-[var(--text-muted)]">
-            Kiểm tra, cấp quyền và thử trực tiếp Camera, Micro, GPS chấm công, Wi-Fi văn phòng và Thông báo.
-          </div>
         </div>
         <button
           type="button"

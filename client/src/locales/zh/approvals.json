@@ -90,7 +90,6 @@
     },
     "approverPrefix": "审批人：",
     "overriddenBy": "(由 {{name}} 代批)",
-    "singleLevelDesc": "主管单级审批",
     "awaitingAction": "待处理"
   },
   "cancelModal": {
@@ -118,9 +117,9 @@
     "approveBtn": "同意"
   },
   "override": {
-    "title": "管理员代批权限（替当前节点处理）",
+    "title": "管理员代批",
     "openBtn": "开启代批",
-    "placeholder": "请输入代批原因（必填，将记入审计日志）...",
+    "placeholder": "请输入代批原因（必填）...",
     "cancelBtn": "取消",
     "rejectBtn": "代为拒绝",
     "approveBtn": "代为同意"
@@ -227,8 +226,8 @@
     "chatOpened": "已开启审批讨论群",
     "resubmittedEdited": "已更新并重新提交审批",
     "resubmittedQuick": "已从第 1 步重新提交",
-    "workflowUpdated": "已更新 Mind-Map 审批流程",
-    "workflowCreated": "已创建新 Mind-Map 审批流程",
+    "workflowUpdated": "已更新审批流程",
+    "workflowCreated": "已创建新审批流程",
     "delegationSaved": "已保存代理规则"
   },
   "errors": {

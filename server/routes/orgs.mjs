@@ -4,6 +4,7 @@ import { requireAuth, VALID_LOCALES, writeAudit } from '../auth.mjs';
 import { ensureOrgDek } from '../cryptoVault.mjs';
 import { normalizePhoneNumber, parseJson, provisionStartupStarterKit } from '../db.mjs';
 import { getPlanStorageQuotaBytes } from '../utils/planConfig.mjs';
+import { isEmailVerified } from '../utils/orgMembership.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT, PRICE_ANNUAL_USD, PRICE_MONTHLY_USD } from './billing.mjs';
 
 export function createOrgRouter({ db, broadcast }) {
@@ -134,6 +135,11 @@ export function createOrgRouter({ db, broadcast }) {
 
   const INVITE_ONLY_ERROR = 'Công ty này chỉ nhận người qua lời mời. Hãy nhờ quản trị gửi lời mời tới email hoặc số điện thoại của bạn.';
 
+  const EMAIL_NOT_VERIFIED_BODY = {
+    error: 'Lời mời này gửi tới email của bạn. Hãy xác minh email trước khi nhận lời mời.',
+    code: 'EMAIL_NOT_VERIFIED',
+  };
+
   // An invitation made out to one email or phone only works for that person.
   function inviteTargetError(inviteRow, user) {
     if (inviteRow.email && inviteRow.email.toLowerCase() !== String(user.email || '').toLowerCase()) {
@@ -204,6 +210,7 @@ export function createOrgRouter({ db, broadcast }) {
       }
       const targetError = inviteTargetError(inviteRow, req.user);
       if (targetError) return res.status(403).json({ error: targetError });
+      if (inviteRow.email && !isEmailVerified(req.user)) return res.status(403).json(EMAIL_NOT_VERIFIED_BODY);
       orgRow = db.prepare('SELECT * FROM organizations WHERE id = ?').get(inviteRow.org_id);
       assignedRoleKey = inviteRow.role_key || 'member';
     } else {
@@ -318,6 +325,9 @@ export function createOrgRouter({ db, broadcast }) {
 
   // Invitations sent to this person's email or phone, which they can accept from inside the app.
   const openInvitesFor = (user) => {
+    // An account that has not proved it owns its email sees none: anyone can register with
+    // another person's address, and must not pick up that person's invitations.
+    if (!isEmailVerified(user)) return [];
     // Only invitations made out to the account's email show here. A phone number on a
     // profile is typed in by its owner and never checked, so a phone invitation still
     // needs its code, which the admin sends to that number themselves.
@@ -351,6 +361,7 @@ export function createOrgRouter({ db, broadcast }) {
   });
 
   router.post('/invites/:id/accept', requireAuth, (req, res) => {
+    if (!isEmailVerified(req.user)) return res.status(403).json(EMAIL_NOT_VERIFIED_BODY);
     const invite = openInvitesFor(req.user).find((i) => i.id === req.params.id);
     if (!invite) return res.status(404).json({ error: 'Không tìm thấy lời mời, hoặc lời mời đã hết hạn' });
     const orgRow = db.prepare('SELECT * FROM organizations WHERE id = ?').get(invite.org_id);

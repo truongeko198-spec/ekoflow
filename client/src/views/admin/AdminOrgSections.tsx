@@ -53,22 +53,18 @@ const DLP_ITEMS = [
   {
     key: 'watermark_enabled',
     titleKey: 'security.dlp.items.watermark_enabled.title',
-    descKey: 'security.dlp.items.watermark_enabled.desc',
   },
   {
     key: 'dlp_block_guest_download',
     titleKey: 'security.dlp.items.dlp_block_guest_download.title',
-    descKey: 'security.dlp.items.dlp_block_guest_download.desc',
   },
   {
     key: 'dlp_require_share_password',
     titleKey: 'security.dlp.items.dlp_require_share_password.title',
-    descKey: 'security.dlp.items.dlp_require_share_password.desc',
   },
   {
     key: 'dlp_external_share_disabled',
     titleKey: 'security.dlp.items.dlp_external_share_disabled.title',
-    descKey: 'security.dlp.items.dlp_external_share_disabled.desc',
   },
 ] as const;
 
@@ -237,12 +233,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold">{t('members.title')}</h2>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {t('members.subtitle')}
-            </p>
-          </div>
+          <h2 className="text-base font-bold">{t('members.title')}</h2>
           {isAdmin && (
             <div className="flex items-center gap-2 flex-wrap">
               <span
@@ -613,9 +604,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                   <Link2 className="w-4 h-4 text-[#0052FF]" />
                   <span>{t('invites.title')}</span>
                 </h3>
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  {t('invites.subtitle')}
-                </p>
               </div>
 
               <form
@@ -947,12 +935,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold">{t('groups.title')}</h2>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {t('groups.subtitle')}
-            </p>
-          </div>
+          <h2 className="text-base font-bold">{t('groups.title')}</h2>
           {isAdmin && (
             <form
               onSubmit={async (e) => {
@@ -997,9 +980,11 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                   <div className="text-sm font-bold flex items-center gap-1.5">
                     <Users className="w-4 h-4 text-[#0052FF]" /> {g.name}
                   </div>
-                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    {g.description || t('groups.defaultDescription')}
-                  </div>
+                  {g.description && (
+                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      {g.description}
+                    </div>
+                  )}
                 </div>
                 {isAdmin && g.id !== 'grp-all' && (
                   <button
@@ -1058,12 +1043,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold">{t('rbac.title')}</h2>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {t('rbac.subtitle')}
-            </p>
-          </div>
+          <h2 className="text-base font-bold">{t('rbac.title')}</h2>
         </div>
 
         {isAdmin && (
@@ -1212,19 +1192,13 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
 
     return (
       <div className="space-y-5">
-        <div>
-          <h2 className="text-base font-bold">{t('security.title')}</h2>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {t('security.subtitle')}
-          </p>
-        </div>
+        <h2 className="text-base font-bold">{t('security.title')}</h2>
 
         {/* Security Policy Switches */}
         <div className="rounded-xl border divide-y" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
               <div className="text-xs font-bold">{t('security.demoSwitch.title')}</div>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('security.demoSwitch.desc')}</div>
             </div>
             <button
               type="button"
@@ -1249,7 +1223,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
               <div className="text-xs font-bold">{t('security.minPassword.title')}</div>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t('security.minPassword.desc')}</div>
             </div>
             <select
               disabled={!isAdmin}
@@ -1284,7 +1257,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               <div key={item.key} className="p-4 flex items-center justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold">{itemTitle}</div>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{t(item.descKey)}</div>
                 </div>
                 <button
                   type="button"
@@ -1415,10 +1387,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
 
     return (
       <div className="space-y-4 max-w-xl">
-        <div>
-          <h2 className="text-base font-bold">{t('orgSettings.title')}</h2>
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('orgSettings.subtitle')}</p>
-        </div>
+        <h2 className="text-base font-bold">{t('orgSettings.title')}</h2>
 
         {/* Organization Storage Usage Bar */}
         <div
@@ -1519,9 +1488,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
                 </option>
               ))}
             </select>
-            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-              {t('orgSettings.defaultLocaleDesc')}
-            </p>
           </div>
           <div>
             <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
@@ -1535,9 +1501,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               disabled={!isAdmin || orgSaving}
               className="studio-input w-full rounded-lg px-3 py-2 font-mono text-xs"
             />
-            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-              {t('orgSettings.allowedDomainsDesc')}
-            </p>
           </div>
           <div>
             <label className="block font-semibold mb-1" style={{ color: 'var(--text-muted)' }}>
@@ -1768,12 +1731,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
 
   return (
     <div className="space-y-4 max-w-3xl text-xs" data-testid="enduser-storage-quota">
-      <div>
-        <h2 className="text-base font-bold">{t('storage.title', { quota: quotaLabel })}</h2>
-        <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-          {t('storage.subtitle', { quota: quotaLabel })}
-        </p>
-      </div>
+      <h2 className="text-base font-bold">{t('storage.title', { quota: quotaLabel })}</h2>
 
       <div
         className="rounded-xl border p-5 space-y-4"
@@ -1787,9 +1745,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
             <div>
               <div className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
                 {t('storage.quotaTitle', { quota: quotaLabel })}
-              </div>
-              <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {t('storage.quotaSubtitle')}
               </div>
             </div>
           </div>

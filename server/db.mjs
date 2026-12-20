@@ -2111,9 +2111,9 @@ export function ensureBillingAndAdsDefaults(dbInstance = db) {
     },
     {
       id: 'ad-e2ee-vault',
-      badge: 'EkoDrive ZK',
-      title: 'Lưu trữ băm nhỏ E2EE trên thiết bị đội ngũ',
-      subtitle: 'Mã hóa AES-256-GCM trước khi rời máy, giảm chi phí cloud.',
+      badge: 'EkoDrive',
+      title: 'Lưu tệp của cả đội ở một nơi',
+      subtitle: 'Tệp được mã hóa trên máy bạn trước khi tải lên.',
       cta_label: 'Mở Cloud',
       cta_action: 'cloud',
       cta_url: '',
@@ -2123,8 +2123,8 @@ export function ensureBillingAndAdsDefaults(dbInstance = db) {
     {
       id: 'ad-vietqr-auto',
       badge: 'Thanh toán nhanh',
-      title: 'Hỗ trợ Thẻ quốc tế & Quét mã VietQR 24/7',
-      subtitle: 'Kích hoạt thêm thành viên tức thì chỉ từ $2.50/user/tháng.',
+      title: 'Thanh toán bằng thẻ quốc tế hoặc VietQR',
+      subtitle: 'Thêm thành viên từ $2.50/người/tháng.',
       cta_label: 'Xem bảng giá',
       cta_action: 'billing',
       cta_url: '',
@@ -2437,7 +2437,7 @@ export function searchFtsIds(tableName, orgId, rawQuery, limit = 25) {
   const matchExpr = buildFtsMatchQuery(rawQuery);
   if (!matchExpr) return [];
 
-  const allowed = new Set(['fts_messages', 'fts_docs', 'fts_tasks', 'fts_emails', 'messages_fts', 'emails_fts']);
+  const allowed = new Set(['fts_docs', 'fts_tasks', 'fts_emails', 'messages_fts', 'emails_fts']);
   if (!allowed.has(tableName)) return [];
   try {
     return db
@@ -2451,12 +2451,6 @@ export function searchFtsIds(tableName, orgId, rawQuery, limit = 25) {
 
 export function rebuildFts5Index() {
   db.exec(`
-    DELETE FROM fts_messages;
-    INSERT INTO fts_messages (id, org_id, content)
-      SELECT m.id, COALESCE(c.org_id, 'org-ekotech'), m.content
-      FROM messages m LEFT JOIN channels c ON c.id = m.channel_id
-      WHERE COALESCE(m.recalled, 0) = 0;
-
     DELETE FROM messages_fts;
     INSERT INTO messages_fts (id, channel_id, org_id, content, content_fold)
       SELECT m.id, m.channel_id, COALESCE(c.org_id, 'org-ekotech'), COALESCE(m.content, ''),
@@ -2528,12 +2522,12 @@ export function rebuildFts5Index() {
 
 export function ensureFts5Search() {
   db.exec(`
-    CREATE VIRTUAL TABLE IF NOT EXISTS fts_messages USING fts5(
-      id UNINDEXED,
-      org_id UNINDEXED,
-      content,
-      tokenize = 'unicode61 remove_diacritics 2'
-    );
+    -- fts_messages was an older copy of messages_fts (same text and tokenizer, without channel_id
+    -- or the folded column). Every reader now uses messages_fts, so drop the copy and its triggers.
+    DROP TRIGGER IF EXISTS trg_fts_messages_ai;
+    DROP TRIGGER IF EXISTS trg_fts_messages_au;
+    DROP TRIGGER IF EXISTS trg_fts_messages_ad;
+    DROP TABLE IF EXISTS fts_messages;
     CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
       id UNINDEXED,
       channel_id UNINDEXED,
@@ -2585,24 +2579,6 @@ export function ensureFts5Search() {
       tokenize = 'unicode61 remove_diacritics 2'
     );
 
-    CREATE TRIGGER IF NOT EXISTS trg_fts_messages_ai AFTER INSERT ON messages WHEN COALESCE(NEW.recalled, 0) = 0 BEGIN
-      INSERT INTO fts_messages (id, org_id, content)
-      VALUES (
-        NEW.id,
-        COALESCE((SELECT org_id FROM channels WHERE id = NEW.channel_id), 'org-ekotech'),
-        COALESCE(NEW.content, '')
-      );
-    END;
-    CREATE TRIGGER IF NOT EXISTS trg_fts_messages_au AFTER UPDATE ON messages BEGIN
-      DELETE FROM fts_messages WHERE id = OLD.id;
-      INSERT INTO fts_messages (id, org_id, content)
-      SELECT NEW.id, COALESCE((SELECT org_id FROM channels WHERE id = NEW.channel_id), 'org-ekotech'), COALESCE(NEW.content, '')
-      WHERE COALESCE(NEW.recalled, 0) = 0;
-    END;
-    CREATE TRIGGER IF NOT EXISTS trg_fts_messages_ad AFTER DELETE ON messages BEGIN
-      DELETE FROM fts_messages WHERE id = OLD.id;
-    END;
-
     CREATE TRIGGER IF NOT EXISTS trg_messages_fts_ai AFTER INSERT ON messages WHEN COALESCE(NEW.recalled, 0) = 0 BEGIN
       INSERT INTO messages_fts (id, channel_id, org_id, content, content_fold)
       VALUES (
@@ -2613,7 +2589,11 @@ export function ensureFts5Search() {
         REPLACE(REPLACE(COALESCE(NEW.content, ''), 'đ', 'd'), 'Đ', 'D')
       );
     END;
-    CREATE TRIGGER IF NOT EXISTS trg_messages_fts_au AFTER UPDATE ON messages BEGIN
+    -- Only edits that change what is searchable rewrite the index. Reactions, pins, read marks
+    -- and the like update other columns and must not delete and re-insert the FTS row.
+    -- Dropped first so databases created with the old "AFTER UPDATE ON messages" form pick it up.
+    DROP TRIGGER IF EXISTS trg_messages_fts_au;
+    CREATE TRIGGER trg_messages_fts_au AFTER UPDATE OF content, recalled, channel_id ON messages BEGIN
       DELETE FROM messages_fts WHERE id = OLD.id;
       INSERT INTO messages_fts (id, channel_id, org_id, content, content_fold)
       SELECT
@@ -2833,7 +2813,6 @@ export function ensureFts5Search() {
   `);
 
   const msgCount = db.prepare('SELECT COUNT(*) as c FROM messages WHERE COALESCE(recalled, 0) = 0').get().c;
-  const ftsMsgCount = db.prepare('SELECT COUNT(*) as c FROM fts_messages').get().c;
   const messagesFtsCount = db.prepare('SELECT COUNT(*) as c FROM messages_fts').get().c;
   const docCount = db.prepare('SELECT COUNT(*) as c FROM docs').get().c;
   const ftsDocCount = db.prepare('SELECT COUNT(*) as c FROM fts_docs').get().c;
@@ -2854,7 +2833,6 @@ export function ensureFts5Search() {
   const fgeCount = db.prepare('SELECT COUNT(*) as c FROM fts_global_extra').get().c;
 
   if (
-    msgCount !== ftsMsgCount ||
     msgCount !== messagesFtsCount ||
     docCount !== ftsDocCount ||
     taskCount !== ftsTaskCount ||
@@ -3029,9 +3007,10 @@ export function checkMessageMentionsUser(content, mentionsRaw, user) {
   if (!user) return false;
   const mentions = Array.isArray(mentionsRaw) ? mentionsRaw : parseJson(mentionsRaw, []);
   if (mentions.includes(user.id) || mentions.includes('all')) return true;
+  // A broad mention counts only when the server kept "all" in mentions_json. In a big group a
+  // regular member's broad mention is blocked (nobody is pinged), so its text alone must not count.
   const lower = String(content || '').toLowerCase();
   if (!lower) return false;
-  if (lower.includes('@all') || lower.includes('@mọi người')) return true;
   const lowerName = String(user.name || '').toLowerCase().trim();
   if (lowerName && lower.includes(`@${lowerName}`)) return true;
   const lastWord = lowerName.split(/\s+/).pop();
@@ -3861,15 +3840,17 @@ export function seedIfEmpty() {
     ['u-minhanh', 'minhanh@ekotech.io.vn', defaultPass, 'admin', 'Minh Anh', 'Founder & CEO', 'Ban Điều hành', 'MA', '#0052FF', '⚡', 'Đang chốt Deal Q4', 'online', 420, 1],
     ['u-giahuy', 'giahuy@ekotech.io.vn', defaultPass, 'manager', 'Gia Huy', 'Tech Lead', 'Engineering', 'GH', '#0B1F5C', '💻', 'Deep Work · Shipping', 'deep_work', 390, 1],
     ['u-thaovy', 'thaovy@ekotech.io.vn', defaultPass, 'manager', 'Thảo Vy', 'KOC Campaign Lead', 'Growth & KOC', 'TV', '#0E9F6E', '🔥', 'Booking 12.12 Live', 'online', 365, 1],
-    ['u-ducminh', 'ducminh@ekotech.io.vn', defaultPass, 'member', 'Đức Minh', 'Product Designer', 'Design Lab', 'ĐM', '#D97706', '🎨', 'Chỉnh UI Studio', 'online', 340, 1],
+    ['u-ducminh', 'ducminh@ekotech.io.vn', defaultPass, 'member', 'Đức Minh', 'Product Designer', 'Design Lab', 'ĐM', '#D97706', '🎨', 'Chỉnh bộ nhận diện chiến dịch', 'online', 340, 1],
     ['u-linhchi', 'linhchi@ekotech.io.vn', defaultPass, 'member', 'Linh Chi', 'HR & Operations', 'Vận hành', 'LC', '#7C3AED', '📋', 'Duyệt chi phí & Bảng công', 'online', 310, 1],
     ['u-guest', 'koc.linh@ekotech.io.vn', defaultPass, 'guest', 'Linh KOC Partner', 'CTV / KOC Đối tác', 'Đối tác ngoài', 'LK', '#475569', '🎬', 'Nhận brief 12.12', 'online', 120, 1],
   ];
   const insUser = db.prepare(`INSERT INTO users (id,email,password_hash,role_key,name,role,department,avatar_initials,avatar_color,vibe_emoji,vibe_text,status,xp,active) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   for (const u of users) insUser.run(...u);
+  // Demo accounts are made by the system itself, so their addresses count as checked.
+  db.prepare(`UPDATE users SET email_verified = 1 WHERE id IN (${users.map(() => '?').join(',')})`).run(...users.map((u) => u[0]));
   db.prepare("UPDATE users SET is_platform_admin = 1 WHERE id = 'u-minhanh' OR lower(email) = 'minhanh@ekotech.io.vn'").run();
 
-  // 3. Local Chunked Cloud Folders + Files (CAS SHA-256)
+  // 3. Thư mục và tệp mẫu
   const folders = [
     ['fld-root', null, 'Thư mục gốc EkoTech', 'team', 'u-minhanh', minsAgo(500)],
     ['fld-koc', 'fld-root', 'Chiến dịch KOC 12.12', 'guest', 'u-thaovy', minsAgo(450)],
@@ -3881,7 +3862,7 @@ export function seedIfEmpty() {
 
   const { poster, posterSvg } = seedLegacyChatFiles();
 
-  // Ingest real chunked files into Local CAS Cloud
+  // Tệp mẫu
   const sopMd = `# SOP Vận hành Chiến dịch KOC EkoTech (v1)\n\n## 1. Mục tiêu\nTriển khai chiến dịch Mega Live 12.12 với quy mô 150 KOCs đạt ROAS >= 3.5.\n\n## 2. Quy trình 4 bước\n- Bước 1: Lọc KOC theo GMV thực tế 30 ngày gần nhất.\n- Bước 2: Gửi hợp đồng điện tử & tạm ứng 50% qua /approve.\n- Bước 3: Kiểm duyệt kịch bản video trước 48h.\n- Bước 4: Tổng hợp đơn hàng thật và nghiệm thu trên EkoFlow.\n`;
   const sopIngested = ingestBufferAsFile(db, {
     name: 'SOP-Van-hanh-EkoTech.md',
@@ -3892,15 +3873,15 @@ export function seedIfEmpty() {
     change_note: 'Khởi tạo SOP chuẩn v1',
     visibility: 'team',
   });
-  // Add a second version to demonstrate instant version history out of the box!
+  // Phiên bản thứ hai của SOP
   ingestBufferAsFile(db, {
     file_id: sopIngested.file.id,
     name: 'SOP-Van-hanh-EkoTech.md',
     folder_id: 'fld-ops',
     mime_type: 'text/markdown',
-    buffer: Buffer.from(sopMd + '\n## 3. Lưu ý lưu trữ\nMọi tệp thiết kế gốc bắt buộc lưu trên EkoFlow Local Cloud.\n', 'utf8'),
+    buffer: Buffer.from(sopMd + '\n## 3. Lưu trữ\nMọi tệp thiết kế gốc cần được lưu trong thư mục Tài sản Thiết kế & Brand.\n', 'utf8'),
     owner_id: 'u-minhanh',
-    change_note: 'Bổ sung mục 3 lưu trữ Local Cloud',
+    change_note: 'Bổ sung mục 3 về lưu trữ tệp',
     visibility: 'team',
   });
 
@@ -3915,14 +3896,14 @@ export function seedIfEmpty() {
     visibility: 'guest',
   });
 
-  // Duplicate upload of identical CSV into Design folder to demonstrate real CAS Deduplication!
+  // Bản sao của danh sách booking cho team Design
   ingestBufferAsFile(db, {
     name: 'Ke-hoach-Booking-KOC-Q4-BanSao.csv',
     folder_id: 'fld-design',
     mime_type: 'text/csv',
     buffer: Buffer.from(csvData, 'utf8'),
     owner_id: 'u-ducminh',
-    change_note: 'Bản sao tham chiếu cho team Design (Dedup 0 byte)',
+    change_note: 'Bản sao cho team Design tham khảo',
     visibility: 'team',
   });
 
@@ -3933,7 +3914,7 @@ export function seedIfEmpty() {
     mime_type: 'image/png',
     buffer: pngBuf,
     owner_id: 'u-ducminh',
-    change_note: 'Banner PNG gốc cho trình chỉnh sửa ảnh',
+    change_note: 'Banner chiến dịch bản gốc',
     visibility: 'guest',
   });
 
@@ -3951,18 +3932,18 @@ export function seedIfEmpty() {
     name: 'Cau-hinh-EkoFlow.json',
     folder_id: 'fld-ops',
     mime_type: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ workspace: 'EkoTech Agency', chunkSizeBytes: 2097152, cas: 'sha256', rbac: ['admin', 'manager', 'member', 'guest'] }, null, 2), 'utf8'),
+    buffer: Buffer.from(JSON.stringify({ workspace: 'EkoTech Agency', timezone: 'Asia/Ho_Chi_Minh', language: 'vi' }, null, 2), 'utf8'),
     owner_id: 'u-giahuy',
-    change_note: 'Cấu hình hệ thống CAS & RBAC',
+    change_note: 'Thiết lập chung của công ty',
     visibility: 'team',
   });
 
   // 4. Channels (with guest visibility support)
   const channels = [
-    ['ch-general', 'Tổng hợp', 'tong-hop', 'channel', 'departments', 'public', 'Kênh thông báo toàn công ty EkoTech và tin nhanh mỗi ngày.', 'hash', 2, minsAgo(720)],
-    ['ch-koc', 'Chiến dịch KOC 12.12', 'chien-dich-koc', 'channel', 'projects', 'guest', 'Điều phối KOC, brief chiến dịch và tài nguyên 12.12 (CTV/KOC được phép truy cập).', 'hash', 1, minsAgo(600)],
-    ['ch-dev', 'Dev & Shipping', 'dev-shipping', 'channel', 'projects', 'public', 'Kỹ thuật hệ thống, CAS Cloud và phát hành tính năng.', 'code', 0, minsAgo(540)],
-    ['ch-design', 'Design Lab', 'design-lab', 'channel', 'departments', 'public', 'EkoTech Brand Kit v3.0, Key Visual và UI Studio.', 'palette', 0, minsAgo(480)],
+    ['ch-general', 'Tổng hợp', 'tong-hop', 'channel', 'departments', 'public', 'Kênh thông báo toàn công ty EkoTech và tin nhanh mỗi ngày.', 'hash', 0, minsAgo(720)],
+    ['ch-koc', 'Chiến dịch KOC 12.12', 'chien-dich-koc', 'channel', 'projects', 'guest', 'Điều phối KOC, brief chiến dịch và tài nguyên 12.12 (CTV/KOC được phép truy cập).', 'hash', 0, minsAgo(600)],
+    ['ch-dev', 'Dev & Shipping', 'dev-shipping', 'channel', 'projects', 'public', 'Trao đổi công việc của team kỹ thuật và lịch phát hành.', 'code', 0, minsAgo(540)],
+    ['ch-design', 'Design Lab', 'design-lab', 'channel', 'departments', 'public', 'Bộ nhận diện thương hiệu, Key Visual và các bản thiết kế đang làm.', 'palette', 0, minsAgo(480)],
     ['ch-standup', 'Daily Standup', 'daily-standup', 'channel', 'departments', 'public', 'Báo cáo nhanh mỗi sáng: Hôm qua / Hôm nay / Vướng mắc.', 'zap', 0, minsAgo(420)],
     ['dm-vy', 'Thảo Vy', 'dm-thao-vy', 'dm', 'dm', 'public', 'Trao đổi trực tiếp với Thảo Vy · KOC Campaign Lead', 'user', 0, minsAgo(300)],
     ['dm-huy', 'Gia Huy', 'dm-gia-huy', 'dm', 'dm', 'public', 'Trao đổi trực tiếp với Gia Huy · Tech Lead', 'user', 0, minsAgo(240)],
@@ -3973,59 +3954,28 @@ export function seedIfEmpty() {
   const insFile = db.prepare(`INSERT INTO files (id,original_name,stored_name,mime_type,size_bytes,category,url,uploader_id,channel_id,compressed,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
   insFile.run(poster.id, poster.original_name, poster.stored_name, poster.mime_type, poster.size_bytes, poster.category, poster.url, 'u-ducminh', 'ch-koc', 0, minsAgo(95));
 
-  const pollOptions = [
-    { id: 'opt-1', text: '14:00 Thứ 6 — Chốt thiết kế Local Cloud', votes: ['u-minhanh', 'u-thaovy'] },
-    { id: 'opt-2', text: '09:30 Thứ 7 — Review chiến dịch 12.12', votes: ['u-giahuy'] },
-  ];
   db.prepare(`INSERT INTO approvals (id,type,title,requester_id,amount_vnd,date_range,reason,status,decided_by,decided_at,channel_id,message_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run('app-01', 'expense', 'Tạm ứng booking 15 KOC Beauty đợt 12.12', 'u-thaovy', 28500000, '28/11 - 12/12/2026', 'Đặt cọc 50% cho 15 KOC chủ lực kênh TikTok Shop.', 'pending', null, null, 'ch-koc', 'msg-koc-2', minsAgo(55));
+    .run('app-01', 'expense', 'Tạm ứng booking 15 KOC Beauty đợt 12.12', 'u-thaovy', 28500000, '28/11 - 12/12/2026', 'Đặt cọc 50% cho 15 KOC chủ lực kênh TikTok Shop.', 'pending', null, null, 'ch-koc', null, minsAgo(55));
   db.prepare(`INSERT INTO approvals (id,type,title,requester_id,amount_vnd,date_range,reason,status,decided_by,decided_at,channel_id,message_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run('app-02', 'leave', 'Xin nghỉ phép chiều thứ 6 (khám sức khỏe)', 'u-ducminh', 0, '27/11/2026 (13:30 - 17:30)', 'Đã bàn giao file PNG & SVG lên Local Cloud.', 'pending', null, null, 'ch-general', null, minsAgo(140));
+    .run('app-02', 'leave', 'Xin nghỉ phép chiều thứ 6 (khám sức khỏe)', 'u-ducminh', 0, '27/11/2026 (13:30 - 17:30)', 'Đã bàn giao file PNG & SVG cho Thảo Vy.', 'pending', null, null, 'ch-general', null, minsAgo(140));
 
-  db.prepare(`INSERT INTO polls (id,question,options_json,anonymous,multi_select,creator_id,channel_id,message_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)`)
-    .run('poll-01', 'Team chốt khung giờ họp Review Local Cloud & chiến dịch 12.12?', JSON.stringify(pollOptions), 0, 0, 'u-minhanh', 'ch-general', 'msg-gen-2', minsAgo(45));
-
-  const insMsg = db.prepare(`INSERT INTO messages (id,channel_id,sender_id,content,reply_to_id,card_type,card_payload_json,attachments_json,reactions_json,is_pinned,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
-  insMsg.run('msg-gen-1', 'ch-general', 'u-minhanh', 'EkoFlow v2.0 Phase 1 đã kích hoạt: Giao diện Studio sắc gọn, phân quyền RBAC thực thi tại backend và Local Chunked Cloud băm SHA-256 chống trùng lặp.', null, null, null, '[]', JSON.stringify({ '👍': ['u-giahuy', 'u-thaovy'] }), 1, minsAgo(110));
-  insMsg.run('msg-gen-2', 'ch-general', 'u-minhanh', 'Mọi người vote nhanh khung giờ họp Review cuối tuần:', null, 'poll', JSON.stringify({
-    pollId: 'poll-01',
-    question: 'Team chốt khung giờ họp Review Local Cloud & chiến dịch 12.12?',
-    options: pollOptions,
-    anonymous: false,
-    multiSelect: false,
-  }), '[]', '{}', 0, minsAgo(45));
-
-  insMsg.run('msg-koc-1', 'ch-koc', 'u-ducminh', 'Đã đẩy Key Visual chiến dịch 12.12 lên kênh và Local Cloud.', null, null, null, JSON.stringify([poster]), JSON.stringify({ '🔥': ['u-thaovy'] }), 1, minsAgo(95));
-  insMsg.run('msg-koc-2', 'ch-koc', 'u-thaovy', 'Xin duyệt nhanh khoản tạm ứng booking 15 KOC Beauty đợt 12.12:', null, 'approval', JSON.stringify({
-    approvalId: 'app-01',
-    type: 'expense',
-    title: 'Tạm ứng booking 15 KOC Beauty đợt 12.12',
-    amountVnd: 28500000,
-    dateRange: '28/11 - 12/12/2026',
-    reason: 'Đặt cọc 50% cho 15 KOC chủ lực kênh TikTok Shop.',
-    status: 'pending',
-    requesterId: 'u-thaovy',
-  }), '[]', '{}', 0, minsAgo(55));
-  insMsg.run('msg-dev-1', 'ch-dev', 'u-giahuy', 'Đã hoàn thiện CAS Chunk Store (SHA-256 2MB/chunk, HTTP 206 Range Streaming, Versioning & Garbage Collection).', null, null, null, '[]', '{}', 0, minsAgo(35));
-
-  db.prepare('UPDATE channels SET pinned_message_id = ? WHERE id = ?').run('msg-gen-1', 'ch-general');
-  db.prepare('UPDATE channels SET pinned_message_id = ? WHERE id = ?').run('msg-koc-1', 'ch-koc');
+  // No sample chat messages: a new workspace starts with empty channels.
 
   // 5. Tasks, Docs, Checkins, Kudos, Deals, OKRs, Skills
   const tasks = [
-    ['task-01', 'Chốt hợp đồng 15 KOC Beauty chiến dịch 12.12', 'Kiểm tra KPI view tối thiểu và lịch air video.', 'in_progress', 'urgent', 'u-thaovy', '2026-11-28', ['KOC', '12.12'], [{ id: 's1', text: 'Gửi brief sản phẩm', done: true }, { id: 's2', text: 'Ký phụ lục hợp đồng', done: false }], 'ch-koc', 'msg-koc-1', 4, 1],
-    ['task-02', 'Kiểm thử CAS Chunked Upload >100MB qua LAN', 'Xác minh dedup SHA-256 và HTTP 206 Range streaming.', 'in_progress', 'high', 'u-giahuy', '2026-11-29', ['Cloud', 'Backend'], [{ id: 's1', text: 'SHA-256 2MB chunking', done: true }, { id: 's2', text: 'Range 206 streaming', done: true }], 'ch-dev', 'msg-dev-1', 5, 2],
-    ['task-03', 'Hoàn thiện UI Studio & Responsive Mobile Shell', 'Loại bỏ blur/orb, chuẩn 3-pane Desktop + Mobile Pill Bar.', 'done', 'high', 'u-ducminh', '2026-11-27', ['Design', 'Mobile'], [{ id: 's1', text: 'Studio Light/Dark tokens', done: true }], 'ch-design', null, 3, 1],
+    ['task-01', 'Chốt hợp đồng 15 KOC Beauty chiến dịch 12.12', 'Kiểm tra KPI view tối thiểu và lịch air video.', 'in_progress', 'urgent', 'u-thaovy', '2026-11-28', ['KOC', '12.12'], [{ id: 's1', text: 'Gửi brief sản phẩm', done: true }, { id: 's2', text: 'Ký phụ lục hợp đồng', done: false }], 'ch-koc', null, 4, 1],
+    ['task-02', 'Kiểm tra tải lên tệp video dung lượng lớn', 'Thử tải lên và xem lại các tệp video trên 100MB, ghi lại lỗi nếu có.', 'in_progress', 'high', 'u-giahuy', '2026-11-29', ['Lưu trữ', 'Kiểm tra'], [{ id: 's1', text: 'Thử tải lên tệp 100MB', done: true }, { id: 's2', text: 'Thử xem lại video sau khi tải', done: true }], 'ch-dev', null, 5, 2],
+    ['task-03', 'Hoàn thiện bộ banner chiến dịch 12.12', 'Chốt kích thước banner cho TikTok Shop và Facebook, gửi bản cuối cho team KOC.', 'done', 'high', 'u-ducminh', '2026-11-27', ['Design', 'Banner'], [{ id: 's1', text: 'Banner TikTok Shop', done: true }], 'ch-design', null, 3, 1],
     ['task-04', 'Đối soát bảng công tháng 11 & chi phí KOC', 'Xuất báo cáo chi phí và chấm công cuối tháng.', 'todo', 'medium', 'u-linhchi', '2026-12-01', ['Ops', 'HR'], [], null, null, 4, 1],
   ];
   const insTask = db.prepare(`INSERT INTO tasks (id,title,description,status,priority,assignee_id,due_date,tags_json,subtasks_json,source_channel_id,source_message_id,estimate_hours,position,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   for (const t of tasks) insTask.run(t[0], t[1], t[2], t[3], t[4], t[5], t[6], JSON.stringify(t[7]), JSON.stringify(t[8]), t[9], t[10], t[11], t[12], minsAgo(200));
 
   db.prepare(`INSERT INTO docs (id,title,emoji,category,cover_gradient,blocks_json,author_id,updated_at,created_at) VALUES (?,?,?,?,?,?,?,?,?)`)
-    .run('doc-01', 'Sổ tay Vận hành EkoTech Studio', '📘', 'SOP', 'linear-gradient(135deg,#0B1F5C 0%,#0052FF 100%)', JSON.stringify([
+    .run('doc-01', 'Sổ tay Vận hành EkoTech', '📘', 'SOP', 'linear-gradient(135deg,#0B1F5C 0%,#0052FF 100%)', JSON.stringify([
       { id: 'b1', type: 'h1', text: 'Quy chuẩn vận hành nội bộ EkoTech' },
-      { id: 'b2', type: 'callout', text: 'Toàn bộ tệp nội bộ lưu tại Local Chunked Cloud (băm SHA-256, chống trùng lặp).' },
-      { id: 'b3', type: 'todo', text: 'Phân quyền theo ma trận Admin / Manager / Member / Guest.', checked: true },
+      { id: 'b2', type: 'callout', text: 'Tài liệu nội bộ của công ty được lưu ở mục Tài liệu và Kho tệp.' },
+      { id: 'b3', type: 'todo', text: 'Phân quyền cho từng nhóm: Quản trị, Quản lý, Thành viên, Khách.', checked: true },
     ]), 'u-minhanh', minsAgo(40), minsAgo(300));
 
   db.prepare('INSERT INTO checkins (id,user_id,mode,mood,checked_in_at,checked_out_at,streak_days) VALUES (?,?,?,?,?,?,?)')
@@ -4034,21 +3984,21 @@ export function seedIfEmpty() {
     .run('chk-02', 'u-giahuy', 'onsite', '💻', minsAgo(240), null, 21);
 
   db.prepare('INSERT INTO kudos (id,from_user_id,to_user_id,badge,message,xp_amount,created_at) VALUES (?,?,?,?,?,?,?)')
-    .run('kud-01', 'u-thaovy', 'u-giahuy', 'Ship thần tốc', 'Hoàn thành Local Chunked Cloud CAS đúng tiến độ!', 35, minsAgo(80));
+    .run('kud-01', 'u-thaovy', 'u-giahuy', 'Ship thần tốc', 'Chốt xong bộ tài liệu chiến dịch đúng tiến độ!', 35, minsAgo(80));
 
   db.prepare('INSERT INTO deals (id,brand_name,campaign_title,value_vnd,stage,owner_id,koc_count,deadline,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
     .run('deal-01', 'Aura Skincare VN', 'Mega Live 12.12 Serum Launch', 185000000, 'negotiation', 'u-thaovy', 35, '2026-12-02', minsAgo(300));
 
   db.prepare('INSERT INTO okrs (id,objective,owner_dept,quarter,key_results_json,updated_at) VALUES (?,?,?,?,?,?)')
-    .run('okr-01', 'Vận hành 100% dữ liệu nội bộ trên EkoFlow Local Cloud', 'Engineering & Ops', 'Q4 2026', JSON.stringify([
-      { id: 'kr1', title: 'Tỷ lệ chống trùng lặp chunk (Dedup) >= 25%', progress: 78, target: '25%' },
-      { id: 'kr2', title: '100% tài liệu & ảnh chiến dịch có versioning', progress: 92, target: '100%' },
+    .run('okr-01', 'Đưa toàn bộ tài liệu nội bộ lên EkoFlow', 'Engineering & Ops', 'Q4 2026', JSON.stringify([
+      { id: 'kr1', title: 'Giảm 25% số tệp trùng lặp trong kho tệp', progress: 78, target: '25%' },
+      { id: 'kr2', title: '100% tài liệu và ảnh chiến dịch có bản lưu theo lần sửa', progress: 92, target: '100%' },
     ]), minsAgo(60));
 
   const skills = [
     ['approve', 'Phê duyệt nhanh', '/approve', 'Vận hành', 'Tạo phiếu xin nghỉ phép, tạm ứng hoặc duyệt chi ngay trong chat.', 'check-circle', '#0052FF', 1, 24],
-    ['task', 'Giao việc tức thì', '/task', 'Dự án', 'Biến câu chat thành Task có người phụ trách và deadline.', 'list-todo', '#0E9F6E', 1, 41],
-    ['poll', 'Bình chọn nhóm', '/poll', 'Cộng tác', 'Tạo khảo sát nhanh có thanh % cập nhật real-time.', 'bar-chart-2', '#D97706', 1, 18],
+    ['task', 'Giao việc', '/task', 'Dự án', 'Biến câu chat thành công việc có người phụ trách và hạn chót.', 'list-todo', '#0E9F6E', 1, 41],
+    ['poll', 'Bình chọn nhóm', '/poll', 'Cộng tác', 'Tạo khảo sát nhanh và xem tỷ lệ bình chọn ngay trong kênh.', 'bar-chart-2', '#D97706', 1, 18],
     ['standup', 'Daily Standup', '/standup', 'Agile', 'Báo cáo Hôm qua / Hôm nay / Vướng mắc gửi vào #daily-standup.', 'zap', '#0052FF', 1, 37],
     ['checkin', 'Chấm công', '/checkin', 'Nhân sự', 'Check-in Onsite/WFH và theo dõi giờ làm việc.', 'clock', '#0E9F6E', 1, 52],
     ['kudos', 'Ghi nhận Kudos', '/kudos', 'Văn hóa', 'Tuyên dương đồng đội và cộng điểm XP.', 'award', '#D97706', 1, 29],
@@ -4056,7 +4006,7 @@ export function seedIfEmpty() {
     ['doc', 'Tài liệu & SOP', '/doc', 'Tri thức', 'Tạo nhanh SOP và chia sẻ vào kênh chat.', 'file-text', '#0052FF', 1, 22],
     ['huddle', 'Họp nhanh Huddle', '/huddle', 'Giao tiếp', 'Mở thanh thoại nhanh ngay trên kênh.', 'headphones', '#7C3AED', 1, 19],
     ['remind', 'Nhắc việc', '/remind', 'Cá nhân', 'Đặt lịch nhắc nhở nhanh.', 'bell', '#DC2626', 1, 14],
-    ['vault', 'Local Cloud CAS', '/vault', 'Lưu trữ', 'Mở kho Local Cloud băm chunk SHA-256.', 'hard-drive', '#0B1F5C', 1, 33],
+    ['vault', 'Kho tệp', '/vault', 'Lưu trữ', 'Mở kho tệp của công ty.', 'hard-drive', '#0B1F5C', 1, 33],
     ['okr', 'OKR Quý', '/okr', 'Chiến lược', 'Theo dõi mục tiêu công ty.', 'target', '#0E9F6E', 1, 11],
   ];
   const insSkill = db.prepare(`INSERT INTO skills_config (key,name,slash_cmd,category,description,icon,accent,enabled,usage_count) VALUES (?,?,?,?,?,?,?,?,?)`);
@@ -4067,7 +4017,7 @@ export function seedIfEmpty() {
     action: 'system.bootstrap',
     target_type: 'cloud',
     target_id: 'ekoflow-v2',
-    detail: { note: 'Khởi tạo EkoFlow v2.0 với Local Chunked Cloud & RBAC' },
+    detail: { note: 'Khởi tạo không gian làm việc EkoTech' },
   });
 }
 
@@ -4087,7 +4037,7 @@ export function ensurePhase2Seed() {
   const botCh = db.prepare('SELECT id FROM channels WHERE id = ?').get('dm-ekobot');
   if (!botCh) {
     db.prepare(`INSERT INTO channels (id,name,slug,type,folder,visibility,description,icon,unread_count,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`)
-      .run('dm-ekobot', 'EkoBot Trợ lý', 'dm-ekobot', 'dm', 'dm', 'public', 'Trợ lý nội bộ truy vấn Local Cloud, Tasks, Chấm công & Tóm tắt kênh.', 'bot', 0, now);
+      .run('dm-ekobot', 'EkoBot Trợ lý', 'dm-ekobot', 'dm', 'dm', 'public', 'Trợ lý nội bộ giúp tra cứu tệp, công việc, chấm công và tóm tắt kênh.', 'bot', 0, now);
     db.prepare(`INSERT INTO messages (id,channel_id,sender_id,content,msg_type,card_type,card_payload_json,attachments_json,cloud_files_json,mentions_json,reactions_json,is_pinned,is_urgent,recalled,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .run(
         'msg-bot-welcome',
@@ -4097,13 +4047,13 @@ export function ensurePhase2Seed() {
         'bot',
         'bot',
         JSON.stringify({
-          title: 'EkoBot đã sẵn sàng hỗ trợ',
-          summary: 'Hãy hỏi tôi bất kỳ thông tin vận hành nào hoặc bấm nhanh một lệnh bên dưới:',
+          title: 'EkoBot',
+          summary: 'Bạn có thể bấm một lệnh bên dưới hoặc gõ trực tiếp:',
           items: [
-            '@bot thống kê cloud — Xem dung lượng & tỷ lệ tiết kiệm Dedup',
-            '@bot ai chưa chấm công — Kiểm tra điểm danh hôm nay',
-            '@bot việc cần làm — Xem các task đang mở & khẩn cấp',
-            '@bot tạo task <tên việc> — Tạo nhanh task lên Kanban',
+            '@bot thống kê cloud — Xem dung lượng kho tệp đã dùng',
+            '@bot ai chưa chấm công — Xem ai chưa chấm công hôm nay',
+            '@bot việc cần làm — Xem các việc đang mở và việc khẩn',
+            '@bot tạo task <tên việc> — Tạo nhanh một công việc mới',
           ],
           actions: [
             { label: 'Thống kê Cloud', cmd: '@bot thống kê cloud' },
@@ -4251,7 +4201,7 @@ export function ensurePhase3Seed() {
   const projCount = db.prepare('SELECT COUNT(*) as c FROM task_projects').get()?.c || 0;
   if (projCount === 0) {
     const insProj = db.prepare('INSERT INTO task_projects (id,name,code,color,owner_id,description,created_at) VALUES (?,?,?,?,?,?,?)');
-    insProj.run('proj-ekotech', 'EkoFlow Workspace v2', 'EKO', '#0052FF', 'u-minhanh', 'Phát triển nền tảng nội bộ EkoTech All-in-One', now);
+    insProj.run('proj-ekotech', 'Công cụ nội bộ EkoTech', 'EKO', '#0052FF', 'u-minhanh', 'Các việc chung của công ty: lưu trữ, thiết kế và vận hành', now);
     insProj.run('proj-koc', 'Chiến dịch KOC Q4', 'KOC', '#0B1F5C', 'u-thaovy', 'Vận hành booking KOC & Media Kit Q4', now);
     insProj.run('proj-ops', 'Vận hành SME & HR', 'OPS', '#10B981', 'u-minhanh', 'Chấm công, tính lương và quy trình SOP nội bộ', now);
 
@@ -4271,14 +4221,14 @@ export function ensurePhase3Seed() {
     const cmtCount = db.prepare('SELECT COUNT(*) as c FROM task_comments').get()?.c || 0;
     if (cmtCount === 0) {
       db.prepare('INSERT INTO task_comments (id,task_id,user_id,content,created_at) VALUES (?,?,?,?,?)')
-        .run('tcmt-seed-1', firstTask.id, 'u-minhanh', 'Team kiểm tra checklist và đính kèm file thiết kế từ Cloud nhé.', now);
+        .run('tcmt-seed-1', firstTask.id, 'u-minhanh', 'Team kiểm tra checklist và đính kèm file thiết kế nhé.', now);
       db.prepare('INSERT INTO task_comments (id,task_id,user_id,content,created_at) VALUES (?,?,?,?,?)')
-        .run('tcmt-seed-2', firstTask.id, 'u-giahuy', 'Đã cập nhật API và verify local CAS ổn định.', now);
+        .run('tcmt-seed-2', firstTask.id, 'u-giahuy', 'Đã thử lại việc tải tệp lớn, chạy ổn định.', now);
     }
     const logCount = db.prepare('SELECT COUNT(*) as c FROM task_time_logs').get()?.c || 0;
     if (logCount === 0) {
       db.prepare('INSERT INTO task_time_logs (id,task_id,user_id,started_at,ended_at,duration_minutes,note,created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .run('tlog-seed-1', firstTask.id, 'u-giahuy', '2026-11-26T09:00:00+07:00', '2026-11-26T10:35:00+07:00', 95, 'Code core & review spec', now);
+        .run('tlog-seed-1', firstTask.id, 'u-giahuy', '2026-11-26T09:00:00+07:00', '2026-11-26T10:35:00+07:00', 95, 'Kiểm tra và ghi lại kết quả', now);
       db.prepare('UPDATE tasks SET actual_minutes = 95 WHERE id = ?').run(firstTask.id);
     }
   }
@@ -4321,15 +4271,14 @@ export function ensurePhase3Seed() {
     const insDoc = db.prepare('INSERT INTO docs (id,title,emoji,category,cover_gradient,blocks_json,author_id,updated_at,created_at,doc_type,folder,tags_json,pinned,cloud_files_json,current_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     insDoc.run(
       'note-daily-standup',
-      'Ghi chú giao ban Sprint Q4',
+      'Ghi chú giao ban tuần Q4',
       '📝',
       'Quick Note',
       'linear-gradient(135deg,#0B1F5C 0%,#0052FF 100%)',
       JSON.stringify([
         { id: 'nb1', type: 'h2', text: 'Mục tiêu chốt tuần' },
         { id: 'nb2', type: 'todo', text: 'Chốt bảng công tháng 11 & xuất CSV gửi kế toán', done: false },
-        { id: 'nb3', type: 'todo', text: 'Kiểm tra dung lượng CAS Cloud trước khi onboard 3 KOC mới', done: true },
-        { id: 'nb4', type: 'callout', text: 'Ghi chú có thể bấm "→ Task" ngay trên từng checklist để đẩy vào Kanban!' },
+        { id: 'nb3', type: 'todo', text: 'Kiểm tra dung lượng kho tệp trước khi nhận thêm 3 KOC mới', done: true },
       ]),
       'u-minhanh',
       now,
@@ -4348,8 +4297,8 @@ export function ensurePhase3Seed() {
       'Quick Note',
       'linear-gradient(135deg,#0052FF 0%,#2563EB 100%)',
       JSON.stringify([
-        { id: 'nk1', type: 'p', text: 'Tập trung góc quay Studio Desk thực tế, tránh hiệu ứng cầu vồng.' },
-        { id: 'nk2', type: 'todo', text: 'Quay demo tính năng băm file SHA-256 trên LAN nội bộ', done: false },
+        { id: 'nk1', type: 'p', text: 'Tập trung góc quay bàn làm việc thực tế, hạn chế hiệu ứng màu mè.' },
+        { id: 'nk2', type: 'todo', text: 'Quay thử phần mở đầu 3 giây cho video review', done: false },
       ]),
       'u-thaovy',
       now,
@@ -4392,7 +4341,7 @@ export function ensureV3Seed() {
       JSON.stringify(['team@ekotech.io.vn']),
       '[]',
       '[Hợp đồng Q4] Xác nhận triển khai EkoFlow Workspace 50 seats',
-      'Chào Minh Anh và đội ngũ EkoTech,\n\nBên Haravan đã rà soát xong phụ lục hợp đồng gói Workspace Pro 50 nhân sự + Local CAS Cloud.\nĐề nghị team EkoTech phản hồi lịch onboarding buổi sáng Thứ 6 (09:30) và gửi kèm hóa đơn tạm ứng đợt 1.\n\nTrân trọng,\nQuốc Bảo',
+      'Chào Minh Anh và đội ngũ EkoTech,\n\nBên Haravan đã rà soát xong phụ lục hợp đồng gói Workspace Pro cho 50 nhân sự.\nĐề nghị team EkoTech phản hồi lịch onboarding buổi sáng Thứ 6 (09:30) và gửi kèm hóa đơn tạm ứng đợt 1.\n\nTrân trọng,\nQuốc Bảo',
       'Bên Haravan đã rà soát xong phụ lục hợp đồng gói Workspace Pro 50 nhân sự...',
       JSON.stringify(['Khách hàng', 'Hợp đồng']),
       '[]',
@@ -4410,7 +4359,7 @@ export function ensureV3Seed() {
       'VNPT Hóa đơn điện tử',
       JSON.stringify(['ketoan@ekotech.io.vn', 'minhanh@ekotech.io.vn']),
       '[]',
-      'Thông báo phát hành hóa đơn hạ tầng Cloud LAN T11/2026 (#INV-8821)',
+      'Thông báo phát hành hóa đơn internet văn phòng T11/2026 (#INV-8821)',
       'Kính gửi Công ty Cổ phần Công nghệ EkoTech,\n\nHóa đơn điện tử số #INV-8821 trị giá 6.850.000 VND cho gói băng thông doanh nghiệp tháng 11/2026 đã được phát hành.\nVui lòng kiểm tra và hạch toán trước ngày 30/11/2026.',
       'Hóa đơn điện tử số #INV-8821 trị giá 6.850.000 VND đã phát hành...',
       JSON.stringify(['Hóa đơn']),
@@ -4449,7 +4398,7 @@ export function ensureV3Seed() {
       JSON.stringify(['all@ekotech.io.vn']),
       '[]',
       'Chốt bảng công tháng 11 & quy định OT cuối tuần',
-      'Thân gửi toàn thể thành viên EkoTech,\n\nMọi đơn xin nghỉ phép hoặc đăng ký OT tháng 11 cần được Manager duyệt trước 17:00 ngày 29/11 để hệ thống tự động đồng bộ sang bảng lương CSV.',
+      'Thân gửi toàn thể thành viên EkoTech,\n\nMọi đơn xin nghỉ phép hoặc đăng ký OT tháng 11 cần được Manager duyệt trước 17:00 ngày 29/11 để kịp chốt bảng lương.',
       'Mọi đơn xin nghỉ phép hoặc đăng ký OT tháng 11 cần duyệt trước 17:00...',
       JSON.stringify(['Nội bộ', 'HR']),
       '[]',
@@ -4468,7 +4417,7 @@ export function ensureV3Seed() {
       JSON.stringify(['partnership@haravan-demo.vn']),
       '[]',
       'Re: [Hợp đồng Q4] Xác nhận triển khai EkoFlow Workspace 50 seats',
-      'Chào anh Bảo,\n\nEkoTech đã nhận được phụ lục hợp đồng. Team kỹ thuật sẽ chuẩn bị môi trường Local CAS + Mail nội bộ sẵn sàng trước 09:30 Thứ 6.\n\nTrân trọng,\nMinh Anh',
+      'Chào anh Bảo,\n\nEkoTech đã nhận được phụ lục hợp đồng. Team kỹ thuật sẽ chuẩn bị tài khoản và dữ liệu cho buổi onboarding trước 09:30 Thứ 6.\n\nTrân trọng,\nMinh Anh',
       'EkoTech đã nhận được phụ lục hợp đồng. Team kỹ thuật sẽ chuẩn bị sẵn sàng...',
       JSON.stringify(['Khách hàng']),
       '[]',
@@ -4486,9 +4435,9 @@ export function ensureV3Seed() {
       'Minh Anh',
       JSON.stringify(['all@ekotech.io.vn']),
       '[]',
-      '[Nháp] Thông báo nâng cấp EkoFlow v3.0 Super App',
-      'Chào cả nhà,\n\nTừ tuần này chúng ta chính thức chuyển sang sử dụng EkoFlow v3.0 tích hợp EkoMail, EkoSheet và EkoBase ngay trong cùng một không gian làm việc.',
-      'Từ tuần này chúng ta chính thức chuyển sang sử dụng EkoFlow v3.0...',
+      '[Nháp] Thông báo bắt đầu dùng EkoFlow cho toàn công ty',
+      'Chào cả nhà,\n\nTừ tuần này cả công ty sẽ dùng EkoFlow để trao đổi, quản lý công việc, bảng tính và email.',
+      'Từ tuần này cả công ty sẽ dùng EkoFlow để trao đổi...',
       JSON.stringify(['Nội bộ']),
       '[]',
       1,
@@ -4499,7 +4448,7 @@ export function ensureV3Seed() {
     );
   }
 
-  // 2. Seed Lark Sheets (Spreadsheets)
+  // 2. Bảng tính mẫu
   const sheetCount = db.prepare('SELECT COUNT(*) as c FROM spreadsheets').get()?.c || 0;
   if (sheetCount === 0) {
     const insSheet = db.prepare('INSERT INTO spreadsheets (id,title,folder,owner_id,tabs_json,updated_at,created_at) VALUES (?,?,?,?,?,?,?)');
@@ -4579,7 +4528,7 @@ export function ensureV3Seed() {
     );
     insSheet.run(
       'sheet-ops-t11',
-      'Dự toán Vận hành & Hạ tầng T11',
+      'Dự toán Vận hành T11',
       'Tài chính & KPI',
       'u-minhanh',
       JSON.stringify([
@@ -4592,7 +4541,7 @@ export function ensureV3Seed() {
             C1: { v: 'Dự kiến', bold: true, bg: '#F3F2EE', align: 'right' },
             D1: { v: 'Thực chi', bold: true, bg: '#F3F2EE', align: 'right' },
             E1: { v: 'Chênh lệch', bold: true, bg: '#F3F2EE', align: 'right' },
-            A2: { v: 'Máy chủ Local NAS & Backup' },
+            A2: { v: 'Máy tính & thiết bị văn phòng' },
             B2: { v: 'Tech' },
             C2: { v: '12000000', fmt: 'vnd', align: 'right' },
             D2: { v: '11200000', fmt: 'vnd', align: 'right' },
@@ -4619,7 +4568,7 @@ export function ensureV3Seed() {
     );
   }
 
-  // 3. Seed Lark Base (Bitable Tables & Records)
+  // 3. Bảng dữ liệu mẫu
   const baseCount = db.prepare('SELECT COUNT(*) as c FROM base_tables').get()?.c || 0;
   if (baseCount === 0) {
     const insTable = db.prepare('INSERT INTO base_tables (id,name,icon,description,fields_json,owner_id,created_at) VALUES (?,?,?,?,?,?,?)');
@@ -4627,7 +4576,7 @@ export function ensureV3Seed() {
 
     const crmFields = [
       { id: 'f_name', name: 'Khách hàng SME', type: 'text', width: 210 },
-      { id: 'f_pkg', name: 'Gói triển khai', type: 'single_select', width: 150, options: ['Workspace Pro', 'EkoCloud LAN', 'KOC Campaign', 'Enterprise Custom'] },
+      { id: 'f_pkg', name: 'Gói triển khai', type: 'single_select', width: 150, options: ['Workspace Pro', 'Workspace Plus', 'KOC Campaign', 'Gói theo yêu cầu'] },
       { id: 'f_status', name: 'Giai đoạn', type: 'single_select', width: 135, options: ['Tiềm năng', 'Báo giá', 'Đàm phán', 'Đã chốt'] },
       { id: 'f_val', name: 'Giá trị HĐ', type: 'currency_vnd', width: 145 },
       { id: 'f_owner', name: 'Phụ trách', type: 'person', width: 140 },
@@ -4640,8 +4589,8 @@ export function ensureV3Seed() {
     const crmRecords = [
       { f_name: 'Haravan Retail JSC', f_pkg: 'Workspace Pro', f_status: 'Đàm phán', f_val: 185000000, f_owner: 'u-minhanh', f_date: '2026-11-29', f_rating: 5, f_signed: false },
       { f_name: 'Coolmate Partner Ops', f_pkg: 'KOC Campaign', f_status: 'Đã chốt', f_val: 120000000, f_owner: 'u-thaovy', f_date: '2026-11-22', f_rating: 5, f_signed: true },
-      { f_name: 'Sapo Omni SME', f_pkg: 'EkoCloud LAN', f_status: 'Báo giá', f_val: 95000000, f_owner: 'u-giahuy', f_date: '2026-12-03', f_rating: 4, f_signed: false },
-      { f_name: 'MISA Cloud Studio', f_pkg: 'Enterprise Custom', f_status: 'Đã chốt', f_val: 240000000, f_owner: 'u-minhanh', f_date: '2026-11-18', f_rating: 5, f_signed: true },
+      { f_name: 'Sapo Omni SME', f_pkg: 'Workspace Plus', f_status: 'Báo giá', f_val: 95000000, f_owner: 'u-giahuy', f_date: '2026-12-03', f_rating: 4, f_signed: false },
+      { f_name: 'MISA Cloud Studio', f_pkg: 'Gói theo yêu cầu', f_status: 'Đã chốt', f_val: 240000000, f_owner: 'u-minhanh', f_date: '2026-11-18', f_rating: 5, f_signed: true },
       { f_name: 'FPT Smart Office Hub', f_pkg: 'Workspace Pro', f_status: 'Tiềm năng', f_val: 160000000, f_owner: 'u-ducminh', f_date: '2026-12-10', f_rating: 3, f_signed: false },
       { f_name: 'Biti’s Creator Lab', f_pkg: 'KOC Campaign', f_status: 'Báo giá', f_val: 88000000, f_owner: 'u-linhchi', f_date: '2026-12-05', f_rating: 4, f_signed: false },
     ];
@@ -4682,32 +4631,32 @@ export function ensureWave2Seed() {
     const pid = parentExists ? 'note-daily-standup' : (db.prepare('SELECT id FROM docs ORDER BY created_at ASC LIMIT 1').get()?.id || null);
     if (pid) {
       const blocks = [
-        { id: 'w2b1', type: 'h2', text: 'Chi tiết triển khai EkoDocs & EkoCalendar' },
+        { id: 'w2b1', type: 'h2', text: 'Chi tiết các việc cần làm trong tháng 11' },
         {
           id: 'w2b2',
           type: 'toggle',
-          text: 'Quy tắc dùng Slash (/) & Markdown',
+          text: 'Lưu ý khi làm việc với KOC',
           open: true,
-          childrenText: 'Gõ "/" ở bất kỳ dòng nào để chèn Bảng, Toggle, Callout, Code hoặc nhúng trực tiếp EkoBase.',
+          childrenText: 'Xác nhận lịch quay và kịch bản với KOC trước ít nhất 48 giờ.',
         },
         {
           id: 'w2b3',
           type: 'table',
-          text: 'Bảng tiến độ triển khai',
+          text: 'Bảng tiến độ',
           rows: [
             ['Hạng mục', 'Phụ trách', 'Trạng thái'],
-            ['CAS Cloud SHA-256', 'Gia Huy', 'Hoàn thành'],
-            ['EkoMail & EkoSheet', 'Minh Anh', 'Hoàn thành'],
-            ['EkoDocs & EkoCalendar', 'Cả team', 'Đang chạy'],
+            ['Kho tệp chiến dịch', 'Gia Huy', 'Hoàn thành'],
+            ['Email & bảng tính', 'Minh Anh', 'Hoàn thành'],
+            ['Tài liệu & lịch họp', 'Cả team', 'Đang làm'],
           ],
         },
-        { id: 'w2b4', type: 'todo', text: 'Kiểm thử kéo-thả block & chuyển Checklist sang Task', checked: false },
+        { id: 'w2b4', type: 'todo', text: 'Rà lại checklist và giao việc cho từng người', checked: false },
       ];
       db.prepare(
         'INSERT OR IGNORE INTO docs (id,title,emoji,category,cover_gradient,blocks_json,author_id,updated_at,created_at,doc_type,folder,tags_json,pinned,cloud_files_json,current_version,parent_id,full_width,show_cover) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
       ).run(
         'doc-child-checklist',
-        'Checklist triển khai chi tiết T11',
+        'Checklist công việc chi tiết T11',
         '🗂️',
         'Quick Note',
         'linear-gradient(135deg,#0B1F5C 0%,#3370FF 100%)',
@@ -4726,7 +4675,7 @@ export function ensureWave2Seed() {
         1,
       );
       db.prepare('INSERT OR IGNORE INTO doc_revisions (id,doc_id,version_num,title,blocks_json,editor_id,summary,created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .run('rev-doc-child-checklist-v1', 'doc-child-checklist', 1, 'Checklist triển khai chi tiết T11', JSON.stringify(blocks), 'u-minhanh', 'Khởi tạo trang con EkoDocs', now);
+        .run('rev-doc-child-checklist-v1', 'doc-child-checklist', 1, 'Checklist công việc chi tiết T11', JSON.stringify(blocks), 'u-minhanh', 'Phiên bản đầu tiên', now);
     }
   }
 
@@ -4734,7 +4683,7 @@ export function ensureWave2Seed() {
   db.prepare("UPDATE emails SET body = replace(replace(body, 'Lark Sheet', 'EkoSheet'), 'Lark Base', 'EkoBase') WHERE id = 'mail-6'").run();
   db.prepare("UPDATE docs SET blocks_json = replace(replace(replace(blocks_json, 'Notion & Lark Calendar', 'EkoDocs & EkoCalendar'), 'Lark Sheet', 'EkoSheet'), 'Lark Base', 'EkoBase') WHERE id = 'doc-child-checklist'").run();
   db.prepare("UPDATE docs SET blocks_json = replace(blocks_json, 'Notion Block', 'EkoDocs'), tags_json = replace(tags_json, '\"notion\"', '\"ekodocs\"') WHERE id = 'doc-child-checklist'").run();
-  db.prepare("UPDATE doc_revisions SET summary = 'Khởi tạo trang con EkoDocs', blocks_json = replace(replace(replace(blocks_json, 'Notion & Lark Calendar', 'EkoDocs & EkoCalendar'), 'Lark Sheet', 'EkoSheet'), 'Lark Base', 'EkoBase') WHERE id = 'rev-doc-child-checklist-v1'").run();
+  db.prepare("UPDATE doc_revisions SET summary = 'Phiên bản đầu tiên', blocks_json = replace(replace(replace(blocks_json, 'Notion & Lark Calendar', 'EkoDocs & EkoCalendar'), 'Lark Sheet', 'EkoSheet'), 'Lark Base', 'EkoBase') WHERE id = 'rev-doc-child-checklist-v1'").run();
 
   // 2. Seed EkoCalendar Events (2026-11)
   const calCount = db.prepare('SELECT COUNT(*) as c FROM calendar_events').get()?.c || 0;
@@ -4742,11 +4691,11 @@ export function ensureWave2Seed() {
     const insCal = db.prepare(
       'INSERT INTO calendar_events (id,title,description,event_date,start_time,end_time,event_type,room_or_link,attendees_json,creator_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
     );
-    insCal.run('cal-1', 'Họp giao ban Sprint EkoTech', 'Rà soát tiến độ tuần & điểm nghẽn kỹ thuật', '2026-11-27', '09:00', '09:45', 'meeting', 'Phòng họp A · Huddle', JSON.stringify(['u-minhanh', 'u-giahuy', 'u-thaovy', 'u-ducminh']), 'u-minhanh', now);
-    insCal.run('cal-2', 'Duyệt kịch bản KOC Q4', 'Chốt 4 clip TikTok unboxing & review Workspace', '2026-11-27', '14:00', '15:00', 'review', 'Studio B', JSON.stringify(['u-thaovy', 'u-linhchi']), 'u-thaovy', now);
-    insCal.run('cal-3', 'Onboarding Haravan 50 seats', 'Triển khai Local CAS Cloud & EkoMail cho khách B2B', '2026-11-28', '10:00', '11:30', 'client', 'Google Meet / EkoHuddle', JSON.stringify(['u-minhanh', 'u-giahuy']), 'u-minhanh', now);
+    insCal.run('cal-1', 'Họp giao ban tuần EkoTech', 'Rà soát tiến độ tuần và các việc đang vướng', '2026-11-27', '09:00', '09:45', 'meeting', 'Phòng họp A · Huddle', JSON.stringify(['u-minhanh', 'u-giahuy', 'u-thaovy', 'u-ducminh']), 'u-minhanh', now);
+    insCal.run('cal-2', 'Duyệt kịch bản KOC Q4', 'Chốt 4 clip TikTok unboxing và review sản phẩm', '2026-11-27', '14:00', '15:00', 'review', 'Studio B', JSON.stringify(['u-thaovy', 'u-linhchi']), 'u-thaovy', now);
+    insCal.run('cal-3', 'Onboarding Haravan 50 seats', 'Hướng dẫn đội ngũ của Haravan bắt đầu dùng EkoFlow', '2026-11-28', '10:00', '11:30', 'client', 'Google Meet / EkoHuddle', JSON.stringify(['u-minhanh', 'u-giahuy']), 'u-minhanh', now);
     insCal.run('cal-4', 'Chốt bảng công & lương tháng 11', 'Kiểm tra đi muộn, OT và duyệt đơn nghỉ phép', '2026-11-29', '16:00', '17:00', 'hr', 'Phòng Kế toán & HR', JSON.stringify(['u-minhanh', 'u-linhchi']), 'u-minhanh', now);
-    insCal.run('cal-5', 'Demo tổng duyệt EkoFlow v3.0', 'Chạy thử bản Desktop & Mobile toàn công ty', '2026-11-30', '15:00', '16:30', 'milestone', 'Hội trường EkoTech', JSON.stringify(['u-minhanh', 'u-giahuy', 'u-thaovy', 'u-ducminh', 'u-linhchi']), 'u-minhanh', now);
+    insCal.run('cal-5', 'Tổng duyệt Mega Live 12.12', 'Chạy thử toàn bộ kịch bản livestream với cả team', '2026-11-30', '15:00', '16:30', 'milestone', 'Hội trường EkoTech', JSON.stringify(['u-minhanh', 'u-giahuy', 'u-thaovy', 'u-ducminh', 'u-linhchi']), 'u-minhanh', now);
   }
   migrateLegacyCalendarEvents(db);
   ensureOrgMeetingRooms(db, 'org-ekotech');
@@ -4859,7 +4808,7 @@ export function ensureEnterpriseSeed() {
       'node-desk-minhanh',
       'org-ekotech',
       'u-minhanh',
-      'Workstation Win11 · Minh Anh (Tauri App)',
+      'Máy tính văn phòng · Minh Anh',
       'desktop',
       120 * 1024 * 1024 * 1024,
       64 * 1024 * 1024,
@@ -4872,7 +4821,7 @@ export function ensureEnterpriseSeed() {
       'node-mob-thaovy',
       'org-ekotech',
       'u-thaovy',
-      'iPhone 15 Pro · Thảo Vy (Capacitor App)',
+      'iPhone · Thảo Vy',
       'mobile',
       32 * 1024 * 1024 * 1024,
       48 * 1024 * 1024,
@@ -5041,7 +4990,7 @@ export function ensureEnterpriseV2Seed() {
       'org-ekotech',
       'Quy trình Xin nghỉ phép & Công tác',
       'leave',
-      'Tự động kiểm tra quỹ phép năm và đồng bộ bảng chấm công khi được duyệt.',
+      'Đơn nghỉ phép được quản lý trực tiếp duyệt, sau đó nhân sự xác nhận số ngày phép còn lại.',
       0,
       null,
       JSON.stringify([
@@ -5061,7 +5010,7 @@ export function ensureEnterpriseV2Seed() {
       'org-ekotech',
       'Giải trình Chấm công & Quên Check-in',
       'attendance_correction',
-      'Bổ sung giờ vào/ra thực tế và cập nhật lại trạng thái đi muộn trên Bảng công.',
+      'Bổ sung giờ vào/ra thực tế khi quên chấm công.',
       0,
       null,
       JSON.stringify([
@@ -5101,7 +5050,7 @@ export function ensureEnterpriseV2Seed() {
     const insSprint = db.prepare(
       'INSERT INTO task_sprints (id, org_id, project_id, name, goal, start_date, end_date, status, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
     );
-    insSprint.run('spr-q4-1', 'org-ekotech', 'proj-ekotech', 'Sprint 12 · Nền tảng Doanh nghiệp', 'Hoàn thiện đa công ty, phân quyền & quy trình phê duyệt', '2026-11-16', '2026-11-30', 'active', now);
+    insSprint.run('spr-q4-1', 'org-ekotech', 'proj-ekotech', 'Sprint 12 · Tài liệu & quy trình nội bộ', 'Hoàn thiện kho tệp, phân quyền và quy trình phê duyệt', '2026-11-16', '2026-11-30', 'active', now);
     insSprint.run('spr-q4-2', 'org-ekotech', 'proj-koc', 'Sprint Mega Live 12.12', 'Chốt 150 KOC & kiểm soát tiến độ sản xuất nội dung', '2026-11-23', '2026-12-12', 'active', now);
 
     db.prepare("UPDATE tasks SET sprint_id = 'spr-q4-1', story_points = 5, okr_id = 'okr-01' WHERE id = 'task-02'").run();
@@ -5152,8 +5101,6 @@ export function ensureEnterpriseV2Seed() {
     );
     insTopic.run('top-koc-brief', 'org-ekotech', 'ch-koc', 'Brief & Key Visual 12.12', '🎨', '#0052FF', 0, 1, 'u-thaovy', now);
     insTopic.run('top-koc-budget', 'org-ekotech', 'ch-koc', 'Tạm ứng & Hợp đồng KOC', '💰', '#0E9F6E', 0, 0, 'u-thaovy', now);
-    db.prepare("UPDATE messages SET topic_id = 'top-koc-brief' WHERE id = 'msg-koc-1' AND topic_id IS NULL").run();
-    db.prepare("UPDATE messages SET topic_id = 'top-koc-budget' WHERE id = 'msg-koc-2' AND topic_id IS NULL").run();
   }
 
   const tplCount = db.prepare('SELECT COUNT(*) as c FROM email_templates').get()?.c || 0;
@@ -5209,7 +5156,7 @@ export function ensureEnterpriseV2Seed() {
   const docCmtCount = db.prepare('SELECT COUNT(*) as c FROM doc_comments').get()?.c || 0;
   if (docCmtCount === 0 && db.prepare("SELECT id FROM docs WHERE id = 'doc-01'").get()) {
     db.prepare('INSERT INTO doc_comments (id, doc_id, block_id, user_id, content, resolved, resolved_by, created_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run('dcmt-01', 'doc-01', 'b2', 'u-giahuy', 'Đã cập nhật quy chuẩn phân quyền lưu trữ nội bộ cho toàn đội kỹ thuật.', 0, null, now);
+      .run('dcmt-01', 'doc-01', 'b2', 'u-giahuy', 'Đã cập nhật lại quy chuẩn lưu trữ tệp nội bộ cho cả team.', 0, null, now);
   }
 
   const linkCount = db.prepare('SELECT COUNT(*) as c FROM entity_links').get()?.c || 0;
@@ -5217,7 +5164,7 @@ export function ensureEnterpriseV2Seed() {
     const insLink = db.prepare(
       'INSERT OR IGNORE INTO entity_links (id, org_id, source_type, source_id, target_type, target_id, label, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?)',
     );
-    insLink.run('lnk-01', 'org-ekotech', 'doc', 'doc-01', 'task', 'task-02', 'Tài liệu tham chiếu kiểm thử', 'u-minhanh', now);
+    insLink.run('lnk-01', 'org-ekotech', 'doc', 'doc-01', 'task', 'task-02', 'Tài liệu tham khảo', 'u-minhanh', now);
     insLink.run('lnk-02', 'org-ekotech', 'doc', 'note-daily-standup', 'project', 'proj-ekotech', 'Biên bản giao ban dự án', 'u-minhanh', now);
   }
 
@@ -5553,8 +5500,8 @@ export function seedCleanProduction() {
   // 9. Slash Skills Catalog
   const skills = [
     ['approve', 'Phê duyệt nhanh', '/approve', 'Vận hành', 'Tạo phiếu xin nghỉ phép, tạm ứng hoặc duyệt chi ngay trong chat.', 'check-circle', '#0052FF', 1, 0],
-    ['task', 'Giao việc tức thì', '/task', 'Dự án', 'Biến câu chat thành Task có người phụ trách và deadline.', 'list-todo', '#0E9F6E', 1, 0],
-    ['poll', 'Bình chọn nhóm', '/poll', 'Cộng tác', 'Tạo khảo sát nhanh có thanh % cập nhật real-time.', 'bar-chart-2', '#D97706', 1, 0],
+    ['task', 'Giao việc', '/task', 'Dự án', 'Biến câu chat thành công việc có người phụ trách và hạn chót.', 'list-todo', '#0E9F6E', 1, 0],
+    ['poll', 'Bình chọn nhóm', '/poll', 'Cộng tác', 'Tạo khảo sát nhanh ngay trong kênh.', 'bar-chart-2', '#D97706', 1, 0],
     ['standup', 'Daily Standup', '/standup', 'Agile', 'Báo cáo Hôm qua / Hôm nay / Vướng mắc gửi vào kênh.', 'zap', '#0052FF', 1, 0],
     ['checkin', 'Chấm công', '/checkin', 'Nhân sự', 'Check-in Onsite/WFH và theo dõi giờ làm việc.', 'clock', '#0E9F6E', 1, 0],
     ['kudos', 'Ghi nhận Kudos', '/kudos', 'Văn hóa', 'Tuyên dương đồng đội và cộng điểm XP.', 'award', '#D97706', 1, 0],

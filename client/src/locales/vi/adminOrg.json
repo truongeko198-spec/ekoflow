@@ -1,7 +1,6 @@
 {
   "members": {
     "title": "Thành viên và Bộ phận",
-    "subtitle": "Cơ cấu phòng ban, phân quyền RBAC và cấp lại mật khẩu tài khoản.",
     "seatCounter": "{{used}} / {{max}} seats",
     "upgradePlan": "Nâng cấp gói",
     "addMember": "Thêm nhân sự",
@@ -18,7 +17,7 @@
     "table": {
       "member": "Nhân sự",
       "email": "Email",
-      "rbacRole": "Vai trò RBAC",
+      "rbacRole": "Vai trò",
       "status": "Trạng thái",
       "security": "Bảo mật"
     },
@@ -62,19 +61,16 @@
   },
   "groups": {
     "title": "Nhóm người dùng (User Groups)",
-    "subtitle": "Gom nhóm nhân sự theo dự án hoặc phân quyền nhanh.",
     "newNamePlaceholder": "Tên nhóm mới...",
     "newDescPlaceholder": "Mô tả...",
     "createBtn": "+ Tạo nhóm",
     "createdNotice": "Đã tạo nhóm người dùng mới",
     "createError": "Không thể tạo nhóm người dùng",
     "deleteError": "Không thể xóa nhóm người dùng",
-    "membersUpdateError": "Không thể cập nhật thành viên nhóm",
-    "defaultDescription": "Nhóm người dùng nội bộ"
+    "membersUpdateError": "Không thể cập nhật thành viên nhóm"
   },
   "rbac": {
-    "title": "Ma trận Phân quyền RBAC",
-    "subtitle": "Quản lý phạm vi thao tác của từng nhóm vai trò trong công ty.",
+    "title": "Ma trận phân quyền",
     "newRoleKeyPlaceholder": "Mã vai trò (vd: auditor)",
     "newRoleLabelPlaceholder": "Tên hiển thị (vd: Kiểm toán)",
     "noCloneOption": "Không sao chép quyền",
@@ -91,7 +87,7 @@
     "permissions": {
       "chatWrite": "Gửi tin nhắn Chat",
       "channelCreate": "Tạo kênh mới",
-      "cloudRead": "Xem Local Cloud",
+      "cloudRead": "Xem tệp Cloud",
       "cloudUpload": "Upload & Tạo tệp",
       "cloudEdit": "Sửa & Khôi phục bản",
       "cloudDelete": "Xóa tệp Cloud",
@@ -106,18 +102,15 @@
   },
   "security": {
     "title": "Bảo mật, Phiên đăng nhập & Audit Log",
-    "subtitle": "Quản lý chính sách truy cập tổ chức, thu hồi phiên từ xa và kiểm toán nhật ký thao tác.",
     "toggleOn": "Đang bật",
     "toggleOff": "Đã tắt",
     "policyUpdateError": "Không thể cập nhật chính sách bảo mật",
     "demoSwitch": {
       "title": "Cho phép chuyển nhanh tài khoản thử nghiệm (Demo Quick-Switch)",
-      "desc": "Tắt khi triển khai thực tế để bắt buộc xác thực Email + Mật khẩu.",
       "updatedNotice": "Đã cập nhật chính sách Demo Quick-Switch"
     },
     "minPassword": {
       "title": "Độ dài mật khẩu tối thiểu",
-      "desc": "Áp dụng khi đổi mật khẩu hoặc tạo nhân sự mới.",
       "updatedNotice": "Đã cập nhật chính sách độ dài mật khẩu",
       "charsOption": "{{count}} ký tự"
     },
@@ -127,20 +120,16 @@
       "disabledNotice": "Đã tắt {{name}}",
       "items": {
         "watermark_enabled": {
-          "title": "Hiển thị hình mờ (Watermark) tên nhân sự trên tài liệu",
-          "desc": "Gắn dấu mờ định danh người xem lên EkoDocs & Admin Console."
+          "title": "Hiển thị hình mờ (Watermark) tên nhân sự trên tài liệu"
         },
         "dlp_block_guest_download": {
-          "title": "Chặn tài khoản Khách tải tệp từ EkoDrive",
-          "desc": "Khách chỉ được xem trực tuyến, không thể tải xuống thiết bị cá nhân."
+          "title": "Chặn tài khoản Khách tải tệp từ EkoDrive"
         },
         "dlp_require_share_password": {
-          "title": "Bắt buộc đặt mật khẩu khi tạo liên kết chia sẻ ngoài",
-          "desc": "Từ chối tạo liên kết công khai nếu thiếu mật khẩu bảo vệ."
+          "title": "Bắt buộc đặt mật khẩu khi tạo liên kết chia sẻ ngoài"
         },
         "dlp_external_share_disabled": {
-          "title": "Tắt toàn bộ tính năng chia sẻ liên kết ra ngoài",
-          "desc": "Khóa tuyệt đối việc phát hành liên kết tải công khai cho người ngoài."
+          "title": "Tắt toàn bộ tính năng chia sẻ liên kết ra ngoài"
         }
       }
     },
@@ -159,16 +148,13 @@
   },
   "orgSettings": {
     "title": "Cài đặt thông tin Tổ chức",
-    "subtitle": "Hiển thị trên trang Đăng nhập, Profile và chứng từ xuất ra.",
     "defaultOrgName": "Tổ chức của bạn",
     "orgNameLabel": "Tên tổ chức",
     "orgPlanLabel": "Gói dịch vụ tổ chức",
-    "planManagedHint": "Gói và hạn mức do EkoTech thay đổi. Liên hệ EkoTech để nâng cấp.",
+    "planManagedHint": "Muốn nâng cấp gói, liên hệ EkoTech.",
     "defaultLocaleLabel": "Ngôn ngữ mặc định của tổ chức",
-    "defaultLocaleDesc": "Áp dụng cho thành viên trong tổ chức chưa tự chọn ngôn ngữ cá nhân.",
     "allowedDomainsLabel": "Tên miền email công ty được phép tham gia",
     "allowedDomainsPlaceholder": "VD: congty.vn, subsidiary.com (cách nhau bởi dấu phẩy)",
-    "allowedDomainsDesc": "Người dùng xác thực email thuộc các tên miền này có thể tự động vào hoặc gửi yêu cầu tham gia nhanh.",
     "domainJoinModeLabel": "Chế độ vào bằng tên miền công ty",
     "domainJoinModeApproval": "Tạo yêu cầu chờ Quản trị viên duyệt",
     "domainJoinModeAuto": "Tự động tham gia ngay (Auto-join)",
@@ -181,7 +167,7 @@
     "support": {
       "noticePrefix": "Thông báo từ EkoTech Support:",
       "title": "Hỗ trợ kỹ thuật EkoTech (Ủy quyền tạm thời)",
-      "desc": "Dữ liệu startup hoạt động hoàn toàn độc lập. Chỉ khi bạn mở ủy quyền 2 giờ, kỹ thuật EkoTech mới hỗ trợ chẩn đoán từ xa.",
+      "desc": "Chỉ khi bạn mở ủy quyền 2 giờ, kỹ thuật EkoTech mới chẩn đoán từ xa được.",
       "accessActiveBtn": "Đang mở ủy quyền · Bấm để thu hồi",
       "accessGrantBtn": "Cho EkoTech hỗ trợ (2 giờ)",
       "accessGrantedNotice": "Đã bật ủy quyền hỗ trợ EkoTech trong 2 giờ",
@@ -214,11 +200,10 @@
     "codeJoinModeApproval": "Gửi yêu cầu chờ Quản trị viên duyệt (khuyên dùng)",
     "codeJoinModeInviteOnly": "Chỉ nhận người qua lời mời",
     "codeJoinModeOpen": "Ai có mã cũng vào ngay",
-    "codeJoinModeDesc": "Lời mời gửi tới email hoặc số điện thoại luôn vào được ngay. Người đã ở trong công ty không bị ảnh hưởng."
+    "codeJoinModeDesc": "Lời mời gửi tới email hoặc số điện thoại luôn vào được ngay."
   },
   "invites": {
     "title": "Liên kết mời & Yêu cầu tham gia",
-    "subtitle": "Tạo mã/link mời có thời hạn và gán sẵn vai trò, hoặc phê duyệt người dùng xin vào tổ chức.",
     "roleLabel": "Vai trò mặc định",
     "emailLabel": "Email hoặc số điện thoại (tùy chọn)",
     "emailPlaceholder": "nguoidung@congty.vn hoặc 0912 345 678",
@@ -247,9 +232,7 @@
   },
   "storage": {
     "title": "Bộ nhớ nội bộ công ty ({{quota}})",
-    "subtitle": "Tổ chức của bạn hiện có {{quota}} dung lượng lưu trữ cho tài liệu, tệp đính kèm chat, mail và bản ghi cuộc họp.",
     "quotaTitle": "Hạn mức lưu trữ hiện tại: {{quota}}",
-    "quotaSubtitle": "Tính chung tệp Cloud, tệp đính kèm chat và bản ghi họp",
     "totalFilesLabel": "Tổng tệp đang lưu",
     "fileCount": "{{count}} tệp",
     "usedSpaceLabel": "Dung lượng đã dùng",

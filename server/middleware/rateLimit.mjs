@@ -57,3 +57,32 @@ export function createLoginRateLimiter({ windowMs = 10 * 60 * 1000, maxFailures 
 
   return { check, recordFailure, clearFailures };
 }
+
+// Per-user send limit (sliding window), e.g. chat messages: at most `max` in `windowMs`.
+// hit(key) records an attempt and returns null when allowed, or the seconds to wait.
+// Applies to everyone, admins included; EKOFLOW_DISABLE_RATE_LIMIT=1 turns it off (tests).
+export function createSendRateLimiter({ max = 20, windowMs = 10_000 } = {}) {
+  const hits = new Map();
+  const cleanup = setInterval(() => {
+    const cutoff = Date.now() - windowMs;
+    for (const [key, list] of hits) {
+      if (!list.length || list[list.length - 1] <= cutoff) hits.delete(key);
+    }
+  }, Math.max(windowMs, 30_000));
+  cleanup.unref?.();
+
+  function hit(key, now = Date.now()) {
+    if (process.env.EKOFLOW_DISABLE_RATE_LIMIT === '1' || !key) return null;
+    const cutoff = now - windowMs;
+    const list = (hits.get(key) || []).filter((t) => t > cutoff);
+    if (list.length >= max) {
+      hits.set(key, list);
+      return Math.max(1, Math.ceil((list[0] + windowMs - now) / 1000));
+    }
+    list.push(now);
+    hits.set(key, list);
+    return null;
+  }
+
+  return { hit };
+}

@@ -1,5 +1,7 @@
 import fs from 'node:fs';
+import { createSendRateLimiter } from './middleware/rateLimit.mjs';
 import { startDataRetention } from './utils/dataRetention.mjs';
+import { startOrphanChatFileSweep } from './utils/chatFileSweep.mjs';
 import { runDueChatReminders } from './utils/chatReminders.mjs';
 import { AUTO_DELETE_CHOICES, describeAutoDelete, runAutoDeleteMessages } from './utils/chatAutoDelete.mjs';
 import { compressResponses, staticCompressed } from './utils/httpCompression.mjs';
@@ -59,6 +61,7 @@ import {
 } from './db.mjs';
 import { handleBotReply, shouldTriggerBot } from './bot.mjs';
 import { decryptField, encryptField } from './cryptoVault.mjs';
+import { CHANNEL_SCAN_CAP, fieldEncryptionOn, filterRowsByDecryptedText } from './utils/encryptedMessageSearch.mjs';
 import {
   attachUser,
   DEFAULT_ROLES,
@@ -298,7 +301,7 @@ app.use(
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Chunk-Hash'],
-    exposedHeaders: ['X-Has-More', 'X-Next-Cursor'],
+    exposedHeaders: ['X-Has-More', 'X-Next-Cursor', 'X-Total-Count', 'X-Search-Scan-Capped'],
   }),
 );
 app.use(
@@ -1039,7 +1042,7 @@ app.post('/api/cloud/uploads/init', requirePermission(db, 'cloud:upload'), (req,
   } = req.body || {};
 
   if (!name?.trim() || !Array.isArray(chunk_hashes)) {
-    return res.status(400).json({ error: 'Thiếu thông tin tệp hoặc danh sách chunk_hashes' });
+    return res.status(400).json({ error: 'Thiếu thông tin tệp cần tải lên' });
   }
   const cleanFolderId = String(folder_id || 'fld-root').trim() || 'fld-root';
   if (cleanFolderId !== 'fld-root') {
@@ -1147,18 +1150,18 @@ app.put(
   (req, res) => {
     const sess = db.prepare('SELECT * FROM cloud_upload_sessions WHERE id = ?').get(req.params.sessionId);
     if (!sess || (sess.org_id || 'org-ekotech') !== getUserOrgId(req)) return res.status(404).json({ error: 'Không tìm thấy phiên upload' });
-    if (sess.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền tải chunk vào phiên upload này' });
+    if (sess.owner_id !== req.user.id) return res.status(403).json({ error: 'Bạn không có quyền tải lên phiên này' });
 
     const idx = Number(req.params.index);
     const expectedHashes = parseJson(sess.chunk_hashes_json, []);
     const expectedHash = expectedHashes[idx];
-    if (!expectedHash) return res.status(400).json({ error: 'Chỉ số chunk không hợp lệ' });
+    if (!expectedHash) return res.status(400).json({ error: 'Phần tải lên không hợp lệ' });
 
     const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || '');
     const actualHash = sha256(buf);
     const clientHeaderHash = req.headers['x-chunk-hash'];
     if (actualHash !== expectedHash || (clientHeaderHash && clientHeaderHash !== actualHash)) {
-      return res.status(400).json({ error: 'Hash SHA-256 của chunk không khớp — dữ liệu có thể bị lỗi' });
+      return res.status(400).json({ error: 'Dữ liệu tải lên bị lỗi, vui lòng thử lại' });
     }
 
     const stored = storeChunk(db, buf);
@@ -1183,7 +1186,7 @@ app.post('/api/cloud/uploads/:sessionId/complete', requirePermission(db, 'cloud:
   let actualSizeBytes = 0;
   for (const h of chunkHashes) {
     if (!chunkExists(h)) {
-      return res.status(400).json({ error: `Thiếu chunk ${h.slice(0, 8)} trên đĩa` });
+      return res.status(400).json({ error: `Tệp tải lên chưa đầy đủ, vui lòng thử lại` });
     }
     const chRow = db.prepare('SELECT size_bytes FROM cloud_chunks WHERE hash = ?').get(h);
     actualSizeBytes += Number(chRow?.size_bytes || 0);
@@ -1282,13 +1285,13 @@ function getOrgDlpPolicies(orgId) {
 app.get('/api/cloud/files/:id/content', requireAuth, (req, res) => {
   const orgId = getUserOrgId(req);
   const file = getOrgCloudFile(req.params.id, orgId);
-  if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
+  if (!file) return res.status(404).json({ error: 'Không tìm thấy tệp' });
   const level = cloudFileAccessLevel(db, file, req.user, orgId);
   if (level === null) {
     return res.status(403).json({ error: 'Bạn không có quyền xem tệp này' });
   }
   if (Number(file.trashed) === 1 && (req.user.role_key === 'guest' || level !== 'edit')) {
-    return res.status(404).json({ error: 'Không tìm thấy tệp trên Local Cloud' });
+    return res.status(404).json({ error: 'Không tìm thấy tệp' });
   }
   if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
     return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });
@@ -2847,9 +2850,13 @@ app.get('/api/channels/:id/messages', requireAuth, (req, res) => {
     let joinFts = '';
 
     const matchExpr = rawQ ? buildFtsMatchQuery(foldVietnameseText(rawQ)) : '';
+    // With field encryption the index only holds ciphertext: match on decrypted text instead.
+    const decryptScan = Boolean(rawQ) && fieldEncryptionOn();
     if (rawQ) {
       clauses.push('COALESCE(m.recalled, 0) = 0');
-      if (matchExpr) {
+      if (decryptScan) {
+        // text filter applied after decryption below
+      } else if (matchExpr) {
         joinFts = 'JOIN messages_fts f ON f.id = m.id';
         clauses.push('f.channel_id = ?');
         clauses.push('messages_fts MATCH ?');
@@ -2880,7 +2887,7 @@ app.get('/api/channels/:id/messages', requireAuth, (req, res) => {
     if (filter === 'pinned') clauses.push('COALESCE(m.is_pinned, 0) = 1');
     else if (filter === 'urgent') clauses.push('COALESCE(m.is_urgent, 0) = 1');
     else if (filter === 'mentions') {
-      clauses.push("(m.mentions_json LIKE ? OR m.mentions_json LIKE '%\"all\"%' OR lower(m.content) LIKE '%@all%')");
+      clauses.push("(m.mentions_json LIKE ? OR m.mentions_json LIKE '%\"all\"%')");
       params.push(`%"${req.user.id}"%`);
     }
 
@@ -2893,6 +2900,22 @@ app.get('/api/channels/:id/messages', requireAuth, (req, res) => {
     }
 
     const whereSql = clauses.join(' AND ');
+    if (decryptScan) {
+      const scanned = db
+        .prepare(`SELECT m.rowid, m.* FROM messages m WHERE ${whereSql} ORDER BY m.created_at DESC LIMIT ?`)
+        .all(...params, CHANNEL_SCAN_CAP);
+      const matches = filterRowsByDecryptedText(db, scanned, rawQ, () => ch.org_id || 'org-ekotech');
+      const effectiveLimit = parsedLimit > 0 ? parsedLimit : 100;
+      const pageRows = matches.slice(parsedOffset, parsedOffset + effectiveLimit);
+      const hasMore = matches.length > parsedOffset + effectiveLimit;
+      const list = pageRows.map(({ _plain, ...r }) => enrichMessageForUser(r, req.user.id));
+      res.setHeader('X-Total-Count', String(matches.length));
+      res.setHeader('X-Has-More', hasMore ? 'true' : 'false');
+      res.setHeader('X-Next-Cursor', hasMore && pageRows[pageRows.length - 1]?.created_at ? pageRows[pageRows.length - 1].created_at : '');
+      // Only the newest CHANNEL_SCAN_CAP messages were searched.
+      res.setHeader('X-Search-Scan-Capped', scanned.length >= CHANNEL_SCAN_CAP ? 'true' : 'false');
+      return res.json(list);
+    }
     const totalCount =
       db.prepare(`SELECT COUNT(*) as c FROM messages m ${joinFts} WHERE ${whereSql}`).get(...params)?.c || 0;
 
@@ -2975,6 +2998,13 @@ function messageTooLong(res, text) {
   return true;
 }
 
+// Besides a chat's own slow mode, one account can send at most MESSAGE_RATE_MAX messages per
+// MESSAGE_RATE_WINDOW_MS across all chats (admins too), so a script cannot flood the server.
+const messageSendLimiter = createSendRateLimiter({
+  max: Number(process.env.EKOFLOW_MESSAGE_RATE_MAX) || 20,
+  windowMs: Number(process.env.EKOFLOW_MESSAGE_RATE_WINDOW_MS) || 10_000,
+});
+
 app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), async (req, res) => {
   const channel = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
   if (!channel) return res.status(404).json({ error: 'Không tìm thấy kênh' });
@@ -3018,6 +3048,17 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     if (block && block.code === 'SLOW_MODE') {
       res.set('Retry-After', String(block.retry_after));
       return res.status(429).json(block);
+    }
+  }
+  {
+    const wait = messageSendLimiter.hit(req.user.id);
+    if (wait) {
+      res.set('Retry-After', String(wait));
+      return res.status(429).json({
+        error: `Bạn đang gửi tin quá nhanh, thử lại sau ${wait} giây`,
+        code: 'MESSAGE_RATE_LIMIT',
+        retry_after: wait,
+      });
     }
   }
   let resolvedTopicId = null;
@@ -3203,7 +3244,7 @@ app.patch('/api/messages/:id', requireAuth, (req, res) => {
     }
     if (existing.recalled && nextPinned) return res.status(400).json({ error: 'Không thể ghim tin nhắn đã thu hồi' });
     if (nextPinned) {
-      const pinnedCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE channel_id = ? AND is_pinned = 1').get(existing.channel_id)?.c || 0;
+      const pinnedCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE channel_id = ? AND is_pinned = 1 AND COALESCE(recalled, 0) = 0').get(existing.channel_id)?.c || 0;
       if (pinnedCount >= MAX_PINNED_PER_CHAT) {
         return res.status(400).json({ error: `Mỗi cuộc trò chuyện ghim tối đa ${MAX_PINNED_PER_CHAT} tin. Hãy bỏ ghim bớt.`, code: 'PIN_LIMIT' });
       }
@@ -3258,7 +3299,8 @@ app.post('/api/messages/:id/recall', requireAuth, (req, res) => {
           : 'Chỉ người gửi hoặc Quản trị nhóm mới có thể thu hồi',
     });
   }
-  db.prepare("UPDATE messages SET recalled = 1, content = 'Tin nhắn đã được thu hồi', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?")
+  // Recalling a message also unpins it.
+  db.prepare("UPDATE messages SET recalled = 1, is_pinned = 0, content = 'Tin nhắn đã được thu hồi', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?")
     .run(new Date().toISOString(), req.params.id);
   db.prepare('DELETE FROM message_edit_history WHERE message_id = ?').run(req.params.id);
   const rawUpdated = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(req.params.id);
@@ -3508,7 +3550,7 @@ app.delete('/api/messages/:id', requireAuth, (req, res) => {
   const replyCount = db.prepare('SELECT COUNT(*) AS c FROM messages WHERE thread_root_id = ?').get(existing.id)?.c || 0;
   if (replyCount > 0) {
     db.prepare(
-      "UPDATE messages SET recalled = 1, content = 'Tin nhắn đã bị xóa', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?",
+      "UPDATE messages SET recalled = 1, is_pinned = 0, content = 'Tin nhắn đã bị xóa', attachments_json = '[]', cloud_files_json = '[]', edited_at = ? WHERE id = ?",
     ).run(new Date().toISOString(), existing.id);
     db.prepare('DELETE FROM message_edit_history WHERE message_id = ?').run(existing.id);
     const tomb = db.prepare('SELECT rowid, * FROM messages WHERE id = ?').get(existing.id);
@@ -3596,7 +3638,31 @@ const THUMB_TYPES = new Set(['image/webp', 'image/jpeg', 'image/png']);
 // Pictures get a small preview; videos get a still frame shown before they play.
 const THUMB_PARENT_TYPES = /^(image\/(png|jpe?g|webp|avif|bmp|heic|heif)|video\/(mp4|webm|quicktime|ogg|x-matroska|3gpp))$/i;
 
-app.post('/api/upload', requirePermission(db, 'chat:write'), upload.array('files', 40), (req, res) => {
+// Checked before multer writes anything: a company that is already full, or a request whose
+// declared size would not fit, is refused without first putting up to 40 x 200 MB on disk.
+// The exact check on the received bytes still runs in the handler.
+function chatUploadQuotaPrecheck(req, res, next) {
+  let declared = Number(req.headers['content-length']);
+  if (!Number.isFinite(declared) || declared < 0) declared = 0;
+  try {
+    // Multipart framing adds a little to the body; allow for it so a file that exactly fits passes.
+    assertOrgStorageQuota(db, getUserOrgId(req), Math.max(0, declared - 64 * 1024));
+  } catch (err) {
+    if (err?.status === 413 || err?.status === 403) {
+      res.set('Connection', 'close');
+      return res.status(err.status).json({
+        error: err.message,
+        code: err.code,
+        quota_bytes: err.quota_bytes,
+        used_bytes: err.used_bytes,
+      });
+    }
+    return next(err);
+  }
+  next();
+}
+
+app.post('/api/upload', requirePermission(db, 'chat:write'), chatUploadQuotaPrecheck, upload.array('files', 40), (req, res) => {
   const channelId = req.body?.channel_id || null;
   const compressed = req.body?.compressed === 'true' || req.body?.compressed === '1' ? 1 : 0;
   const allUploaded = req.files || [];
@@ -5967,6 +6033,8 @@ app.post('/api/attendance/auto-close-stale', requireAuth, (req, res) => {
   res.json({ ok: true, now, closed });
 });
 
+const SELF_CHECKIN_MODES = ['onsite', 'wfh', 'remote'];
+
 app.post('/api/checkins/toggle', requireAuth, (req, res) => {
   const {
     mode = 'onsite',
@@ -5979,6 +6047,11 @@ app.post('/api/checkins/toggle', requireAuth, (req, res) => {
     photo_url = null,
     attendance_context = 'normal',
   } = req.body || {};
+  // Only ways of working are picked here. Leave ('leave', 'leave_half') counts as a paid day
+  // off in the timesheet, so it comes only from an approved leave request, never a self check-in.
+  if (!SELF_CHECKIN_MODES.includes(String(mode))) {
+    return res.status(400).json({ error: 'Hình thức chấm công không hợp lệ (tại văn phòng, tại nhà hoặc từ xa)', code: 'CHECKIN_MODE_INVALID' });
+  }
   const now = getEffectiveAttNowIso(req.body?.now);
   const clientIp = extractClientIp(req);
   const autoClosedCount = autoCloseStaleOpenShifts({ userId: req.user.id, nowIso: now });
@@ -9319,6 +9392,7 @@ app.delete('/api/calendar/:id', requireAuth, (req, res) => {
 // ===================== CHAT POWER: SCHEDULED SEND & TRANSLATE-AS-YOU-TYPE =====================
 
 const MAX_SCHEDULE_DAYS = 30;
+const MAX_PENDING_SCHEDULED_PER_USER = 100;
 
 function validateScheduledSendAt(raw, nowMs = Date.now()) {
   const str = String(raw || '').trim();
@@ -9474,6 +9548,17 @@ app.post('/api/channels/:id/scheduled', requirePermission(db, 'chat:write'), (re
   if (messageTooLong(res, content)) return;
   const checkAt = validateScheduledSendAt(req.body?.send_at);
   if (!checkAt.ok) return res.status(400).json({ error: checkAt.error });
+  // A cap on waiting messages, or one account could line up thousands to go out at the
+  // same minute and get round the per-person sending limit.
+  const pendingCount =
+    db.prepare("SELECT COUNT(*) AS c FROM scheduled_messages WHERE sender_id = ? AND status = 'pending'").get(req.user.id)?.c || 0;
+  if (pendingCount >= MAX_PENDING_SCHEDULED_PER_USER) {
+    return res.status(400).json({
+      error: `Bạn đã có ${MAX_PENDING_SCHEDULED_PER_USER} tin hẹn giờ đang chờ. Hãy gửi hoặc xóa bớt.`,
+      code: 'SCHEDULED_LIMIT',
+      max_pending: MAX_PENDING_SCHEDULED_PER_USER,
+    });
+  }
   const id = `sch-${uuid().slice(0, 8)}`;
   const now = new Date().toISOString();
   db.prepare('INSERT INTO scheduled_messages (id,channel_id,sender_id,content,send_at,status,created_at) VALUES (?,?,?,?,?,?,?)')
@@ -9485,13 +9570,18 @@ app.patch('/api/scheduled/:id', requireAuth, (req, res) => {
   const row = db.prepare("SELECT * FROM scheduled_messages WHERE id = ? AND status = 'pending'").get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Không tìm thấy tin nhắn hẹn giờ đang chờ' });
   const access = requireChannelAccess(db, req.user, row.channel_id, canAccessChannel);
-  if (row.sender_id !== req.user.id && (!access.ok || !hasPermission(db, req.user, '*'))) {
-    return res.status(access.ok ? 403 : 404).json({ error: access.ok ? 'Không có quyền' : 'Không tìm thấy tin nhắn hẹn giờ đang chờ' });
+  // Only the sender may change it: the message goes out under their name, so an admin who
+  // rewrote it would be putting words in someone else's mouth. Admins can still cancel it.
+  if (row.sender_id !== req.user.id) {
+    return res.status(access.ok ? 403 : 404).json({
+      error: access.ok ? 'Chỉ người hẹn giờ mới sửa được tin này' : 'Không tìm thấy tin nhắn hẹn giờ đang chờ',
+    });
   }
   if (!access.ok) return res.status(access.status).json({ error: access.error });
 
   const nextContent = req.body?.content !== undefined ? String(req.body.content).trim() : row.content;
   if (!nextContent) return res.status(400).json({ error: 'Nội dung tin nhắn không được trống' });
+  if (messageTooLong(res, nextContent)) return;
   let nextSendAt = row.send_at;
   if (req.body?.send_at !== undefined) {
     const checkAt = validateScheduledSendAt(req.body.send_at);
@@ -9600,7 +9690,7 @@ app.get('/api/search', requireAuth, (req, res) => {
   const q = String(req.query.q || '').trim();
   const type = String(req.query.type || 'all');
   const out = runUnifiedGlobalSearch(db, { req, qRaw: q, type });
-  res.json({ ...out.legacy, results: out.results });
+  res.json({ ...out.legacy, results: out.results, ...(out.message_scan_capped ? { message_scan_capped: true } : {}) });
 });
 
 if (DISABLE_PUBLIC_OPS) {
@@ -9662,6 +9752,15 @@ const activeIntervals = [];
 const LISTEN_HOST = String(process.env.EKOFLOW_HOST || '0.0.0.0').trim() || '0.0.0.0';
 startDataRetention(db, {
   firstDelayMs: Number(process.env.EKOFLOW_RETENTION_FIRST_DELAY_MS) || 60_000,
+});
+startOrphanChatFileSweep(db, {
+  uploadsDir: UPLOADS_DIR,
+  everyMs: Number(process.env.EKOFLOW_ORPHAN_SWEEP_MS) || 86400_000,
+  firstDelayMs: Number(process.env.EKOFLOW_ORPHAN_SWEEP_FIRST_DELAY_MS) || 5 * 60_000,
+  graceMs:
+    process.env.EKOFLOW_ORPHAN_FILE_GRACE_MS !== undefined && process.env.EKOFLOW_ORPHAN_FILE_GRACE_MS !== ''
+      ? Number(process.env.EKOFLOW_ORPHAN_FILE_GRACE_MS)
+      : undefined,
 });
 
 server.listen(PORT, LISTEN_HOST, () => {

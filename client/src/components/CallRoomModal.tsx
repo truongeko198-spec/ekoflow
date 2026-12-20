@@ -461,9 +461,6 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
               <div className="text-center py-10 px-4 space-y-2 text-[#DBE7FF]/60 text-xs">
                 <MessageSquare className="w-7 h-7 mx-auto opacity-55" />
                 <div>Chưa có tin nhắn trong cuộc họp.</div>
-                <div className="text-[11px] text-[#DBE7FF]/45">
-                  Mọi trao đổi ở đây có thể đưa nhanh vào Ghi chú hoặc tạo thành Nhiệm vụ chỉ với 1 lần nhấn.
-                </div>
               </div>
             ) : (
               messages.map((m) => {
@@ -529,7 +526,6 @@ export const CallRoomModal: React.FC<CallRoomModalProps> = ({
       {sideTab === 'notes' && (
         <div className="flex-1 flex flex-col min-h-0 p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2 text-[11px] text-[#DBE7FF]/75">
-            <span>Đồng bộ tự động vào EkoDocs</span>
             <span>{notesSaving ? 'Đang lưu...' : notesSavedAt ? `Đã lưu ${notesSavedAt}` : 'Sẵn sàng'}</span>
           </div>
 

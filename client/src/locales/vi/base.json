@@ -8,7 +8,7 @@
     "importCsv": "Không thể nhập tệp CSV",
     "deleteRecord": "Không thể xóa bản ghi",
     "deleteSelected": "Không thể xóa các bản ghi đã chọn",
-    "saveFieldSchema": "Không thể lưu cấu trúc cột vào máy chủ",
+    "saveFieldSchema": "Không thể lưu cấu trúc cột",
     "saveNewField": "Lỗi khi lưu cột mới",
     "deleteField": "Không thể xóa trường",
     "enableFieldAutomation": "Không thể bật tự động nhắc khi thay đổi",
@@ -158,7 +158,6 @@
   },
   "publicForm": {
     "heading": "Biểu mẫu công khai (Không cần đăng nhập)",
-    "subtitle": "Ai có liên kết đều gửi được dữ liệu trực tiếp vào bảng (có chống spam theo IP).",
     "createLinkBtn": "+ Tạo link công khai",
     "defaultTitle": "Biểu mẫu · {{tableName}}",
     "enabled": "Đang bật",

@@ -69,6 +69,10 @@ async function run() {
     await fetch(`${BASE}/api/docs/${child.id}`, { method: 'DELETE', headers: hdr });
 
     // 2. Telegram Merge-Forward
+    for (const content of ['Wave2 tin 1', 'Wave2 tin 2']) {
+      const sent = await fetch(`${BASE}/api/channels/ch-general/messages`, { method: 'POST', headers: hdr, body: JSON.stringify({ content }) });
+      assert.equal(sent.status, 201);
+    }
     const msgs = await fetch(`${BASE}/api/channels/ch-general/messages`, { headers: { Authorization: `Bearer ${admin.token}` } }).then((r) => r.json());
     assert.ok(msgs.length >= 2);
     const mergeRes = await fetch(`${BASE}/api/messages/merge-forward`, {

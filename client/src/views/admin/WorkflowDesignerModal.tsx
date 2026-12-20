@@ -1180,10 +1180,7 @@ export const WorkflowDesignerModal: React.FC<WorkflowDesignerModalProps> = ({
         <div className="flex-1 overflow-y-auto bg-[#F5F7FA] p-6" data-testid="wf-template-gallery">
           <div className="max-w-5xl mx-auto space-y-5 text-[#0B1F5C]">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-extrabold">{t('templateGallery.title')}</h2>
-                <p className="text-xs text-[#5B6785] mt-0.5">{t('templateGallery.subtitle')}</p>
-              </div>
+              <h2 className="text-lg font-extrabold">{t('templateGallery.title')}</h2>
               <button
                 type="button"
                 data-testid="wf-start-blank-btn"
@@ -1667,7 +1664,6 @@ export const WorkflowDesignerModal: React.FC<WorkflowDesignerModalProps> = ({
                     <div className="px-3 py-1.5 bg-[#0B1F5C] text-white text-[11px] font-bold flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5" /> {t('canvas.endTitle')}
                     </div>
-                    <div className="px-3 py-2 text-[11px] text-[#334155]">{t('canvas.endSubtitle')}</div>
                   </div>
                 </div>
 
@@ -1697,10 +1693,6 @@ export const WorkflowDesignerModal: React.FC<WorkflowDesignerModalProps> = ({
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-
-                  <p className="text-[11px] text-[#5B6785]">
-                    {t('simulator.description')}
-                  </p>
 
                   <div>
                     <label className="block font-semibold mb-1">{t('simulator.amountLabel')}</label>

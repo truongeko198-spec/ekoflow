@@ -19,6 +19,7 @@ import { checkOutboundUrl } from '../utils/safeOutbound.mjs';
 import { canAccessChannel, normalizePhoneNumber, parseJson } from '../db.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { getCloudStats } from '../cloud.mjs';
+import { disconnectRevokedSessions } from '../ws.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
 
 function inferTargetType(targetTab, type, targetId) {
@@ -312,7 +313,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
         api_quota_monthly !== undefined && Number(api_quota_monthly) && Number(api_quota_monthly) !== Number(existing.api_quota_monthly);
       if (planChanged || storageChanged || apiChanged) {
         return res.status(403).json({
-          error: 'Đổi gói, hạn mức lưu trữ hoặc hạn mức API do EkoTech thực hiện. Vui lòng liên hệ EkoTech để nâng cấp.',
+          error: 'Đổi gói hoặc hạn mức lưu trữ do EkoTech thực hiện. Vui lòng liên hệ EkoTech để nâng cấp.',
           code: 'PLAN_CHANGE_FORBIDDEN',
         });
       }
@@ -612,6 +613,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
       req.params.id,
     );
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.params.id);
+    disconnectRevokedSessions(db, req.params.id, 'password_reset');
     writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'admin.reset_password', target_type: 'user', target_id: req.params.id });
     res.json(generated ? { ok: true, temporary_password: newPassword, must_change_password: true } : { ok: true });
   });
@@ -646,6 +648,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
            )`,
       )
       .run(prefix.length, prefix, prefix.length, prefix, orgId, orgId);
+    if (result.changes > 0) disconnectRevokedSessions(db, null, 'session_revoked');
     writeAudit(db, { actor_id: req.user.id, org_id: orgId, action: 'admin.session_revoke', target_type: 'session', target_id: prefix });
     res.json({ ok: true, deleted: result.changes });
   });

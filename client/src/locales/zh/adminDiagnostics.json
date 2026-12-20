@@ -1,7 +1,6 @@
 {
   "nav": "系统诊断",
   "title": "系统诊断",
-  "subtitle": "快速检查 EkoFlow 服务器：连接、邮件、Google 登录、通话、备份、磁盘和系统时间。",
   "running": "正在检查…",
   "runAgain": "重新检查",
   "loadFailed": "无法加载诊断结果",
@@ -129,7 +128,6 @@
     "step4": "把 Client ID 和 Client secret 填入服务器 .env 文件的 GOOGLE_CLIENT_ID 和 GOOGLE_CLIENT_SECRET，然后重启。",
     "origin": "JavaScript origin",
     "redirect": "Redirect URI",
-    "httpsNote": "在服务器本机测试时可使用 http://localhost；员工从其他电脑使用则需要 HTTPS 和域名。",
-    "envNote": "此项读取服务器环境变量，需修改 .env 文件并重启 EkoFlow。"
+    "httpsNote": "在服务器本机测试时可使用 http://localhost；员工从其他电脑使用则需要 HTTPS 和域名。"
   }
 }

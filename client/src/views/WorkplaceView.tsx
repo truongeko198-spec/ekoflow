@@ -169,7 +169,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
       {
         key: 'quick-call',
         name: 'Gọi nhanh ngay',
-        subtitle: 'Khởi tạo phòng họp tức thì cùng cả kênh hiện tại',
+        subtitle: 'Mở phòng họp với cả kênh hiện tại',
         category: 'comms',
         action: 'call',
         target: 'instant',
@@ -209,7 +209,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
       {
         key: 'cloud',
         name: 'Kho lưu trữ EkoDrive',
-        subtitle: 'Lưu trữ, chia sẻ tệp bảo mật theo thư mục nhóm',
+        subtitle: 'Lưu trữ, chia sẻ tệp theo thư mục nhóm',
         category: 'docs',
         action: 'tab',
         target: 'cloud',
@@ -226,7 +226,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
       {
         key: 'contacts',
         name: 'Danh bạ tổ chức',
-        subtitle: 'Sơ đồ phòng ban, hồ sơ nhân sự & liên hệ 1 chạm',
+        subtitle: 'Sơ đồ phòng ban, hồ sơ nhân sự & liên hệ',
         category: 'hr',
         action: 'tab',
         target: 'contacts',
@@ -234,7 +234,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
       {
         key: 'chat',
         name: 'Tin nhắn EkoChat',
-        subtitle: 'Nhắn tin tức thời, luồng trao đổi & chia sẻ tệp',
+        subtitle: 'Nhắn tin, luồng trao đổi & chia sẻ tệp',
         category: 'comms',
         action: 'tab',
         target: 'chat',
@@ -340,9 +340,6 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
             <h1 className="text-lg sm:text-xl font-extrabold">
               Nơi làm việc · {organizationName || 'EkoTech'}
             </h1>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Trung tâm toàn bộ ứng dụng doanh nghiệp, quy trình nội bộ và tiện ích hằng ngày.
-            </p>
           </div>
         </div>
 

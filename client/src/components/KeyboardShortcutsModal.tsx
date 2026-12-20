@@ -70,9 +70,6 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
             </div>
             <div>
               <h2 className="text-sm font-extrabold">Phím tắt EkoFlow</h2>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Thao tác nhanh trên toàn bộ không gian làm việc
-              </p>
             </div>
           </div>
           <button

@@ -1691,9 +1691,6 @@ export const BaseView: React.FC<BaseViewProps> = ({
                           <div className="text-xs font-bold flex items-center gap-1.5">
                             <Link2 className="w-3.5 h-3.5 text-[#0052FF]" /> {t('publicForm.heading')}
                           </div>
-                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            {t('publicForm.subtitle')}
-                          </div>
                         </div>
                         <button
                           type="button"

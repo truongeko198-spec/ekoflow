@@ -10,7 +10,6 @@ import {
   CheckSquare,
   ChevronRight,
   ShieldCheck,
-  CheckCircle2,
   Bot,
   BarChart3,
 } from 'lucide-react';
@@ -86,17 +85,16 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
           {/* 4 Big-Corp Tabular KPIs */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-1">
             {[
-              { label: 'Thành viên', value: activeMembers.length, sub: 'Đang hoạt động' },
-              { label: 'Bộ phận', value: departments.length, sub: 'Cơ cấu phòng ban' },
-              { label: 'Quản trị viên cấp cao', value: superAdmins, sub: 'Toàn quyền Admin' },
-              { label: 'Quản trị viên phụ', value: subAdmins, sub: 'Manager duyệt quy trình' },
+              { label: 'Thành viên', value: activeMembers.length },
+              { label: 'Bộ phận', value: departments.length },
+              { label: 'Quản trị viên cấp cao', value: superAdmins },
+              { label: 'Quản trị viên phụ', value: subAdmins },
             ].map((k) => (
               <div key={k.label}>
                 <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
                 <div className="text-2xl font-bold font-num mt-0.5" style={{ color: 'var(--text-primary)' }}>
                   {k.value}
                 </div>
-                <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{k.sub}</div>
               </div>
             ))}
           </div>
@@ -114,7 +112,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                 {organization?.plan || 'Standard F3'}
               </span>
               <span style={{ color: 'var(--text-secondary)' }}>
-                Không gian lưu trữ công ty mã hóa độc lập · {activeSessions.length} phiên đang mở
+                {activeSessions.length} phiên đang mở
               </span>
             </div>
             <button
@@ -146,18 +144,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                 <span className="font-medium">{activeMembers.length} nhân sự hoạt động</span>
                 <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
               </button>
-              <div className="rounded-lg px-3 py-2 flex items-center gap-2" style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}>
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                <span>Đã xác minh tên miền Email chính</span>
-              </div>
-              <div className="rounded-lg px-3 py-2 flex items-center gap-2" style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}>
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                <span>Bảo vệ Brute-force & WS Token bật</span>
-              </div>
             </div>
-          </div>
-          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Kiểm toán hệ thống tự động theo thời gian thực.
           </div>
         </div>
       </div>
@@ -186,7 +173,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
 
             <div>
               <div className="flex justify-between text-[11px] mb-1">
-                <span style={{ color: 'var(--text-muted)' }}>API & @EkoBot Usage</span>
+                <span style={{ color: 'var(--text-muted)' }}>Lượt dùng EkoBot</span>
                 <span className="font-num font-semibold">{apiPct}%</span>
               </div>
               <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-subtle)' }}>
@@ -279,9 +266,6 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                 </div>
               </div>
             </div>
-            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Đã tích hợp đầy đủ Chat, Mail, Calendar, Docs, Sheet, Base &amp; EkoDrive.
-            </div>
           </div>
           <button
             type="button"
@@ -354,8 +338,8 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             { label: 'EkoCalendar', desc: 'Quyền lịch họp & phòng', icon: CalendarDays, color: '#D97706', act: () => onNavigateOrg('org-settings') },
             { label: 'EkoBase', desc: 'Cơ sở dữ liệu & Automation', icon: Table2, color: '#7C3AED', act: () => onNavigateOrg('org-settings') },
             { label: 'EkoSheet', desc: 'Bảng tính & xuất dữ liệu', icon: FileSpreadsheet, color: '#10B981', act: () => onNavigateOrg('org-settings') },
-            { label: 'EkoDrive & Lưu trữ', desc: 'Hạn mức 50GB & thiết bị đồng bộ', icon: HardDrive, color: '#0284C7', act: () => onNavigateOrg('resources') },
-            { label: 'Ma trận Phân quyền', desc: 'RBAC theo vai trò', icon: CheckSquare, color: '#475569', act: () => onNavigateOrg('rbac') },
+            { label: 'EkoDrive & Lưu trữ', desc: 'Hạn mức & thiết bị đồng bộ', icon: HardDrive, color: '#0284C7', act: () => onNavigateOrg('resources') },
+            { label: 'Ma trận Phân quyền', desc: 'Theo vai trò', icon: CheckSquare, color: '#475569', act: () => onNavigateOrg('rbac') },
           ].map((item) => {
             const Icon = item.icon;
             return (

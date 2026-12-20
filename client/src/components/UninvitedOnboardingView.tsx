@@ -168,6 +168,14 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
             boxShadow: 'var(--shadow-popover)',
           }}
         >
+          {/* Invitations to this email (or the step to verify it) come first, whichever tab is open. */}
+          <MyOrgInvites
+            onAccept={onAcceptInvite}
+            email={user?.email}
+            emailVerified={user ? user.email_verified !== false : undefined}
+            onVerified={onRefresh}
+          />
+
           <SegmentedTabs
             fullWidth
             size="md"
@@ -199,13 +207,6 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
 
           {tab === 'create' && (
             <form onSubmit={handleCreateOrg} className="space-y-3.5">
-              <div
-                className="text-[11.5px] rounded-xl border px-3 py-2.5 leading-relaxed"
-                style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
-              >
-                <Trans t={t} i18nKey="onboarding.createHint" components={{ b: <b /> }} />
-              </div>
-
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
                   {t('onboarding.companyNameLabel')}
@@ -233,7 +234,6 @@ export const UninvitedOnboardingView: React.FC<UninvitedOnboardingViewProps> = (
             </form>
           )}
 
-          {tab === 'invite' && <MyOrgInvites onAccept={onAcceptInvite} />}
 
           {tab === 'invite' && (
             <form onSubmit={handleJoinByInvite} className="space-y-3.5">

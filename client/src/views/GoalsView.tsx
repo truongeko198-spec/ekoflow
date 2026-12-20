@@ -536,9 +536,6 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
               <Target className="w-5 h-5 text-[var(--accent)]" strokeWidth={1.75} />
               <span>{t('header.title')}</span>
             </h1>
-            <p className="text-xs mt-0.5 text-[var(--text-muted)]">
-              {t('header.subtitle')}
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <button

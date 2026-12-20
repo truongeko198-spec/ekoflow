@@ -105,8 +105,6 @@
   },
   "calendar": {
     "today": "Today",
-    "hintWrite": "Click a date to create a task · Drag cards to reschedule",
-    "hintReadOnly": "Click a task card to view details",
     "dueMoved": "Moved due date to {{date}}",
     "addQuickTask": "+ Task"
   },
@@ -256,7 +254,6 @@
   "statuses": {
     "button": "Statuses",
     "title": "Task statuses",
-    "hint": "Each status belongs to a group: To do, In progress, Review or Done. Reports still count by group.",
     "orgGroup": "Company-wide",
     "listGroup": "Only in list {{name}}",
     "empty": "No statuses yet",
@@ -294,10 +291,8 @@
     "close": "Close",
     "tabTask": "Task templates",
     "tabList": "List templates",
-    "taskHint": "Use a template to create a task with its child tasks and checklist.",
     "taskHintList": "The new task goes into the list \"{{name}}\".",
     "dueDate": "Due date",
-    "listHint": "Use a template to create a new list with sections, statuses and tasks.",
     "saveListPlaceholder": "Template name for \"{{name}}\"",
     "saveList": "Save list as template",
     "loading": "Loading…",

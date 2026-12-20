@@ -380,6 +380,13 @@ export const api = {
     request<{ id: string; org_id: string; org_name: string; role_key: string; invited_by_name: string | null; expires_at: string }[]>(
       '/api/orgs/invites/mine',
     ),
+  requestEmailVerification: () =>
+    request<{ ok: boolean; already_verified?: boolean }>('/api/auth/verify-email/request', { method: 'POST' }),
+  confirmEmailVerification: (code: string) =>
+    request<{ ok: boolean; needs_onboarding: boolean; onboarding_state: string }>('/api/auth/verify-email/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
   acceptOrgInvite: (id: string) =>
     request<{ organization: OrganizationSummary; organizations: OrganizationSummary[] }>(
       `/api/orgs/invites/${encodeURIComponent(id)}/accept`,
@@ -764,7 +771,7 @@ export const api = {
   getChannelMessagesPage: async (
     channelId: string,
     params?: { limit?: number; offset?: number; before?: string; q?: string; filter?: string; type?: string; sender_id?: string; date_from?: string; date_to?: string },
-  ): Promise<{ messages: any[]; hasMore: boolean; nextCursor: string | null; totalCount: number }> => {
+  ): Promise<{ messages: any[]; hasMore: boolean; nextCursor: string | null; totalCount: number; scanCapped: boolean }> => {
     const sp = new URLSearchParams();
     sp.set('limit', String(params?.limit || 60));
     if (params?.offset) sp.set('offset', String(params.offset));
@@ -789,7 +796,9 @@ export const api = {
     const nextCursor = res.headers.get('X-Next-Cursor') || null;
     const totalCountHeader = res.headers.get('X-Total-Count');
     const totalCount = totalCountHeader !== null ? Number(totalCountHeader) : (Array.isArray(messages) ? messages.length : 0);
-    return { messages: Array.isArray(messages) ? messages : [], hasMore, nextCursor, totalCount };
+    // Set when the server searched decrypted text and stopped at its scan limit (older messages unsearched).
+    const scanCapped = res.headers.get('X-Search-Scan-Capped') === 'true';
+    return { messages: Array.isArray(messages) ? messages : [], hasMore, nextCursor, totalCount, scanCapped };
   },
   getMessageHistory: (messageId: string) => request<any>(`/api/messages/${messageId}/history`),
   getThread: (messageId: string) => request<any>(`/api/messages/${messageId}/thread`),
@@ -1313,7 +1322,7 @@ export const api = {
 
   search: (q: string) => request<any>(`/api/search?q=${encodeURIComponent(q)}`),
   unifiedSearch: (q: string, type = 'all') =>
-    request<{ q: string; results: any[] }>(`/api/search/unified?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}`),
+    request<{ q: string; results: any[]; message_scan_capped?: boolean }>(`/api/search/unified?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}`),
 
   // Enterprise Workflows, Multi-Tier Approvals, Leave & Shifts
   getWorkflowAutomationResources: () =>

@@ -148,8 +148,8 @@
   "requests": {
     "createTitle": "New Leave / Overtime / Expense Request",
     "typesOption": {
-      "leave": "Leave Request (Auto-syncs timesheet)",
-      "ot": "Overtime Request (Auto-syncs timesheet)",
+      "leave": "Leave Request",
+      "ot": "Overtime Request",
       "expense": "Expense / Reimbursement Request"
     },
     "titlePlaceholder": "Request title (e.g. Annual leave Nov 27)",
