@@ -73,9 +73,11 @@ async function run() {
     const member = await login('ducminh@ekotech.io.vn');
 
     await step('Task Custom Fields CRUD + meta update + recurring spawn-next', async () => {
-      const badCf = await member.post('/api/tasks/custom-fields', { name: '', field_type: 'text' });
+      // Company-wide fields are managed by admins/managers (R108); members only fill them in.
+      assert.equal((await member.post('/api/tasks/custom-fields', { name: 'Mã chiến dịch', field_type: 'text' })).status, 403);
+      const badCf = await admin.post('/api/tasks/custom-fields', { name: '', field_type: 'text' });
       assert.equal(badCf.status, 400);
-      const cf = await member.post('/api/tasks/custom-fields', { name: 'Mã chiến dịch', field_type: 'text' });
+      const cf = await admin.post('/api/tasks/custom-fields', { name: 'Mã chiến dịch', field_type: 'text' });
       assert.equal(cf.status, 201);
       const list = await member.get('/api/tasks/custom-fields');
       assert.ok(list.data.some((x) => x.id === cf.data.id));
@@ -99,7 +101,8 @@ async function run() {
       assert.equal(nextTask.data.due_date, '2026-12-08');
       assert.equal(nextTask.data.status, 'todo');
 
-      assert.equal((await member.del(`/api/tasks/custom-fields/${cf.data.id}`)).status, 200);
+      assert.equal((await member.del(`/api/tasks/custom-fields/${cf.data.id}`)).status, 403);
+      assert.equal((await admin.del(`/api/tasks/custom-fields/${cf.data.id}`)).status, 200);
     });
 
     await step('OKR Check-in logging updates KR + Parent Alignment cycle guard', async () => {
