@@ -491,5 +491,75 @@
     "in1h": "Sau 1 giờ",
     "tomorrow9": "09:00 sáng mai (GMT+7)",
     "custom": "Đặt lịch tùy chỉnh (GMT+7)"
+  },
+  "slash": {
+    "pollDefault": "Phương án A\nPhương án B\nPhương án C",
+    "noBlockers": "Không có",
+    "huddleDefault": "Họp nhanh 10 phút",
+    "titles": {
+      "approve": "Tạo phiếu Phê duyệt (/approve)",
+      "task": "Giao việc (/task)",
+      "poll": "Tạo Bình chọn nhóm (/poll)",
+      "standup": "Daily Standup 60s (/standup)",
+      "kudos": "Bắn Kudos & XP (/kudos)",
+      "deal": "Cập nhật Deal KOC (/deal)",
+      "doc": "Tạo nhanh Tài liệu (/doc)",
+      "huddle": "Mở phòng họp Huddle (/huddle)",
+      "remind": "Đặt nhắc việc (/remind)"
+    },
+    "docBody": "Nội dung khởi tạo nhanh từ chat EkoFlow.",
+    "submitError": "Không thể thực hiện thao tác. Hãy thử lại.",
+    "runSkill": "Thực hiện thao tác",
+    "approveTypes": {
+      "expense": "Duyệt chi / Tạm ứng",
+      "leave": "Xin nghỉ phép",
+      "purchase": "Mua sắm thiết bị"
+    },
+    "approveTitle": "VD: Tạm ứng chi phí sự kiện cuối tháng",
+    "amount": "Số tiền (VNĐ)",
+    "period": "Thời gian áp dụng",
+    "reason": "Lý do / Ghi chú chi tiết...",
+    "taskTitle": "Tên công việc cần làm...",
+    "pollQuestion": "Câu hỏi bình chọn...",
+    "pollHint": "Mỗi dòng một lựa chọn:",
+    "yesterday": "Hôm qua đã làm được gì?",
+    "today": "Mục tiêu trọng tâm hôm nay?",
+    "blockers": "Vướng mắc (nếu có)",
+    "moods": {
+      "great": "Cực sung",
+      "deadline": "Chạy deadline",
+      "positive": "Tích cực",
+      "relaxed": "Thư giãn"
+    },
+    "kudosTo": "Tặng {{name}}",
+    "badges": {
+      "fast": "Ship thần tốc",
+      "sales": "Chiến thần GMV",
+      "taste": "Mắt thẩm mỹ đỉnh",
+      "teammate": "Đồng đội vàng"
+    },
+    "kudosMessage": "Gửi lời ghi nhận chân thành (+30 XP)...",
+    "brand": "Tên nhãn hàng",
+    "campaign": "Tên chiến dịch",
+    "dealValue": "Giá trị (VNĐ)",
+    "kocCount": "Số lượng KOC",
+    "docIcon": "Ký hiệu tài liệu",
+    "docTitle": "Tiêu đề tài liệu / SOP...",
+    "docTypes": {
+      "sop": "SOP Quy trình",
+      "meeting": "Biên bản họp",
+      "campaign": "Brief Chiến dịch"
+    },
+    "huddleTopic": "Chủ đề họp nhanh...",
+    "channel": "Kênh: #{{name}}",
+    "remindWhat": "Nhắc việc gì?",
+    "remind": {
+      "in1h": "Sau 1 giờ",
+      "in2h": "Sau 2 giờ",
+      "in4h": "Sau 4 giờ",
+      "tomorrow": "Ngày mai"
+    },
+    "submitting": "Đang gửi...",
+    "submit": "Thực hiện ngay"
   }
 }

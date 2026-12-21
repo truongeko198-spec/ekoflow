@@ -151,7 +151,118 @@
   },
   "automation": {
     "fieldChangedName": "Nhắc khi {{name}} thay đổi",
-    "fieldChangedTemplate": "🔔 Trường **{{fieldName}}** trong bảng **{{tableName}}** vừa thay đổi trên bản ghi {{record_title}}"
+    "fieldChangedTemplate": "🔔 Trường **{{fieldName}}** trong bảng **{{tableName}}** vừa thay đổi trên bản ghi {{record_title}}",
+    "actions": {
+      "remind_notify": "Nhắc việc (Chuông thông báo)",
+      "chat_message": "Gửi tin vào Kênh EkoChat",
+      "create_task": "Tạo Công việc (EkoTask)",
+      "send_email": "Gửi Email nhắc việc",
+      "update_record": "Cập nhật giá trị cột trong bảng",
+      "webhook": "Chạy Webhook ghép tính năng ngoài"
+    },
+    "tpl": {
+      "updated": "Có cập nhật mới từ bảng {{table}}",
+      "firstCol": "Tên mục",
+      "dueSoon": "Sắp đến hạn xử lý: {{col}}",
+      "dueChat": "Nhắc hạn xử lý ({{col}}), hãy kiểm tra tiến độ.",
+      "dailyChat": "Báo cáo nhắc việc định kỳ bảng {{table}}: {{col}}",
+      "dailySubject": "[Nhắc việc định kỳ] {{table}}",
+      "dailyEmail": "Kiểm tra mục đang mở: {{col}}",
+      "taskTitle": "Xử lý: {{col}}",
+      "fromTable": "Nhắc việc từ bảng {{table}}"
+    },
+    "presets": {
+      "beforeDue": "Nhắc việc trước hạn chót 1 ngày",
+      "daily": "Nhắc việc định kỳ mỗi sáng 09:00",
+      "webhook": "Khi cập nhật dòng: tạo việc và gọi Webhook",
+      "title": "Mẫu nhắc việc và tích hợp nhanh",
+      "beforeDueShort": "Nhắc trước hạn",
+      "beforeDueHint": "Báo chuông + EkoChat trước 1 ngày",
+      "dailyShort": "Nhắc định kỳ",
+      "dailyHint": "Tổng hợp gửi Chat + Email mỗi sáng",
+      "webhookShort": "Ghép Webhook",
+      "webhookHint": "Đổi dòng → Tạo việc + gọi API"
+    },
+    "toast": {
+      "presetApplied": "Đã áp dụng mẫu nhắc việc",
+      "saved": "Đã lưu quy tắc tự động hóa",
+      "ran": "Đã chạy xong {{count}} lượt tự động hóa",
+      "runError": "Không thể chạy quy tắc tự động"
+    },
+    "title": "Tự động hóa & Nhắc việc · {{table}}",
+    "tabs": {
+      "rules": "Quy tắc",
+      "logs": "Nhật ký chạy"
+    },
+    "namePlaceholder": "Tên quy tắc (VD: Nhắc hạn thu công nợ trước 1 ngày)",
+    "trigger": {
+      "title": "1. Khi nào kích hoạt",
+      "created": "Khi thêm dòng dữ liệu mới",
+      "updated": "Khi cập nhật dữ liệu dòng",
+      "date": "Nhắc việc tự động theo cột Ngày / Hạn chót",
+      "daily": "Chạy lịch nhắc định kỳ hàng ngày",
+      "dateColumn": "Theo cột Ngày",
+      "offset": "Mốc nhắc hạn",
+      "minus3": "Trước hạn 3 ngày",
+      "minus1": "Trước hạn 1 ngày",
+      "onDay": "Đúng ngày hạn",
+      "plus1": "Sau hạn 1 ngày (Quá hạn)",
+      "keepOverdue": "Tiếp tục nhắc các dòng đã quá hạn mà chưa xử lý",
+      "time": "Giờ gửi nhắc mỗi ngày:"
+    },
+    "filter": {
+      "title": "2. Điều kiện lọc dòng (tùy chọn)",
+      "all": "Áp dụng mọi dòng",
+      "eq": "Bằng",
+      "neq": "Khác",
+      "contains": "Chứa nội dung",
+      "notEmpty": "Đã có dữ liệu",
+      "value": "Giá trị khớp (VD: Chờ thanh toán)"
+    },
+    "steps": {
+      "channel": "Kênh: {{name}}",
+      "chatText": "Nội dung gửi vào kênh...",
+      "bellText": "Nội dung chuông nhắc việc...",
+      "taskTitle": "Tiêu đề việc cần làm...",
+      "dueDays": "Hạn hoàn thành (ngày)",
+      "emailSubject": "Tiêu đề email nhắc việc...",
+      "emailBody": "Nội dung thư...",
+      "pickColumn": "-- Chọn cột --",
+      "newValue": "Giá trị cập nhật (VD: Đã nhắc)",
+      "add": "Thêm hành động tiếp theo"
+    },
+    "saving": "Đang lưu...",
+    "save": "Lưu quy tắc",
+    "list": {
+      "title": "Quy tắc hiện có ({{count}})",
+      "running": "Đang chạy...",
+      "runAll": "Chạy tất cả",
+      "empty": "Chưa có quy tắc tự động hóa nào.",
+      "byDeadline": "Nhắc việc theo hạn chót",
+      "recurring": "Lịch nhắc định kỳ",
+      "onUpdate": "Khi cập nhật dòng",
+      "onCreate": "Khi thêm dòng mới",
+      "steps": "{{count}} bước hành động liên tiếp",
+      "createTask": "Tạo công việc mới",
+      "sendReminder": "Gửi nhắc việc",
+      "sendChat": "Gửi tin EkoChat",
+      "testHint": "Chạy thử quy tắc ngay",
+      "test": "Chạy thử",
+      "enabled": "Đang bật",
+      "paused": "Tạm dừng",
+      "delete": "Xóa quy tắc",
+      "lastRun": "Chạy gần nhất: {{date}} {{time}}"
+    },
+    "logs": {
+      "title": "Lịch sử chạy gần đây ({{count}})",
+      "refresh": "Làm mới",
+      "loading": "Đang tải nhật ký...",
+      "empty": "Chưa có lượt chạy tự động nào được ghi nhận.",
+      "rule": "Quy tắc tự động",
+      "success": "Thành công",
+      "error": "Lỗi",
+      "data": "Dữ liệu: {{summary}}"
+    }
   },
   "shareChat": {
     "summaryMessage": "📊 Chia sẻ bảng EkoBase: **{{tableName}}** ({{recordCount}} bản ghi, {{fieldCount}} trường dữ liệu)."

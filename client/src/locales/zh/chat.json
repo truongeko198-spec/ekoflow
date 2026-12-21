@@ -491,5 +491,75 @@
     "in1h": "1 小时后",
     "tomorrow9": "明天 09:00（GMT+7）",
     "custom": "自定义时间（GMT+7）"
+  },
+  "slash": {
+    "pollDefault": "选项 A\n选项 B\n选项 C",
+    "noBlockers": "无",
+    "huddleDefault": "10 分钟快速会议",
+    "titles": {
+      "approve": "发起审批（/approve）",
+      "task": "分配任务（/task）",
+      "poll": "群投票（/poll）",
+      "standup": "60 秒站会（/standup）",
+      "kudos": "发送表扬与 XP（/kudos）",
+      "deal": "更新商机（/deal）",
+      "doc": "快速创建文档（/doc）",
+      "huddle": "发起快速会议（/huddle）",
+      "remind": "设置提醒（/remind）"
+    },
+    "docBody": "由 EkoFlow 聊天快速创建。",
+    "submitError": "无法执行操作，请重试。",
+    "runSkill": "执行操作",
+    "approveTypes": {
+      "expense": "费用 / 预支",
+      "leave": "请假",
+      "purchase": "设备采购"
+    },
+    "approveTitle": "例如：月底活动预支",
+    "amount": "金额（越南盾）",
+    "period": "适用时间",
+    "reason": "理由 / 详细说明...",
+    "taskTitle": "任务名称...",
+    "pollQuestion": "投票问题...",
+    "pollHint": "每行一个选项：",
+    "yesterday": "昨天完成了什么？",
+    "today": "今天的重点目标？",
+    "blockers": "阻碍（如有）",
+    "moods": {
+      "great": "干劲十足",
+      "deadline": "赶截止日期",
+      "positive": "积极",
+      "relaxed": "放松"
+    },
+    "kudosTo": "送给 {{name}}",
+    "badges": {
+      "fast": "神速交付",
+      "sales": "销售冠军",
+      "taste": "审美在线",
+      "teammate": "金牌队友"
+    },
+    "kudosMessage": "写下你的感谢（+30 XP）...",
+    "brand": "品牌名称",
+    "campaign": "活动名称",
+    "dealValue": "金额（越南盾）",
+    "kocCount": "KOC 数量",
+    "docIcon": "文档图标",
+    "docTitle": "文档 / SOP 标题...",
+    "docTypes": {
+      "sop": "SOP 流程",
+      "meeting": "会议纪要",
+      "campaign": "活动简报"
+    },
+    "huddleTopic": "会议主题...",
+    "channel": "频道：#{{name}}",
+    "remindWhat": "提醒什么？",
+    "remind": {
+      "in1h": "1 小时后",
+      "in2h": "2 小时后",
+      "in4h": "4 小时后",
+      "tomorrow": "明天"
+    },
+    "submitting": "正在发送...",
+    "submit": "立即执行"
   }
 }

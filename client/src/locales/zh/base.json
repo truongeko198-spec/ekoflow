@@ -151,7 +151,118 @@
   },
   "automation": {
     "fieldChangedName": "当「{{name}}」变更时提醒",
-    "fieldChangedTemplate": "🔔 数据表 **{{tableName}}** 中的字段 **{{fieldName}}** 在记录 {{record_title}} 上发生变更"
+    "fieldChangedTemplate": "🔔 数据表 **{{tableName}}** 中的字段 **{{fieldName}}** 在记录 {{record_title}} 上发生变更",
+    "actions": {
+      "remind_notify": "提醒（通知铃）",
+      "chat_message": "发送到 EkoChat 频道",
+      "create_task": "创建任务（EkoTask）",
+      "send_email": "发送提醒邮件",
+      "update_record": "更新列值",
+      "webhook": "调用 Webhook"
+    },
+    "tpl": {
+      "updated": "表 {{table}} 有新更新",
+      "firstCol": "条目",
+      "dueSoon": "即将到期：{{col}}",
+      "dueChat": "截止提醒（{{col}}）：请检查进度。",
+      "dailyChat": "{{table}} 定期提醒：{{col}}",
+      "dailySubject": "[定期提醒] {{table}}",
+      "dailyEmail": "检查未完成条目：{{col}}",
+      "taskTitle": "处理：{{col}}",
+      "fromTable": "来自 {{table}} 的提醒"
+    },
+    "presets": {
+      "beforeDue": "截止前 1 天提醒",
+      "daily": "每天 09:00 定期提醒",
+      "webhook": "行更新时：创建任务并调用 Webhook",
+      "title": "提醒与集成模板",
+      "beforeDueShort": "截止前提醒",
+      "beforeDueHint": "提前 1 天铃声 + EkoChat",
+      "dailyShort": "定期提醒",
+      "dailyHint": "每天早上汇总到聊天和邮件",
+      "webhookShort": "Webhook",
+      "webhookHint": "行变更 → 创建任务 + 调用 API"
+    },
+    "toast": {
+      "presetApplied": "已应用提醒模板",
+      "saved": "自动化规则已保存",
+      "ran": "已运行 {{count}} 次自动化",
+      "runError": "无法运行自动化规则"
+    },
+    "title": "自动化与提醒 · {{table}}",
+    "tabs": {
+      "rules": "规则",
+      "logs": "运行日志"
+    },
+    "namePlaceholder": "规则名称（例如：账款到期前 1 天提醒）",
+    "trigger": {
+      "title": "1. 触发条件",
+      "created": "新增行时",
+      "updated": "行更新时",
+      "date": "按日期 / 截止列自动提醒",
+      "daily": "每天定时运行",
+      "dateColumn": "日期列",
+      "offset": "提醒时间点",
+      "minus3": "提前 3 天",
+      "minus1": "提前 1 天",
+      "onDay": "到期当天",
+      "plus1": "逾期 1 天",
+      "keepOverdue": "持续提醒已逾期未处理的行",
+      "time": "每日发送时间："
+    },
+    "filter": {
+      "title": "2. 行筛选条件（可选）",
+      "all": "所有行",
+      "eq": "等于",
+      "neq": "不等于",
+      "contains": "包含",
+      "notEmpty": "不为空",
+      "value": "匹配值（例如：待付款）"
+    },
+    "steps": {
+      "channel": "频道：{{name}}",
+      "chatText": "发送到频道的内容...",
+      "bellText": "提醒内容...",
+      "taskTitle": "任务标题...",
+      "dueDays": "完成期限（天）",
+      "emailSubject": "提醒邮件主题...",
+      "emailBody": "邮件内容...",
+      "pickColumn": "-- 选择列 --",
+      "newValue": "更新值（例如：已提醒）",
+      "add": "添加下一步操作"
+    },
+    "saving": "正在保存...",
+    "save": "保存规则",
+    "list": {
+      "title": "现有规则（{{count}}）",
+      "running": "正在运行...",
+      "runAll": "全部运行",
+      "empty": "暂无自动化规则。",
+      "byDeadline": "按截止日期提醒",
+      "recurring": "定期提醒",
+      "onUpdate": "行更新时",
+      "onCreate": "新增行时",
+      "steps": "{{count}} 个连续操作",
+      "createTask": "创建任务",
+      "sendReminder": "发送提醒",
+      "sendChat": "发送 EkoChat 消息",
+      "testHint": "立即测试此规则",
+      "test": "测试",
+      "enabled": "已启用",
+      "paused": "已暂停",
+      "delete": "删除规则",
+      "lastRun": "上次运行：{{date}} {{time}}"
+    },
+    "logs": {
+      "title": "最近运行记录（{{count}}）",
+      "refresh": "刷新",
+      "loading": "正在加载日志...",
+      "empty": "暂无自动化运行记录。",
+      "rule": "自动化规则",
+      "success": "成功",
+      "error": "失败",
+      "data": "数据：{{summary}}"
+    }
   },
   "shareChat": {
     "summaryMessage": "📊 分享了 EkoBase 数据表：**{{tableName}}**（{{recordCount}} 条记录，{{fieldCount}} 个字段）。"
