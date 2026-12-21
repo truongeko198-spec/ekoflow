@@ -70,6 +70,7 @@ import type {
   NavTab,
   User,
 } from '../types';
+import { escapeHtml, mailBodyAsHtml, sanitizeMailHtml } from '../utils/mailHtml';
 
 interface MailViewProps {
   users: User[];
@@ -130,32 +131,6 @@ function cloudToPreviewRecord(f: CloudFile): FileRecord {
     url: withAuthUrl(`/api/cloud/files/${f.id}/raw`),
     created_at: f.updated_at || f.created_at,
   };
-}
-
-function sanitizeMailHtml(rawHtml: string): string {
-  if (!rawHtml || typeof DOMParser === 'undefined') return '';
-  try {
-    const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
-    doc.querySelectorAll('script, style, iframe, object, embed, form, input, button, link, meta').forEach((el) => el.remove());
-    doc.querySelectorAll('*').forEach((el) => {
-      for (const attr of Array.from(el.attributes)) {
-        const name = attr.name.toLowerCase();
-        const val = attr.value.trim().toLowerCase();
-        if (name.startsWith('on') || name === 'srcdoc') {
-          el.removeAttribute(attr.name);
-        } else if ((name === 'href' || name === 'src') && (val.startsWith('javascript:') || val.startsWith('data:'))) {
-          el.removeAttribute(attr.name);
-        }
-      }
-      if (el.tagName.toLowerCase() === 'a') {
-        el.setAttribute('target', '_blank');
-        el.setAttribute('rel', 'noopener noreferrer');
-      }
-    });
-    return doc.body.innerHTML;
-  } catch {
-    return '';
-  }
 }
 
 function mergeEmailArrays(base: string[], extra?: string[]): string[] {
@@ -742,7 +717,7 @@ export const MailView: React.FC<MailViewProps> = ({
     const sig = pickSignatureForContext(replyAccId, 'reply');
     const quoteText = `${sig.text}\n\n${t('composer.originalMessageHeader', { name: em.from_name })}\n${em.body}`;
     setBodyText(quoteText);
-    setBodyHtml(`<p><br/></p>${sig.html}<blockquote data-eko-quote="1" style="border-left:2px solid #0052FF;padding-left:10px;color:#5B6785;"><div><b>${t('composer.quotedFrom', { name: em.from_name })}</b></div><div>${em.body_html || em.body.replace(/\n/g, '<br/>')}</div></blockquote>`);
+    setBodyHtml(`<p><br/></p>${sig.html}<blockquote data-eko-quote="1" style="border-left:2px solid #0052FF;padding-left:10px;color:#5B6785;"><div><b>${t('composer.quotedFrom', { name: escapeHtml(em.from_name) })}</b></div><div>${mailBodyAsHtml(em)}</div></blockquote>`);
     setComposeSessionKey((k) => k + 1);
     setComposeOpen(true);
   }
@@ -765,7 +740,7 @@ export const MailView: React.FC<MailViewProps> = ({
     const sig = pickSignatureForContext(fwdAccId, 'forward');
     const fwdText = `${sig.text}\n\n${t('composer.forwardedHeader')}\n${t('print.from')} ${em.from_name} <${em.from_email}>\n${t('composer.forwardedSubject', { subject: em.subject })}\n\n${em.body}`;
     setBodyText(fwdText);
-    setBodyHtml(`<p><br/></p>${sig.html}<div data-eko-quote="1" style="border-top:1px solid #e2e8f0;padding-top:10px;color:#5B6785;font-size:12px;"><div><b>${t('composer.forwardedHeader')}</b></div><div>${t('print.from')} ${em.from_name} &lt;${em.from_email}&gt;</div><div>${t('composer.forwardedSubject', { subject: em.subject })}</div><br/>${em.body_html || em.body.replace(/\n/g, '<br/>')}</div>`);
+    setBodyHtml(`<p><br/></p>${sig.html}<div data-eko-quote="1" style="border-top:1px solid #e2e8f0;padding-top:10px;color:#5B6785;font-size:12px;"><div><b>${t('composer.forwardedHeader')}</b></div><div>${t('print.from')} ${escapeHtml(em.from_name)} &lt;${escapeHtml(em.from_email)}&gt;</div><div>${t('composer.forwardedSubject', { subject: escapeHtml(em.subject) })}</div><br/>${mailBodyAsHtml(em)}</div>`);
     setComposeSessionKey((k) => k + 1);
     setComposeOpen(true);
   }
@@ -785,7 +760,7 @@ export const MailView: React.FC<MailViewProps> = ({
     setBccList(em.bcc_emails || []);
     setSubject(em.subject || '');
     setBodyText(em.body || '');
-    setBodyHtml(em.body_html || '');
+    setBodyHtml(em.body_html ? sanitizeMailHtml(em.body_html) : '');
     setPriority(em.priority || 'normal');
     setSeparateSend(Boolean(em.separate_send));
     setReadReceipt(Boolean(em.read_receipt));

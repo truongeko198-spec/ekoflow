@@ -37,6 +37,7 @@ import { api, formatBytes, uploadToCloudChunked, withAuthUrl } from '../../api';
 import { vnTodayIso } from '../../utils/vnDate';
 import { EkoDropdown } from '../ui';
 import type { CloudFile, MailIdentity, MailLabelItem, User } from '../../types';
+import { sanitizeMailHtml } from '../../utils/mailHtml';
 
 interface LarkMailComposerProps {
   open: boolean;
@@ -360,7 +361,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
     window.requestAnimationFrame(() => {
       if (editorRef.current) {
         if (initialBodyHtml) {
-          editorRef.current.innerHTML = initialBodyHtml;
+          editorRef.current.innerHTML = sanitizeMailHtml(initialBodyHtml);
         } else if (initialBodyText) {
           const escaped = initialBodyText
             .replace(/&/g, '&amp;')
@@ -1543,7 +1544,7 @@ export const LarkMailComposer: React.FC<LarkMailComposerProps> = ({
               </div>
               <div
                 className="text-sm leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: editorRef.current?.innerHTML || initialBodyHtml || '<p>(Trống)</p>' }}
+                dangerouslySetInnerHTML={{ __html: sanitizeMailHtml(editorRef.current?.innerHTML || initialBodyHtml || '') || '<p>(Trống)</p>' }}
               />
             </div>
           </div>
