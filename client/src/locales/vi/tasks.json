@@ -323,5 +323,68 @@
     "childrenHeading": "Việc con ({{count}})",
     "overall": "{{done}}/{{total}}",
     "overallTitle": "Tiến độ gồm việc con và checklist"
+  },
+  "table": {
+    "cols": {
+      "title": "Tiêu đề công việc",
+      "owners": "Chủ sở hữu",
+      "start_date": "Bắt đầu",
+      "due_date": "Ngày đến hạn",
+      "lists": "Danh sách",
+      "status": "Trạng thái",
+      "priority": "Ưu tiên",
+      "creator": "Người tạo",
+      "estimate": "Giờ làm / Ước tính"
+    },
+    "groups": {
+      "none": "Chưa phân nhóm",
+      "other": "Khác",
+      "unassigned": "Chưa phân công",
+      "noDue": "Chưa có hạn",
+      "overdue": "Quá hạn",
+      "today": "Hôm nay",
+      "upcoming": "Sắp tới",
+      "noList": "Chưa gắn danh sách"
+    },
+    "filters": {
+      "title": "Bộ lọc",
+      "advanced": "Bộ lọc nhiều điều kiện",
+      "reset": "Đặt lại",
+      "overdueOnly": "Chỉ hiện công việc quá hạn"
+    },
+    "sort": {
+      "position": "Thứ tự Kanban",
+      "due": "Ngày đến hạn",
+      "priority": "Mức ưu tiên",
+      "title": "Tiêu đề",
+      "created": "Ngày tạo",
+      "toggle": "Đổi chiều sắp xếp"
+    },
+    "group": {
+      "none": "Không phân nhóm",
+      "status": "Nhóm theo Trạng thái",
+      "assignee": "Nhóm theo Chủ sở hữu",
+      "due": "Nhóm theo Ngày đến hạn",
+      "list": "Nhóm theo Danh sách",
+      "section": "Nhóm trong danh sách (Section)"
+    },
+    "subtasksShown": "Đang hiện tác vụ con",
+    "subtasksHidden": "Đang ẩn tác vụ con",
+    "columns": "Cột ({{count}})",
+    "columnsTitle": "Tùy chỉnh cột hiển thị",
+    "sectionPlaceholder": "+ Tên nhóm mới...",
+    "addSection": "Thêm nhóm",
+    "selected": "{{count}} công việc đã chọn",
+    "deleteSelected": "Xóa đã chọn",
+    "clearSelection": "Bỏ chọn",
+    "task": "Công việc",
+    "hours": "Giờ",
+    "collapseSubtasks": "Thu gọn tác vụ con",
+    "expandSubtasks": "Mở rộng tác vụ con",
+    "parent": "↳ Thuộc: {{title}}",
+    "editTitleHint": "Nháy đúp để sửa tiêu đề",
+    "appliedLists": "Danh sách áp dụng",
+    "subDone": "Xong",
+    "subOpen": "Chưa xong"
   }
 }
