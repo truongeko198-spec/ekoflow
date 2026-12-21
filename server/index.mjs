@@ -84,7 +84,7 @@ import {
   verifyPassword,
   writeAudit,
 } from './auth.mjs';
-import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
+import { apiRateLimit, errorHandler, rejectInvalidFieldTypes, requestContext, securityHeaders } from './middleware/security.mjs';
 import { installAsyncErrorForwarding, installProcessErrorLogging } from './middleware/asyncErrors.mjs';
 import { corsOptionsFor } from './utils/corsPolicy.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
@@ -339,6 +339,7 @@ app.use(
     },
   }),
 );
+app.use(rejectInvalidFieldTypes);
 app.use(attachUser(db));
 app.use(enforceOrgIpAllowlist(db, getClientIp));
 app.use(enforceOrgTwoFactor(db));
