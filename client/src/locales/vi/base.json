@@ -318,5 +318,60 @@
     "namePlaceholder": "Tên bảng (vd: Theo dõi Hợp đồng B2B)...",
     "cancel": "Hủy",
     "submit": "Tạo bảng"
+  },
+  "grid": {
+    "sum": "Tổng {{value}}",
+    "pick": "Chọn...",
+    "addLabel": "+ Nhãn",
+    "pickPerson": "Chọn người...",
+    "publicForm": "Biểu mẫu công khai",
+    "enterLink": "Nhập link...",
+    "uploadLocal": "Tải tệp lên từ máy",
+    "signatureAlt": "Chữ ký",
+    "sign": "Ký tên",
+    "addLink": "+ Liên kết",
+    "resize": "Kéo để thay đổi độ rộng cột",
+    "addField": "Thêm trường mới",
+    "peerEditing": "{{name}} đang xem hoặc sửa bản ghi này",
+    "openRecord": "Mở chi tiết bản ghi",
+    "deleteRecord": "Xóa bản ghi",
+    "addRecord": "Thêm bản ghi mới",
+    "recordCount": "{{count}} bản ghi",
+    "menu": {
+      "edit": "Sửa trường",
+      "description": "Sửa mô tả trường",
+      "conditional": "Tô màu có điều kiện",
+      "duplicate": "Nhân bản trường",
+      "hide": "Ẩn trường",
+      "group": "Thêm trường vào nhóm",
+      "insertLeft": "Chèn sang trái",
+      "insertRight": "Chèn sang phải",
+      "sortAsc": "Sắp xếp từ A đến Z",
+      "sortDesc": "Sắp xếp từ Z đến A",
+      "delete": "Xóa trường",
+      "remind": "Nhắc khi {{name}} thay đổi",
+      "unfreeze": "Bỏ cố định cột",
+      "freeze": "Cố định đến trường này",
+      "groupBy": "Nhóm theo {{name}}",
+      "filterBy": "Lọc theo {{name}}"
+    },
+    "editor": {
+      "clear": "Xóa lựa chọn",
+      "clearPeople": "Bỏ chọn người",
+      "link": "Liên kết",
+      "linkText": "Văn bản hiển thị",
+      "linkName": "Tên liên kết...",
+      "pickRecord": "Chọn bản ghi liên kết",
+      "noRecords": "Chưa có bản ghi ở bảng đích"
+    },
+    "common": {
+      "cancel": "Hủy",
+      "save": "Lưu"
+    },
+    "signature": {
+      "title": "Ký tên xác nhận",
+      "clear": "Xóa chữ ký",
+      "save": "Lưu chữ ký"
+    }
   }
 }
