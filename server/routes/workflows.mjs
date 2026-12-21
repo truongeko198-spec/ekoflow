@@ -2971,6 +2971,9 @@ export function createWorkflowsRouter({ db, broadcast }) {
     if (!hasPermission(db, req.user, '*')) return res.status(403).json({ error: 'Chỉ quản trị viên mới được phân ca' });
     const orgId = getUserOrgId(req);
     const { user_id, shift_id } = req.body || {};
+    if (typeof user_id !== 'string' || typeof shift_id !== 'string') {
+      return res.status(400).json({ error: 'Thiếu nhân viên hoặc ca làm việc' });
+    }
     const shift = db.prepare('SELECT id FROM work_shifts WHERE id = ? AND org_id = ?').get(shift_id, orgId);
     if (!shift) return res.status(404).json({ error: 'Không tìm thấy ca làm việc' });
     if (!isUserInOrg(db, user_id, orgId)) return res.status(404).json({ error: 'Không tìm thấy nhân viên trong tổ chức' });

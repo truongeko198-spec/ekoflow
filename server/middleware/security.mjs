@@ -84,3 +84,20 @@ export function errorHandler(err, req, res, _next) {
     requestId: req.requestId || null,
   });
 }
+
+const STRING_BODY_FIELDS = ['name', 'title', 'email', 'description'];
+
+/** Rejects JSON bodies whose common text fields are not strings, before handlers call string methods on them. */
+export function rejectInvalidFieldTypes(req, res, next) {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return next();
+  for (const field of STRING_BODY_FIELDS) {
+    const value = body[field];
+    if (value !== undefined && value !== null && typeof value !== 'string') {
+      return res.status(400).json({ error: `Trường "${field}" không hợp lệ`, code: 'INVALID_FIELD_TYPE', field });
+    }
+  }
+  return next();
+}
+
