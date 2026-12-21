@@ -227,6 +227,9 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
       now,
     );
 
+    if (b.tls_allow_self_signed !== undefined) {
+      db.prepare('UPDATE mail_accounts SET tls_allow_self_signed = ? WHERE id = ?').run(b.tls_allow_self_signed ? 1 : 0, id);
+    }
     let row = db.prepare('SELECT * FROM mail_accounts WHERE id = ?').get(id);
     let verification = null;
     if (b.verify_now) {
@@ -317,6 +320,9 @@ export function createMailGatewayRouter({ db, broadcast, createNotification }) {
       now,
       existing.id,
     );
+    if (b.tls_allow_self_signed !== undefined) {
+      db.prepare('UPDATE mail_accounts SET tls_allow_self_signed = ? WHERE id = ?').run(b.tls_allow_self_signed ? 1 : 0, existing.id);
+    }
 
     const updated = db.prepare('SELECT * FROM mail_accounts WHERE id = ?').get(existing.id);
     res.json({

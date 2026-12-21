@@ -60,6 +60,8 @@
     "retrying": "Retrying..."
   },
   "accounts": {
+    "allowSelfSigned": "Allow self-signed certificate",
+    "allowSelfSignedHint": "Only turn this on if your mail server uses a self-signed certificate. The connection is then not checked against impersonation.",
     "sectionTitle": "Mail Accounts",
     "addTooltip": "Add Gmail / Outlook / Lark account...",
     "allAccounts": "All mailboxes",

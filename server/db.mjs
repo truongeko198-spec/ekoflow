@@ -1561,6 +1561,7 @@ ensureColumn('mail_accounts', 'oauth_access_token_enc', "TEXT DEFAULT ''");
 ensureColumn('mail_accounts', 'oauth_refresh_token_enc', "TEXT DEFAULT ''");
 ensureColumn('mail_accounts', 'oauth_expires_at', 'TEXT');
 ensureColumn('mail_accounts', 'oauth_scope', "TEXT DEFAULT ''");
+ensureColumn('mail_accounts', 'tls_allow_self_signed', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('approval_workflows', 'group_name', "TEXT NOT NULL DEFAULT 'Tài chính'");
 ensureColumn('approval_workflows', 'icon_key', "TEXT NOT NULL DEFAULT 'receipt'");
 ensureColumn('approval_workflows', 'process_graph_json', "TEXT NOT NULL DEFAULT '{}'");
