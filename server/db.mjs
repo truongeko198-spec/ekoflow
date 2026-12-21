@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_ROLES, hashPassword, hasPermission, sanitizeUser, writeAudit } from './auth.mjs';
 import { decryptField, encryptField } from './cryptoVault.mjs';
+import { randomBytes } from 'node:crypto';
 import { generateEkoTechBannerPng, getCloudStats, ingestBufferAsFile } from './cloud.mjs';
 import { evaluateWorkflowGraph, compileLegacyStepsToGraph } from './utils/workflowEngine.mjs';
 import { FREE_STORAGE_QUOTA_BYTES, getPlanStorageQuotaBytes } from './utils/planConfig.mjs';
@@ -5309,13 +5310,16 @@ export function seedCleanProduction() {
   insDept.run('dept-hr', 'Hành chính - Nhân sự', 'dept-bod', 'u-admin-ekotech', 4, now);
 
   // 4. Primary Company Admin Account (Clean Start)
-  const defaultAdminPass = hashPassword('ekotech2026');
+  const adminEmail = String(process.env.EKOFLOW_ADMIN_EMAIL || 'trantruong@ekotech.io.vn').trim().toLowerCase();
+  const configuredPass = String(process.env.EKOFLOW_ADMIN_PASSWORD || '');
+  const initialPass = configuredPass.length >= 8 ? configuredPass : randomBytes(12).toString('base64url');
+  const defaultAdminPass = hashPassword(initialPass);
   db.prepare(
     `INSERT INTO users (id,email,password_hash,role_key,name,role,department,avatar_initials,avatar_color,vibe_emoji,vibe_text,status,xp,active,active_org_id,department_id,shift_id,is_platform_admin)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   ).run(
     'u-admin-ekotech',
-    'trantruong@ekotech.io.vn',
+    adminEmail,
     defaultAdminPass,
     'admin',
     'Trần Văn Trường',
@@ -5340,6 +5344,10 @@ export function seedCleanProduction() {
     'admin',
     now,
   );
+  if (initialPass !== configuredPass) {
+    db.prepare('UPDATE users SET must_change_password = 1 WHERE id = ?').run('u-admin-ekotech');
+    console.log(`[EkoFlow] Initial admin account: ${adminEmail} / ${initialPass} (change it at first sign-in)`);
+  }
 
   // 5. Default Clean Workspace Channel
   db.prepare(
