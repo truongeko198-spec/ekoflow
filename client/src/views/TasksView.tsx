@@ -79,6 +79,8 @@ import type {
 
 interface TasksViewProps {
   tasks: TaskItem[];
+  hasOlderDoneTasks?: boolean;
+  onLoadOlderDoneTasks?: () => Promise<void>;
   projects: TaskProject[];
   channels?: Channel[];
   cloudFiles: CloudFile[];
@@ -135,6 +137,8 @@ function cloudToPreviewRecord(f: CloudFile): FileRecord {
 
 export const TasksView: React.FC<TasksViewProps> = ({
   tasks: rawTasks,
+  hasOlderDoneTasks = false,
+  onLoadOlderDoneTasks,
   projects,
   channels = [],
   cloudFiles,
@@ -151,6 +155,7 @@ export const TasksView: React.FC<TasksViewProps> = ({
   const [viewMode, setViewMode] = useState<'kanban' | 'list' | 'calendar' | 'timeline' | 'workload' | 'focus'>('kanban');
   const [taskLists, setTaskLists] = useState<TaskList[]>([]);
   const [viewPrefs, setViewPrefs] = useState<TaskViewPrefs>({});
+  const [loadingOlderDone, setLoadingOlderDone] = useState(false);
   const [sidebarFilter, setSidebarFilter] = useState<'all' | 'owned' | 'subscribed' | 'active' | 'created' | 'done'>('all');
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [optimisticTasks, setOptimisticTasks] = useState<Record<string, Partial<TaskItem>>>({});
@@ -843,6 +848,26 @@ export const TasksView: React.FC<TasksViewProps> = ({
               </button>
             );
           })}
+          {hasOlderDoneTasks && onLoadOlderDoneTasks && (
+            <button
+              type="button"
+              data-testid="tasks-load-older-done"
+              disabled={loadingOlderDone}
+              onClick={async () => {
+                setLoadingOlderDone(true);
+                try {
+                  await onLoadOlderDoneTasks();
+                } catch (err: any) {
+                  showToast(err?.message || t('sidebar.loadOlderDoneFailed'), 'err');
+                } finally {
+                  setLoadingOlderDone(false);
+                }
+              }}
+              className="w-full text-left px-2.5 py-1 text-[11px] font-semibold text-[#0052FF] hover:underline cursor-pointer disabled:opacity-60"
+            >
+              {loadingOlderDone ? t('sidebar.loadingOlderDone') : t('sidebar.loadOlderDone')}
+            </button>
+          )}
         </div>
 
         <div className="space-y-1 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>

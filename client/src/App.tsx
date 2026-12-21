@@ -909,6 +909,8 @@ function MainWorkspaceApp() {
       {ws.activeTab === 'tasks' && (
         <TasksView
           tasks={ws.tasks}
+          hasOlderDoneTasks={ws.hasOlderDoneTasks}
+          onLoadOlderDoneTasks={ws.loadOlderDoneTasks}
           projects={ws.projects}
           channels={ws.channels}
           cloudFiles={ws.cloudFiles}

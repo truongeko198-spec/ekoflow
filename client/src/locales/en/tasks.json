@@ -14,6 +14,9 @@
     "labelWith": "Priority: {{label}}"
   },
   "sidebar": {
+    "loadOlderDone": "Load older completed tasks",
+    "loadingOlderDone": "Loading...",
+    "loadOlderDoneFailed": "Could not load older completed tasks",
     "quickAccess": "Quick Access",
     "allTasks": "All Tasks",
     "owned": "Owned by me",

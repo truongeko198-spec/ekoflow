@@ -172,6 +172,7 @@ export function useWorkspace() {
   const [skills, setSkills] = useState<SkillConfig[]>([]);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [approvalsHasMore, setApprovalsHasMore] = useState(false);
+  const [tasksDoneCursor, setTasksDoneCursor] = useState<string | null>(null);
   const [projects, setProjects] = useState<TaskProject[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [docs, setDocs] = useState<DocItem[]>([]);
@@ -407,6 +408,16 @@ export function useWorkspace() {
     }
   }, [notifyErrorToast]);
 
+  const loadOlderDoneTasks = useCallback(async () => {
+    if (!tasksDoneCursor) return;
+    const page = await api.getDoneTaskHistory(tasksDoneCursor);
+    setTasks((prev) => {
+      const known = new Set(prev.map((t) => t.id));
+      return [...prev, ...page.items.filter((t: TaskItem) => !known.has(t.id))];
+    });
+    setTasksDoneCursor(page.next_cursor || null);
+  }, [tasksDoneCursor]);
+
   const loadOlderApprovals = useCallback(async () => {
     const oldestClosed = approvals
       .filter((a) => a.status !== 'pending' && a.status !== 'cancel_pending')
@@ -470,6 +481,7 @@ export function useWorkspace() {
     setApprovalsHasMore(Boolean(data.approvals_has_more));
     setProjects(data.projects || []);
     setTasks(data.tasks || []);
+    setTasksDoneCursor(data.tasks_done_cursor || null);
     setDocs(data.docs || []);
     setFiles(data.files || []);
     setStandups(data.standups || []);
@@ -1532,6 +1544,8 @@ export function useWorkspace() {
     skills,
     approvals,
     approvalsHasMore,
+    hasOlderDoneTasks: Boolean(tasksDoneCursor),
+    loadOlderDoneTasks,
     loadOlderApprovals,
     ensureApprovalLoaded,
     projects,

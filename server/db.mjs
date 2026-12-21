@@ -5633,6 +5633,77 @@ function loadBootstrapApprovals(currentUser, activeOrgId) {
   return { items: decorateApprovalsForUser(rows, currentUser, activeOrgId), has_more: closed.has_more };
 }
 
+export const TASK_DONE_WINDOW_DAYS = 90;
+export const BOOTSTRAP_DONE_TASKS = 500;
+const DONE_AT_SQL = 'COALESCE(completed_at, created_at)';
+
+function visibleTaskRows(currentUser, rows, activeOrgId) {
+  return currentUser ? filterVisibleTasks(db, currentUser, rows, activeOrgId) : rows;
+}
+
+/** Done tasks visible to the user, newest first, finished before `before` (ISO time). */
+export function loadDoneTasksPage(currentUser, activeOrgId, { before = null, after = null, limit = 200 } = {}) {
+  const picked = [];
+  let cursor = before;
+  const batch = 500;
+  for (;;) {
+    const rows = db
+      .prepare(
+        `SELECT * FROM tasks
+         WHERE COALESCE(org_id, 'org-ekotech') = ? AND status = 'done'
+           AND (? IS NULL OR ${DONE_AT_SQL} < ?) AND (? IS NULL OR ${DONE_AT_SQL} >= ?)
+         ORDER BY ${DONE_AT_SQL} DESC, id DESC LIMIT ${batch}`,
+      )
+      .all(activeOrgId, cursor, cursor, after, after);
+    const visible = visibleTaskRows(currentUser, rows, activeOrgId);
+    for (const row of visible) {
+      if (picked.length === limit) return { rows: picked, has_more: true };
+      picked.push(row);
+    }
+    if (rows.length < batch) return { rows: picked, has_more: false };
+    cursor = rows[rows.length - 1].completed_at || rows[rows.length - 1].created_at;
+  }
+}
+
+function loadBootstrapTasks(currentUser, activeOrgId) {
+  const openRows = visibleTaskRows(
+    currentUser,
+    db
+      .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND status != 'done' ORDER BY position ASC, created_at DESC")
+      .all(activeOrgId),
+    activeOrgId,
+  );
+  const windowStart = new Date(Date.now() - TASK_DONE_WINDOW_DAYS * 86400000).toISOString();
+  const recent = loadDoneTasksPage(currentUser, activeOrgId, { after: windowStart, limit: BOOTSTRAP_DONE_TASKS });
+  const picked = new Set([...openRows, ...recent.rows].map((r) => r.id));
+  const openIds = openRows.map((r) => r.id);
+  const extra = [];
+  for (let i = 0; i < openIds.length; i += 400) {
+    const chunk = openIds.slice(i, i + 400);
+    const rows = db
+      .prepare(`SELECT * FROM tasks WHERE status = 'done' AND parent_task_id IN (${chunk.map(() => '?').join(',')})`)
+      .all(...chunk);
+    for (const row of visibleTaskRows(currentUser, rows, activeOrgId)) {
+      if (!picked.has(row.id)) {
+        picked.add(row.id);
+        extra.push(row);
+      }
+    }
+  }
+  const lastRecent = recent.rows[recent.rows.length - 1];
+  const doneCursor = recent.has_more
+    ? lastRecent.completed_at || lastRecent.created_at
+    : db
+        .prepare(`SELECT 1 FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? AND status = 'done' AND ${DONE_AT_SQL} < ? LIMIT 1`)
+        .get(activeOrgId, windowStart)
+      ? windowStart
+      : null;
+  const rows = [...openRows, ...recent.rows, ...extra].sort(
+    (a, b) => Number(a.position ?? 0) - Number(b.position ?? 0) || String(b.created_at).localeCompare(String(a.created_at)),
+  );
+  return { items: rows.map(serializeTask), done_cursor: doneCursor };
+}
+
 export function getBootstrapData(currentUser = null, permissions = []) {
   const isGuest = currentUser?.role_key === 'guest';
   if (currentUser && !currentUser.active_org_id) {
@@ -5712,10 +5783,8 @@ export function getBootstrapData(currentUser = null, permissions = []) {
   const projects = db
     .prepare("SELECT * FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
     .all(activeOrgId);
-  const taskRows = db
-    .prepare("SELECT * FROM tasks WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY position ASC, created_at DESC")
-    .all(activeOrgId);
-  const tasks = (currentUser ? filterVisibleTasks(db, currentUser, taskRows, activeOrgId) : taskRows).map(serializeTask);
+  const taskPage = loadBootstrapTasks(currentUser, activeOrgId);
+  const tasks = taskPage.items;
   const docs = isGuest
     ? []
     : db
@@ -5897,6 +5966,7 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     approvals_has_more: approvalPage.has_more,
     projects,
     tasks,
+    tasks_done_cursor: taskPage.done_cursor,
     docs,
     files,
     standups,

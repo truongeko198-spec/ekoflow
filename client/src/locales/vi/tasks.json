@@ -14,6 +14,9 @@
     "labelWith": "Ưu tiên: {{label}}"
   },
   "sidebar": {
+    "loadOlderDone": "Tải việc đã xong cũ hơn",
+    "loadingOlderDone": "Đang tải...",
+    "loadOlderDoneFailed": "Không tải được việc đã xong cũ hơn",
     "quickAccess": "Truy cập nhanh",
     "allTasks": "Tất cả công việc",
     "owned": "Đã sở hữu",

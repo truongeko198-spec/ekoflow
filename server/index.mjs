@@ -31,6 +31,7 @@ import {
   addVnCalendarDays,
   getBootstrapData,
   decorateApprovalsForUser,
+  loadDoneTasksPage,
   loadClosedApprovalsPage,
   parseJson,
   canAccessChannel,
@@ -5135,6 +5136,19 @@ app.post('/api/tasks/:id/subtasks/:subId/promote', requirePermission(db, 'task:w
   }
 
   res.status(201).json({ task: promotedTask, parent_task: updatedParent });
+});
+
+app.get('/api/tasks/done-history', requireAuth, (req, res) => {
+  const orgId = getUserOrgId(req);
+  const before = typeof req.query.before === 'string' && !Number.isNaN(Date.parse(req.query.before)) ? req.query.before : null;
+  if (!before) return res.status(400).json({ error: 'Thiếu mốc thời gian' });
+  const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 500);
+  const page = loadDoneTasksPage(req.user, orgId, { before, limit });
+  const last = page.rows[page.rows.length - 1];
+  res.json({
+    items: page.rows.map(serializeTask),
+    next_cursor: page.has_more && last ? last.completed_at || last.created_at : null,
+  });
 });
 
 app.post('/api/tasks/reminders/run-now', requirePermission(db, 'task:write'), (req, res) => {
