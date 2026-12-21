@@ -1,0 +1,60 @@
+{
+  "categories": {
+    "all": "全部",
+    "announcement": "公告",
+    "culture": "文化与分享",
+    "praise": "表扬",
+    "qa": "问答"
+  },
+  "badges": {
+    "announcement": "公告",
+    "culture": "文化",
+    "praise": "表扬",
+    "qa": "问答"
+  },
+  "errors": {
+    "load": "无法加载 EkoMoments 动态",
+    "post": "无法发布",
+    "image": "无法上传图片"
+  },
+  "toast": {
+    "posted": "已发布到内部动态"
+  },
+  "title": "EkoMoments 内部动态",
+  "composer": {
+    "placeholder": "和全公司分享些正能量吧...",
+    "imageAlt": "附件图片",
+    "removeImage": "移除图片",
+    "uploading": "正在上传...",
+    "attach": "添加图片",
+    "anonOn": "已开启匿名",
+    "anon": "匿名发布",
+    "post": "发布"
+  },
+  "search": "搜索帖子...",
+  "loading": "正在加载动态...",
+  "empty": "该分类暂无帖子。",
+  "post": {
+    "pinned": "已置顶",
+    "member": "成员",
+    "edit": "编辑帖子",
+    "pinError": "无法置顶帖子",
+    "pin": "置顶 / 取消置顶",
+    "deleted": "帖子已删除",
+    "deleteError": "无法删除帖子",
+    "delete": "删除帖子",
+    "updated": "帖子已更新",
+    "updateError": "无法编辑帖子",
+    "imageAlt": "帖子图片",
+    "reactError": "无法添加表情",
+    "comments": "{{count}} 条评论",
+    "commentError": "评论发送失败",
+    "commentPlaceholder": "写评论...",
+    "send": "发送"
+  },
+  "common": {
+    "cancel": "取消",
+    "saving": "正在保存...",
+    "save": "保存"
+  }
+}

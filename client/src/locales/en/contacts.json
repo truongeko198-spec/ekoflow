@@ -1,0 +1,26 @@
+{
+  "roles": {
+    "admin": "Admin",
+    "manager": "Manager",
+    "guest": "Guest",
+    "member": "Member"
+  },
+  "copied": "Copied {{email}}",
+  "noPhone": "No phone number",
+  "wholeCompany": "Whole company",
+  "title": "Directory",
+  "allStaff": "Everyone",
+  "roleTitle": "Role",
+  "allRoles": "All roles",
+  "channels": "Groups & channels ({{count}})",
+  "showing": "Showing {{count}} people",
+  "filterDept": "Filter by department",
+  "allDepartments": "All departments",
+  "filterRole": "Filter by role",
+  "search": "Search name, email, title...",
+  "you": "You",
+  "empty": "No one matches the filter.",
+  "profile": "Profile",
+  "message": "Message",
+  "call": "Call"
+}
