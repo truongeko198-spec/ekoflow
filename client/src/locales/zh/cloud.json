@@ -3,5 +3,158 @@
     "loadMore": "加载更多文件",
     "loadingMore": "正在加载…",
     "moreAvailable": "正在显示最近的 {{count}} 个文件，较早的文件尚未加载。"
+  },
+  "newFile": {
+    "defaultBody": "# 新文档\n\n在 EkoDrive 中创建。\n",
+    "title": "新建文档",
+    "namePlaceholder": "文件名（例如 notes.md、prices.csv、config.json）",
+    "cancel": "取消",
+    "save": "保存文件"
+  },
+  "toast": {
+    "uploaded": "已保存 {{name}}（v{{version}}）",
+    "uploadError": "上传失败",
+    "movedTo": "已将文件移至“{{name}}”",
+    "moveError": "无法将文件移至此文件夹",
+    "created": "已创建 {{name}}",
+    "versionSaved": "新版本已保存到 EkoDrive",
+    "imageSaved": "编辑后的图片已保存到 EkoDrive"
+  },
+  "folders": {
+    "rootShort": "根文件夹",
+    "target": "目标文件夹",
+    "createError": "无法创建文件夹",
+    "title": "文件夹",
+    "create": "新建文件夹",
+    "namePlaceholder": "文件夹名称...",
+    "renamed": "文件夹已重命名",
+    "renameError": "无法重命名文件夹",
+    "rename": "重命名文件夹",
+    "move": "移动文件夹",
+    "delete": "删除文件夹（文件移至回收站）",
+    "deleted": "已删除文件夹“{{name}}”",
+    "deleteError": "无法删除文件夹",
+    "moved": "文件夹已移动",
+    "moveError": "无法移动文件夹",
+    "rootDrive": "根文件夹（EkoDrive）"
+  },
+  "storage": {
+    "usedPct": "已用 {{pct}}%",
+    "used": "已用",
+    "quota": "配额"
+  },
+  "nav": {
+    "all": "全部文件",
+    "starred": "已加星标",
+    "shared": "共享中",
+    "trash": "回收站"
+  },
+  "header": {
+    "drive": "EkoDrive 存储",
+    "closeSidebar": "关闭侧栏",
+    "openSidebar": "打开 EkoDrive 侧栏",
+    "starred": "星标文件",
+    "shared": "共享文件",
+    "count": "{{count}} 个文件"
+  },
+  "upload": {
+    "dropHere": "将文件拖到此处上传",
+    "preparing": "正在准备文件：{{name}}",
+    "progress": "正在上传（{{current}}/{{total}}）：{{name}}"
+  },
+  "appBanner": {
+    "text": "在 EkoFlow 应用中打开，可离线同步文件并更快访问。",
+    "open": "打开应用",
+    "close": "关闭提示"
+  },
+  "trash": {
+    "restoredAll": "已从回收站恢复 {{count}} 个文件",
+    "restoreAllError": "无法恢复全部文件",
+    "restoreAll": "全部恢复",
+    "emptied": "已从回收站清除 {{count}} 个文件",
+    "empty": "清空回收站",
+    "retention": "回收站中的文件将在删除 30 天后永久删除。"
+  },
+  "toolbar": {
+    "search": "搜索文件...",
+    "tableView": "表格视图",
+    "gridView": "网格视图",
+    "newFile": "新建文件",
+    "upload": "上传文件",
+    "toggleDetails": "显示或隐藏文件详情"
+  },
+  "breadcrumb": {
+    "root": "EkoDrive（根目录）"
+  },
+  "types": {
+    "all": "全部",
+    "image": "图片",
+    "doc": "文档",
+    "sheet": "表格与数据"
+  },
+  "mobileNav": {
+    "starred": "星标",
+    "shared": "共享"
+  },
+  "empty": {
+    "title": "没有匹配的文件",
+    "hint": "将文件拖到此处或点击“上传文件”保存到 EkoDrive。"
+  },
+  "actions": {
+    "edit": "编辑",
+    "details": "详情",
+    "share": "共享与权限",
+    "download": "下载",
+    "editFile": "编辑文件",
+    "shareShort": "共享与权限"
+  },
+  "table": {
+    "name": "文件名",
+    "version": "版本",
+    "hash": "文件编号",
+    "size": "大小",
+    "updated": "更新时间",
+    "actions": "操作"
+  },
+  "badges": {
+    "viewOnly": "仅查看",
+    "private": "私密",
+    "restricted": "受限",
+    "daysLeft": "剩余 {{count}} 天"
+  },
+  "detail": {
+    "title": "文件详情",
+    "close": "关闭文件详情",
+    "renamed": "文件已重命名",
+    "saveName": "保存新名称",
+    "rename": "重命名文件",
+    "folder": "文件夹：",
+    "moved": "文件已移至新文件夹",
+    "restored": "已从回收站恢复“{{name}}”",
+    "restore": "恢复文件",
+    "deleteForever": "永久删除",
+    "moveToTrash": "移至回收站",
+    "storageInfo": "存储信息",
+    "owner": "所有者",
+    "chunkCount": "数据分块",
+    "chunkUnit": "块（2MB）",
+    "fileId": "文件标识"
+  },
+  "shares": {
+    "title": "共享链接（{{count}}）",
+    "password": "需要密码",
+    "public": "公开",
+    "downloads": "{{count}} 次下载",
+    "expires": "到期：{{date}}",
+    "noExpiry": "永不过期",
+    "copied": "已复制共享链接",
+    "copy": "复制链接"
+  },
+  "versions": {
+    "title": "版本历史（{{count}}）",
+    "current": "（当前）",
+    "restored": "已从 v{{version}} 恢复内容",
+    "restore": "恢复",
+    "uploadNote": "上传到 EkoDrive"
   }
 }

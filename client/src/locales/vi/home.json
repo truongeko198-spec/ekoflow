@@ -1,0 +1,112 @@
+{
+  "priority": {
+    "urgent": "Khẩn cấp",
+    "high": "Cao",
+    "medium": "Trung bình",
+    "low": "Thấp"
+  },
+  "approvalTypes": {
+    "leave": "Nghỉ phép",
+    "expense": "Duyệt chi",
+    "purchase": "Mua sắm",
+    "attendance_correction": "Bổ sung công",
+    "other": "Yêu cầu"
+  },
+  "checkin": {
+    "onsite": "Văn phòng",
+    "wfh": "Từ xa",
+    "remote": "Công tác",
+    "inShift": "Đang trong ca làm việc",
+    "systemTime": "Giờ hệ thống (GMT+7)",
+    "mode": "Hình thức làm việc",
+    "workingSince": "Đang làm ({{time}})",
+    "start": "Chấm công vào ca"
+  },
+  "errors": {
+    "calendar": "Không thể tải lịch trình hôm nay.",
+    "activity": "Không thể tải nhật ký hoạt động.",
+    "checkin": "Không thể chấm công. Vui lòng kiểm tra kết nối hoặc quy định ca làm.",
+    "approval": "Không thể xử lý đơn phê duyệt.",
+    "task": "Không thể cập nhật trạng thái công việc.",
+    "reminder": "Không thể cập nhật trạng thái nhắc việc.",
+    "close": "Đóng thông báo lỗi"
+  },
+  "apps": {
+    "chatMeta": "{{count}} nhóm",
+    "mailMeta": "{{count}} mới",
+    "calendarMeta": "{{count}} lịch",
+    "docsMeta": "{{count}} tài liệu",
+    "sheetsMeta": "{{count}} bảng",
+    "baseMeta": "{{count}} dữ liệu",
+    "driveMeta": "{{count}} tệp",
+    "tasksMeta": "{{count}} mở",
+    "approvalsMeta": "{{count}} chờ",
+    "tasks": "Công việc",
+    "goals": "Mục tiêu",
+    "attendance": "Chấm công",
+    "working": "Đang làm",
+    "ready": "Sẵn sàng",
+    "approvals": "Phê duyệt",
+    "admin": "Quản trị",
+    "system": "Hệ thống",
+    "nav": "Điều hướng phân hệ"
+  },
+  "header": {
+    "today": "Công việc hôm nay · {{name}}"
+  },
+  "quick": {
+    "mail": "Soạn Mail",
+    "task": "Giao việc",
+    "request": "Tạo đơn",
+    "base": "Tạo Base"
+  },
+  "stats": {
+    "unreadMessages": "Tin chưa đọc",
+    "unreadMail": "Thư chưa đọc",
+    "openTasks": "Việc đang mở",
+    "driveFiles": "Tệp EkoDrive"
+  },
+  "approvals": {
+    "title": "Đơn chờ tôi duyệt",
+    "open": "Mở Phê duyệt",
+    "empty": "Không có đơn từ tồn đọng",
+    "create": "Tạo đơn mới",
+    "requester": "Người gửi: {{name}}",
+    "member": "Thành viên",
+    "rejectReason": "Lý do từ chối...",
+    "cancel": "Hủy",
+    "send": "Gửi",
+    "reject": "Từ chối",
+    "approve": "Duyệt",
+    "pending": "Đang chờ"
+  },
+  "tasks": {
+    "title": "Việc của tôi hôm nay",
+    "allDone": "Đã hoàn thành toàn bộ công việc",
+    "assign": "Giao việc mới",
+    "markDone": "Đánh dấu hoàn thành {{title}}",
+    "yours": "Của bạn",
+    "unassigned": "Chưa phân công",
+    "due": "Hạn {{date}}",
+    "openBoard": "Mở bảng Kanban"
+  },
+  "reminders": {
+    "tab": "Nhắc việc",
+    "empty": "Chưa có nhắc việc cá nhân",
+    "create": "Đặt nhắc việc",
+    "add": "Thêm nhắc việc"
+  },
+  "calendar": {
+    "title": "Lịch trình hôm nay",
+    "open": "Mở EkoCalendar",
+    "loading": "Đang tải lịch trình...",
+    "empty": "Chưa có lịch họp sắp tới",
+    "today": "Hôm nay"
+  },
+  "activity": {
+    "title": "Hoạt động gần đây",
+    "newMail": "{{count}} thư mới",
+    "loading": "Đang tải hoạt động...",
+    "empty": "Chưa có hoạt động mới"
+  }
+}

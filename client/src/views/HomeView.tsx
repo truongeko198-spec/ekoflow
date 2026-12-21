@@ -30,6 +30,10 @@ import { PulseCommandHero } from '../components/home/PulseCommandHero';
 import { WorkDesk } from '../components/home/WorkDesk';
 import { EmptyState, SectionCard, SegmentedTabs, StatusBadge } from '../components/ui';
 import type { StatusTone } from '../components/ui';
+import i18n from '../i18n';
+import viHome from '../locales/vi/home.json';
+import enHome from '../locales/en/home.json';
+import zhHome from '../locales/zh/home.json';
 import type {
   ApprovalItem,
   BaseTable,
@@ -87,25 +91,24 @@ interface HomeViewProps {
   onOpenWorkday?: () => void;
 }
 
-const PRIORITY_META: Record<TaskItem['priority'], { label: string; tone: StatusTone }> = {
-  urgent: { label: 'Khẩn cấp', tone: 'danger' },
-  high: { label: 'Cao', tone: 'warning' },
-  medium: { label: 'Trung bình', tone: 'accent' },
-  low: { label: 'Thấp', tone: 'neutral' },
+for (const [lng, bundle] of [
+  ['vi', viHome],
+  ['en', enHome],
+  ['zh', zhHome],
+] as const) {
+  if (!i18n.hasResourceBundle(lng, 'home')) i18n.addResourceBundle(lng, 'home', bundle, true, false);
+}
+
+const PRIORITY_TONE: Record<TaskItem['priority'], StatusTone> = {
+  urgent: 'danger',
+  high: 'warning',
+  medium: 'accent',
+  low: 'neutral',
 };
 
-const APPROVAL_TYPE_LABELS: Record<string, string> = {
-  leave: 'Nghỉ phép',
-  expense: 'Duyệt chi',
-  purchase: 'Mua sắm',
-  attendance_correction: 'Bổ sung công',
-};
+const APPROVAL_TYPES = new Set(['leave', 'expense', 'purchase', 'attendance_correction']);
 
-const CHECKIN_MODES: { id: 'onsite' | 'wfh' | 'remote'; label: string }[] = [
-  { id: 'onsite', label: 'Văn phòng' },
-  { id: 'wfh', label: 'Từ xa' },
-  { id: 'remote', label: 'Công tác' },
-];
+const CHECKIN_MODE_IDS = ['onsite', 'wfh', 'remote'] as const;
 
 const VN_DATE_FMT = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -165,6 +168,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenWorkday,
 }) => {
   const { t } = useTranslation('common');
+  const { t: th } = useTranslation('home');
   const [vnDateStr, setVnDateStr] = useState(() => VN_DATE_FMT.format(new Date()));
   const [checkinMode, setCheckinMode] = useState<'onsite' | 'wfh' | 'remote'>('onsite');
   const [checkinBusy, setCheckinBusy] = useState(false);
@@ -214,7 +218,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       .catch((err: any) => {
         if (!cancelled) {
           setCalendarEvents([]);
-          setCalendarError(err?.message || 'Không thể tải lịch trình hôm nay.');
+          setCalendarError(err?.message || th('errors.calendar'));
         }
       })
       .finally(() => {
@@ -239,7 +243,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       .catch((err: any) => {
         if (!cancelled) {
           setActivityFeed([]);
-          setActivityError(err?.message || 'Không thể tải nhật ký hoạt động.');
+          setActivityError(err?.message || th('errors.activity'));
         }
       })
       .finally(() => {
@@ -400,18 +404,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [calendarEvents, todayEvents, vnDateStr]);
 
   const quickNavApps: { id: NavTab; label: string; meta: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
-    { id: 'chat', label: 'EkoChat', meta: `${channels.length} nhóm`, icon: MessageSquare },
-    { id: 'mail', label: 'EkoMail', meta: `${unreadMailCount} mới`, icon: Mail },
-    { id: 'calendar', label: 'EkoCalendar', meta: `${todayEvents.length} lịch`, icon: CalendarDays },
-    { id: 'notes', label: 'EkoDocs', meta: `${docs.length} tài liệu`, icon: FileText },
-    { id: 'sheets', label: 'EkoSheet', meta: `${spreadsheets.length} bảng`, icon: FileSpreadsheet },
-    { id: 'base', label: 'EkoBase', meta: `${baseTables.length} dữ liệu`, icon: Table2 },
-    { id: 'cloud', label: 'EkoDrive', meta: `${cloudStats.file_count} tệp`, icon: HardDrive },
-    { id: 'tasks', label: 'Công việc', meta: `${openTasksCount} mở`, icon: CheckSquare },
-    { id: 'goals', label: 'Mục tiêu', meta: 'OKR & CRM', icon: Target },
-    { id: 'attendance', label: 'Chấm công', meta: openShift ? 'Đang làm' : 'Sẵn sàng', icon: Clock },
-    { id: 'approvals', label: 'Phê duyệt', meta: `${pendingApprovals.length} chờ`, icon: FileCheck2 },
-    { id: 'admin', label: 'Quản trị', meta: 'Hệ thống', icon: Shield },
+    { id: 'chat', label: 'EkoChat', meta: th('apps.chatMeta', { count: channels.length }), icon: MessageSquare },
+    { id: 'mail', label: 'EkoMail', meta: th('apps.mailMeta', { count: unreadMailCount }), icon: Mail },
+    { id: 'calendar', label: 'EkoCalendar', meta: th('apps.calendarMeta', { count: todayEvents.length }), icon: CalendarDays },
+    { id: 'notes', label: 'EkoDocs', meta: th('apps.docsMeta', { count: docs.length }), icon: FileText },
+    { id: 'sheets', label: 'EkoSheet', meta: th('apps.sheetsMeta', { count: spreadsheets.length }), icon: FileSpreadsheet },
+    { id: 'base', label: 'EkoBase', meta: th('apps.baseMeta', { count: baseTables.length }), icon: Table2 },
+    { id: 'cloud', label: 'EkoDrive', meta: th('apps.driveMeta', { count: cloudStats.file_count }), icon: HardDrive },
+    { id: 'tasks', label: th('apps.tasks'), meta: th('apps.tasksMeta', { count: openTasksCount }), icon: CheckSquare },
+    { id: 'goals', label: th('apps.goals'), meta: 'OKR & CRM', icon: Target },
+    { id: 'attendance', label: th('apps.attendance'), meta: openShift ? th('apps.working') : th('apps.ready'), icon: Clock },
+    { id: 'approvals', label: th('apps.approvals'), meta: th('apps.approvalsMeta', { count: pendingApprovals.length }), icon: FileCheck2 },
+    { id: 'admin', label: th('apps.admin'), meta: th('apps.system'), icon: Shield },
   ];
 
   async function handleCheckinClick() {
@@ -421,7 +425,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     try {
       await onToggleCheckin(checkinMode);
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể chấm công. Vui lòng kiểm tra kết nối hoặc quy định ca làm.');
+      setActionError(err?.message || th('errors.checkin'));
     } finally {
       setCheckinBusy(false);
     }
@@ -437,7 +441,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         setRejectReason('');
       }
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể xử lý đơn phê duyệt.');
+      setActionError(err?.message || th('errors.approval'));
     } finally {
       setApprovalBusyId(null);
     }
@@ -449,7 +453,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     try {
       await onToggleTaskDone(task);
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể cập nhật trạng thái công việc.');
+      setActionError(err?.message || th('errors.task'));
     } finally {
       setTaskBusyId(null);
     }
@@ -464,7 +468,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     try {
       await onToggleReminder(r.id, nextDone);
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể cập nhật trạng thái nhắc việc.');
+      setActionError(err?.message || th('errors.reminder'));
     } finally {
       reminderInFlightRef.current.delete(r.id);
       setReminderBusyIds((prev) => {
@@ -482,7 +486,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <h1 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight truncate">
-              Công việc hôm nay · {currentUser?.name}
+              {th('header.today', { name: currentUser?.name })}
             </h1>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5 capitalize tabular-nums">
               {organizationName || 'EkoFlow'} · {fullDateLabel}
@@ -496,7 +500,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition eko-focus"
             >
               <Plus className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-              <span>Soạn Mail</span>
+              <span>{th('quick.mail')}</span>
             </button>
             <button
               type="button"
@@ -504,7 +508,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition eko-focus"
             >
               <Plus className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-              <span>Giao việc</span>
+              <span>{th('quick.task')}</span>
             </button>
             <button
               type="button"
@@ -512,7 +516,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition eko-focus"
             >
               <Plus className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-              <span>Tạo đơn</span>
+              <span>{th('quick.request')}</span>
             </button>
             <button
               type="button"
@@ -520,7 +524,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition eko-focus"
             >
               <Plus className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-              <span>Tạo Base</span>
+              <span>{th('quick.base')}</span>
             </button>
           </div>
         </header>
@@ -567,7 +571,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <button
               type="button"
               onClick={() => setActionError(null)}
-              aria-label="Đóng thông báo lỗi"
+              aria-label={th('errors.close')}
               className="p-1 rounded-lg hover:bg-[var(--bg-surface-hover)] cursor-pointer shrink-0 eko-focus"
             >
               <X className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -602,7 +606,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <div>
                 <div className="text-[11px] font-semibold text-[var(--text-muted)]">
-                  {openShift ? 'Đang trong ca làm việc' : 'Giờ hệ thống (GMT+7)'}
+                  {openShift ? th('checkin.inShift') : th('checkin.systemTime')}
                 </div>
                 <div className="text-base font-bold text-[var(--text-primary)] tabular-nums leading-tight">
                   <LiveClock checkedInAt={openShift?.checked_in_at} />
@@ -613,11 +617,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="h-7 w-px bg-[var(--border-hairline)] hidden sm:block" />
 
             <SegmentedTabs
-              items={CHECKIN_MODES}
+              items={CHECKIN_MODE_IDS.map((id) => ({ id, label: th(`checkin.${id}`) }))}
               value={checkinMode}
               onChange={(m) => setCheckinMode(m)}
               layoutId="home-checkin-mode"
-              ariaLabel="Hình thức làm việc"
+              ariaLabel={th('checkin.mode')}
             />
 
             <button
@@ -633,7 +637,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span className="tabular-nums">
-                {openShift ? `Đang làm (${formatTimeShort(openShift.checked_in_at)})` : 'Chấm công vào ca'}
+                {openShift ? th('checkin.workingSince', { time: formatTimeShort(openShift.checked_in_at) }) : th('checkin.start')}
               </span>
             </button>
           </div>
@@ -645,7 +649,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onNavigateTab('chat')}
               className="px-3 py-2 rounded-lg bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-left cursor-pointer transition eko-focus"
             >
-              <div className="text-[10.5px] text-[var(--text-muted)]">Tin chưa đọc</div>
+              <div className="text-[10.5px] text-[var(--text-muted)]">{th('stats.unreadMessages')}</div>
               <div className="text-sm font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                 {unreadChatCount}
               </div>
@@ -655,7 +659,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onNavigateTab('mail')}
               className="px-3 py-2 rounded-lg bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-left cursor-pointer transition eko-focus"
             >
-              <div className="text-[10.5px] text-[var(--text-muted)]">Thư chưa đọc</div>
+              <div className="text-[10.5px] text-[var(--text-muted)]">{th('stats.unreadMail')}</div>
               <div className="text-sm font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                 {unreadMailCount}
               </div>
@@ -665,7 +669,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onNavigateTab('tasks')}
               className="px-3 py-2 rounded-lg bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-left cursor-pointer transition eko-focus"
             >
-              <div className="text-[10.5px] text-[var(--text-muted)]">Việc đang mở</div>
+              <div className="text-[10.5px] text-[var(--text-muted)]">{th('stats.openTasks')}</div>
               <div className="text-sm font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                 {openTasksCount}
               </div>
@@ -675,7 +679,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onNavigateTab('cloud')}
               className="px-3 py-2 rounded-lg bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-left cursor-pointer transition eko-focus"
             >
-              <div className="text-[10.5px] text-[var(--text-muted)]">Tệp EkoDrive</div>
+              <div className="text-[10.5px] text-[var(--text-muted)]">{th('stats.driveFiles')}</div>
               <div className="text-sm font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
                 {cloudStats.file_count} · {formatBytes(cloudStats.physical_bytes)}
               </div>
@@ -687,7 +691,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <PulseCommandHero onNavigateTab={onNavigateTab} onOpenChannel={onOpenChannel} />
 
         {/* Compact Quick-Jump App Pill Strip */}
-        <section aria-label="Điều hướng phân hệ" className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <section aria-label={th('apps.nav')} className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {quickNavApps.map((app) => {
             const Icon = app.icon;
             return (
@@ -712,12 +716,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="lg:col-span-7 space-y-5">
             {/* Pending Approvals For Current User */}
             <SectionCard
-              title="Đơn chờ tôi duyệt"
+              title={th('approvals.title')}
               headerRight={
                 <div className="flex items-center gap-2">
                   <StatusBadge
                     tone={pendingApprovals.length > 0 ? 'warning' : 'neutral'}
-                    label={`${pendingApprovals.length} chờ`}
+                    label={th('apps.approvalsMeta', { count: pendingApprovals.length })}
                     tabular
                   />
                   <button
@@ -725,7 +729,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     onClick={() => onNavigateTab('approvals')}
                     className="text-xs font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                   >
-                    Mở Phê duyệt <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    {th('approvals.open')} <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
               }
@@ -734,14 +738,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <EmptyState
                   compact
                   icon={FileCheck2}
-                  title="Không có đơn từ tồn đọng"
+                  title={th('approvals.empty')}
                   action={
                     <button
                       type="button"
                       onClick={() => onOpenSkill('approve')}
                       className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition"
                     >
-                      Tạo đơn mới
+                      {th('approvals.create')}
                     </button>
                   }
                 />
@@ -756,14 +760,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           <div className="flex items-center gap-2 flex-wrap">
                             <StatusBadge
                               tone="accent"
-                              label={APPROVAL_TYPE_LABELS[item.type] || 'Yêu cầu'}
+                              label={th(`approvalTypes.${APPROVAL_TYPES.has(item.type) ? item.type : 'other'}`)}
                             />
                             <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
                               {item.title}
                             </span>
                           </div>
                           <div className="text-[11.5px] text-[var(--text-muted)] flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums">
-                            <span>Người gửi: {requester?.name || 'Thành viên'}</span>
+                            <span>{th('approvals.requester', { name: requester?.name || th('approvals.member') })}</span>
                             {item.amount_vnd > 0 && (
                               <span className="font-semibold text-[var(--text-primary)]">
                                 {formatVnd(item.amount_vnd)}
@@ -781,7 +785,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   type="text"
                                   value={rejectReason}
                                   onChange={(e) => setRejectReason(e.target.value)}
-                                  placeholder="Lý do từ chối..."
+                                  placeholder={th('approvals.rejectReason')}
                                   className="px-2 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-2)] text-[11px] w-36"
                                 />
                                 <button
@@ -792,7 +796,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   }}
                                   className="px-2 py-1 rounded-lg border border-[var(--border-hairline)] text-[11px] cursor-pointer"
                                 >
-                                  Hủy
+                                  {th('approvals.cancel')}
                                 </button>
                                 <button
                                   type="button"
@@ -800,7 +804,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   onClick={() => handleDecide(item.id, 'rejected', rejectReason.trim())}
                                   className="px-2.5 py-1 rounded-lg bg-[var(--status-danger-text)] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-40"
                                 >
-                                  Gửi
+                                  {th('approvals.send')}
                                 </button>
                               </div>
                             ) : (
@@ -814,7 +818,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   }}
                                   className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger-text)] text-[11px] font-semibold text-[var(--text-secondary)] cursor-pointer transition disabled:opacity-50 eko-focus"
                                 >
-                                  Từ chối
+                                  {th('approvals.reject')}
                                 </button>
                                 <button
                                   type="button"
@@ -822,13 +826,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                   onClick={() => handleDecide(item.id, 'approved')}
                                   className="px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[11px] font-semibold cursor-pointer transition disabled:opacity-50 eko-focus"
                                 >
-                                  Duyệt
+                                  {th('approvals.approve')}
                                 </button>
                               </div>
                             )}
                           </div>
                         ) : (
-                          <StatusBadge tone="warning" label="Đang chờ" />
+                          <StatusBadge tone="warning" label={th('approvals.pending')} />
                         )}
                       </div>
                     );
@@ -894,7 +898,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {/* My Tasks Today & Personal Reminders */}
             <SectionCard
-              title="Việc của tôi hôm nay"
+              title={th('tasks.title')}
               headerRight={
                 <div className="flex items-center gap-2">
                   <SegmentedTabs
@@ -902,8 +906,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     onChange={setWorkTab}
                     layoutId="home-work-tabs"
                     items={[
-                      { id: 'tasks', label: 'Công việc', count: openTasksCount },
-                      { id: 'reminders', label: 'Nhắc việc', count: pendingRemindersCount },
+                      { id: 'tasks', label: th('apps.tasks'), count: openTasksCount },
+                      { id: 'reminders', label: th('reminders.tab'), count: pendingRemindersCount },
                     ]}
                   />
                 </div>
@@ -914,14 +918,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <EmptyState
                     compact
                     icon={CheckSquare}
-                    title="Đã hoàn thành toàn bộ công việc"
+                    title={th('tasks.allDone')}
                     action={
                       <button
                         type="button"
                         onClick={() => onQuickCreate('task')}
                         className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition"
                       >
-                        Giao việc mới
+                        {th('tasks.assign')}
                       </button>
                     }
                   />
@@ -929,7 +933,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="space-y-1">
                     {sortedTasks.slice(0, 8).map((task) => {
                       const assignee = getUser(task.assignee_id);
-                      const pMeta = PRIORITY_META[task.priority] || PRIORITY_META.medium;
+                      const priorityKey = PRIORITY_TONE[task.priority] ? task.priority : 'medium';
                       const isBusy = taskBusyId === task.id;
                       const isMine = task.assignee_id === currentUser?.id;
                       return (
@@ -942,7 +946,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleToggleTask(task)}
-                              aria-label={`Đánh dấu hoàn thành ${task.title}`}
+                              aria-label={th('tasks.markDone', { title: task.title })}
                               className="w-4 h-4 rounded border border-[var(--border-strong)] hover:border-[var(--accent)] flex items-center justify-center shrink-0 cursor-pointer transition disabled:opacity-50 eko-focus"
                             />
                             <div className="min-w-0 flex-1">
@@ -954,12 +958,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                 {task.title}
                               </button>
                               <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-2 tabular-nums">
-                                <span>{isMine ? 'Của bạn' : assignee?.name || 'Chưa phân công'}</span>
-                                {task.due_date && <span>· Hạn {task.due_date}</span>}
+                                <span>{isMine ? th('tasks.yours') : assignee?.name || th('tasks.unassigned')}</span>
+                                {task.due_date && <span>· {th('tasks.due', { date: task.due_date })}</span>}
                               </div>
                             </div>
                           </div>
-                          <StatusBadge tone={pMeta.tone} label={pMeta.label} />
+                          <StatusBadge tone={PRIORITY_TONE[priorityKey]} label={th(`priority.${priorityKey}`)} />
                         </div>
                       );
                     })}
@@ -969,7 +973,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         onClick={() => onNavigateTab('tasks')}
                         className="text-xs font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                       >
-                        Mở bảng Kanban <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        {th('tasks.openBoard')} <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
                     </div>
                   </div>
@@ -978,14 +982,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <EmptyState
                   compact
                   icon={BellRing}
-                  title="Chưa có nhắc việc cá nhân"
+                  title={th('reminders.empty')}
                   action={
                     <button
                       type="button"
                       onClick={() => onOpenSkill('remind')}
                       className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer transition"
                     >
-                      Đặt nhắc việc
+                      {th('reminders.create')}
                     </button>
                   }
                 />
@@ -1030,7 +1034,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       onClick={() => onOpenSkill('remind')}
                       className="text-xs font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> Thêm nhắc việc
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> {th('reminders.add')}
                     </button>
                   </div>
                 </div>
@@ -1042,19 +1046,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="lg:col-span-5 space-y-5">
             {/* Today's Schedule */}
             <SectionCard
-              title="Lịch trình hôm nay"
+              title={th('calendar.title')}
               headerRight={
                 <button
                   type="button"
                   onClick={() => onNavigateTab('calendar')}
                   className="text-xs font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                 >
-                  Mở EkoCalendar <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  {th('calendar.open')} <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
               }
             >
               {calendarLoading ? (
-                <div className="py-6 text-center text-xs text-[var(--text-muted)]">Đang tải lịch trình...</div>
+                <div className="py-6 text-center text-xs text-[var(--text-muted)]">{th('calendar.loading')}</div>
               ) : calendarError ? (
                 <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]">
                   <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
@@ -1064,7 +1068,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <EmptyState
                   compact
                   icon={CalendarDays}
-                  title="Chưa có lịch họp sắp tới"
+                  title={th('calendar.empty')}
                 />
               ) : (
                 <div className="space-y-2">
@@ -1080,7 +1084,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         </span>
                         <StatusBadge
                           tone={ev.event_date === vnDateStr ? 'accent' : 'neutral'}
-                          label={ev.event_date === vnDateStr ? 'Hôm nay' : ev.event_date}
+                          label={ev.event_date === vnDateStr ? th('calendar.today') : ev.event_date}
                           tabular
                         />
                       </div>
@@ -1104,7 +1108,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
             {/* Team Activity Feed */}
             <SectionCard
-              title="Hoạt động gần đây"
+              title={th('activity.title')}
               headerRight={
                 recentEmails.length > 0 ? (
                   <button
@@ -1113,13 +1117,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--accent)] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Mail className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    <span className="tabular-nums">{unreadMailCount} thư mới</span>
+                    <span className="tabular-nums">{th('activity.newMail', { count: unreadMailCount })}</span>
                   </button>
                 ) : undefined
               }
             >
               {activityLoading ? (
-                <div className="py-6 text-center text-xs text-[var(--text-muted)]">Đang tải hoạt động...</div>
+                <div className="py-6 text-center text-xs text-[var(--text-muted)]">{th('activity.loading')}</div>
               ) : activityError ? (
                 <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]">
                   <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
@@ -1129,7 +1133,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <EmptyState
                   compact
                   icon={Activity}
-                  title="Chưa có hoạt động mới"
+                  title={th('activity.empty')}
                 />
               ) : (
                 <div className="divide-y divide-[var(--border-hairline)]">

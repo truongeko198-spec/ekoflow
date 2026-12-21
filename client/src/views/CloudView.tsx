@@ -118,7 +118,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
   const [newFolderName, setNewFolderName] = useState('');
   const [newTextOpen, setNewTextOpen] = useState(false);
   const [newTextName, setNewTextName] = useState('Ghi-chu-moi.md');
-  const [newTextBody, setNewTextBody] = useState('# Tài liệu mới\n\nNội dung khởi tạo trên EkoDrive.\n');
+  const [newTextBody, setNewTextBody] = useState(() => t('newFile.defaultBody'));
 
   const [editingTextFile, setEditingTextFile] = useState<CloudFile | null>(null);
   const [editingImageFile, setEditingImageFile] = useState<CloudFile | null>(null);
@@ -248,13 +248,13 @@ export const CloudView: React.FC<CloudViewProps> = ({
       try {
         const res = await uploadToCloudChunked(
           file,
-          { folder_id: targetFolder, change_note: 'Tải lên EkoDrive' },
+          { folder_id: targetFolder, change_note: t('versions.uploadNote') },
           (progress) => setUploadState({ name: file.name, progress }),
         );
         setSelectedFileId(res.file.id);
-        notify(`Đã lưu ${file.name} (v${res.file.current_version_num})`);
+        notify(t('toast.uploaded', { name: file.name, version: res.file.current_version_num }));
       } catch (e: any) {
-        notify(e.message || 'Lỗi tải lên');
+        notify(e.message || t('toast.uploadError'));
       }
     }
     setUploadState(null);
@@ -304,11 +304,11 @@ export const CloudView: React.FC<CloudViewProps> = ({
     try {
       await api.patchCloudFile(fileId, { folder_id: targetFolderId });
       const targetName =
-        targetFolderId === 'fld-root' ? 'Thư mục gốc' : folderById.get(targetFolderId)?.name || 'thư mục đích';
-      notify(`Đã chuyển tệp vào "${targetName}"`);
+        targetFolderId === 'fld-root' ? t('folders.rootShort') : folderById.get(targetFolderId)?.name || t('folders.target');
+      notify(t('toast.movedTo', { name: targetName }));
       onRefresh();
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Không thể chuyển tệp sang thư mục này');
+      notify(err instanceof Error ? err.message : t('toast.moveError'));
     } finally {
       setDraggedFileId(null);
       setDropTargetFolderId(null);
@@ -329,7 +329,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
       setNavFilter('all');
       onRefresh();
     } catch (err: unknown) {
-      notify(err instanceof Error ? err.message : 'Không tạo được thư mục');
+      notify(err instanceof Error ? err.message : t('folders.createError'));
     }
   }
 
@@ -353,7 +353,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
     setNewTextOpen(false);
     setSelectedFileId(res.file.id);
     onRefresh();
-    notify(`Đã tạo ${res.file.name}`);
+    notify(t('toast.created', { name: res.file.name }));
   }
 
   function openPreview(f: CloudFile) {
@@ -382,7 +382,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
             EkoDrive · {quotaLabelGb} GB
           </span>
           <span className="text-[11px] font-num font-bold text-[#0E9F6E]">
-            {usedPct}% đã dùng
+            {t('storage.usedPct', { pct: usedPct })}
           </span>
         </div>
 
@@ -395,13 +395,13 @@ export const CloudView: React.FC<CloudViewProps> = ({
 
         <div className="grid grid-cols-2 gap-2 text-[11px]">
           <div>
-            <div style={{ color: 'var(--text-muted)' }}>Đã dùng</div>
+            <div style={{ color: 'var(--text-muted)' }}>{t('storage.used')}</div>
             <div className="font-num font-bold" style={{ color: 'var(--text-primary)' }}>
               {formatBytes(usedBytes)}
             </div>
           </div>
           <div>
-            <div style={{ color: 'var(--text-muted)' }}>Hạn mức</div>
+            <div style={{ color: 'var(--text-muted)' }}>{t('storage.quota')}</div>
             <div className="font-num font-bold text-[#0E9F6E]">{formatBytes(quotaBytes)}</div>
           </div>
         </div>
@@ -410,10 +410,10 @@ export const CloudView: React.FC<CloudViewProps> = ({
       {/* Navigation Views */}
       <div className="space-y-0.5">
         {([
-          ['all', 'Tất cả tệp', HardDrive],
-          ['starred', 'Đã gắn sao', Star],
-          ['shared', 'Đang chia sẻ', Link2],
-          ['trash', 'Thùng rác', Trash2],
+          ['all', t('nav.all'), HardDrive],
+          ['starred', t('nav.starred'), Star],
+          ['shared', t('nav.shared'), Link2],
+          ['trash', t('nav.trash'), Trash2],
         ] as const).map(([key, label, Icon]) => {
           const active = navFilter === key && !selectedFolderId;
           return (
@@ -441,13 +441,13 @@ export const CloudView: React.FC<CloudViewProps> = ({
       <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center justify-between px-1">
           <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-            Thư mục
+            {t('folders.title')}
           </span>
           {canUpload && (
             <button
               onClick={() => setNewFolderOpen((v) => !v)}
               className="p-1 rounded hover:bg-[var(--bg-hover)] text-[#0052FF] cursor-pointer"
-              title="Tạo thư mục mới"
+              title={t('folders.create')}
             >
               <FolderPlus className="w-3.5 h-3.5" />
             </button>
@@ -460,7 +460,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               autoFocus
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
-              placeholder="Tên thư mục..."
+              placeholder={t('folders.namePlaceholder')}
               className="studio-input flex-1 rounded px-2 py-1 text-xs min-w-0"
             />
             <button type="submit" className="px-2 py-1 rounded bg-[#0052FF] text-white text-xs font-bold cursor-pointer">
@@ -487,10 +487,10 @@ export const CloudView: React.FC<CloudViewProps> = ({
                         try {
                           await api.patchCloudFolder(fld.id, { name: folderRenameDraft.trim() });
                           setRenamingFolderId(null);
-                          notify('Đã đổi tên thư mục');
+                          notify(t('folders.renamed'));
                           onRefresh();
                         } catch (err: unknown) {
-                          notify(err instanceof Error ? err.message : 'Lỗi đổi tên thư mục');
+                          notify(err instanceof Error ? err.message : t('folders.renameError'));
                         }
                       }}
                       className="flex gap-1 px-1 py-0.5"
@@ -559,7 +559,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                             <>
                               <button
                                 type="button"
-                                title="Đổi tên thư mục"
+                                title={t('folders.rename')}
                                 onClick={() => {
                                   setRenamingFolderId(fld.id);
                                   setFolderRenameDraft(fld.name);
@@ -570,7 +570,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                               </button>
                               <button
                                 type="button"
-                                title="Di chuyển thư mục"
+                                title={t('folders.move')}
                                 onClick={() => setMovingFolderId((cur) => (cur === fld.id ? null : fld.id))}
                                 className="p-1 rounded hover:bg-[var(--bg-subtle)] cursor-pointer"
                               >
@@ -581,15 +581,15 @@ export const CloudView: React.FC<CloudViewProps> = ({
                           {canDelete && (
                             <button
                               type="button"
-                              title="Xóa thư mục (chuyển tệp vào rác)"
+                              title={t('folders.delete')}
                               onClick={async () => {
                                 try {
                                   await api.deleteCloudFolder(fld.id);
                                   if (selectedFolderId === fld.id) setSelectedFolderId(null);
-                                  notify(`Đã xóa thư mục "${fld.name}"`);
+                                  notify(t('folders.deleted', { name: fld.name }));
                                   onRefresh();
                                 } catch (err: unknown) {
-                                  notify(err instanceof Error ? err.message : 'Không xóa được thư mục');
+                                  notify(err instanceof Error ? err.message : t('folders.deleteError'));
                                 }
                               }}
                               className="p-1 rounded text-rose-500 hover:bg-rose-500/10 cursor-pointer"
@@ -609,15 +609,15 @@ export const CloudView: React.FC<CloudViewProps> = ({
                           try {
                             await api.patchCloudFolder(fld.id, { parent_id: e.target.value });
                             setMovingFolderId(null);
-                            notify('Đã di chuyển thư mục');
+                            notify(t('folders.moved'));
                             onRefresh();
                           } catch (err: unknown) {
-                            notify(err instanceof Error ? err.message : 'Không di chuyển được thư mục');
+                            notify(err instanceof Error ? err.message : t('folders.moveError'));
                           }
                         }}
                         className="studio-input w-full rounded px-1.5 py-1 text-[11px]"
                       >
-                        <option value="fld-root">Thư mục gốc (EkoDrive)</option>
+                        <option value="fld-root">{t('folders.rootDrive')}</option>
                         {folders
                           .filter((c) => c.id !== 'fld-root' && !excludedMoveTargets.has(c.id))
                           .map((c) => (
@@ -656,12 +656,12 @@ export const CloudView: React.FC<CloudViewProps> = ({
             className="w-72 max-w-[85vw] h-full border-r studio-sidebar p-3 gap-4 flex flex-col overflow-y-auto"
           >
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-extrabold text-[#0052FF] uppercase tracking-wider">Kho lưu trữ EkoDrive</span>
+              <span className="text-xs font-extrabold text-[#0052FF] uppercase tracking-wider">{t('header.drive')}</span>
               <button
                 type="button"
                 onClick={() => setMobileFoldersOpen(false)}
                 className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer"
-                aria-label="Đóng danh mục"
+                aria-label={t('header.closeSidebar')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -690,7 +690,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
         {dragging && (
           <div className="absolute inset-0 z-30 bg-[#0052FF]/10 border-2 border-dashed border-[#0052FF] flex flex-col items-center justify-center gap-2 pointer-events-none">
             <UploadCloud className="w-10 h-10 text-[#0052FF]" />
-            <div className="text-sm font-bold text-[#0052FF]">Thả tệp vào đây để tải lên</div>
+            <div className="text-sm font-bold text-[#0052FF]">{t('upload.dropHere')}</div>
           </div>
         )}
 
@@ -709,7 +709,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
             <div className="flex items-center gap-2 text-slate-700 min-w-0">
               <Laptop className="w-4 h-4 text-[#0052FF] shrink-0" />
               <span className="truncate">
-                Mở trên ứng dụng EkoFlow để đồng bộ tệp ngoại tuyến và truy cập nhanh hơn.
+                {t('appBanner.text')}
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -717,11 +717,11 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 href="ekoflow://cloud"
                 className="px-2.5 py-1 rounded-lg bg-[#0052FF] text-white font-semibold hover:bg-[#245ce0]"
               >
-                Mở ứng dụng
+                {t('appBanner.open')}
               </a>
               <button
                 type="button"
-                aria-label="Đóng thông báo"
+                aria-label={t('appBanner.close')}
                 onClick={() => setBannerDismissed(true)}
                 className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-blue-100/60 cursor-pointer"
               >
@@ -738,7 +738,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               type="button"
               data-testid="cloud-mobile-drawer-btn"
               onClick={() => setMobileFoldersOpen(true)}
-              aria-label="Mở danh mục EkoDrive"
+              aria-label={t('header.openSidebar')}
               className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
             >
               <PanelLeft className="w-4 h-4" />
@@ -747,15 +747,15 @@ export const CloudView: React.FC<CloudViewProps> = ({
               {selectedFolderId
                 ? folders.find((f) => f.id === selectedFolderId)?.name
                 : navFilter === 'starred'
-                ? 'Tệp gắn sao'
+                ? t('header.starred')
                 : navFilter === 'shared'
-                ? 'Tệp đang chia sẻ'
+                ? t('header.shared')
                 : navFilter === 'trash'
-                ? 'Thùng rác'
+                ? t('nav.trash')
                 : 'EkoDrive'}
             </h1>
             <span className="text-[11px] font-num px-2 py-0.5 rounded bg-[var(--bg-subtle)]" style={{ color: 'var(--text-muted)' }}>
-              {visibleFiles.length} tệp
+              {t('header.count', { count: visibleFiles.length })}
             </span>
             {navFilter === 'trash' && visibleFiles.length > 0 && canEdit && (
               <button
@@ -764,16 +764,16 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 onClick={async () => {
                   try {
                     const res = await api.restoreAllCloudTrash();
-                    notify(`Đã khôi phục ${res?.restored_count ?? 0} tệp từ Thùng rác`);
+                    notify(t('trash.restoredAll', { count: res?.restored_count ?? 0 }));
                     onRefresh();
                   } catch (err: unknown) {
-                    notify(err instanceof Error ? err.message : 'Không thể khôi phục tất cả tệp');
+                    notify(err instanceof Error ? err.message : t('trash.restoreAllError'));
                   }
                 }}
                 className="px-2.5 py-1 rounded-lg border text-[11px] font-bold text-[#0052FF] hover:bg-[var(--accent-soft)] flex items-center gap-1 cursor-pointer"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                <RotateCcw className="w-3 h-3" /> Khôi phục tất cả
+                <RotateCcw className="w-3 h-3" /> {t('trash.restoreAll')}
               </button>
             )}
             {navFilter === 'trash' && visibleFiles.length > 0 && canDelete && (
@@ -783,13 +783,13 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 onClick={async () => {
                   const res = await api.emptyCloudTrash();
                   setSelectedFileId(null);
-                  notify(`Đã dọn sạch ${res?.deleted_count ?? 0} tệp khỏi Thùng rác`);
+                  notify(t('trash.emptied', { count: res?.deleted_count ?? 0 }));
                   onRefresh();
                 }}
                 className="px-2.5 py-1 rounded-lg border text-[11px] font-bold text-[#DC2626] hover:bg-red-500/10 flex items-center gap-1 cursor-pointer"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                <Trash2 className="w-3 h-3" /> Dọn sạch thùng rác
+                <Trash2 className="w-3 h-3" /> {t('trash.empty')}
               </button>
             )}
           </div>
@@ -800,7 +800,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm kiếm tệp..."
+                placeholder={t('toolbar.search')}
                 className="bg-transparent outline-none text-xs w-36 sm:w-44"
                 style={{ color: 'var(--text-primary)' }}
               />
@@ -809,14 +809,14 @@ export const CloudView: React.FC<CloudViewProps> = ({
             <div className="flex items-center p-0.5 rounded-lg border" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}>
               <button
                 onClick={() => setLayout('table')}
-                aria-label="Xem dạng bảng"
+                aria-label={t('toolbar.tableView')}
                 className={`p-1.5 rounded cursor-pointer ${layout === 'table' ? 'bg-[#0052FF] text-white' : ''}`}
               >
                 <List className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setLayout('grid')}
-                aria-label="Xem dạng lưới"
+                aria-label={t('toolbar.gridView')}
                 className={`p-1.5 rounded cursor-pointer ${layout === 'grid' ? 'bg-[#0052FF] text-white' : ''}`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -831,7 +831,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                   className="flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-semibold hover:bg-[var(--bg-hover)] cursor-pointer"
                   style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                 >
-                  <Plus className="w-3.5 h-3.5" /> Tạo tệp
+                  <Plus className="w-3.5 h-3.5" /> {t('toolbar.newFile')}
                 </button>
                 <input
                   ref={fileInputRef}
@@ -848,7 +848,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                   data-testid="cloud-upload-btn"
                   className="studio-btn-primary rounded-lg px-3.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <UploadCloud className="w-3.5 h-3.5" /> Tải tệp lên
+                  <UploadCloud className="w-3.5 h-3.5" /> {t('toolbar.upload')}
                 </button>
               </>
             )}
@@ -858,7 +858,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 type="button"
                 data-testid="cloud-inspector-toggle"
                 onClick={() => setShowInspector((v) => !v)}
-                aria-label="Ẩn hiện chi tiết tệp"
+                aria-label={t('toolbar.toggleDetails')}
                 className="flex p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer"
                 style={{ color: 'var(--text-secondary)' }}
               >
@@ -895,7 +895,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 !selectedFolderId ? 'text-[#0052FF]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
               } ${dropTargetFolderId === 'fld-root' ? 'ring-2 ring-[#0052FF]' : ''}`}
             >
-              EkoDrive (Gốc)
+              {t('breadcrumb.root')}
             </button>
             {breadcrumbFolders.map((bf, idx) => {
               const isLast = idx === breadcrumbFolders.length - 1;
@@ -936,7 +936,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
             className="px-4 py-2 border-b text-[11px] flex items-center justify-between gap-2 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 shrink-0"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <span>Tệp trong thùng rác tự động xóa vĩnh viễn sau 30 ngày kể từ lúc xóa.</span>
+            <span>{t('trash.retention')}</span>
           </div>
         )}
 
@@ -946,10 +946,10 @@ export const CloudView: React.FC<CloudViewProps> = ({
           style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-2)' }}
         >
           {([
-            ['all', 'Tất cả'],
-            ['image', 'Hình ảnh'],
-            ['doc', 'Tài liệu'],
-            ['sheet', 'Bảng tính & Dữ liệu'],
+            ['all', t('types.all')],
+            ['image', t('types.image')],
+            ['doc', t('types.doc')],
+            ['sheet', t('types.sheet')],
           ] as const).map(([key, label]) => {
             const active = typeFilter === key;
             return (
@@ -985,7 +985,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               !selectedFolderId && navFilter === 'all' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
             }`}
           >
-            Tất cả
+            {t('types.all')}
           </button>
           <button
             onClick={() => {
@@ -996,7 +996,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               navFilter === 'starred' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
             }`}
           >
-            Gắn sao
+            {t('mobileNav.starred')}
           </button>
           <button
             onClick={() => {
@@ -1007,7 +1007,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               navFilter === 'shared' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
             }`}
           >
-            Chia sẻ
+            {t('mobileNav.shared')}
           </button>
           <button
             onClick={() => {
@@ -1018,7 +1018,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               navFilter === 'trash' ? 'bg-[#DC2626] text-white' : 'bg-[var(--bg-subtle)]'
             }`}
           >
-            Thùng rác
+            {t('nav.trash')}
           </button>
           {folders.map((fld) => (
             <button
@@ -1042,8 +1042,8 @@ export const CloudView: React.FC<CloudViewProps> = ({
             <div className="flex items-center justify-between text-xs font-bold text-[#0052FF] mb-1">
               <span className="truncate">
                 {uploadState.progress.phase === 'hashing'
-                  ? `Đang chuẩn bị tệp: ${uploadState.name}`
-                  : `Đang tải lên (${uploadState.progress.currentChunk}/${uploadState.progress.totalChunks}): ${uploadState.name}`}
+                  ? t('upload.preparing', { name: uploadState.name })
+                  : t('upload.progress', { current: uploadState.progress.currentChunk, total: uploadState.progress.totalChunks, name: uploadState.name })}
               </span>
               <span className="font-num shrink-0">
                 {uploadState.progress.percent}%
@@ -1061,10 +1061,10 @@ export const CloudView: React.FC<CloudViewProps> = ({
             <div className="h-full flex flex-col items-center justify-center text-center gap-2 py-12">
               <HardDrive className="w-10 h-10 opacity-35" />
               <div className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                Không có tệp nào phù hợp
+                {t('empty.title')}
               </div>
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Kéo thả tệp vào đây hoặc bấm "Tải lên" để lưu vào EkoDrive.
+                {t('empty.hint')}
               </div>
             </div>
           ) : layout === 'table' ? (
@@ -1118,7 +1118,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                             type="button"
                             onClick={() => (editableImg ? setEditingImageFile(f) : setEditingTextFile(f))}
                             className="p-2 rounded-lg bg-[var(--accent-soft)] text-[#0052FF] cursor-pointer"
-                            title="Sửa"
+                            title={t('actions.edit')}
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -1130,7 +1130,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                             setShowInspector(true);
                           }}
                           className="p-2 rounded-lg hover:bg-[var(--bg-subtle)] cursor-pointer"
-                          title="Chi tiết"
+                          title={t('actions.details')}
                         >
                           <Info className="w-4 h-4" />
                         </button>
@@ -1145,12 +1145,12 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
                   <tr className="border-b text-[11px] font-bold uppercase tracking-wider" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)', background: 'var(--bg-sidebar)' }}>
-                    <th className="py-2.5 px-3">Tên tệp</th>
-                    <th className="py-2.5 px-3">Phiên bản</th>
-                    <th className="py-2.5 px-3">Mã tệp</th>
-                    <th className="py-2.5 px-3">Dung lượng</th>
-                    <th className="py-2.5 px-3">Cập nhật</th>
-                    <th className="py-2.5 px-3 text-right">Thao tác</th>
+                    <th className="py-2.5 px-3">{t('table.name')}</th>
+                    <th className="py-2.5 px-3">{t('table.version')}</th>
+                    <th className="py-2.5 px-3">{t('table.hash')}</th>
+                    <th className="py-2.5 px-3">{t('table.size')}</th>
+                    <th className="py-2.5 px-3">{t('table.updated')}</th>
+                    <th className="py-2.5 px-3 text-right">{t('table.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1191,17 +1191,17 @@ export const CloudView: React.FC<CloudViewProps> = ({
                             {f.starred && <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />}
                             {f.access_level === 'view' && (
                               <span className="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] font-semibold shrink-0" style={{ color: 'var(--text-muted)' }}>
-                                Chỉ xem
+                                {t('badges.viewOnly')}
                               </span>
                             )}
                             {f.visibility && f.visibility !== 'workspace' && (
-                              <span title={f.visibility === 'private' ? 'Riêng tư' : 'Giới hạn'} className="shrink-0 text-[var(--text-muted)]">
+                              <span title={f.visibility === 'private' ? t('badges.private') : t('badges.restricted')} className="shrink-0 text-[var(--text-muted)]">
                                 <Lock className="w-3 h-3" />
                               </span>
                             )}
                             {f.trashed && typeof f.trash_days_left === 'number' && (
                               <span className="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-num shrink-0">
-                                Còn {f.trash_days_left} ngày
+                                {t('badges.daysLeft', { count: f.trash_days_left })}
                               </span>
                             )}
                           </div>
@@ -1235,14 +1235,14 @@ export const CloudView: React.FC<CloudViewProps> = ({
                                 data-testid={`edit-cloud-file-${f.id}`}
                                 className="px-2 py-1 rounded bg-[var(--accent-soft)] text-[#0052FF] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                               >
-                                <Edit3 className="w-3 h-3" /> Sửa
+                                <Edit3 className="w-3 h-3" /> {t('actions.edit')}
                               </button>
                             )}
                             {canShareFile(f) && (
                               <button
                                 onClick={() => setSharingFile(f)}
                                 className="p-1.5 rounded hover:bg-[var(--bg-subtle)] cursor-pointer"
-                                title="Chia sẻ & Phân quyền"
+                                title={t('actions.share')}
                               >
                                 <Link2 className="w-3.5 h-3.5" />
                               </button>
@@ -1251,7 +1251,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                               href={withAuthUrl(`/api/cloud/files/${f.id}/content?download=1`)}
                               download={f.name}
                               className="p-1.5 rounded hover:bg-[var(--bg-subtle)]"
-                              title="Tải xuống"
+                              title={t('actions.download')}
                             >
                               <Download className="w-3.5 h-3.5" />
                             </a>
@@ -1318,7 +1318,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                             }}
                             className="font-bold text-[#0052FF] cursor-pointer"
                           >
-                            Sửa tệp
+                            {t('actions.editFile')}
                           </button>
                         )}
                       </div>
@@ -1356,12 +1356,12 @@ export const CloudView: React.FC<CloudViewProps> = ({
           />
           <aside className="fixed inset-y-0 right-0 z-50 w-[min(336px,92vw)] shadow-2xl xl:static xl:z-auto xl:w-84 xl:shadow-none shrink-0 border-l studio-sidebar flex flex-col overflow-y-auto p-4 gap-4">
             <div className="flex items-center justify-between xl:hidden pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0052FF]">Chi tiết tệp</span>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0052FF]">{t('detail.title')}</span>
               <button
                 type="button"
                 onClick={() => setShowInspector(false)}
                 className="p-1 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer"
-                aria-label="Đóng chi tiết tệp"
+                aria-label={t('detail.close')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1378,7 +1378,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                       if (e.key === 'Enter' && renameDraft.trim()) {
                         await api.patchCloudFile(selectedFile.id, { name: renameDraft.trim() });
                         setRenaming(false);
-                        notify('Đã đổi tên tệp');
+                        notify(t('detail.renamed'));
                         onRefresh();
                       } else if (e.key === 'Escape') {
                         setRenaming(false);
@@ -1394,11 +1394,11 @@ export const CloudView: React.FC<CloudViewProps> = ({
                       if (!renameDraft.trim()) return;
                       await api.patchCloudFile(selectedFile.id, { name: renameDraft.trim() });
                       setRenaming(false);
-                      notify('Đã đổi tên tệp');
+                      notify(t('detail.renamed'));
                       onRefresh();
                     }}
                     className="p-1.5 rounded-md bg-[#0052FF] text-white cursor-pointer"
-                    title="Lưu tên mới"
+                    title={t('detail.saveName')}
                   >
                     <Check className="w-3.5 h-3.5" />
                   </button>
@@ -1424,7 +1424,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                         setRenaming(true);
                       }}
                       className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
-                      title="Đổi tên tệp"
+                      title={t('detail.rename')}
                     >
                       <Edit3 className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
                     </button>
@@ -1432,16 +1432,16 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 </div>
               )}
               <div className="text-[11px] font-num mt-0.5 flex items-center gap-2 flex-wrap" style={{ color: 'var(--text-muted)' }}>
-                <span>{formatBytes(selectedFile.size_bytes)} · Phiên bản v{selectedFile.current_version_num}</span>
+                <span>{formatBytes(selectedFile.size_bytes)} · {t('table.version')} v{selectedFile.current_version_num}</span>
                 {selectedFile.access_level === 'view' && (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] font-semibold">Chỉ xem</span>
+                  <span className="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] font-semibold">{t('badges.viewOnly')}</span>
                 )}
               </div>
             </div>
             <button
               onClick={() => api.patchCloudFile(selectedFile.id, { starred: !selectedFile.starred }).then(onRefresh)}
               className="p-1.5 rounded hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
-              title="Gắn sao"
+              title={t('mobileNav.starred')}
             >
               <Star className={`w-4 h-4 ${selectedFile.starred ? 'fill-amber-400 text-amber-400' : ''}`} />
             </button>
@@ -1450,19 +1450,19 @@ export const CloudView: React.FC<CloudViewProps> = ({
           {!selectedFile.trashed && canEditFile(selectedFile) && folders.length > 0 && (
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <span className="shrink-0 font-semibold" style={{ color: 'var(--text-muted)' }}>
-                Thư mục:
+                {t('detail.folder')}
               </span>
               <select
                 data-testid="cloud-move-folder-select"
                 value={selectedFile.folder_id || 'fld-root'}
                 onChange={async (e) => {
                   await api.patchCloudFile(selectedFile.id, { folder_id: e.target.value });
-                  notify('Đã chuyển tệp sang thư mục mới');
+                  notify(t('detail.moved'));
                   onRefresh();
                 }}
                 className="studio-input flex-1 rounded-lg px-2 py-1 text-[11px] min-w-0"
               >
-                {!folders.some((f) => f.id === 'fld-root') && <option value="fld-root">Thư mục gốc</option>}
+                {!folders.some((f) => f.id === 'fld-root') && <option value="fld-root">{t('folders.rootShort')}</option>}
                 {folders.map((fld) => (
                   <option key={fld.id} value={fld.id}>
                     {fld.name}
@@ -1491,12 +1491,12 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 data-testid="cloud-restore-file-btn"
                 onClick={async () => {
                   await api.patchCloudFile(selectedFile.id, { trashed: false });
-                  notify(`Đã khôi phục "${selectedFile.name}" từ Thùng rác`);
+                  notify(t('detail.restored', { name: selectedFile.name }));
                   onRefresh();
                 }}
                 className="col-span-2 studio-btn-primary rounded-lg py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Khôi phục tệp
+                <RotateCcw className="w-3.5 h-3.5" /> {t('detail.restore')}
               </button>
             )}
             {(isEditableText(selectedFile) || isEditableImage(selectedFile)) && canEditFile(selectedFile) && !selectedFile.trashed && (
@@ -1509,7 +1509,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 data-testid="inspector-edit-btn"
                 className="studio-btn-primary rounded-lg py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Edit3 className="w-3.5 h-3.5" /> Sửa tệp
+                <Edit3 className="w-3.5 h-3.5" /> {t('actions.editFile')}
               </button>
             )}
             <a
@@ -1517,14 +1517,14 @@ export const CloudView: React.FC<CloudViewProps> = ({
               download={selectedFile.name}
               className="studio-card rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--bg-hover)]"
             >
-              <Download className="w-3.5 h-3.5" /> Tải xuống
+              <Download className="w-3.5 h-3.5" /> {t('actions.download')}
             </a>
             {canShareFile(selectedFile) && (
               <button
                 onClick={() => setSharingFile(selectedFile)}
                 className="studio-card rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--bg-hover)] cursor-pointer"
               >
-                <Link2 className="w-3.5 h-3.5" /> Chia sẻ & ACL
+                <Link2 className="w-3.5 h-3.5" /> {t('actions.shareShort')}
               </button>
             )}
             {canDeleteFile(selectedFile) && (
@@ -1540,25 +1540,25 @@ export const CloudView: React.FC<CloudViewProps> = ({
                 }}
                 className="studio-card rounded-lg py-2 px-3 text-xs font-semibold text-[#DC2626] flex items-center justify-center gap-1.5 hover:bg-red-500/10 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" /> {selectedFile.trashed ? 'Xóa vĩnh viễn' : 'Bỏ vào rác'}
+                <Trash2 className="w-3.5 h-3.5" /> {selectedFile.trashed ? t('detail.deleteForever') : t('detail.moveToTrash')}
               </button>
             )}
           </div>
 
           <div className="studio-card rounded-lg p-3 space-y-1.5 text-[11px]">
             <div className="font-bold uppercase tracking-wider text-[10px]" style={{ color: 'var(--text-muted)' }}>
-              Thông tin lưu trữ tệp
+              {t('detail.storageInfo')}
             </div>
             <div className="flex justify-between">
-              <span style={{ color: 'var(--text-muted)' }}>Chủ sở hữu</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('detail.owner')}</span>
               <span className="font-semibold">{getUser(selectedFile.owner_id)?.name || 'Team'}</span>
             </div>
             <div className="flex justify-between">
-              <span style={{ color: 'var(--text-muted)' }}>Số phần dữ liệu</span>
-              <span className="font-num font-semibold">{versions[0]?.chunk_hashes?.length || 1} phần (2MB)</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('detail.chunkCount')}</span>
+              <span className="font-num font-semibold">{versions[0]?.chunk_hashes?.length || 1} {t('detail.chunkUnit')}</span>
             </div>
             <div>
-              <div style={{ color: 'var(--text-muted)' }}>Mã định danh tệp</div>
+              <div style={{ color: 'var(--text-muted)' }}>{t('detail.fileId')}</div>
               <div className="font-mono text-[10px] break-all mt-0.5 p-1.5 rounded" style={{ background: 'var(--bg-subtle)' }}>
                 {selectedFile.full_hash}
               </div>
@@ -1572,7 +1572,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
             return (
               <div className="studio-card rounded-lg p-3 space-y-2 text-[11px]" data-testid="cloud-active-shares">
                 <div className="font-bold uppercase tracking-wider text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                  Liên kết đang chia sẻ ({fileShares.length})
+                  {t('shares.title', { count: fileShares.length })}
                 </div>
                 {fileShares.map((s) => {
                   const shareUrl = publicUrl(`/api/share/${s.token}`);
@@ -1592,26 +1592,26 @@ export const CloudView: React.FC<CloudViewProps> = ({
                                 : { background: 'var(--status-success-bg)', color: 'var(--status-success-text)' }
                             }
                           >
-                            {s.has_password ? 'Có mật khẩu' : 'Công khai'}
+                            {s.has_password ? t('shares.password') : t('shares.public')}
                           </span>
                           <span className="tabular-nums text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                            {s.download_count} lượt tải
+                            {t('shares.downloads', { count: s.download_count })}
                           </span>
                         </div>
                         <div className="text-[10px] tabular-nums truncate" style={{ color: 'var(--text-muted)' }}>
-                          {s.expires_at ? `Hết hạn: ${formatDateShort(s.expires_at)}` : 'Không giới hạn'}
+                          {s.expires_at ? t('shares.expires', { date: formatDateShort(s.expires_at) }) : t('shares.noExpiry')}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => {
-                          navigator.clipboard?.writeText(shareUrl).catch(() => { /* Trình duyệt từ chối clipboard */ });
-                          notify('Đã sao chép liên kết chia sẻ');
+                          navigator.clipboard?.writeText(shareUrl).catch(() => { /* clipboard denied */ });
+                          notify(t('shares.copied'));
                         }}
                         className="px-2 py-1 rounded text-[10.5px] font-semibold shrink-0 cursor-pointer"
                         style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                       >
-                        Chép link
+                        {t('shares.copy')}
                       </button>
                     </div>
                   );
@@ -1623,7 +1623,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
           {/* Version History */}
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              <History className="w-3.5 h-3.5" /> Lịch sử phiên bản ({versions.length})
+              <History className="w-3.5 h-3.5" /> {t('versions.title', { count: versions.length })}
             </div>
             <div className="space-y-2">
               {versions.map((v) => {
@@ -1632,14 +1632,14 @@ export const CloudView: React.FC<CloudViewProps> = ({
                   <div key={v.id} className="studio-card rounded-lg p-2.5 space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-num font-bold text-[#0052FF]">
-                        v{v.version_num} {isHead ? '(Hiện tại)' : ''}
+                        v{v.version_num} {isHead ? t('versions.current') : ''}
                       </span>
                       <span className="text-[10px] font-num" style={{ color: 'var(--text-muted)' }}>
                         {formatBytes(v.size_bytes)}
                       </span>
                     </div>
                     <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                      {v.change_note || 'Cập nhật'}
+                      {v.change_note || t('table.updated')}
                     </div>
                     <div className="flex items-center justify-between text-[10px]" style={{ color: 'var(--text-muted)' }}>
                       <span>{getUser(v.editor_id)?.name} · {formatTimeShort(v.created_at)}</span>
@@ -1648,12 +1648,12 @@ export const CloudView: React.FC<CloudViewProps> = ({
                           onClick={async () => {
                             await api.restoreCloudVersion(selectedFile.id, v.id);
                             onRefresh();
-                            notify(`Đã khôi phục nội dung từ v${v.version_num}`);
+                            notify(t('versions.restored', { version: v.version_num }));
                           }}
                           data-testid={`restore-version-${v.version_num}`}
                           className="flex items-center gap-1 font-bold text-[#0052FF] cursor-pointer hover:underline"
                         >
-                          <RotateCcw className="w-3 h-3" /> Khôi phục
+                          <RotateCcw className="w-3 h-3" /> {t('versions.restore')}
                         </button>
                       )}
                     </div>
@@ -1671,7 +1671,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B101D]/50" onClick={() => setNewTextOpen(false)}>
           <form onSubmit={handleCreateTextFile} onClick={(e) => e.stopPropagation()} className="studio-popover w-full max-w-lg rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold">Tạo tài liệu mới</h3>
+              <h3 className="text-sm font-bold">{t('newFile.title')}</h3>
               <button type="button" onClick={() => setNewTextOpen(false)} className="p-1 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
@@ -1680,7 +1680,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
               required
               value={newTextName}
               onChange={(e) => setNewTextName(e.target.value)}
-              placeholder="Tên tệp (VD: Ghi-chu.md, Bang-gia.csv, config.json)"
+              placeholder={t('newFile.namePlaceholder')}
               className="studio-input w-full rounded-lg px-3 py-2 text-xs"
             />
             <textarea
@@ -1691,10 +1691,10 @@ export const CloudView: React.FC<CloudViewProps> = ({
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setNewTextOpen(false)} className="px-3 py-1.5 text-xs font-semibold cursor-pointer">
-                Hủy
+                {t('newFile.cancel')}
               </button>
               <button type="submit" className="studio-btn-primary rounded-lg px-4 py-1.5 text-xs cursor-pointer">
-                Lưu tệp
+                {t('newFile.save')}
               </button>
             </div>
           </form>
@@ -1708,7 +1708,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
         onClose={() => setEditingTextFile(null)}
         onSaved={() => {
           onRefresh();
-          notify('Đã lưu phiên bản mới vào EkoDrive');
+          notify(t('toast.versionSaved'));
         }}
       />
 
@@ -1718,7 +1718,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
         onClose={() => setEditingImageFile(null)}
         onSaved={() => {
           onRefresh();
-          notify('Đã lưu bản chỉnh sửa ảnh mới vào Cloud');
+          notify(t('toast.imageSaved'));
         }}
       />
 

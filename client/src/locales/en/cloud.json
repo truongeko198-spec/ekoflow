@@ -3,5 +3,158 @@
     "loadMore": "Load more files",
     "loadingMore": "Loading more…",
     "moreAvailable": "Showing the {{count}} most recent files. Older files are not loaded yet."
+  },
+  "newFile": {
+    "defaultBody": "# New document\n\nCreated in EkoDrive.\n",
+    "title": "New document",
+    "namePlaceholder": "File name (e.g. notes.md, prices.csv, config.json)",
+    "cancel": "Cancel",
+    "save": "Save file"
+  },
+  "toast": {
+    "uploaded": "Saved {{name}} (v{{version}})",
+    "uploadError": "Upload failed",
+    "movedTo": "Moved the file to \"{{name}}\"",
+    "moveError": "Could not move the file to this folder",
+    "created": "Created {{name}}",
+    "versionSaved": "New version saved to EkoDrive",
+    "imageSaved": "Edited image saved to EkoDrive"
+  },
+  "folders": {
+    "rootShort": "Root folder",
+    "target": "the target folder",
+    "createError": "Could not create the folder",
+    "title": "Folders",
+    "create": "New folder",
+    "namePlaceholder": "Folder name...",
+    "renamed": "Folder renamed",
+    "renameError": "Could not rename the folder",
+    "rename": "Rename folder",
+    "move": "Move folder",
+    "delete": "Delete folder (files go to Trash)",
+    "deleted": "Deleted folder \"{{name}}\"",
+    "deleteError": "Could not delete the folder",
+    "moved": "Folder moved",
+    "moveError": "Could not move the folder",
+    "rootDrive": "Root folder (EkoDrive)"
+  },
+  "storage": {
+    "usedPct": "{{pct}}% used",
+    "used": "Used",
+    "quota": "Quota"
+  },
+  "nav": {
+    "all": "All files",
+    "starred": "Starred",
+    "shared": "Shared",
+    "trash": "Trash"
+  },
+  "header": {
+    "drive": "EkoDrive storage",
+    "closeSidebar": "Close sidebar",
+    "openSidebar": "Open EkoDrive sidebar",
+    "starred": "Starred files",
+    "shared": "Shared files",
+    "count": "{{count}} files"
+  },
+  "upload": {
+    "dropHere": "Drop files here to upload",
+    "preparing": "Preparing file: {{name}}",
+    "progress": "Uploading ({{current}}/{{total}}): {{name}}"
+  },
+  "appBanner": {
+    "text": "Open the EkoFlow app to sync files offline and open them faster.",
+    "open": "Open app",
+    "close": "Dismiss"
+  },
+  "trash": {
+    "restoredAll": "Restored {{count}} files from Trash",
+    "restoreAllError": "Could not restore all files",
+    "restoreAll": "Restore all",
+    "emptied": "Removed {{count}} files from Trash",
+    "empty": "Empty Trash",
+    "retention": "Files in Trash are deleted permanently 30 days after they were removed."
+  },
+  "toolbar": {
+    "search": "Search files...",
+    "tableView": "Table view",
+    "gridView": "Grid view",
+    "newFile": "New file",
+    "upload": "Upload",
+    "toggleDetails": "Show or hide file details"
+  },
+  "breadcrumb": {
+    "root": "EkoDrive (Root)"
+  },
+  "types": {
+    "all": "All",
+    "image": "Images",
+    "doc": "Documents",
+    "sheet": "Spreadsheets & data"
+  },
+  "mobileNav": {
+    "starred": "Starred",
+    "shared": "Shared"
+  },
+  "empty": {
+    "title": "No matching files",
+    "hint": "Drag files here or click \"Upload\" to save them in EkoDrive."
+  },
+  "actions": {
+    "edit": "Edit",
+    "details": "Details",
+    "share": "Share & permissions",
+    "download": "Download",
+    "editFile": "Edit file",
+    "shareShort": "Share & access"
+  },
+  "table": {
+    "name": "Name",
+    "version": "Version",
+    "hash": "File ID",
+    "size": "Size",
+    "updated": "Updated",
+    "actions": "Actions"
+  },
+  "badges": {
+    "viewOnly": "View only",
+    "private": "Private",
+    "restricted": "Restricted",
+    "daysLeft": "{{count}} days left"
+  },
+  "detail": {
+    "title": "File details",
+    "close": "Close file details",
+    "renamed": "File renamed",
+    "saveName": "Save new name",
+    "rename": "Rename file",
+    "folder": "Folder:",
+    "moved": "File moved to the new folder",
+    "restored": "Restored \"{{name}}\" from Trash",
+    "restore": "Restore file",
+    "deleteForever": "Delete permanently",
+    "moveToTrash": "Move to Trash",
+    "storageInfo": "Storage details",
+    "owner": "Owner",
+    "chunkCount": "Data chunks",
+    "chunkUnit": "chunks (2 MB)",
+    "fileId": "File ID"
+  },
+  "shares": {
+    "title": "Active share links ({{count}})",
+    "password": "Password protected",
+    "public": "Public",
+    "downloads": "{{count}} downloads",
+    "expires": "Expires: {{date}}",
+    "noExpiry": "No expiry",
+    "copied": "Share link copied",
+    "copy": "Copy link"
+  },
+  "versions": {
+    "title": "Version history ({{count}})",
+    "current": "(Current)",
+    "restored": "Restored content from v{{version}}",
+    "restore": "Restore",
+    "uploadNote": "Uploaded to EkoDrive"
   }
 }
