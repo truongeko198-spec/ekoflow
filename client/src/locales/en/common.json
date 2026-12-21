@@ -141,5 +141,11 @@
       "medium": "Medium",
       "low": "Low"
     }
+  },
+  "viewError": {
+    "title": "Something went wrong here",
+    "hint": "Your data is safe. Try again or reload the page.",
+    "retry": "Try again",
+    "reload": "Reload page"
   }
 }

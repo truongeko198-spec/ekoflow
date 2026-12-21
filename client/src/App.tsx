@@ -20,6 +20,7 @@ import { IncomingCallModal } from './components/IncomingCallModal';
 import { NotificationToastStack } from './components/NotificationToastStack';
 import { WatermarkOverlay } from './components/WatermarkOverlay';
 import { BillingUpgradeModal } from './components/BillingUpgradeModal';
+import { ViewErrorBoundary } from './components/ViewErrorBoundary';
 import { JoinInviteDialog, captureInviteFromUrl, clearPendingInvite } from './components/chat/JoinInviteDialog';
 import type { EmailItem, FileRecord, NotificationItem, ReminderItem, User } from './types';
 
@@ -641,6 +642,7 @@ function MainWorkspaceApp() {
   if (ws.activeTab === 'admin' && !ws.currentUser?.must_change_password) {
     return (
       <MotionConfig reducedMotion="user">
+        <ViewErrorBoundary resetKey="admin">
         <Suspense fallback={<ViewSkeleton />}>
           <AdminView
             hasPerm={ws.hasPerm}
@@ -649,6 +651,7 @@ function MainWorkspaceApp() {
             onExitAdmin={() => ws.setActiveTab('chat')}
           />
         </Suspense>
+        </ViewErrorBoundary>
       </MotionConfig>
     );
   }
@@ -697,6 +700,7 @@ function MainWorkspaceApp() {
       isOnline={ws.isOnline}
       outboxCount={ws.outboxCount}
     >
+      <ViewErrorBoundary resetKey={ws.activeTab}>
       <Suspense fallback={<ViewSkeleton />}>
       {ws.activeTab === 'home' && homePane === 'workday' && (
         <WorkdayView
@@ -1303,6 +1307,7 @@ function MainWorkspaceApp() {
         </div>
       )}
       </Suspense>
+      </ViewErrorBoundary>
     </AppShell>
     </MotionConfig>
   );
