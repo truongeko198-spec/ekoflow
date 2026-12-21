@@ -1,0 +1,7 @@
+{
+  "files": {
+    "loadMore": "加载更多文件",
+    "loadingMore": "正在加载…",
+    "moreAvailable": "正在显示最近的 {{count}} 个文件，较早的文件尚未加载。"
+  }
+}

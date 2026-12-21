@@ -36,6 +36,19 @@ import type { CloudFile, CloudFileVersion, CloudFolder, CloudShare, CloudStats, 
 import { FileEditorModal } from '../components/FileEditorModal';
 import { ImageEditorModal } from '../components/ImageEditorModal';
 import { ShareModal } from '../components/ShareModal';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
+import viCloud from '../locales/vi/cloud.json';
+import enCloud from '../locales/en/cloud.json';
+import zhCloud from '../locales/zh/cloud.json';
+
+for (const [lng, bundle] of [
+  ['vi', viCloud],
+  ['en', enCloud],
+  ['zh', zhCloud],
+] as const) {
+  if (!i18n.hasResourceBundle(lng, 'cloud')) i18n.addResourceBundle(lng, 'cloud', bundle, true, false);
+}
 
 interface CloudViewProps {
   folders: CloudFolder[];
@@ -50,6 +63,9 @@ interface CloudViewProps {
   hasPerm: (perm: string) => boolean;
   onRefresh: () => void;
   onPreviewFile: (f: FileRecord) => void;
+  hasMoreFiles?: boolean;
+  onLoadMoreFiles?: () => Promise<void>;
+  onLoadMatchingFiles?: (filter: { folder_id?: string; q?: string }) => Promise<void>;
 }
 
 function isEditableText(f: CloudFile) {
@@ -78,7 +94,12 @@ export const CloudView: React.FC<CloudViewProps> = ({
   hasPerm,
   onRefresh,
   onPreviewFile,
+  hasMoreFiles = false,
+  onLoadMoreFiles,
+  onLoadMatchingFiles,
 }) => {
+  const { t } = useTranslation('cloud');
+  const [loadingMoreFiles, setLoadingMoreFiles] = useState(false);
   const [navFilter, setNavFilter] = useState<'all' | 'starred' | 'shared' | 'trash'>('all');
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const runtimePlatform = useMemo(() => detectRuntimePlatform(), []);
@@ -157,6 +178,30 @@ export const CloudView: React.FC<CloudViewProps> = ({
       .then((res) => setVersions(res.versions || []))
       .catch(() => setVersions([]));
   }, [selectedFileId, selectedFile?.current_version_num]);
+
+  useEffect(() => {
+    if (!hasMoreFiles || !selectedFolderId || !onLoadMatchingFiles) return;
+    onLoadMatchingFiles({ folder_id: selectedFolderId }).catch(() => undefined);
+  }, [hasMoreFiles, selectedFolderId, onLoadMatchingFiles]);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (!hasMoreFiles || term.length < 2 || !onLoadMatchingFiles) return;
+    const timer = window.setTimeout(() => {
+      onLoadMatchingFiles({ q: term }).catch(() => undefined);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [hasMoreFiles, query, onLoadMatchingFiles]);
+
+  async function handleLoadMoreFiles() {
+    if (!onLoadMoreFiles || loadingMoreFiles) return;
+    setLoadingMoreFiles(true);
+    try {
+      await onLoadMoreFiles();
+    } finally {
+      setLoadingMoreFiles(false);
+    }
+  }
 
   const sharedFileIds = useMemo(() => new Set(shares.map((s) => s.file_id)), [shares]);
 
@@ -1281,6 +1326,22 @@ export const CloudView: React.FC<CloudViewProps> = ({
                   </div>
                 );
               })}
+            </div>
+          )}
+          {hasMoreFiles && onLoadMoreFiles && (
+            <div className="flex flex-col items-center gap-2 py-4" data-testid="cloud-load-more">
+              <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                {t('files.moreAvailable', { count: files.length })}
+              </div>
+              <button
+                type="button"
+                onClick={handleLoadMoreFiles}
+                disabled={loadingMoreFiles}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold border disabled:opacity-60"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+              >
+                {loadingMoreFiles ? t('files.loadingMore') : t('files.loadMore')}
+              </button>
             </div>
           )}
         </div>

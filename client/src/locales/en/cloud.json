@@ -1,0 +1,7 @@
+{
+  "files": {
+    "loadMore": "Load more files",
+    "loadingMore": "Loading more…",
+    "moreAvailable": "Showing the {{count}} most recent files. Older files are not loaded yet."
+  }
+}

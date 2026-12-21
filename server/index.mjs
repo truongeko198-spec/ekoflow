@@ -1018,12 +1018,20 @@ const sharePasswordFailures = new Map();
           fld.owner_id === req.user.id || hasPermission(db, req.user, '*') ? permsByFolder.get(fld.id) || [] : undefined,
       }));
 
-    const files = db
-      .prepare("SELECT * FROM cloud_files WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
-      .all(orgId)
-      .filter((f) => cloudFileAccessLevel(db, f, req.user, orgId) !== null)
-      .filter((f) => req.user.role_key !== 'guest' || !f.trashed)
-      .map((f) => enrichCloudFileForUser(f, req.user, orgId, permsByFile));
+    let files;
+    let filesNextCursor = null;
+    if (req.query.files_limit !== undefined) {
+      const page = pageCloudFiles(req.user, orgId, permsByFile, { limit: req.query.files_limit });
+      files = page.items;
+      filesNextCursor = page.next_cursor;
+    } else {
+      files = db
+        .prepare("SELECT * FROM cloud_files WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
+        .all(orgId)
+        .filter((f) => cloudFileAccessLevel(db, f, req.user, orgId) !== null)
+        .filter((f) => req.user.role_key !== 'guest' || !f.trashed)
+        .map((f) => enrichCloudFileForUser(f, req.user, orgId, permsByFile));
+    }
 
     const shares = db
       .prepare(
@@ -1042,7 +1050,98 @@ const sharePasswordFailures = new Map();
         download_count: s.download_count,
         created_at: s.created_at,
       }));
-    res.json({ folders, files, shares, stats: getCloudStats(db, orgId) });
+    res.json({ folders, files, files_next_cursor: filesNextCursor, shares, stats: getCloudStats(db, orgId) });
+  });
+
+  function cloudPermsByFile(orgId) {
+    const map = new Map();
+    const rows = db
+      .prepare(
+        "SELECT * FROM cloud_permissions WHERE COALESCE(org_id, 'org-ekotech') = ? AND resource_type = 'file' ORDER BY created_at ASC",
+      )
+      .all(orgId);
+    for (const p of rows) {
+      if (!map.has(p.resource_id)) map.set(p.resource_id, []);
+      map.get(p.resource_id).push(p);
+    }
+    return map;
+  }
+
+  function encodeCloudCursor(row) {
+    return Buffer.from(`${row.updated_at}|${row.id}`).toString('base64url');
+  }
+
+  function decodeCloudCursor(raw) {
+    if (typeof raw !== 'string' || !raw) return null;
+    const text = Buffer.from(raw, 'base64url').toString('utf8');
+    const cut = text.lastIndexOf('|');
+    if (cut <= 0) return null;
+    return { updated_at: text.slice(0, cut), id: text.slice(cut + 1) };
+  }
+
+  function pageCloudFiles(user, orgId, permsByFile, opts = {}) {
+    const limit = Math.min(Math.max(parseInt(opts.limit, 10) || 500, 1), 2000);
+    const where = ["COALESCE(org_id, 'org-ekotech') = ?"];
+    const params = [orgId];
+    if (typeof opts.folderId === 'string' && opts.folderId) {
+      where.push('folder_id = ?');
+      params.push(opts.folderId);
+    }
+    if (opts.trashed === '1') where.push('trashed = 1');
+    else if (opts.trashed === '0') where.push('trashed = 0');
+    if (opts.starred === '1') where.push('starred = 1');
+    if (typeof opts.q === 'string' && opts.q.trim()) {
+      const term = `%${opts.q.trim().toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      where.push("(LOWER(name) LIKE ? ESCAPE '\\' OR full_hash LIKE ? ESCAPE '\\')");
+      params.push(term, term);
+    }
+    let cursor = decodeCloudCursor(opts.before);
+    const stmtFor = (withCursor) =>
+      db.prepare(
+        `SELECT * FROM cloud_files WHERE ${where.join(' AND ')}${
+          withCursor ? ' AND (updated_at < ? OR (updated_at = ? AND id < ?))' : ''
+        } ORDER BY updated_at DESC, id DESC LIMIT ?`,
+      );
+    const batchSize = Math.max(limit * 2, 200);
+    const items = [];
+    let lastScanned = null;
+    let exhausted = false;
+    while (items.length < limit) {
+      const batch = cursor
+        ? stmtFor(true).all(...params, cursor.updated_at, cursor.updated_at, cursor.id, batchSize)
+        : stmtFor(false).all(...params, batchSize);
+      if (!batch.length) {
+        exhausted = true;
+        break;
+      }
+      for (const row of batch) {
+        lastScanned = row;
+        if (cloudFileAccessLevel(db, row, user, orgId) === null) continue;
+        if (user.role_key === 'guest' && Number(row.trashed)) continue;
+        items.push(enrichCloudFileForUser(row, user, orgId, permsByFile));
+        if (items.length >= limit) break;
+      }
+      if (batch.length < batchSize && lastScanned === batch[batch.length - 1]) {
+        exhausted = true;
+        break;
+      }
+      cursor = { updated_at: lastScanned.updated_at, id: lastScanned.id };
+    }
+    return { items, next_cursor: exhausted || !lastScanned ? null : encodeCloudCursor(lastScanned) };
+  }
+
+  app.get('/api/cloud/files', requireAuth, (req, res) => {
+    const orgId = getUserOrgId(req);
+    const q = req.query || {};
+    const page = pageCloudFiles(req.user, orgId, cloudPermsByFile(orgId), {
+      limit: q.limit,
+      before: q.before,
+      folderId: q.folder_id,
+      trashed: q.trashed,
+      starred: q.starred,
+      q: q.q,
+    });
+    res.json(page);
   });
 
   app.post('/api/cloud/folders', requirePermission(db, 'cloud:upload'), (req, res) => {

@@ -76,6 +76,8 @@ function keepOwnPollVotes(prev: any, next: any) {
   return { ...next, options: next.options.map((o: any) => ({ ...o, voted: mine.get(o?.id) || false })) };
 }
 
+const CLOUD_FILES_PAGE = 500;
+
 export function useWorkspace() {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState<boolean>(() => Boolean(getAuthToken()));
@@ -159,6 +161,8 @@ export function useWorkspace() {
   const [cloudFolders, setCloudFolders] = useState<CloudFolder[]>([]);
   const [cloudFiles, setCloudFiles] = useState<CloudFile[]>([]);
   const [cloudShares, setCloudShares] = useState<CloudShare[]>([]);
+  const [cloudFilesCursor, setCloudFilesCursor] = useState<string | null>(null);
+  const cloudFilesLoadedRef = useRef(0);
   const [cloudStats, setCloudStats] = useState<CloudStats>({
     logical_bytes: 0,
     physical_bytes: 0,
@@ -446,15 +450,48 @@ export function useWorkspace() {
   const refreshCloud = useCallback(async () => {
     if (!getAuthToken()) return;
     try {
-      const c = await api.cloudOverview();
+      const c = await api.cloudOverview(Math.min(Math.max(CLOUD_FILES_PAGE, cloudFilesLoadedRef.current), 2000));
       setCloudFolders(c.folders || []);
-      setCloudFiles(c.files || []);
+      const firstPage: CloudFile[] = c.files || [];
+      cloudFilesLoadedRef.current = firstPage.length;
+      setCloudFiles(firstPage);
+      setCloudFilesCursor(c.files_next_cursor || null);
       setCloudShares(c.shares || []);
       if (c.stats) setCloudStats(c.stats);
     } catch (err) {
       console.error('Refresh cloud error:', err);
     }
   }, []);
+
+  const mergeCloudFiles = useCallback((items: CloudFile[]) => {
+    setCloudFiles((prev) => {
+      const byId = new Map(prev.map((f) => [f.id, f]));
+      for (const f of items) byId.set(f.id, f);
+      const next = Array.from(byId.values());
+      cloudFilesLoadedRef.current = next.length;
+      return next;
+    });
+  }, []);
+
+  const loadMoreCloudFiles = useCallback(async () => {
+    if (!cloudFilesCursor) return;
+    const page = await api.getCloudFilesPage({ before: cloudFilesCursor, limit: CLOUD_FILES_PAGE });
+    mergeCloudFiles(page.items || []);
+    setCloudFilesCursor(page.next_cursor || null);
+  }, [cloudFilesCursor, mergeCloudFiles]);
+
+  const loadCloudFilesMatching = useCallback(
+    async (filter: { folder_id?: string; q?: string }) => {
+      let before: string | null = null;
+      for (let i = 0; i < 5; i += 1) {
+        const page = await api.getCloudFilesPage({ ...filter, before, limit: 2000 });
+        mergeCloudFiles(page.items || []);
+        before = page.next_cursor || null;
+        if (!before) break;
+      }
+    },
+    [mergeCloudFiles],
+  );
 
   const applyBootstrapPayload = useCallback((data: any) => {
     setAuthenticated(true);
@@ -1545,6 +1582,9 @@ export function useWorkspace() {
     approvals,
     approvalsHasMore,
     hasOlderDoneTasks: Boolean(tasksDoneCursor),
+    hasMoreCloudFiles: Boolean(cloudFilesCursor),
+    loadMoreCloudFiles,
+    loadCloudFilesMatching,
     loadOlderDoneTasks,
     loadOlderApprovals,
     ensureApprovalLoaded,

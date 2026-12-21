@@ -653,7 +653,16 @@ export const api = {
     ),
 
   // Local Chunked Cloud
-  cloudOverview: () => request<any>('/api/cloud/overview'),
+  cloudOverview: (filesLimit?: number) =>
+    request<any>(filesLimit ? `/api/cloud/overview?files_limit=${filesLimit}` : '/api/cloud/overview'),
+  getCloudFilesPage: (params: { before?: string | null; folder_id?: string; q?: string; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params.before) qs.set('before', params.before);
+    if (params.folder_id) qs.set('folder_id', params.folder_id);
+    if (params.q) qs.set('q', params.q);
+    qs.set('limit', String(params.limit || 500));
+    return request<{ items: any[]; next_cursor: string | null }>(`/api/cloud/files?${qs.toString()}`);
+  },
   createCloudFolder: (body: { name: string; parent_id?: string; visibility?: string }) =>
     request('/api/cloud/folders', { method: 'POST', body: JSON.stringify(body) }),
   patchCloudFolder: (id: string, body: { name?: string; parent_id?: string; visibility?: string }) =>
