@@ -1,0 +1,93 @@
+{
+  "device": {
+    "noCamera": "此设备上未找到摄像头",
+    "cameraError": "无法开启摄像头：{{error}}",
+    "noMic": "此设备上未找到麦克风",
+    "micError": "无法开启麦克风：{{error}}",
+    "speakerPlayed": "已播放测试声音。",
+    "hideCheck": "隐藏设备检测",
+    "showCheck": "测试摄像头和麦克风",
+    "permissions": "设备权限",
+    "cameraOff": "摄像头已关闭",
+    "checkTitle": "会前设备检测",
+    "noCameraOption": "未检测到摄像头",
+    "noMicOption": "未检测到麦克风",
+    "micLevel": "麦克风实时音量",
+    "cameraStop": "关闭摄像头",
+    "cameraTest": "测试摄像头",
+    "micStop": "停止麦克风测试",
+    "micTest": "测试麦克风",
+    "speakerTest": "测试扬声器"
+  },
+  "instant": {
+    "defaultTitle": "快速会议",
+    "title": "立即开会",
+    "placeholder": "会议名称（例如：晨会）...",
+    "channel": "关联频道：#{{name}}",
+    "start": "开始会议"
+  },
+  "join": {
+    "notFound": "未找到此会议码对应的会议",
+    "title": "通过会议码加入",
+    "hint": "输入同事分享的 9 位会议码",
+    "placeholder": "例如：842-193-506",
+    "connecting": "正在连接...",
+    "enter": "进入会议室"
+  },
+  "detail": {
+    "loadError": "无法加载会议详情",
+    "title": "会议详情",
+    "code": "会议码：{{code}}",
+    "duration": "时长 {{duration}}",
+    "loading": "正在加载会议内容...",
+    "recordings": "录制（{{count}}）",
+    "download": "下载",
+    "toTasks": "将会议结论转为任务",
+    "tasksCreated": "已创建 {{count}} 个关联纪要的任务",
+    "extracting": "正在提取...",
+    "extract": "提取并分配",
+    "openTask": "打开 EkoTask",
+    "minutes": "会议纪要",
+    "openDocs": "在 EkoDocs 中打开",
+    "noNotes": "本次会议暂无笔记。",
+    "chat": "会议聊天记录（{{count}}）",
+    "noChat": "会议中没有发送消息。",
+    "member": "成员"
+  },
+  "header": {
+    "title": "会议与视频室",
+    "subtitle": "在线视频会议、会中聊天、录制并将纪要同步到 EkoDocs。",
+    "openCalendar": "打开日程"
+  },
+  "schedule": {
+    "title": "安排会议",
+    "new": "+ 安排新会议",
+    "modalTitle": "安排新会议",
+    "room": "EkoFlow 视频会议室",
+    "saved": "会议已安排",
+    "titlePlaceholder": "会议标题...",
+    "agendaPlaceholder": "会议议程...",
+    "save": "保存会议"
+  },
+  "live": {
+    "title": "进行中的会议（{{count}}）",
+    "code": "会议码：{{code}}",
+    "participants": "{{count}} 人参会中",
+    "started": "开始于 {{time}}",
+    "open": "打开会议室"
+  },
+  "upcoming": {
+    "title": "{{month}} 月会议",
+    "count": "{{count}} 个会议",
+    "empty": "本月暂无已安排的会议。",
+    "join": "加入",
+    "minutes": "纪要"
+  },
+  "history": {
+    "title": "会议历史与纪要",
+    "count": "{{count}} 场会议",
+    "empty": "暂无已结束的会议。",
+    "messages": "{{count}} 条消息",
+    "notes": "笔记与录制"
+  }
+}

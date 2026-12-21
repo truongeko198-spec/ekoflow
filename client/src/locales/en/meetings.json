@@ -1,0 +1,93 @@
+{
+  "device": {
+    "noCamera": "No camera found on this device",
+    "cameraError": "Could not turn on the camera: {{error}}",
+    "noMic": "No microphone found on this device",
+    "micError": "Could not turn on the microphone: {{error}}",
+    "speakerPlayed": "Played a test sound.",
+    "hideCheck": "Hide device check",
+    "showCheck": "Test camera & mic",
+    "permissions": "Device permissions",
+    "cameraOff": "Camera is off",
+    "checkTitle": "Check your devices before the meeting",
+    "noCameraOption": "No camera detected",
+    "noMicOption": "No microphone detected",
+    "micLevel": "Live microphone level",
+    "cameraStop": "Turn off camera",
+    "cameraTest": "Test camera",
+    "micStop": "Stop mic test",
+    "micTest": "Test mic",
+    "speakerTest": "Test speaker"
+  },
+  "instant": {
+    "defaultTitle": "Quick meeting",
+    "title": "Meet now",
+    "placeholder": "Meeting name (e.g. Morning stand-up)...",
+    "channel": "Link to channel: #{{name}}",
+    "start": "Start meeting"
+  },
+  "join": {
+    "notFound": "No meeting found with this code",
+    "title": "Join with a code",
+    "hint": "Enter your teammate's 9-digit room code",
+    "placeholder": "e.g. 842-193-506",
+    "connecting": "Connecting...",
+    "enter": "Join room"
+  },
+  "detail": {
+    "loadError": "Could not load meeting details",
+    "title": "Meeting details",
+    "code": "Room code: {{code}}",
+    "duration": "Duration {{duration}}",
+    "loading": "Loading meeting...",
+    "recordings": "Recordings ({{count}})",
+    "download": "Download",
+    "toTasks": "Turn meeting outcomes into tasks",
+    "tasksCreated": "Created {{count}} tasks linked to the minutes",
+    "extracting": "Extracting...",
+    "extract": "Extract & assign",
+    "openTask": "Open EkoTask",
+    "minutes": "Meeting minutes",
+    "openDocs": "Open in EkoDocs",
+    "noNotes": "No notes for this meeting.",
+    "chat": "Meeting chat ({{count}})",
+    "noChat": "No messages were sent in this meeting.",
+    "member": "Member"
+  },
+  "header": {
+    "title": "Meetings & video rooms",
+    "subtitle": "Video meetings with in-room chat, recording and minutes synced to EkoDocs.",
+    "openCalendar": "Open calendar"
+  },
+  "schedule": {
+    "title": "Schedule a meeting",
+    "new": "+ Schedule a new meeting",
+    "modalTitle": "Schedule a new meeting",
+    "room": "EkoFlow video room",
+    "saved": "Meeting scheduled",
+    "titlePlaceholder": "Meeting title...",
+    "agendaPlaceholder": "Agenda...",
+    "save": "Save meeting"
+  },
+  "live": {
+    "title": "Live meetings ({{count}})",
+    "code": "Code: {{code}}",
+    "participants": "{{count}} in the meeting",
+    "started": "Started {{time}}",
+    "open": "Open room"
+  },
+  "upcoming": {
+    "title": "Meetings in month {{month}}",
+    "count": "{{count}} meetings",
+    "empty": "No meetings scheduled this month.",
+    "join": "Join",
+    "minutes": "Minutes"
+  },
+  "history": {
+    "title": "Meeting history & minutes",
+    "count": "{{count}} meetings",
+    "empty": "No finished meetings yet.",
+    "messages": "{{count}} messages",
+    "notes": "Notes & recordings"
+  }
+}
