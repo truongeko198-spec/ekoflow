@@ -60,6 +60,8 @@
     "retrying": "重试中..."
   },
   "accounts": {
+    "allowSelfSigned": "允许自签名证书",
+    "allowSelfSignedHint": "仅当公司邮件服务器使用自签名证书时开启。开启后将不再验证连接是否被冒充。",
     "sectionTitle": "邮箱账号",
     "addTooltip": "添加 Gmail / Outlook / Lark 账号...",
     "allAccounts": "全部邮箱",

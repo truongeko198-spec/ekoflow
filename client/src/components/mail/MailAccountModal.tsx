@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import type { MailAccountItem, MailOAuthProviderStatus, MailProviderPreset } from '../../types';
 
@@ -37,6 +38,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
   onSaved,
   onDeleted,
 }) => {
+  const { t } = useTranslation('mail');
   const [provider, setProvider] = useState<string>('outlook');
   const [emailAddress, setEmailAddress] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -53,6 +55,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
   const [imapHost, setImapHost] = useState('outlook.office365.com');
   const [imapPort, setImapPort] = useState('993');
   const [imapSecure, setImapSecure] = useState(true);
+  const [allowSelfSigned, setAllowSelfSigned] = useState(false);
   const [imapUser, setImapUser] = useState('');
 
   const [saving, setSaving] = useState(false);
@@ -110,6 +113,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
       setImapHost(editingAccount.imap_host || '');
       setImapPort(String(editingAccount.imap_port || 993));
       setImapSecure(Boolean(editingAccount.imap_secure));
+      setAllowSelfSigned(Boolean((editingAccount as any).tls_allow_self_signed));
       setImapUser(editingAccount.imap_user || editingAccount.email_address || '');
       setAdvancedOpen(true);
     } else {
@@ -126,6 +130,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
       setImapHost(def?.imap_host || 'outlook.office365.com');
       setImapPort(String(def?.imap_port || 993));
       setImapSecure(def ? Boolean(def.imap_secure) : true);
+      setAllowSelfSigned(false);
       setImapUser('');
       setAdvancedOpen(false);
     }
@@ -221,6 +226,7 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
         imap_host: imapHost.trim(),
         imap_port: Number(imapPort) || 993,
         imap_secure: imapSecure,
+        tls_allow_self_signed: allowSelfSigned,
         imap_user: imapUser.trim() || cleanEmail,
       };
       if (appPassword) payload.app_password = appPassword;
@@ -606,6 +612,16 @@ export const MailAccountModal: React.FC<MailAccountModalProps> = ({
                     </div>
                   </div>
                 </div>
+
+                <label className="flex items-start gap-2 text-[11px] cursor-pointer" data-testid="mail-allow-self-signed">
+                  <input type="checkbox" className="mt-0.5" checked={allowSelfSigned} onChange={(e) => setAllowSelfSigned(e.target.checked)} />
+                  <span>
+                    <span className="font-semibold">{t('accounts.allowSelfSigned')}</span>
+                    <span className="block" style={{ color: 'var(--text-muted)' }}>
+                      {t('accounts.allowSelfSignedHint')}
+                    </span>
+                  </span>
+                </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="space-y-1">

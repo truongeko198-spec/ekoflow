@@ -60,6 +60,8 @@
     "retrying": "Đang thử..."
   },
   "accounts": {
+    "allowSelfSigned": "Cho phép chứng chỉ tự ký",
+    "allowSelfSignedHint": "Chỉ bật khi máy chủ thư của công ty dùng chứng chỉ tự ký. Khi bật, kết nối không còn được kiểm tra chống giả mạo.",
     "sectionTitle": "Tài khoản Email",
     "addTooltip": "Thêm tài khoản Gmail / Outlook / Lark...",
     "allAccounts": "Tất cả hộp thư",

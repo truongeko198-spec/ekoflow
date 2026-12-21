@@ -91,6 +91,11 @@ export const MAIL_PROVIDER_PRESETS = [
   },
 ];
 
+export function shouldVerifyMailTls(account) {
+  if (process.env.EKOFLOW_MAIL_TLS_INSECURE === '1') return false;
+  return !Number(account?.tls_allow_self_signed);
+}
+
 export function serializeMailAccount(row) {
   if (!row) return null;
   const {
@@ -166,7 +171,7 @@ function createImapClient(db, account, oauthAccessToken = null, target = null) {
     secure: Boolean(account.imap_secure),
     auth,
     logger: false,
-    tls: { rejectUnauthorized: false, ...(servername ? { servername } : {}) },
+    tls: { rejectUnauthorized: shouldVerifyMailTls(account), ...(servername ? { servername } : {}) },
   });
 }
 
@@ -281,7 +286,7 @@ export function createSmtpTransport(db, account, oauthAccessToken = null, target
     port: Number(account.smtp_port) || 587,
     secure: Boolean(account.smtp_secure),
     auth,
-    tls: { rejectUnauthorized: false, ...(servername ? { servername } : {}) },
+    tls: { rejectUnauthorized: shouldVerifyMailTls(account), ...(servername ? { servername } : {}) },
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 12000,
