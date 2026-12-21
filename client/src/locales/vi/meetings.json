@@ -1,0 +1,93 @@
+{
+  "device": {
+    "noCamera": "Không tìm thấy Camera trên thiết bị",
+    "cameraError": "Không bật được Camera: {{error}}",
+    "noMic": "Không tìm thấy Micro trên thiết bị",
+    "micError": "Không bật được Micro: {{error}}",
+    "speakerPlayed": "Đã phát âm thử ra loa.",
+    "hideCheck": "Ẩn kiểm tra thiết bị",
+    "showCheck": "Thử Camera & Micro",
+    "permissions": "Quyền thiết bị",
+    "cameraOff": "Camera đang tắt",
+    "checkTitle": "Kiểm tra phần cứng trước cuộc họp",
+    "noCameraOption": "Chưa thấy camera",
+    "noMicOption": "Chưa thấy micro",
+    "micLevel": "Tín hiệu Micro trực tiếp",
+    "cameraStop": "Tắt Camera",
+    "cameraTest": "Bật thử Camera",
+    "micStop": "Dừng thử Micro",
+    "micTest": "Thử Micro",
+    "speakerTest": "Thử loa"
+  },
+  "instant": {
+    "defaultTitle": "Cuộc họp nhanh",
+    "title": "Họp ngay",
+    "placeholder": "Tên cuộc họp (vd: Giao ban sáng)...",
+    "channel": "Gắn vào kênh: #{{name}}",
+    "start": "Bắt đầu cuộc họp"
+  },
+  "join": {
+    "notFound": "Không tìm thấy cuộc họp với mã này",
+    "title": "Tham gia bằng mã",
+    "hint": "Nhập mã phòng gồm 9 chữ số của đồng đội",
+    "placeholder": "Ví dụ: 842-193-506",
+    "connecting": "Đang kết nối...",
+    "enter": "Vào phòng họp"
+  },
+  "detail": {
+    "loadError": "Không tải được chi tiết cuộc họp",
+    "title": "Chi tiết cuộc họp",
+    "code": "Mã phòng: {{code}}",
+    "duration": "Thời lượng {{duration}}",
+    "loading": "Đang tải nội dung cuộc họp...",
+    "recordings": "Bản ghi hình ({{count}})",
+    "download": "Tải về",
+    "toTasks": "Biến kết luận họp thành Công việc",
+    "tasksCreated": "Đã tạo {{count}} công việc gắn liên kết Biên bản",
+    "extracting": "Đang trích xuất...",
+    "extract": "Trích xuất & Giao việc",
+    "openTask": "Mở EkoTask",
+    "minutes": "Biên bản ghi chú",
+    "openDocs": "Mở trong EkoDocs",
+    "noNotes": "Chưa có ghi chú trong cuộc họp này.",
+    "chat": "Lịch sử trò chuyện trong cuộc họp ({{count}})",
+    "noChat": "Không có tin nhắn nào được gửi trong cuộc họp.",
+    "member": "Thành viên"
+  },
+  "header": {
+    "title": "Cuộc họp & Phòng Video",
+    "subtitle": "Họp video trực tuyến, trò chuyện trong phòng, ghi hình và đồng bộ biên bản vào EkoDocs.",
+    "openCalendar": "Mở Lịch họp"
+  },
+  "schedule": {
+    "title": "Lên lịch cuộc họp",
+    "new": "+ Đặt lịch cuộc họp mới",
+    "modalTitle": "Đặt lịch cuộc họp mới",
+    "room": "Phòng họp Video EkoFlow",
+    "saved": "Đã đặt lịch cuộc họp mới",
+    "titlePlaceholder": "Tiêu đề cuộc họp...",
+    "agendaPlaceholder": "Nội dung chuẩn bị...",
+    "save": "Lưu lịch họp"
+  },
+  "live": {
+    "title": "Phòng họp đang diễn ra ({{count}})",
+    "code": "Mã: {{code}}",
+    "participants": "{{count}} đang họp",
+    "started": "Bắt đầu {{time}}",
+    "open": "Mở phòng họp"
+  },
+  "upcoming": {
+    "title": "Lịch họp tháng {{month}}",
+    "count": "{{count}} lịch hẹn",
+    "empty": "Chưa có cuộc họp nào được đặt lịch trong tháng này.",
+    "join": "Vào họp",
+    "minutes": "Biên bản"
+  },
+  "history": {
+    "title": "Lịch sử cuộc họp & Biên bản",
+    "count": "{{count}} cuộc họp",
+    "empty": "Chưa có cuộc họp nào kết thúc.",
+    "messages": "{{count}} tin nhắn",
+    "notes": "Ghi chú & Ghi hình"
+  }
+}
