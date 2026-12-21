@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { api } from '../api';
@@ -12,6 +12,22 @@ interface TwoFactorSetupProps {
 export const TwoFactorSetup: React.FC<TwoFactorSetupProps> = ({ enabled, required = false, onChanged }) => {
   const { t } = useTranslation('settings');
   const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setQrDataUrl('');
+    if (!setup?.otpauth_uri) return undefined;
+    import('qrcode')
+      .then((mod) => mod.toDataURL(setup.otpauth_uri, { margin: 1, width: 176, errorCorrectionLevel: 'M' }))
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [setup?.otpauth_uri]);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +93,17 @@ export const TwoFactorSetup: React.FC<TwoFactorSetupProps> = ({ enabled, require
       {!enabled && setup && (
         <div className="space-y-2">
           <p style={{ color: 'var(--text-secondary)' }}>{t('twoFactor.step1')}</p>
+          {qrDataUrl && (
+            <img
+              src={qrDataUrl}
+              alt={t('twoFactor.qrAlt')}
+              width={176}
+              height={176}
+              data-testid="two-factor-qr"
+              className="rounded-lg border bg-white p-1"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            />
+          )}
           <div
             className="p-2.5 rounded-lg border font-mono text-[11px] break-all select-all"
             style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}
