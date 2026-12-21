@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --experimental-strip-types --import ./test/register.mjs --test \"src/**/*.test.ts\"",
     "dev": "vite",
     "dev:ops": "vite --config vite.ops.config.ts --port 5174",
     "build": "tsc -b && vite build",
