@@ -84,6 +84,8 @@ import {
   writeAudit,
 } from './auth.mjs';
 import { apiRateLimit, errorHandler, requestContext, securityHeaders } from './middleware/security.mjs';
+import { installAsyncErrorForwarding, installProcessErrorLogging } from './middleware/asyncErrors.mjs';
+import { corsOptionsFor } from './utils/corsPolicy.mjs';
 import { createAuthRouter } from './routes/auth.mjs';
 import { baseAccessLevel, canViewBase, canEditBase, canManageBase, BASE_VIEW_ERROR, BASE_EDIT_ERROR } from './utils/baseAccess.mjs';
 import { hydrateComputedRecords } from './utils/baseCompute.mjs';
@@ -310,18 +312,21 @@ migrateAllLegacySheetsToYjs({ db, serializeSpreadsheet });
 migrateLegacyCalendarEvents(db);
 ensureOrgMeetingRooms(db, 'org-ekotech');
 
+installAsyncErrorForwarding();
+installProcessErrorLogging();
+
 const app = express();
 app.use(requestContext);
 app.use(securityHeaders);
 app.use(compressResponses());
 app.use(
-  cors({
-    origin: true,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Chunk-Hash'],
-    exposedHeaders: ['X-Has-More', 'X-Next-Cursor', 'X-Total-Count', 'X-Search-Scan-Capped'],
-  }),
+  cors(
+    corsOptionsFor({
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Chunk-Hash'],
+      exposedHeaders: ['X-Has-More', 'X-Next-Cursor', 'X-Total-Count', 'X-Search-Scan-Capped'],
+    }),
+  ),
 );
 app.use(
   express.json({
@@ -3146,6 +3151,7 @@ app.post('/api/channels/:id/messages', requirePermission(db, 'chat:write'), asyn
     topic_id = null,
     is_silent = false,
   } = req.body || {};
+  if (typeof content !== 'string') return res.status(400).json({ error: 'Nội dung tin nhắn không hợp lệ' });
   if (messageTooLong(res, content)) return;
   const cloudRefs = resolveCloudFileRefs(db, { user: req.user, orgId: getUserOrgId(req), refs: cloud_files });
   if (!cloudRefs.ok) return sendCloudRefError(res, cloudRefs);
