@@ -210,5 +210,79 @@
     "gateTitle": "Turn on two-factor authentication to continue",
     "gateBody": "Your company requires two-factor authentication for every account. It takes about a minute.",
     "signOut": "Sign out"
+  },
+  "permissionCenter": {
+    "badges": {
+      "granted": "Granted",
+      "denied": "Blocked",
+      "prompt": "Not granted"
+    },
+    "camera": {
+      "unsupported": "This environment doesn't support the camera.",
+      "ok": "Camera is working.",
+      "notFound": "No camera found.",
+      "error": "Could not turn on the camera: {{error}}",
+      "title": "Camera · Video meetings & attendance",
+      "found": "{{count}} devices found",
+      "none": "No camera found or permission not granted",
+      "stop": "Stop camera preview",
+      "test": "Allow and preview camera",
+      "osSettings": "System camera settings"
+    },
+    "mic": {
+      "unsupported": "This environment doesn't support the microphone.",
+      "ok": "The microphone is on. Speak to see the level.",
+      "notFound": "No microphone found.",
+      "error": "Could not turn on the microphone: {{error}}",
+      "title": "Microphone & speaker (meetings and recording)",
+      "found": "{{count}} microphones found",
+      "none": "No microphone found",
+      "level": "Input level",
+      "stop": "Stop mic test",
+      "test": "Allow and test microphone",
+      "osSettings": "System microphone settings"
+    },
+    "speaker": {
+      "ok": "Played a test sound.",
+      "error": "Could not play the test sound.",
+      "test": "Test speaker"
+    },
+    "gps": {
+      "unsupported": "This device doesn't support GPS.",
+      "ok": "Got your GPS location.",
+      "error": "Could not get GPS ({{error}}).",
+      "denied": "location permission denied",
+      "title": "GPS location (attendance)",
+      "lat": "Latitude:",
+      "lng": "Longitude:",
+      "locating": "Locating...",
+      "test": "Test GPS",
+      "osSettings": "Location settings"
+    },
+    "notify": {
+      "testTitle": "EkoFlow · Notification test",
+      "desktopBody": "Desktop notifications are working.",
+      "sent": "Test notification sent.",
+      "osOff": "The operating system has app notifications turned off.",
+      "unsupported": "This browser doesn't support notifications.",
+      "webBody": "Notifications are working.",
+      "enabled": "Notifications enabled.",
+      "blocked": "The browser blocked notifications.",
+      "title": "Notifications & screen sharing",
+      "screen": "Screen sharing",
+      "test": "Enable and test notifications"
+    },
+    "wifi": {
+      "desktopOnly": "Reading Wi-Fi is only available in the EkoFlow desktop app.",
+      "connected": "Connected to Wi-Fi: {{ssid}} ({{bssid}})",
+      "none": "No Wi-Fi connection found (wired network).",
+      "read": "Read Wi-Fi",
+      "notConnected": "Not on Wi-Fi"
+    },
+    "title": "App permissions & devices",
+    "rescan": "Rescan",
+    "desktop": {
+      "env": "Desktop app ({{platform}}) · OS status: Cam"
+    }
   }
 }

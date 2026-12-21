@@ -209,5 +209,79 @@
     "gateTitle": "Bật xác thực hai lớp để tiếp tục",
     "gateBody": "Công ty của bạn yêu cầu mọi tài khoản dùng xác thực hai lớp. Việc này mất khoảng một phút.",
     "signOut": "Đăng xuất"
+  },
+  "permissionCenter": {
+    "badges": {
+      "granted": "Đã cấp quyền",
+      "denied": "Đang bị chặn",
+      "prompt": "Chưa cấp"
+    },
+    "camera": {
+      "unsupported": "Môi trường hiện tại không hỗ trợ camera.",
+      "ok": "Camera đã hoạt động bình thường.",
+      "notFound": "Không tìm thấy camera trên máy.",
+      "error": "Không bật được camera: {{error}}",
+      "title": "Camera · Họp video & chấm công",
+      "found": "{{count}} thiết bị được phát hiện",
+      "none": "Chưa phát hiện camera hoặc chưa cấp quyền",
+      "stop": "Tắt xem thử camera",
+      "test": "Cấp quyền và xem thử camera",
+      "osSettings": "Cài đặt camera của hệ điều hành"
+    },
+    "mic": {
+      "unsupported": "Môi trường hiện tại không hỗ trợ micro.",
+      "ok": "Micro đang thu âm. Hãy thử nói để xem thanh âm lượng.",
+      "notFound": "Không tìm thấy micro trên máy.",
+      "error": "Không bật được micro: {{error}}",
+      "title": "Micro & loa (họp và ghi âm)",
+      "found": "{{count}} micro được phát hiện",
+      "none": "Chưa phát hiện micro",
+      "level": "Mức tín hiệu âm thanh đầu vào",
+      "stop": "Dừng thử micro",
+      "test": "Cấp quyền và thử micro",
+      "osSettings": "Cài đặt micro của hệ điều hành"
+    },
+    "speaker": {
+      "ok": "Đã phát âm thử ra loa.",
+      "error": "Không phát được âm thanh thử.",
+      "test": "Phát âm thử loa"
+    },
+    "gps": {
+      "unsupported": "Thiết bị không hỗ trợ định vị GPS.",
+      "ok": "Đã lấy tọa độ GPS thành công.",
+      "error": "Không lấy được GPS ({{error}}).",
+      "denied": "Từ chối quyền vị trí",
+      "title": "Vị trí GPS (chấm công)",
+      "lat": "Vĩ độ:",
+      "lng": "Kinh độ:",
+      "locating": "Đang định vị...",
+      "test": "Lấy GPS thử",
+      "osSettings": "Cài đặt vị trí"
+    },
+    "notify": {
+      "testTitle": "EkoFlow · Kiểm tra thông báo",
+      "desktopBody": "Quyền thông báo trên máy tính đang hoạt động bình thường.",
+      "sent": "Đã gửi thông báo thử thành công.",
+      "osOff": "Hệ điều hành đang tắt thông báo ứng dụng.",
+      "unsupported": "Trình duyệt không hỗ trợ thông báo.",
+      "webBody": "Quyền thông báo đang hoạt động ổn định.",
+      "enabled": "Đã bật quyền thông báo.",
+      "blocked": "Trình duyệt đã chặn quyền thông báo.",
+      "title": "Thông báo & chia sẻ màn hình",
+      "screen": "Chia sẻ màn hình",
+      "test": "Bật và thử thông báo"
+    },
+    "wifi": {
+      "desktopOnly": "Tính năng đọc Wi-Fi chỉ có trên ứng dụng EkoFlow cho máy tính.",
+      "connected": "Đang kết nối Wi-Fi: {{ssid}} ({{bssid}})",
+      "none": "Không phát hiện kết nối Wi-Fi (đang dùng mạng dây).",
+      "read": "Đọc Wi-Fi",
+      "notConnected": "Không kết nối Wi-Fi"
+    },
+    "title": "Quyền ứng dụng & thiết bị",
+    "rescan": "Quét lại",
+    "desktop": {
+      "env": "Ứng dụng máy tính ({{platform}}) · Trạng thái hệ điều hành: Cam"
+    }
   }
 }
