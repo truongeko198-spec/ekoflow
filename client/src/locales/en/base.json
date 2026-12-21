@@ -151,7 +151,118 @@
   },
   "automation": {
     "fieldChangedName": "Alert when {{name}} changes",
-    "fieldChangedTemplate": "🔔 Field **{{fieldName}}** in table **{{tableName}}** changed on record {{record_title}}"
+    "fieldChangedTemplate": "🔔 Field **{{fieldName}}** in table **{{tableName}}** changed on record {{record_title}}",
+    "actions": {
+      "remind_notify": "Reminder (notification bell)",
+      "chat_message": "Post to an EkoChat channel",
+      "create_task": "Create task (EkoTask)",
+      "send_email": "Send reminder email",
+      "update_record": "Update a column value",
+      "webhook": "Call a webhook"
+    },
+    "tpl": {
+      "updated": "New update in table {{table}}",
+      "firstCol": "Item",
+      "dueSoon": "Due soon: {{col}}",
+      "dueChat": "Deadline reminder ({{col}}): please check progress.",
+      "dailyChat": "Daily reminder for {{table}}: {{col}}",
+      "dailySubject": "[Daily reminder] {{table}}",
+      "dailyEmail": "Check open items: {{col}}",
+      "taskTitle": "Handle: {{col}}",
+      "fromTable": "Reminder from {{table}}"
+    },
+    "presets": {
+      "beforeDue": "Remind 1 day before the deadline",
+      "daily": "Daily reminder at 09:00",
+      "webhook": "On row update: create task and call webhook",
+      "title": "Reminder & integration templates",
+      "beforeDueShort": "Before deadline",
+      "beforeDueHint": "Bell + EkoChat 1 day before",
+      "dailyShort": "Recurring",
+      "dailyHint": "Morning summary to chat + email",
+      "webhookShort": "Webhook",
+      "webhookHint": "Row change → task + API call"
+    },
+    "toast": {
+      "presetApplied": "Template applied",
+      "saved": "Automation saved",
+      "ran": "Ran {{count}} automations",
+      "runError": "Could not run the automation"
+    },
+    "title": "Automations & reminders · {{table}}",
+    "tabs": {
+      "rules": "Rules",
+      "logs": "Run log"
+    },
+    "namePlaceholder": "Rule name (e.g. Remind 1 day before invoice due)",
+    "trigger": {
+      "title": "1. When to run",
+      "created": "When a row is added",
+      "updated": "When a row is updated",
+      "date": "Remind by a date / deadline column",
+      "daily": "Run daily on a schedule",
+      "dateColumn": "Date column",
+      "offset": "Remind at",
+      "minus3": "3 days before",
+      "minus1": "1 day before",
+      "onDay": "On the due date",
+      "plus1": "1 day after (overdue)",
+      "keepOverdue": "Keep reminding overdue rows until handled",
+      "time": "Daily send time:"
+    },
+    "filter": {
+      "title": "2. Row filter (optional)",
+      "all": "All rows",
+      "eq": "Equals",
+      "neq": "Not equal",
+      "contains": "Contains",
+      "notEmpty": "Is not empty",
+      "value": "Value to match (e.g. Awaiting payment)"
+    },
+    "steps": {
+      "channel": "Channel: {{name}}",
+      "chatText": "Message to post...",
+      "bellText": "Reminder text...",
+      "taskTitle": "Task title...",
+      "dueDays": "Due in (days)",
+      "emailSubject": "Reminder email subject...",
+      "emailBody": "Email body...",
+      "pickColumn": "-- Choose column --",
+      "newValue": "New value (e.g. Reminded)",
+      "add": "Add another action"
+    },
+    "saving": "Saving...",
+    "save": "Save rule",
+    "list": {
+      "title": "Rules ({{count}})",
+      "running": "Running...",
+      "runAll": "Run all",
+      "empty": "No automation rules yet.",
+      "byDeadline": "Deadline reminder",
+      "recurring": "Recurring",
+      "onUpdate": "On row update",
+      "onCreate": "On new row",
+      "steps": "{{count}} chained actions",
+      "createTask": "Create task",
+      "sendReminder": "Send reminder",
+      "sendChat": "Post to EkoChat",
+      "testHint": "Test this rule now",
+      "test": "Test",
+      "enabled": "On",
+      "paused": "Paused",
+      "delete": "Delete rule",
+      "lastRun": "Last run: {{date}} {{time}}"
+    },
+    "logs": {
+      "title": "Recent runs ({{count}})",
+      "refresh": "Refresh",
+      "loading": "Loading log...",
+      "empty": "No automation runs yet.",
+      "rule": "Automation rule",
+      "success": "Succeeded",
+      "error": "Failed",
+      "data": "Data: {{summary}}"
+    }
   },
   "shareChat": {
     "summaryMessage": "📊 Shared EkoBase table: **{{tableName}}** ({{recordCount}} records, {{fieldCount}} fields)."

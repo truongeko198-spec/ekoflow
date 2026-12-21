@@ -497,5 +497,75 @@
     "in1h": "In 1 hour",
     "tomorrow9": "Tomorrow 09:00 (GMT+7)",
     "custom": "Custom time (GMT+7)"
+  },
+  "slash": {
+    "pollDefault": "Option A\nOption B\nOption C",
+    "noBlockers": "None",
+    "huddleDefault": "Quick 10-minute huddle",
+    "titles": {
+      "approve": "New approval (/approve)",
+      "task": "Assign task (/task)",
+      "poll": "Group poll (/poll)",
+      "standup": "60-second stand-up (/standup)",
+      "kudos": "Send kudos & XP (/kudos)",
+      "deal": "Update deal (/deal)",
+      "doc": "Quick document (/doc)",
+      "huddle": "Start a huddle (/huddle)",
+      "remind": "Set a reminder (/remind)"
+    },
+    "docBody": "Created from EkoFlow chat.",
+    "submitError": "Could not complete the action. Try again.",
+    "runSkill": "Run action",
+    "approveTypes": {
+      "expense": "Expense / advance",
+      "leave": "Leave",
+      "purchase": "Equipment purchase"
+    },
+    "approveTitle": "e.g. Advance for the month-end event",
+    "amount": "Amount (VND)",
+    "period": "Period",
+    "reason": "Reason / details...",
+    "taskTitle": "Task name...",
+    "pollQuestion": "Poll question...",
+    "pollHint": "One option per line:",
+    "yesterday": "What did you do yesterday?",
+    "today": "Today's main goal?",
+    "blockers": "Blockers (if any)",
+    "moods": {
+      "great": "Energized",
+      "deadline": "On a deadline",
+      "positive": "Positive",
+      "relaxed": "Relaxed"
+    },
+    "kudosTo": "To {{name}}",
+    "badges": {
+      "fast": "Lightning delivery",
+      "sales": "Sales champion",
+      "taste": "Great eye",
+      "teammate": "Golden teammate"
+    },
+    "kudosMessage": "Say thanks (+30 XP)...",
+    "brand": "Brand name",
+    "campaign": "Campaign name",
+    "dealValue": "Value (VND)",
+    "kocCount": "Number of KOCs",
+    "docIcon": "Document icon",
+    "docTitle": "Document / SOP title...",
+    "docTypes": {
+      "sop": "SOP",
+      "meeting": "Meeting minutes",
+      "campaign": "Campaign brief"
+    },
+    "huddleTopic": "Huddle topic...",
+    "channel": "Channel: #{{name}}",
+    "remindWhat": "Remind me about...",
+    "remind": {
+      "in1h": "In 1 hour",
+      "in2h": "In 2 hours",
+      "in4h": "In 4 hours",
+      "tomorrow": "Tomorrow"
+    },
+    "submitting": "Sending...",
+    "submit": "Run now"
   }
 }

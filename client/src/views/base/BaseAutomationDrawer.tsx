@@ -17,6 +17,7 @@ import {
 import { api, formatDateShort, formatTimeShort } from '../../api';
 import { MotionDrawer, SegmentedTabs, StatusBadge } from '../../components/ui';
 import type { BaseAutomationItem, BaseField, Channel } from '../../types';
+import { useTranslation } from 'react-i18next';
 
 interface BaseAutomationDrawerProps {
   open: boolean;
@@ -65,14 +66,14 @@ const stepUid = () => `act-${Math.random().toString(36).slice(2, 8)}`;
 
 const ACTION_META: Record<
   ActionStepDraft['type'],
-  { label: string; color: string; Icon: React.ComponentType<any> }
+  { color: string; Icon: React.ComponentType<any> }
 > = {
-  remind_notify: { label: 'Nhắc việc (Chuông thông báo)', color: '#D97706', Icon: Bell },
-  chat_message: { label: 'Gửi tin vào Kênh EkoChat', color: '#0052FF', Icon: MessageSquare },
-  create_task: { label: 'Tạo Công việc (EkoTask)', color: '#0B1F5C', Icon: CheckSquare },
-  send_email: { label: 'Gửi Email nhắc việc', color: '#0284C7', Icon: Mail },
-  update_record: { label: 'Cập nhật giá trị cột trong bảng', color: '#0F9D76', Icon: Edit3 },
-  webhook: { label: 'Chạy Webhook ghép tính năng ngoài', color: '#0F9D76', Icon: Webhook },
+  remind_notify: { color: '#D97706', Icon: Bell },
+  chat_message: { color: '#0052FF', Icon: MessageSquare },
+  create_task: { color: '#0B1F5C', Icon: CheckSquare },
+  send_email: { color: '#0284C7', Icon: Mail },
+  update_record: { color: '#0F9D76', Icon: Edit3 },
+  webhook: { color: '#0F9D76', Icon: Webhook },
 };
 
 export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
@@ -86,6 +87,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
   onReload,
   onNotice,
 }) => {
+  const { t } = useTranslation('base');
   const [tab, setTab] = useState<'rules' | 'logs'>('rules');
   const [name, setName] = useState('');
   const [eventType, setEventType] = useState<'record_created' | 'record_updated' | 'date_reminder' | 'scheduled_recurring'>('record_created');
@@ -108,7 +110,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
       id: stepUid(),
       type: 'chat_message',
       channel_id: channels[0]?.id || 'ch-general',
-      template: 'Có cập nhật mới từ bảng {{table}}',
+      template: t('automation.tpl.updated', { table: '{{table}}' }),
     },
   ]);
   const [addActionOpen, setAddActionOpen] = useState(false);
@@ -141,34 +143,34 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
   function applyReminderPreset(kind: 'deadline_1d' | 'daily_summary' | 'status_webhook') {
     const firstDate = dateFields[0] || fields[0];
     const firstCh = channels[0]?.id || 'ch-general';
-    const firstCol = fields[0]?.name || 'Tên mục';
+    const firstCol = fields[0]?.name || t('automation.tpl.firstCol');
     if (kind === 'deadline_1d') {
-      setName('Nhắc việc trước hạn chót 1 ngày');
+      setName(t('automation.presets.beforeDue'));
       setEventType('date_reminder');
       if (firstDate) setDateFieldId(firstDate.id);
       setOffsetDays(1);
       setIncludeOverdue(true);
       setActions([
-        { id: stepUid(), type: 'remind_notify', template: `Sắp đến hạn xử lý: {{${firstCol}}}` },
-        { id: stepUid(), type: 'chat_message', channel_id: firstCh, template: `Nhắc hạn xử lý ({{${firstCol}}}) — vui lòng kiểm tra tiến độ.` },
+        { id: stepUid(), type: 'remind_notify', template: t('automation.tpl.dueSoon', { col: `{{${firstCol}}}` }) },
+        { id: stepUid(), type: 'chat_message', channel_id: firstCh, template: t('automation.tpl.dueChat', { col: `{{${firstCol}}}` }) },
       ]);
     } else if (kind === 'daily_summary') {
-      setName('Nhắc việc định kỳ mỗi sáng 09:00');
+      setName(t('automation.presets.daily'));
       setEventType('scheduled_recurring');
       setReminderTime('09:00');
       setActions([
-        { id: stepUid(), type: 'chat_message', channel_id: firstCh, template: 'Báo cáo nhắc việc định kỳ bảng {{table}}: {{' + firstCol + '}}' },
-        { id: stepUid(), type: 'send_email', subject_template: '[Nhắc việc định kỳ] {{table}}', template: 'Kiểm tra mục đang mở: {{' + firstCol + '}}' },
+        { id: stepUid(), type: 'chat_message', channel_id: firstCh, template: t('automation.tpl.dailyChat', { table: '{{table}}', col: '{{' + firstCol + '}}' }) },
+        { id: stepUid(), type: 'send_email', subject_template: t('automation.tpl.dailySubject', { table: '{{table}}' }), template: t('automation.tpl.dailyEmail', { col: '{{' + firstCol + '}}' }) },
       ]);
     } else {
-      setName('Khi cập nhật dòng -> Tạo Task & Bắn Webhook');
+      setName(t('automation.presets.webhook'));
       setEventType('record_updated');
       setActions([
-        { id: stepUid(), type: 'create_task', title_template: `Xử lý: {{${firstCol}}}`, due_days: 2 },
+        { id: stepUid(), type: 'create_task', title_template: t('automation.tpl.taskTitle', { col: `{{${firstCol}}}` }), due_days: 2 },
         { id: stepUid(), type: 'webhook', event_name: 'base.record_updated', webhook_url: '' },
       ]);
     }
-    onNotice('Đã áp dụng mẫu nhắc việc');
+    onNotice(t('automation.toast.presetApplied'));
   }
 
   function updateStep(id: string, patch: Partial<ActionStepDraft>) {
@@ -207,7 +209,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
       setCondEquals('');
       await onReload();
       await loadLogs();
-      onNotice('Đã lưu luồng Tự động hóa & Nhắc việc EkoBase');
+      onNotice(t('automation.toast.saved'));
     } finally {
       setBusy(false);
     }
@@ -218,9 +220,9 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
     try {
       const res = await api.runBaseAutomationsNow(tableId, automationId ? { automation_id: automationId } : {});
       await Promise.all([onReload(), loadLogs()]);
-      onNotice(`Đã chạy xong ${res?.executed ?? 0} lượt tự động hóa`);
+      onNotice(t('automation.toast.ran', { count: res?.executed ?? 0 }));
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể chạy quy tắc tự động');
+      onNotice(err?.message || t('automation.toast.runError'));
     } finally {
       setRunningId(null);
     }
@@ -232,7 +234,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
     <MotionDrawer
       open={open}
       onClose={onClose}
-      title={`Tự động hóa & Nhắc việc · ${tableName}`}
+      title={t('automation.title', { table: tableName })}
       width="md"
     >
       <div data-testid="base-automation-drawer" className="space-y-4">
@@ -243,8 +245,8 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
             if (v === 'logs') loadLogs();
           }}
           items={[
-            { id: 'rules', label: 'Quy tắc', count: automations.length, icon: Bot },
-            { id: 'logs', label: 'Nhật ký chạy', count: logs.length, icon: History },
+            { id: 'rules', label: t('automation.tabs.rules'), count: automations.length, icon: Bot },
+            { id: 'logs', label: t('automation.tabs.logs'), count: logs.length, icon: History },
           ]}
         />
 
@@ -253,7 +255,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
             {/* Quick One-Click Reminder Presets */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                Mẫu nhắc việc &amp; ghép tính năng nhanh
+                {t('automation.presets.title')}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
                 <button
@@ -264,9 +266,9 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                   style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-1)' }}
                 >
                   <div className="font-bold text-[#D97706] flex items-center gap-1">
-                    <CalendarClock className="w-3.5 h-3.5" /> Nhắc trước hạn
+                    <CalendarClock className="w-3.5 h-3.5" /> {t('automation.presets.beforeDueShort')}
                   </div>
-                  <div className="text-[10px] mt-0.5 opacity-75">Báo chuông + EkoChat trước 1 ngày</div>
+                  <div className="text-[10px] mt-0.5 opacity-75">{t('automation.presets.beforeDueHint')}</div>
                 </button>
                 <button
                   type="button"
@@ -275,9 +277,9 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                   style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-1)' }}
                 >
                   <div className="font-bold text-[#0052FF] flex items-center gap-1">
-                    <Bell className="w-3.5 h-3.5" /> Nhắc định kỳ
+                    <Bell className="w-3.5 h-3.5" /> {t('automation.presets.dailyShort')}
                   </div>
-                  <div className="text-[10px] mt-0.5 opacity-75">Tổng hợp gửi Chat + Email mỗi sáng</div>
+                  <div className="text-[10px] mt-0.5 opacity-75">{t('automation.presets.dailyHint')}</div>
                 </button>
                 <button
                   type="button"
@@ -286,9 +288,9 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                   style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-1)' }}
                 >
                   <div className="font-bold text-[#0F9D76] flex items-center gap-1">
-                    <Webhook className="w-3.5 h-3.5" /> Ghép Webhook
+                    <Webhook className="w-3.5 h-3.5" /> {t('automation.presets.webhookShort')}
                   </div>
-                  <div className="text-[10px] mt-0.5 opacity-75">Đổi dòng → Tạo Task + Đẩy API</div>
+                  <div className="text-[10px] mt-0.5 opacity-75">{t('automation.presets.webhookHint')}</div>
                 </button>
               </div>
             </div>
@@ -305,14 +307,14 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                 data-testid="auto-name-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Đặt tên luồng tự động (VD: Nhắc hạn thu công nợ trước 1 ngày)"
+                placeholder={t('automation.namePlaceholder')}
                 className="studio-input w-full rounded-lg px-2.5 py-2 font-semibold"
               />
 
               {/* NODE 1: TRIGGER */}
               <div className="rounded-xl border bg-[var(--bg-surface-1)] overflow-hidden" style={{ borderColor: '#DBE7FF' }}>
                 <div className="px-3 py-1.5 bg-[#0B1F5C] text-white text-[11px] font-bold flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5" /> 1. Khi nào kích hoạt (Trigger)
+                  <Zap className="w-3.5 h-3.5" /> {t('automation.trigger.title')}
                 </div>
                 <div className="p-2.5 space-y-2">
                   <select
@@ -321,16 +323,16 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                     onChange={(e) => setEventType(e.target.value as any)}
                     className="studio-input w-full rounded-lg px-2 py-1.5 font-medium"
                   >
-                    <option value="record_created">Khi thêm dòng dữ liệu mới</option>
-                    <option value="record_updated">Khi cập nhật dữ liệu dòng</option>
-                    <option value="date_reminder">Nhắc việc tự động theo cột Ngày / Hạn chót</option>
-                    <option value="scheduled_recurring">Chạy lịch nhắc định kỳ hàng ngày</option>
+                    <option value="record_created">{t('automation.trigger.created')}</option>
+                    <option value="record_updated">{t('automation.trigger.updated')}</option>
+                    <option value="date_reminder">{t('automation.trigger.date')}</option>
+                    <option value="scheduled_recurring">{t('automation.trigger.daily')}</option>
                   </select>
 
                   {eventType === 'date_reminder' && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                       <div>
-                        <label className="block text-[10px] font-semibold mb-0.5 opacity-75">Theo cột Ngày</label>
+                        <label className="block text-[10px] font-semibold mb-0.5 opacity-75">{t('automation.trigger.dateColumn')}</label>
                         <select
                           value={dateFieldId}
                           onChange={(e) => setDateFieldId(e.target.value)}
@@ -344,16 +346,16 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] font-semibold mb-0.5 opacity-75">Mốc nhắc hạn</label>
+                        <label className="block text-[10px] font-semibold mb-0.5 opacity-75">{t('automation.trigger.offset')}</label>
                         <select
                           value={String(offsetDays)}
                           onChange={(e) => setOffsetDays(Number(e.target.value))}
                           className="studio-input w-full rounded-lg px-2 py-1.5"
                         >
-                          <option value="3">Trước hạn 3 ngày</option>
-                          <option value="1">Trước hạn 1 ngày</option>
-                          <option value="0">Đúng ngày hạn</option>
-                          <option value="-1">Sau hạn 1 ngày (Quá hạn)</option>
+                          <option value="3">{t('automation.trigger.minus3')}</option>
+                          <option value="1">{t('automation.trigger.minus1')}</option>
+                          <option value="0">{t('automation.trigger.onDay')}</option>
+                          <option value="-1">{t('automation.trigger.plus1')}</option>
                         </select>
                       </div>
                       <label className="sm:col-span-2 flex items-center gap-2 cursor-pointer text-[11px]">
@@ -363,14 +365,14 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                           onChange={(e) => setIncludeOverdue(e.target.checked)}
                           className="accent-[#0052FF]"
                         />
-                        <span>Tiếp tục nhắc các dòng đã chạm/vượt quá hạn chưa xử lý</span>
+                        <span>{t('automation.trigger.keepOverdue')}</span>
                       </label>
                     </div>
                   )}
 
                   {eventType === 'scheduled_recurring' && (
                     <div className="flex items-center gap-2 pt-1">
-                      <span className="text-[11px] opacity-75">Giờ gửi nhắc mỗi ngày:</span>
+                      <span className="text-[11px] opacity-75">{t('automation.trigger.time')}</span>
                       <input
                         type="time"
                         value={reminderTime}
@@ -389,7 +391,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
               {/* NODE 2: CONDITION FILTER */}
               <div className="rounded-xl border bg-[var(--bg-surface-1)] overflow-hidden" style={{ borderColor: '#DBE7FF' }}>
                 <div className="px-3 py-1.5 bg-[#0052FF] text-white text-[11px] font-bold">
-                  2. Điều kiện lọc dòng dữ liệu (Tùy chọn)
+                  {t('automation.filter.title')}
                 </div>
                 <div className="p-2.5 space-y-2">
                   <div className="grid grid-cols-2 gap-2">
@@ -398,7 +400,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                       onChange={(e) => setCondFieldId(e.target.value)}
                       className="studio-input rounded-lg px-2 py-1.5"
                     >
-                      <option value="">Áp dụng mọi dòng</option>
+                      <option value="">{t('automation.filter.all')}</option>
                       {fields.map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.name}
@@ -411,10 +413,10 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                         onChange={(e) => setCondOperator(e.target.value as any)}
                         className="studio-input rounded-lg px-2 py-1.5"
                       >
-                        <option value="eq">Bằng</option>
-                        <option value="neq">Khác</option>
-                        <option value="contains">Chứa nội dung</option>
-                        <option value="not_empty">Đã có dữ liệu</option>
+                        <option value="eq">{t('automation.filter.eq')}</option>
+                        <option value="neq">{t('automation.filter.neq')}</option>
+                        <option value="contains">{t('automation.filter.contains')}</option>
+                        <option value="not_empty">{t('automation.filter.notEmpty')}</option>
                       </select>
                     )}
                   </div>
@@ -422,7 +424,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                     <input
                       value={condEquals}
                       onChange={(e) => setCondEquals(e.target.value)}
-                      placeholder="Nhập giá trị khớp (VD: Chờ thanh toán)"
+                      placeholder={t('automation.filter.value')}
                       className="studio-input w-full rounded-lg px-2.5 py-1.5"
                     />
                   )}
@@ -446,7 +448,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                         <span className="flex items-center gap-1.5 truncate">
                           <Icon className="w-3.5 h-3.5 shrink-0" />
                           <span>
-                            {idx + 3}. {meta.label}
+                            {idx + 3}. {t(`automation.actions.${act.type}`)}
                           </span>
                         </span>
                         {actions.length > 1 && (
@@ -470,14 +472,14 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                             >
                               {channels.map((c) => (
                                 <option key={c.id} value={c.id}>
-                                  Kênh: {c.name}
+                                  {t('automation.steps.channel', { name: c.name })}
                                 </option>
                               ))}
                             </select>
                             <input
                               value={act.template || ''}
                               onChange={(e) => updateStep(act.id, { template: e.target.value })}
-                              placeholder="Nội dung gửi vào kênh..."
+                              placeholder={t('automation.steps.chatText')}
                               className="studio-input w-full rounded-lg px-2.5 py-1.5"
                             />
                           </>
@@ -487,7 +489,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                           <input
                             value={act.template || ''}
                             onChange={(e) => updateStep(act.id, { template: e.target.value })}
-                            placeholder="Nội dung chuông nhắc việc..."
+                            placeholder={t('automation.steps.bellText')}
                             className="studio-input w-full rounded-lg px-2.5 py-1.5"
                           />
                         )}
@@ -497,7 +499,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                             <input
                               value={act.title_template || ''}
                               onChange={(e) => updateStep(act.id, { title_template: e.target.value })}
-                              placeholder="Tiêu đề việc cần làm..."
+                              placeholder={t('automation.steps.taskTitle')}
                               className="studio-input col-span-2 rounded-lg px-2.5 py-1.5"
                             />
                             <input
@@ -505,7 +507,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                               min={0}
                               value={act.due_days ?? 2}
                               onChange={(e) => updateStep(act.id, { due_days: Math.max(0, Number(e.target.value) || 0) })}
-                              title="Hạn hoàn thành (ngày)"
+                              title={t('automation.steps.dueDays')}
                               className="studio-input rounded-lg px-2 py-1.5 font-num"
                             />
                           </div>
@@ -516,13 +518,13 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                             <input
                               value={act.subject_template || ''}
                               onChange={(e) => updateStep(act.id, { subject_template: e.target.value })}
-                              placeholder="Tiêu đề Email nhắc việc..."
+                              placeholder={t('automation.steps.emailSubject')}
                               className="studio-input w-full rounded-lg px-2.5 py-1.5"
                             />
                             <input
                               value={act.template || ''}
                               onChange={(e) => updateStep(act.id, { template: e.target.value })}
-                              placeholder="Nội dung thư..."
+                              placeholder={t('automation.steps.emailBody')}
                               className="studio-input w-full rounded-lg px-2.5 py-1.5"
                             />
                           </>
@@ -535,7 +537,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                               onChange={(e) => updateStep(act.id, { target_field_id: e.target.value })}
                               className="studio-input rounded-lg px-2 py-1.5"
                             >
-                              <option value="">-- Chọn cột --</option>
+                              <option value="">{t('automation.steps.pickColumn')}</option>
                               {fields.map((f) => (
                                 <option key={f.id} value={f.id}>
                                   {f.name}
@@ -545,7 +547,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                             <input
                               value={act.new_value || ''}
                               onChange={(e) => updateStep(act.id, { new_value: e.target.value })}
-                              placeholder="Giá trị cập nhật (VD: Đã nhắc)"
+                              placeholder={t('automation.steps.newValue')}
                               className="studio-input rounded-lg px-2 py-1.5"
                             />
                           </div>
@@ -588,7 +590,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                   onClick={() => setAddActionOpen((v) => !v)}
                   className="px-3 py-1 rounded-full border border-[#0052FF] text-[#0052FF] bg-white hover:bg-[#F0F5FF] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Thêm hành động tiếp theo
+                  <Plus className="w-3.5 h-3.5" /> {t('automation.steps.add')}
                 </button>
                 {addActionOpen && (
                   <div className="mt-2 w-full rounded-xl border bg-white shadow-lg p-1.5 grid grid-cols-2 gap-1 text-left" style={{ borderColor: '#DBE7FF', color: '#0B1F5C' }}>
@@ -604,7 +606,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                                 id: stepUid(),
                                 type: k,
                                 channel_id: channels[0]?.id || 'ch-general',
-                                template: 'Nhắc việc từ bảng {{table}}',
+                                template: t('automation.tpl.fromTable', { table: '{{table}}' }),
                               },
                             ]);
                             setAddActionOpen(false);
@@ -612,7 +614,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                           className="px-2 py-1.5 rounded-lg hover:bg-[#F0F5FF] flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer"
                         >
                           <m.Icon className="w-3.5 h-3.5 shrink-0" style={{ color: m.color }} />
-                          <span className="truncate">{m.label}</span>
+                          <span className="truncate">{t(`automation.actions.${k}`)}</span>
                         </button>
                       ),
                     )}
@@ -626,7 +628,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                 data-testid="auto-submit-btn"
                 className="studio-btn-primary w-full py-2 rounded-lg font-semibold cursor-pointer"
               >
-                {busy ? 'Đang lưu...' : 'Lưu quy tắc'}
+                {busy ? t('automation.saving') : t('automation.save')}
               </button>
             </form>
 
@@ -634,7 +636,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                  Quy tắc hiện có ({automations.length})
+                  {t('automation.list.title', { count: automations.length })}
                 </span>
                 {automations.some((a) => a.enabled) && (
                   <button
@@ -646,7 +648,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                     style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                   >
                     <Zap className="w-3 h-3" />
-                    <span>{runningId === '__all__' ? 'Đang chạy...' : 'Chạy tất cả'}</span>
+                    <span>{runningId === '__all__' ? t('automation.list.running') : t('automation.list.runAll')}</span>
                   </button>
                 )}
               </div>
@@ -656,7 +658,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                   className="rounded-xl border p-6 text-center text-xs"
                   style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
                 >
-                  Chưa có quy tắc tự động hóa nào.
+                  {t('automation.list.empty')}
                 </div>
               ) : (
                 automations.map((a) => {
@@ -664,12 +666,12 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                   const act: any = a.action || {};
                   const triggerLbl =
                     trg.event === 'date_reminder'
-                      ? 'Nhắc việc theo hạn chót'
+                      ? t('automation.list.byDeadline')
                       : trg.event === 'scheduled_recurring'
-                      ? 'Lịch nhắc định kỳ'
+                      ? t('automation.list.recurring')
                       : trg.event === 'record_updated'
-                      ? 'Khi cập nhật dòng'
-                      : 'Khi thêm dòng mới';
+                      ? t('automation.list.onUpdate')
+                      : t('automation.list.onCreate');
                   const stepCount = Array.isArray(act.actions) ? act.actions.length : 1;
 
                   return (
@@ -684,7 +686,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                             {a.name}
                           </div>
                           <div className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                            {triggerLbl} → {stepCount > 1 ? `${stepCount} bước hành động liên hoàn` : act.type === 'create_task' ? 'Tạo công việc mới' : act.type === 'remind_notify' ? 'Gửi nhắc việc' : 'Gửi tin EkoChat'}
+                            {triggerLbl} → {stepCount > 1 ? t('automation.list.steps', { count: stepCount }) : act.type === 'create_task' ? t('automation.list.createTask') : act.type === 'remind_notify' ? t('automation.list.sendReminder') : t('automation.list.sendChat')}
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -696,10 +698,10 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                               onClick={() => handleRunNow(a.id)}
                               className="px-2 py-0.5 rounded text-[10.5px] font-semibold flex items-center gap-1 cursor-pointer"
                               style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
-                              title="Chạy thử quy tắc ngay"
+                              title={t('automation.list.testHint')}
                             >
                               <Play className="w-2.5 h-2.5" />
-                              <span>{runningId === a.id ? '...' : 'Chạy thử'}</span>
+                              <span>{runningId === a.id ? '...' : t('automation.list.test')}</span>
                             </button>
                           )}
                           <button
@@ -716,7 +718,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                                 : { background: 'var(--bg-surface-2)', color: 'var(--text-muted)' }
                             }
                           >
-                            {a.enabled ? 'Đang bật' : 'Tạm dừng'}
+                            {a.enabled ? t('automation.list.enabled') : t('automation.list.paused')}
                           </button>
                           <button
                             type="button"
@@ -726,7 +728,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                               await onReload();
                             }}
                             className="p-1 text-[#DC2626] hover:bg-red-500/10 rounded cursor-pointer"
-                            title="Xóa quy tắc"
+                            title={t('automation.list.delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -734,7 +736,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                       </div>
                       {a.last_run_at && (
                         <div className="text-[10.5px] tabular-nums flex items-center gap-1" style={{ color: 'var(--accent)' }}>
-                          <Play className="w-3 h-3" /> Chạy gần nhất: {formatDateShort(a.last_run_at)} {formatTimeShort(a.last_run_at)}
+                          <Play className="w-3 h-3" /> {t('automation.list.lastRun', { date: formatDateShort(a.last_run_at), time: formatTimeShort(a.last_run_at) })}
                         </div>
                       )}
                     </div>
@@ -747,7 +749,7 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
           <div className="space-y-2" data-testid="auto-logs-list">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                Lịch sử thực thi gần đây ({logs.length})
+                {t('automation.logs.title', { count: logs.length })}
               </span>
               <button
                 type="button"
@@ -755,19 +757,19 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                 className="text-[11px] font-semibold hover:underline cursor-pointer"
                 style={{ color: 'var(--accent)' }}
               >
-                Làm mới
+                {t('automation.logs.refresh')}
               </button>
             </div>
             {logsLoading ? (
               <div className="py-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                Đang tải nhật ký...
+                {t('automation.logs.loading')}
               </div>
             ) : logs.length === 0 ? (
               <div
                 className="rounded-xl border p-6 text-center text-xs"
                 style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
               >
-                Chưa có lượt chạy tự động nào được ghi nhận.
+                {t('automation.logs.empty')}
               </div>
             ) : (
               logs.map((log) => (
@@ -778,16 +780,16 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-                      {log.detail?.rule_name || 'Quy tắc tự động'}
+                      {log.detail?.rule_name || t('automation.logs.rule')}
                     </span>
                     <StatusBadge
                       tone={log.status === 'success' ? 'success' : 'danger'}
-                      label={log.status === 'success' ? 'Thành công' : 'Lỗi'}
+                      label={log.status === 'success' ? t('automation.logs.success') : t('automation.logs.error')}
                     />
                   </div>
                   {log.detail?.summary && (
                     <div className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>
-                      Dữ liệu: {log.detail.summary}
+                      {t('automation.logs.data', { summary: log.detail.summary })}
                     </div>
                   )}
                   <div className="flex items-center justify-between text-[10.5px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
@@ -795,8 +797,8 @@ export const BaseAutomationDrawer: React.FC<BaseAutomationDrawerProps> = ({
                       {Array.isArray(log.detail?.steps_executed) && log.detail.steps_executed.length > 0
                         ? log.detail.steps_executed.join(' → ')
                         : log.detail?.action_type === 'create_task'
-                        ? 'Tạo công việc'
-                        : 'Gửi tin EkoChat'}
+                        ? t('automation.list.createTask')
+                        : t('automation.list.sendChat')}
                     </span>
                     <span>
                       {formatDateShort(log.created_at)} {formatTimeShort(log.created_at)}
