@@ -59,6 +59,7 @@ async function run() {
       EKOFLOW_DATA_ROOT: TMP_ROOT,
       EKOFLOW_DB_PATH: TMP_DB,
       EKOFLOW_CLEAN_START: '1',
+      EKOFLOW_ADMIN_PASSWORD: 'ekotech2026',
       EKOFLOW_DISABLE_RATE_LIMIT: '1',
     },
     stdio: 'pipe',

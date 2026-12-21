@@ -296,7 +296,9 @@ const DISABLE_PUBLIC_OPS = process.env.EKOFLOW_DISABLE_PUBLIC_OPS === '1';
 const OPS_PORT = Number(process.env.EKOFLOW_OPS_PORT || 0);
 const PORT = Number(process.env.PORT || 3840);
 
-if (process.env.EKOFLOW_CLEAN_START === '1') {
+const useCleanSeed =
+  process.env.EKOFLOW_CLEAN_START === '1' || (process.env.NODE_ENV === 'production' && process.env.EKOFLOW_DEMO !== '1');
+if (useCleanSeed) {
   seedCleanProduction();
 } else {
   seedIfEmpty();
@@ -550,7 +552,7 @@ app.get('/api/health', (_req, res) => {
   } catch {
     dbStatus = 'error';
   }
-  res.json({
+  res.status(dbStatus === 'ok' ? 200 : 503).json({
     ok: dbStatus === 'ok',
     service: 'ekoflow-v2',
     version: '3.1.0',

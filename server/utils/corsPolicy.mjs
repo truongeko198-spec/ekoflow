@@ -2,7 +2,11 @@ const APP_ORIGIN_RE = /^(capacitor|ionic|app|tauri):\/\/[a-z0-9.-]+$/i;
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i;
 
 function configuredOrigins() {
-  const list = [process.env.PUBLIC_BASE_URL, ...(process.env.EKOFLOW_ALLOWED_ORIGINS || '').split(',')];
+  const list = [
+    process.env.PUBLIC_BASE_URL,
+    ...(process.env.EKOFLOW_ALLOWED_ORIGINS || '').split(','),
+    ...(process.env.EKOFLOW_CORS_ORIGINS || '').split(','),
+  ];
   return new Set(list.map((o) => String(o || '').trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean));
 }
 
