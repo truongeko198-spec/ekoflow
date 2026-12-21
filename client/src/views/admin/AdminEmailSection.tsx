@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api, formatDateShort, formatTimeShort } from '../../api';
 import type { AdminConsolePayload } from '../../types';
+import { useTranslation } from 'react-i18next';
 
 interface AdminEmailSectionProps {
   section: string;
@@ -30,6 +31,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
   onReload,
   onNotice,
 }) => {
+  const { t } = useTranslation('adminEmail');
   const [domainInput, setDomainInput] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -106,9 +108,9 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
       setGwImapUser('');
       setGwImapPass('');
       await loadGatewayData();
-      onNotice('Đã lưu cấu hình cổng Email gửi/nhận ngoài');
+      onNotice(t('gateway.saved'));
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể lưu cổng Email');
+      onNotice(err?.message || t('gateway.saveError'));
     } finally {
       setBusy(false);
     }
@@ -122,9 +124,9 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
       await api.adminCreateMailDomain(domainInput.trim());
       setDomainInput('');
       await onReload();
-      onNotice('Đã thêm tên miền Email mới');
+      onNotice(t('domains.added'));
     } catch (err: any) {
-      onNotice(err?.message || 'Không thể thêm tên miền');
+      onNotice(err?.message || t('domains.addError'));
     } finally {
       setBusy(false);
     }
@@ -135,7 +137,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
       <div className="space-y-4" data-testid="admin-mail-gateway-panel">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold flex items-center gap-2">
-            <Server className="w-4 h-4 text-[#0052FF]" /> Cổng gửi/nhận Email bên ngoài (SMTP / IMAP / Webhook)
+            <Server className="w-4 h-4 text-[#0052FF]" /> {t('gateway.title')}
           </h2>
           <button
             type="button"
@@ -145,25 +147,25 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${gatewayLoading ? 'animate-spin' : ''}`} />
-            Làm mới
+            {t('common.refresh')}
           </button>
         </div>
 
         {revealedWebhookSecret && (
           <div className="p-3.5 rounded-xl border border-[#10B981]/40 bg-[#10B981]/10 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div>
-              <div className="font-bold text-[#10B981]">Khóa bí mật Inbound Webhook (chỉ hiển thị 1 lần):</div>
+              <div className="font-bold text-[#10B981]">{t('gateway.secretOnce')}</div>
               <div className="font-mono mt-0.5 break-all">{revealedWebhookSecret}</div>
             </div>
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard?.writeText(revealedWebhookSecret).catch(() => { /* Trình duyệt từ chối clipboard */ });
-                onNotice('Đã sao chép khóa Webhook Inbound');
+                navigator.clipboard?.writeText(revealedWebhookSecret).catch(() => { /* clipboard denied */ });
+                onNotice(t('gateway.secretCopied'));
               }}
               className="px-2.5 py-1.5 rounded-lg bg-[#0B1F5C] text-white font-semibold flex items-center gap-1 cursor-pointer"
             >
-              <Copy className="w-3.5 h-3.5" /> Sao chép
+              <Copy className="w-3.5 h-3.5" /> {t('common.copy')}
             </button>
           </div>
         )}
@@ -175,14 +177,14 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="text-xs font-bold flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#0052FF]" /> Đăng nhập nhanh Gmail &amp; Outlook
+            <ShieldCheck className="w-4 h-4 text-[#0052FF]" /> {t('oauth.title')}
           </div>
           <div className="flex items-center gap-2 text-[11px] font-bold">
             <span className={`px-2.5 py-1 rounded-full ${oauthApps.google?.configured ? 'bg-[#10B981]/15 text-[#0E9F6E]' : 'bg-black/5 dark:bg-white/10 text-[var(--text-muted)]'}`}>
-              Gmail: {oauthApps.google?.configured ? 'Sẵn sàng' : 'Chưa kích hoạt'}
+              Gmail: {oauthApps.google?.configured ? t('oauth.ready') : t('oauth.off')}
             </span>
             <span className={`px-2.5 py-1 rounded-full ${oauthApps.microsoft?.configured ? 'bg-[#10B981]/15 text-[#0E9F6E]' : 'bg-black/5 dark:bg-white/10 text-[var(--text-muted)]'}`}>
-              Outlook: {oauthApps.microsoft?.configured ? 'Sẵn sàng' : 'Chưa kích hoạt'}
+              Outlook: {oauthApps.microsoft?.configured ? t('oauth.ready') : t('oauth.off')}
             </span>
           </div>
         </div>
@@ -193,20 +195,20 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
             className="rounded-xl border p-4 space-y-3"
             style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
           >
-            <div className="text-xs font-bold">Thêm cấu hình cổng SMTP / IMAP mới</div>
+            <div className="text-xs font-bold">{t('gateway.addTitle')}</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <input
                 value={gwEmail}
                 onChange={(e) => setGwEmail(e.target.value)}
                 data-testid="gw-email-input"
-                placeholder="Email gửi/nhận (vd: noreply@ekotech.io.vn)"
+                placeholder={t('gateway.emailPlaceholder')}
                 className="studio-input rounded-lg px-3 py-1.5"
                 required
               />
               <input
                 value={gwDisplay}
                 onChange={(e) => setGwDisplay(e.target.value)}
-                placeholder="Tên hiển thị (vd: EkoTech Mail)"
+                placeholder={t('gateway.namePlaceholder')}
                 className="studio-input rounded-lg px-3 py-1.5"
               />
               <input
@@ -280,7 +282,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                 data-testid="gw-save-btn"
                 className="studio-btn-primary rounded-lg px-4 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> Lưu cấu hình cổng Mail
+                <Plus className="w-3.5 h-3.5" /> {t('gateway.save')}
               </button>
             </div>
           </form>
@@ -290,18 +292,18 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
           <table className="w-full text-left border-collapse text-xs min-w-[640px]">
             <thead>
               <tr className="border-b text-[11px] font-semibold" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
-                <th className="py-2.5 px-3.5">Địa chỉ cổng</th>
+                <th className="py-2.5 px-3.5">{t('gateway.colAddress')}</th>
                 <th className="py-2.5 px-3.5">SMTP Outbound</th>
                 <th className="py-2.5 px-3.5">IMAP Inbound</th>
-                <th className="py-2.5 px-3.5">Trạng thái</th>
-                <th className="py-2.5 px-3.5 text-right">Thao tác</th>
+                <th className="py-2.5 px-3.5">{t('common.status')}</th>
+                <th className="py-2.5 px-3.5 text-right">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {accounts.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Chưa có cổng SMTP/IMAP nào được cấu hình.
+                    {t('gateway.empty')}
                   </td>
                 </tr>
               ) : (
@@ -323,7 +325,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                             : 'bg-[#0052FF]/12 text-[#0052FF]'
                         }`}
                       >
-                        {acc.status === 'verified' ? 'Đã xác thực' : acc.status === 'error' ? 'Lỗi kết nối' : 'Đã cấu hình'}
+                        {acc.status === 'verified' ? t('gateway.verified') : acc.status === 'error' ? t('gateway.error') : t('gateway.configured')}
                       </span>
                       {acc.last_error && (
                         <div className="text-[10px] text-[#DC2626] truncate max-w-[180px]" title={acc.last_error}>
@@ -340,9 +342,9 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                             onClick={async () => {
                               try {
                                 const r = await api.testAdminMailSmtp(acc.id);
-                                onNotice(r.ok ? `Kết nối SMTP thành công (${r.latency_ms}ms)` : `Lỗi SMTP: ${r.error}`);
+                                onNotice(r.ok ? t('gateway.smtpOk', { ms: r.latency_ms }) : t('gateway.smtpError', { error: r.error }));
                               } catch (err: any) {
-                                onNotice(err?.message || 'Kiểm tra SMTP thất bại');
+                                onNotice(err?.message || t('gateway.smtpTestFailed'));
                               }
                               loadGatewayData();
                             }}
@@ -356,9 +358,9 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                             onClick={async () => {
                               try {
                                 const r = await api.syncAdminMailImap(acc.id);
-                                onNotice(r.ok ? `Đã đồng bộ ${r.synced} thư mới qua IMAP` : `Lỗi IMAP: ${r.error}`);
+                                onNotice(r.ok ? t('gateway.imapSynced', { count: r.synced }) : t('gateway.imapError', { error: r.error }));
                               } catch (err: any) {
-                                onNotice(err?.message || 'Đồng bộ IMAP thất bại');
+                                onNotice(err?.message || t('gateway.imapFailed'));
                               }
                               loadGatewayData();
                             }}
@@ -371,11 +373,11 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                             type="button"
                             onClick={async () => {
                               await api.deleteAdminMailAccount(acc.id);
-                              onNotice('Đã xóa cấu hình cổng Email');
+                              onNotice(t('gateway.deleted'));
                               loadGatewayData();
                             }}
                             className="p-1.5 rounded text-[#DC2626] hover:bg-red-500/10 inline-flex items-center cursor-pointer"
-                            title="Xóa cổng"
+                            title={t('gateway.delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -392,24 +394,24 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
         <div className="rounded-xl border overflow-x-auto" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
           <div className="px-4 py-2.5 border-b text-xs font-bold flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
             <span className="flex items-center gap-1.5">
-              <Send className="w-3.5 h-3.5 text-[#0052FF]" /> Hàng đợi gửi thư ra ngoài (Outbox: {outbox.length})
+              <Send className="w-3.5 h-3.5 text-[#0052FF]" /> {t('outbox.title', { count: outbox.length })}
             </span>
           </div>
           <table className="w-full text-left border-collapse text-xs min-w-[600px]">
             <thead>
               <tr className="border-b text-[11px] font-semibold" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
-                <th className="py-2 px-3.5">Người nhận ngoài</th>
-                <th className="py-2 px-3.5">Tiêu đề</th>
-                <th className="py-2 px-3.5">Trạng thái</th>
-                <th className="py-2 px-3.5">Thời gian</th>
-                <th className="py-2 px-3.5 text-right">Thao tác</th>
+                <th className="py-2 px-3.5">{t('outbox.recipient')}</th>
+                <th className="py-2 px-3.5">{t('outbox.subject')}</th>
+                <th className="py-2 px-3.5">{t('common.status')}</th>
+                <th className="py-2 px-3.5">{t('outbox.time')}</th>
+                <th className="py-2 px-3.5 text-right">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {outbox.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-5 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Chưa có email gửi ra ngoài nào trong hàng đợi.
+                    {t('outbox.empty')}
                   </td>
                 </tr>
               ) : (
@@ -427,7 +429,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                             : 'bg-amber-500/12 text-[#D97706]'
                         }`}
                       >
-                        {item.status === 'sent' ? 'Đã gửi' : item.status === 'failed' ? 'Thất bại' : 'Đang chờ'}
+                        {item.status === 'sent' ? t('outbox.sent') : item.status === 'failed' ? t('outbox.failed') : t('outbox.pending')}
                       </span>
                       {item.last_error && (
                         <div className="text-[10px] text-[#DC2626] truncate max-w-[180px]" title={item.last_error}>
@@ -445,16 +447,16 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                           onClick={async () => {
                             try {
                               await api.retryMailOutbox(item.id);
-                              onNotice('Đã thử gửi lại email qua SMTP');
+                              onNotice(t('outbox.retried'));
                             } catch (err: any) {
-                              onNotice(err?.message || 'Gửi lại thất bại');
+                              onNotice(err?.message || t('outbox.retryFailed'));
                             }
                             loadGatewayData();
                           }}
                           className="px-2 py-1 rounded border text-[11px] font-semibold hover:bg-[var(--bg-hover)] cursor-pointer"
                           style={{ borderColor: 'var(--border-subtle)' }}
                         >
-                          Thử lại
+                          {t('outbox.retry')}
                         </button>
                       )}
                     </td>
@@ -471,16 +473,16 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
   if (section === 'addresses') {
     return (
       <div className="space-y-4">
-        <h2 className="text-base font-bold">Quản lý địa chỉ Email doanh nghiệp</h2>
+        <h2 className="text-base font-bold">{t('addresses.title')}</h2>
 
         <div className="rounded-xl border overflow-x-auto" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
           <table className="w-full text-left border-collapse text-xs min-w-[560px]">
             <thead>
               <tr className="border-b text-[11px] font-semibold" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
-                <th className="py-2.5 px-3.5">Nhân sự</th>
-                <th className="py-2.5 px-3.5">Địa chỉ Email</th>
-                <th className="py-2.5 px-3.5">Phòng ban</th>
-                <th className="py-2.5 px-3.5">Trạng thái hộp thư</th>
+                <th className="py-2.5 px-3.5">{t('addresses.staff')}</th>
+                <th className="py-2.5 px-3.5">{t('addresses.email')}</th>
+                <th className="py-2.5 px-3.5">{t('addresses.department')}</th>
+                <th className="py-2.5 px-3.5">{t('addresses.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -491,7 +493,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                   <td className="py-2.5 px-3.5" style={{ color: 'var(--text-secondary)' }}>{u.department}</td>
                   <td className="py-2.5 px-3.5">
                     <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${u.active ? 'bg-[#10B981]/12 text-[#10B981]' : 'bg-red-500/12 text-[#DC2626]'}`}>
-                      {u.active ? 'Đang nhận thư' : 'Tạm khóa'}
+                      {u.active ? t('addresses.active') : t('addresses.locked')}
                     </span>
                   </td>
                 </tr>
@@ -508,22 +510,22 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
     return (
       <div className="space-y-4 max-w-2xl">
         <h2 className="text-base font-bold">
-          {section === 'security' ? 'Bảo mật và chống thư rác EkoMail' : 'Tuân thủ & Lưu trữ dữ liệu Email'}
+          {section === 'security' ? t('security.title') : t('compliance.title')}
         </h2>
 
         <div className="rounded-xl border divide-y" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
               <div className="text-xs font-bold flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#10B981]" /> Kiểm tra SPF / DKIM / DMARC bắt buộc
+                <ShieldCheck className="w-4 h-4 text-[#10B981]" /> {t('security.spf')}
               </div>
             </div>
-            <span className="px-2.5 py-1 rounded bg-[#10B981]/12 text-[#10B981] text-[11px] font-bold">Luôn bật</span>
+            <span className="px-2.5 py-1 rounded bg-[#10B981]/12 text-[#10B981] text-[11px] font-bold">{t('security.alwaysOn')}</span>
           </div>
 
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-bold">Watermark bảo mật trên Email & Tài liệu nội bộ</div>
+              <div className="text-xs font-bold">{t('security.watermark')}</div>
             </div>
             <button
               type="button"
@@ -531,13 +533,13 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
               onClick={async () => {
                 await api.adminUpdateOrganization({ policies: { watermark_enabled: !watermark } });
                 await onReload();
-                onNotice(`Đã ${!watermark ? 'bật' : 'tắt'} Watermark bảo mật`);
+                onNotice(!watermark ? t('security.watermarkOn') : t('security.watermarkOff'));
               }}
               className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
                 watermark ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
               }`}
             >
-              {watermark ? 'Đang bật' : 'Đang tắt'}
+              {watermark ? t('common.on') : t('common.off')}
             </button>
           </div>
         </div>
@@ -550,7 +552,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold flex items-center gap-2">
-          <Mail className="w-4 h-4 text-[#0052FF]" /> Quản lý tên miền
+          <Mail className="w-4 h-4 text-[#0052FF]" /> {t('domains.title')}
         </h2>
 
         {isAdmin && (
@@ -568,7 +570,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
               data-testid="add-domain-submit"
               className="studio-btn-primary rounded-lg px-3.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm tên miền
+              <Plus className="w-3.5 h-3.5" /> {t('domains.add')}
             </button>
           </form>
         )}
@@ -578,11 +580,11 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
         <table className="w-full text-left border-collapse text-xs min-w-[640px]">
           <thead>
             <tr className="border-b text-[11px] font-semibold" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
-              <th className="py-2.5 px-3.5">Tên miền</th>
-              <th className="py-2.5 px-3.5">Loại</th>
-              <th className="py-2.5 px-3.5">Bản ghi DNS (MX / SPF / DKIM / DMARC)</th>
-              <th className="py-2.5 px-3.5">Trạng thái</th>
-              <th className="py-2.5 px-3.5 text-right">Thao tác</th>
+              <th className="py-2.5 px-3.5">{t('domains.colDomain')}</th>
+              <th className="py-2.5 px-3.5">{t('domains.colType')}</th>
+              <th className="py-2.5 px-3.5">{t('domains.colDns')}</th>
+              <th className="py-2.5 px-3.5">{t('common.status')}</th>
+              <th className="py-2.5 px-3.5 text-right">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -594,7 +596,7 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                 </td>
                 <td className="py-3 px-3.5">
                   <span className="px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[11px] font-medium">
-                    {d.is_primary ? 'Tên miền chính' : 'Tên miền phụ'}
+                    {d.is_primary ? t('domains.primary') : t('domains.secondary')}
                   </span>
                 </td>
                 <td className="py-3 px-3.5">
@@ -619,11 +621,11 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                 <td className="py-3 px-3.5">
                   {d.status === 'verified' ? (
                     <span className="inline-flex items-center gap-1 text-[#10B981] font-semibold">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Đã xác minh
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {t('domains.verified')}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-[#D97706] font-semibold">
-                      <AlertCircle className="w-3.5 h-3.5" /> Chờ xác minh
+                      <AlertCircle className="w-3.5 h-3.5" /> {t('domains.pending')}
                     </span>
                   )}
                 </td>
@@ -635,11 +637,11 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                       onClick={async () => {
                         await api.adminVerifyMailDomain(d.id);
                         await onReload();
-                        onNotice(`Đã xác minh DNS cho ${d.domain}`);
+                        onNotice(t('domains.verifiedToast', { domain: d.domain }));
                       }}
                       className="px-2.5 py-1 rounded-md bg-[#0052FF] text-white text-[11px] font-semibold cursor-pointer"
                     >
-                      Xác minh DNS
+                      {t('domains.verify')}
                     </button>
                   )}
                   {isAdmin && !d.is_primary && (
@@ -649,10 +651,10 @@ export const AdminEmailSection: React.FC<AdminEmailSectionProps> = ({
                       onClick={async () => {
                         await api.adminDeleteMailDomain(d.id);
                         await onReload();
-                        onNotice(`Đã xóa tên miền ${d.domain}`);
+                        onNotice(t('domains.deletedToast', { domain: d.domain }));
                       }}
                       className="p-1.5 rounded-md text-[#DC2626] hover:bg-red-500/10 cursor-pointer inline-flex items-center"
-                      title="Xóa tên miền"
+                      title={t('domains.delete')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

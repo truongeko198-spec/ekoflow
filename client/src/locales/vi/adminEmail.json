@@ -1,0 +1,89 @@
+{
+  "gateway": {
+    "saved": "Đã lưu cấu hình cổng email",
+    "saveError": "Không thể lưu cổng email",
+    "title": "Cổng gửi/nhận email bên ngoài (SMTP / IMAP / Webhook)",
+    "secretOnce": "Khóa bí mật Inbound Webhook (chỉ hiển thị 1 lần):",
+    "secretCopied": "Đã sao chép khóa Webhook",
+    "addTitle": "Thêm cấu hình cổng SMTP / IMAP mới",
+    "emailPlaceholder": "Email gửi/nhận (vd: noreply@congty.vn)",
+    "namePlaceholder": "Tên hiển thị (vd: Phòng Kinh doanh)",
+    "save": "Lưu cấu hình cổng mail",
+    "colAddress": "Địa chỉ cổng",
+    "empty": "Chưa có cổng SMTP/IMAP nào được cấu hình.",
+    "verified": "Đã xác thực",
+    "error": "Lỗi kết nối",
+    "configured": "Đã cấu hình",
+    "smtpOk": "Kết nối SMTP thành công ({{ms}}ms)",
+    "smtpError": "Lỗi SMTP: {{error}}",
+    "smtpTestFailed": "Kiểm tra SMTP thất bại",
+    "imapSynced": "Đã đồng bộ {{count}} thư mới qua IMAP",
+    "imapError": "Lỗi IMAP: {{error}}",
+    "imapFailed": "Đồng bộ IMAP thất bại",
+    "deleted": "Đã xóa cấu hình cổng email",
+    "delete": "Xóa cổng"
+  },
+  "domains": {
+    "added": "Đã thêm tên miền email mới",
+    "addError": "Không thể thêm tên miền",
+    "title": "Quản lý tên miền",
+    "add": "Thêm tên miền",
+    "colDomain": "Tên miền",
+    "colType": "Loại",
+    "colDns": "Bản ghi DNS (MX / SPF / DKIM / DMARC)",
+    "primary": "Tên miền chính",
+    "secondary": "Tên miền phụ",
+    "verified": "Đã xác minh",
+    "pending": "Chờ xác minh",
+    "verifiedToast": "Đã xác minh DNS cho {{domain}}",
+    "verify": "Xác minh DNS",
+    "deletedToast": "Đã xóa tên miền {{domain}}",
+    "delete": "Xóa tên miền"
+  },
+  "common": {
+    "refresh": "Làm mới",
+    "copy": "Sao chép",
+    "status": "Trạng thái",
+    "actions": "Thao tác",
+    "on": "Đang bật",
+    "off": "Đang tắt"
+  },
+  "oauth": {
+    "title": "Đăng nhập nhanh Gmail & Outlook",
+    "ready": "Sẵn sàng",
+    "off": "Chưa kích hoạt"
+  },
+  "outbox": {
+    "title": "Hàng đợi gửi thư ra ngoài (Outbox: {{count}})",
+    "recipient": "Người nhận ngoài",
+    "subject": "Tiêu đề",
+    "time": "Thời gian",
+    "empty": "Chưa có email gửi ra ngoài nào trong hàng đợi.",
+    "sent": "Đã gửi",
+    "failed": "Thất bại",
+    "pending": "Đang chờ",
+    "retried": "Đã thử gửi lại email qua SMTP",
+    "retryFailed": "Gửi lại thất bại",
+    "retry": "Thử lại"
+  },
+  "addresses": {
+    "title": "Quản lý địa chỉ email doanh nghiệp",
+    "staff": "Nhân sự",
+    "email": "Địa chỉ Email",
+    "department": "Phòng ban",
+    "status": "Trạng thái hộp thư",
+    "active": "Đang nhận thư",
+    "locked": "Tạm khóa"
+  },
+  "security": {
+    "title": "Bảo mật và chống thư rác EkoMail",
+    "spf": "Kiểm tra SPF / DKIM / DMARC bắt buộc",
+    "alwaysOn": "Luôn bật",
+    "watermark": "Watermark bảo mật trên Email & Tài liệu nội bộ",
+    "watermarkOn": "Đã bật watermark bảo mật",
+    "watermarkOff": "Đã tắt watermark bảo mật"
+  },
+  "compliance": {
+    "title": "Tuân thủ & Lưu trữ dữ liệu Email"
+  }
+}

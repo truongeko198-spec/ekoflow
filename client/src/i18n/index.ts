@@ -30,6 +30,9 @@ import viAdminAttendanceWizard from '../locales/vi/adminAttendanceWizard.json';
 import viAdminPlatformOps from '../locales/vi/adminPlatformOps.json';
 import viAdminDiagnostics from '../locales/vi/adminDiagnostics.json';
 import viAdminConfig from '../locales/vi/adminConfig.json';
+import viAdminVault from '../locales/vi/adminVault.json';
+import viAdminEmail from '../locales/vi/adminEmail.json';
+import viAdminAttendance from '../locales/vi/adminAttendance.json';
 import viAdminOrg from '../locales/vi/adminOrg.json';
 
 import enCommon from '../locales/en/common.json';
@@ -51,6 +54,9 @@ import enAdminAttendanceWizard from '../locales/en/adminAttendanceWizard.json';
 import enAdminPlatformOps from '../locales/en/adminPlatformOps.json';
 import enAdminDiagnostics from '../locales/en/adminDiagnostics.json';
 import enAdminConfig from '../locales/en/adminConfig.json';
+import enAdminVault from '../locales/en/adminVault.json';
+import enAdminEmail from '../locales/en/adminEmail.json';
+import enAdminAttendance from '../locales/en/adminAttendance.json';
 import enAdminOrg from '../locales/en/adminOrg.json';
 
 import zhCommon from '../locales/zh/common.json';
@@ -72,6 +78,9 @@ import zhAdminAttendanceWizard from '../locales/zh/adminAttendanceWizard.json';
 import zhAdminPlatformOps from '../locales/zh/adminPlatformOps.json';
 import zhAdminDiagnostics from '../locales/zh/adminDiagnostics.json';
 import zhAdminConfig from '../locales/zh/adminConfig.json';
+import zhAdminVault from '../locales/zh/adminVault.json';
+import zhAdminEmail from '../locales/zh/adminEmail.json';
+import zhAdminAttendance from '../locales/zh/adminAttendance.json';
 import zhAdminOrg from '../locales/zh/adminOrg.json';
 
 export const resources = {
@@ -95,6 +104,9 @@ export const resources = {
     adminPlatformOps: viAdminPlatformOps,
     adminDiagnostics: viAdminDiagnostics,
     adminConfig: viAdminConfig,
+    adminVault: viAdminVault,
+    adminEmail: viAdminEmail,
+    adminAttendance: viAdminAttendance,
     adminOrg: viAdminOrg,
   },
   en: {
@@ -117,6 +129,9 @@ export const resources = {
     adminPlatformOps: enAdminPlatformOps,
     adminDiagnostics: enAdminDiagnostics,
     adminConfig: enAdminConfig,
+    adminVault: enAdminVault,
+    adminEmail: enAdminEmail,
+    adminAttendance: enAdminAttendance,
     adminOrg: enAdminOrg,
   },
   zh: {
@@ -139,6 +154,9 @@ export const resources = {
     adminPlatformOps: zhAdminPlatformOps,
     adminDiagnostics: zhAdminDiagnostics,
     adminConfig: zhAdminConfig,
+    adminVault: zhAdminVault,
+    adminEmail: zhAdminEmail,
+    adminAttendance: zhAdminAttendance,
     adminOrg: zhAdminOrg,
   },
 } as const;
