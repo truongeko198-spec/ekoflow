@@ -1,0 +1,89 @@
+{
+  "gateway": {
+    "saved": "Mail gateway saved",
+    "saveError": "Could not save the mail gateway",
+    "title": "External mail gateway (SMTP / IMAP / Webhook)",
+    "secretOnce": "Inbound webhook secret (shown once):",
+    "secretCopied": "Webhook secret copied",
+    "addTitle": "Add SMTP / IMAP gateway",
+    "emailPlaceholder": "Mailbox address (e.g. noreply@company.com)",
+    "namePlaceholder": "Display name (e.g. Sales team)",
+    "save": "Save gateway",
+    "colAddress": "Gateway address",
+    "empty": "No SMTP/IMAP gateways yet.",
+    "verified": "Verified",
+    "error": "Connection error",
+    "configured": "Configured",
+    "smtpOk": "SMTP connected ({{ms}}ms)",
+    "smtpError": "SMTP error: {{error}}",
+    "smtpTestFailed": "SMTP test failed",
+    "imapSynced": "Synced {{count}} new messages via IMAP",
+    "imapError": "IMAP error: {{error}}",
+    "imapFailed": "IMAP sync failed",
+    "deleted": "Gateway removed",
+    "delete": "Remove gateway"
+  },
+  "domains": {
+    "added": "Domain added",
+    "addError": "Could not add the domain",
+    "title": "Domains",
+    "add": "Add domain",
+    "colDomain": "Domain",
+    "colType": "Type",
+    "colDns": "DNS records (MX / SPF / DKIM / DMARC)",
+    "primary": "Primary domain",
+    "secondary": "Secondary domain",
+    "verified": "Verified",
+    "pending": "Pending verification",
+    "verifiedToast": "DNS verified for {{domain}}",
+    "verify": "Verify DNS",
+    "deletedToast": "Removed domain {{domain}}",
+    "delete": "Remove domain"
+  },
+  "common": {
+    "refresh": "Refresh",
+    "copy": "Copy",
+    "status": "Status",
+    "actions": "Actions",
+    "on": "On",
+    "off": "Off"
+  },
+  "oauth": {
+    "title": "Gmail & Outlook sign-in",
+    "ready": "Ready",
+    "off": "Not enabled"
+  },
+  "outbox": {
+    "title": "Outgoing queue (outbox: {{count}})",
+    "recipient": "External recipient",
+    "subject": "Subject",
+    "time": "Time",
+    "empty": "No outgoing email in the queue.",
+    "sent": "Sent",
+    "failed": "Failed",
+    "pending": "Pending",
+    "retried": "Retried sending via SMTP",
+    "retryFailed": "Retry failed",
+    "retry": "Retry"
+  },
+  "addresses": {
+    "title": "Company email addresses",
+    "staff": "Staff",
+    "email": "Email address",
+    "department": "Department",
+    "status": "Mailbox status",
+    "active": "Receiving mail",
+    "locked": "Suspended"
+  },
+  "security": {
+    "title": "EkoMail security & anti-spam",
+    "spf": "Required SPF / DKIM / DMARC checks",
+    "alwaysOn": "Always on",
+    "watermark": "Security watermark on internal email & documents",
+    "watermarkOn": "Security watermark turned on",
+    "watermarkOff": "Security watermark turned off"
+  },
+  "compliance": {
+    "title": "Email compliance & retention"
+  }
+}

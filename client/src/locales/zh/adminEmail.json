@@ -1,0 +1,89 @@
+{
+  "gateway": {
+    "saved": "邮件网关已保存",
+    "saveError": "无法保存邮件网关",
+    "title": "外部邮件网关（SMTP / IMAP / Webhook）",
+    "secretOnce": "入站 Webhook 密钥（仅显示一次）：",
+    "secretCopied": "已复制 Webhook 密钥",
+    "addTitle": "添加 SMTP / IMAP 网关",
+    "emailPlaceholder": "收发邮箱（例如 noreply@company.com）",
+    "namePlaceholder": "显示名称（例如 销售部）",
+    "save": "保存网关",
+    "colAddress": "网关地址",
+    "empty": "尚未配置 SMTP/IMAP 网关。",
+    "verified": "已验证",
+    "error": "连接错误",
+    "configured": "已配置",
+    "smtpOk": "SMTP 连接成功（{{ms}}ms）",
+    "smtpError": "SMTP 错误：{{error}}",
+    "smtpTestFailed": "SMTP 测试失败",
+    "imapSynced": "已通过 IMAP 同步 {{count}} 封新邮件",
+    "imapError": "IMAP 错误：{{error}}",
+    "imapFailed": "IMAP 同步失败",
+    "deleted": "网关已删除",
+    "delete": "删除网关"
+  },
+  "domains": {
+    "added": "已添加域名",
+    "addError": "无法添加域名",
+    "title": "域名管理",
+    "add": "添加域名",
+    "colDomain": "域名",
+    "colType": "类型",
+    "colDns": "DNS 记录（MX / SPF / DKIM / DMARC）",
+    "primary": "主域名",
+    "secondary": "辅助域名",
+    "verified": "已验证",
+    "pending": "待验证",
+    "verifiedToast": "{{domain}} 的 DNS 已验证",
+    "verify": "验证 DNS",
+    "deletedToast": "已删除域名 {{domain}}",
+    "delete": "删除域名"
+  },
+  "common": {
+    "refresh": "刷新",
+    "copy": "复制",
+    "status": "状态",
+    "actions": "操作",
+    "on": "已开启",
+    "off": "已关闭"
+  },
+  "oauth": {
+    "title": "Gmail 与 Outlook 快速登录",
+    "ready": "就绪",
+    "off": "未启用"
+  },
+  "outbox": {
+    "title": "外发队列（发件箱：{{count}}）",
+    "recipient": "外部收件人",
+    "subject": "主题",
+    "time": "时间",
+    "empty": "队列中暂无外发邮件。",
+    "sent": "已发送",
+    "failed": "失败",
+    "pending": "等待中",
+    "retried": "已通过 SMTP 重新发送",
+    "retryFailed": "重新发送失败",
+    "retry": "重试"
+  },
+  "addresses": {
+    "title": "企业邮箱地址管理",
+    "staff": "员工",
+    "email": "邮箱地址",
+    "department": "部门",
+    "status": "邮箱状态",
+    "active": "正常收信",
+    "locked": "已暂停"
+  },
+  "security": {
+    "title": "EkoMail 安全与反垃圾邮件",
+    "spf": "强制 SPF / DKIM / DMARC 校验",
+    "alwaysOn": "始终开启",
+    "watermark": "内部邮件与文档安全水印",
+    "watermarkOn": "已开启安全水印",
+    "watermarkOff": "已关闭安全水印"
+  },
+  "compliance": {
+    "title": "邮件合规与留存"
+  }
+}

@@ -5,6 +5,7 @@ import { ConfirmDialog, EmptyState, MotionModal, SectionCard, SegmentedTabs, Sta
 import { vnTodayIso } from '../../components/QuickTaskModal';
 import { AttendanceGroupWizard } from './AttendanceGroupWizard';
 import type { AttendanceGroup, Department, User } from '../../types';
+import { useTranslation } from 'react-i18next';
 
 interface AdminAttendanceSectionProps {
   users: User[];
@@ -14,6 +15,7 @@ interface AdminAttendanceSectionProps {
 }
 
 export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ users, departments, flash, onChanged }) => {
+  const { t } = useTranslation('adminAttendance');
   const [subTab, setSubTab] = useState<'groups' | 'shifts' | 'roster' | 'leave_types' | 'offsite'>('groups');
   const [groups, setGroups] = useState<AttendanceGroup[]>([]);
   const [shifts, setShifts] = useState<any[]>([]);
@@ -61,7 +63,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       setLeaveTypes(ltRows || []);
       if (!rosterGroupId && gRows?.[0]?.id) setRosterGroupId(gRows[0].id);
     } catch (err: any) {
-      flash(err?.message || 'Không tải được dữ liệu chấm công');
+      flash(err?.message || t('errors.load'));
     }
   }
 
@@ -73,7 +75,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
     if (subTab === 'offsite') {
       api.getOffsiteReport(offsiteMonth)
         .then((r) => setOffsiteItems(r?.items || []))
-        .catch((err: any) => flash(err?.message || 'Không tải được báo cáo ngoài vùng'));
+        .catch((err: any) => flash(err?.message || t('errors.offsite')));
     }
   }, [subTab, offsiteMonth]);
 
@@ -88,7 +90,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
           }
           setRosterMap(map);
         })
-        .catch((err: any) => flash(err?.message || 'Không tải được bảng phân ca tháng'));
+        .catch((err: any) => flash(err?.message || t('errors.roster')));
     }
   }, [subTab, rosterGroupId, rosterMonth]);
 
@@ -133,7 +135,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
           setEditingGroup(null);
           loadAll();
           onChanged?.();
-          flash('Đã lưu cấu hình Nhóm chấm công');
+          flash(t('toast.groupSaved'));
         }}
       />
     );
@@ -181,10 +183,10 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       };
       if (editingShiftId) {
         await api.updateWorkShift(editingShiftId, payload);
-        flash('Đã cập nhật ca làm việc');
+        flash(t('toast.shiftUpdated'));
       } else {
         await api.createWorkShift(payload);
-        flash('Đã thêm ca làm việc mới');
+        flash(t('toast.shiftAdded'));
       }
       setEditingShiftId(null);
       setShiftForm({
@@ -201,7 +203,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       await loadAll();
       onChanged?.();
     } catch (err: any) {
-      flash(err?.message || 'Không lưu được ca làm việc');
+      flash(err?.message || t('errors.shiftSave'));
     }
   }
 
@@ -213,7 +215,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
     });
     await api.saveAttendanceRoster(rosterGroupId, entries);
     onChanged?.();
-    flash('Đã lưu bảng phân ca theo lịch');
+    flash(t('toast.rosterSaved'));
   }
 
   function handleQuickFillMonFri() {
@@ -229,7 +231,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       }
       return next;
     });
-    flash('Đã điền nhanh ca chuẩn T2–T6 (cuối tuần nghỉ). Hãy bấm "Lưu phân ca" để áp dụng.');
+    flash(t('toast.weekdayFilled'));
   }
 
   return (
@@ -237,7 +239,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-extrabold text-[var(--text-primary)] flex items-center gap-2">
           <Clock className="w-5 h-5 text-[var(--accent)]" strokeWidth={1.75} />
-          Nhóm chấm công & Ca làm việc
+          {t('title')}
         </h2>
 
         <SegmentedTabs
@@ -245,18 +247,18 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
           value={subTab}
           onChange={setSubTab}
           items={[
-            { id: 'groups', label: 'Nhóm chấm công', count: groups.length, icon: Users, dataTestId: 'admin-att-tab-groups' },
-            { id: 'shifts', label: 'Thư viện ca', count: shifts.length, icon: Clock, dataTestId: 'admin-att-tab-shifts' },
-            { id: 'roster', label: 'Xếp ca theo lịch', icon: CalendarDays, dataTestId: 'admin-att-tab-roster' },
-            { id: 'leave_types', label: 'Loại phép & Quỹ', count: leaveTypes.length, icon: ShieldCheck, dataTestId: 'admin-att-tab-leave-types' },
-            { id: 'offsite', label: 'Chấm ngoài vùng', count: offsiteItems.length || undefined, icon: MapPin, dataTestId: 'admin-att-tab-offsite' },
+            { id: 'groups', label: t('tabs.groups'), count: groups.length, icon: Users, dataTestId: 'admin-att-tab-groups' },
+            { id: 'shifts', label: t('tabs.shifts'), count: shifts.length, icon: Clock, dataTestId: 'admin-att-tab-shifts' },
+            { id: 'roster', label: t('tabs.roster'), icon: CalendarDays, dataTestId: 'admin-att-tab-roster' },
+            { id: 'leave_types', label: t('tabs.leave_types'), count: leaveTypes.length, icon: ShieldCheck, dataTestId: 'admin-att-tab-leave-types' },
+            { id: 'offsite', label: t('tabs.offsite'), count: offsiteItems.length || undefined, icon: MapPin, dataTestId: 'admin-att-tab-offsite' },
           ]}
         />
       </div>
 
       {subTab === 'groups' && (
         <SectionCard
-          title="Danh sách Nhóm chấm công"
+          title={t('groups.title')}
           headerRight={
             <button
               type="button"
@@ -267,14 +269,14 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
               }}
               className="studio-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Thêm nhóm chấm công
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} /> {t('groups.add')}
             </button>
           }
         >
           {groups.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="Chưa có Nhóm chấm công nào"
+              title={t('groups.empty')}
             />
           ) : (
             <div className="space-y-3">
@@ -289,11 +291,11 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                       <span className="text-sm font-bold">{grp.name}</span>
                       <StatusBadge
                         tone="accent"
-                        label={grp.shift_type === 'fixed' ? 'Ca cố định' : grp.shift_type === 'scheduled' ? 'Ca xếp lịch' : 'Ca tự do'}
+                        label={grp.shift_type === 'fixed' ? t('groups.fixed') : grp.shift_type === 'scheduled' ? t('groups.scheduled') : t('groups.free')}
                       />
-                      <StatusBadge tone="neutral" label={`${grp.required_count || 0} bắt buộc`} tabular />
+                      <StatusBadge tone="neutral" label={t('groups.required', { count: grp.required_count || 0 })} tabular />
                       {(grp.optional_count || 0) > 0 && (
-                        <StatusBadge tone="neutral" label={`${grp.optional_count} tự nguyện`} tabular />
+                        <StatusBadge tone="neutral" label={t('groups.optional', { count: grp.optional_count })} tabular />
                       )}
                     </div>
 
@@ -301,7 +303,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                       {grp.gps_enabled && (
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5 text-[var(--accent)]" strokeWidth={1.75} />
-                          GPS ({grp.gps_locations?.length || 0} điểm)
+                          {t('groups.gps', { count: grp.gps_locations?.length || 0 })}
                         </span>
                       )}
                       {grp.wifi_enabled && (
@@ -313,11 +315,11 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                       {grp.require_photo && (
                         <span className="inline-flex items-center gap-1 text-[var(--status-warning-text)]">
                           <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          Bắt buộc ảnh chụp
+                          {t('groups.photo')}
                         </span>
                       )}
                       <span>
-                        {grp.allow_offsite ? 'Cho phép ngoài khu vực' : 'Khóa đúng vị trí'}
+                        {grp.allow_offsite ? t('groups.offsiteAllowed') : t('groups.offsiteLocked')}
                       </span>
                     </div>
                   </div>
@@ -332,13 +334,13 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                       }}
                       className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} /> Cấu hình 4 bước
+                      <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('groups.configure')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeletingGroup(grp)}
                       className="p-2 rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
-                      aria-label="Xóa nhóm"
+                      aria-label={t('groups.delete')}
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
@@ -352,7 +354,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
 
       {subTab === 'shifts' && (
         <SectionCard
-          title="Thư viện Ca làm việc"
+          title={t('shifts.title')}
           headerRight={
             <button
               type="button"
@@ -360,7 +362,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
               onClick={openNewShiftModal}
               className="studio-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Tạo ca làm mới
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} /> {t('shifts.add')}
             </button>
           }
         >
@@ -370,13 +372,13 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold truncate">{s.name}</span>
                   <div className="flex items-center gap-1 shrink-0">
-                    {s.is_flexible && <StatusBadge tone="accent" label="Linh hoạt" />}
+                    {s.is_flexible && <StatusBadge tone="accent" label={t('shifts.flexible')} />}
                     <button
                       type="button"
                       data-testid={`edit-shift-${s.id}`}
                       onClick={() => openEditShiftModal(s)}
                       className="p-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] cursor-pointer"
-                      title="Sửa ca làm việc"
+                      title={t('shifts.edit')}
                     >
                       <Edit3 className="w-3 h-3" strokeWidth={1.75} />
                     </button>
@@ -386,7 +388,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                         data-testid={`delete-shift-${s.id}`}
                         onClick={() => setDeletingShift(s)}
                         className="p-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--danger)] cursor-pointer"
-                        title="Xóa ca làm việc"
+                        title={t('shifts.delete')}
                       >
                         <Trash2 className="w-3 h-3" strokeWidth={1.75} />
                       </button>
@@ -397,12 +399,12 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                   <span>{s.start_time} – {s.end_time}</span>
                   {Boolean(s.overnight) && (
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#7C3AED]/12 text-[#7C3AED]">
-                      Qua đêm
+                      {t('shifts.overnight')}
                     </span>
                   )}
                 </div>
                 <div className="text-[11px] text-[var(--text-muted)] tabular-nums">
-                  Ân hạn muộn: {s.grace_minutes}p · Về sớm: {s.early_grace_minutes || 0}p · Nghỉ giữa ca: {s.lunch_minutes}p · {s.member_count || 0} nhân sự
+                  {t('shifts.summary', { late: s.grace_minutes, early: s.early_grace_minutes || 0, lunch: s.lunch_minutes, count: s.member_count || 0 })}
                 </div>
               </div>
             ))}
@@ -412,7 +414,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
 
       {subTab === 'roster' && (
         <SectionCard
-          title="Xếp ca làm việc cả tháng"
+          title={t('roster.title')}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[var(--border-hairline)]">
             <div className="flex flex-wrap items-center gap-2">
@@ -441,7 +443,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                   setRosterQuery(e.target.value);
                   setRosterPage(0);
                 }}
-                placeholder="Tìm nhân sự..."
+                placeholder={t('roster.search')}
                 className="studio-input rounded-lg px-2.5 py-1.5 text-xs w-36 sm:w-44"
               />
               <select
@@ -452,7 +454,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                 }}
                 className="studio-input rounded-lg px-2.5 py-1.5 text-xs"
               >
-                <option value="all">Tất cả phòng ban</option>
+                <option value="all">{t('roster.allDepartments')}</option>
                 {departments.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -466,14 +468,14 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                 onClick={handleQuickFillMonFri}
                 className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
-                Áp dụng nhanh T2–T6
+                {t('roster.weekdays')}
               </button>
               <button
                 type="button"
                 onClick={handleSaveRoster}
                 className="studio-btn-primary px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
-                Lưu phân ca
+                {t('roster.save')}
               </button>
             </div>
           </div>
@@ -481,7 +483,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)]">
-                  <th className="py-2 px-3 sticky left-0 z-10 min-w-[150px] bg-[var(--bg-surface-1)]">Nhân sự</th>
+                  <th className="py-2 px-3 sticky left-0 z-10 min-w-[150px] bg-[var(--bg-surface-1)]">{t('common.staff')}</th>
                   {rosterDates.map((d) => (
                     <th
                       key={d.iso}
@@ -514,8 +516,8 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                             }}
                             className="studio-input rounded px-1 py-1 text-[10.5px] w-full"
                           >
-                            <option value="">Mặc định</option>
-                            <option value="OFF">Nghỉ</option>
+                            <option value="">{t('roster.default')}</option>
+                            <option value="OFF">{t('roster.off')}</option>
                             {shifts.map((s) => (
                               <option key={s.id} value={s.id}>
                                 {s.start_time}
@@ -533,7 +535,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
           {filteredRosterStaff.length > ROSTER_PAGE_SIZE && (
             <div className="pt-3 mt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs">
               <span className="text-[var(--text-muted)] tabular-nums">
-                Hiển thị {safeRosterPage * ROSTER_PAGE_SIZE + 1}–{Math.min((safeRosterPage + 1) * ROSTER_PAGE_SIZE, filteredRosterStaff.length)} / {filteredRosterStaff.length} nhân sự
+                {t('roster.showing', { from: safeRosterPage * ROSTER_PAGE_SIZE + 1, to: Math.min((safeRosterPage + 1) * ROSTER_PAGE_SIZE, filteredRosterStaff.length), total: filteredRosterStaff.length })}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -542,7 +544,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                   onClick={() => setRosterPage((p) => Math.max(0, p - 1))}
                   className="px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] disabled:opacity-40 cursor-pointer"
                 >
-                  Trước
+                  {t('roster.prev')}
                 </button>
                 <span className="px-2 font-num font-semibold">
                   {safeRosterPage + 1} / {rosterTotalPages}
@@ -553,7 +555,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                   onClick={() => setRosterPage((p) => Math.min(rosterTotalPages - 1, p + 1))}
                   className="px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] disabled:opacity-40 cursor-pointer"
                 >
-                  Sau
+                  {t('roster.next')}
                 </button>
               </div>
             </div>
@@ -563,7 +565,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
 
       {subTab === 'leave_types' && (
         <SectionCard
-          title="Cấu hình Loại nghỉ phép & Tích lũy quỹ phép"
+          title={t('leave.title')}
           headerRight={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -573,16 +575,16 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                   setLeaveBusy(true);
                   try {
                     const res = await api.accrueLeaveBalances({ mode: 'monthly' });
-                    flash(`Đã cộng phép tháng cho ${res?.updated || 0} nhân sự`);
+                    flash(t('leave.accrued', { count: res?.updated || 0 }));
                   } catch (err: any) {
-                    flash(err?.message || 'Không thực hiện được cộng phép tháng');
+                    flash(err?.message || t('leave.accrueError'));
                   } finally {
                     setLeaveBusy(false);
                   }
                 }}
                 className="px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
-                + Cộng phép tháng (+1 ngày)
+                {t('leave.accrue')}
               </button>
               <button
                 type="button"
@@ -591,16 +593,16 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                   setLeaveBusy(true);
                   try {
                     const res = await api.accrueLeaveBalances({ mode: 'carryover' });
-                    flash(`Đã kết chuyển phép năm mới cho ${res?.updated || 0} nhân sự`);
+                    flash(t('leave.carried', { count: res?.updated || 0 }));
                   } catch (err: any) {
-                    flash(err?.message || 'Không thực hiện được kết chuyển phép');
+                    flash(err?.message || t('leave.carryError'));
                   } finally {
                     setLeaveBusy(false);
                   }
                 }}
                 className="studio-btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
-                Kết chuyển phép cuối năm
+                {t('leave.carry')}
               </button>
             </div>
           }
@@ -609,12 +611,12 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b text-[11px] font-bold" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-sidebar)' }}>
-                  <th className="py-2 px-3">Mã / Tên loại phép</th>
-                  <th className="py-2 px-2 text-center font-num">Định mức/năm</th>
-                  <th className="py-2 px-2 text-center font-num">Tích lũy/tháng</th>
-                  <th className="py-2 px-2 text-center font-num">Chuyển tối đa</th>
-                  <th className="py-2 px-2 text-center">Hưởng lương</th>
-                  <th className="py-2 px-2 text-center">Trạng thái</th>
+                  <th className="py-2 px-3">{t('leave.colName')}</th>
+                  <th className="py-2 px-2 text-center font-num">{t('leave.colQuota')}</th>
+                  <th className="py-2 px-2 text-center font-num">{t('leave.colAccrual')}</th>
+                  <th className="py-2 px-2 text-center font-num">{t('leave.colCarry')}</th>
+                  <th className="py-2 px-2 text-center">{t('leave.colPaid')}</th>
+                  <th className="py-2 px-2 text-center">{t('leave.colStatus')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -624,11 +626,11 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                       <div className="font-semibold">{lt.name}</div>
                       <div className="text-[10px] font-mono text-[var(--text-muted)]">{lt.code}</div>
                     </td>
-                    <td className="py-2 px-2 text-center font-num font-bold">{lt.default_days ?? 0} ngày</td>
-                    <td className="py-2 px-2 text-center font-num">{lt.accrual_per_month ?? 0} ngày</td>
-                    <td className="py-2 px-2 text-center font-num">{lt.carryover_max ?? 0} ngày</td>
+                    <td className="py-2 px-2 text-center font-num font-bold">{t('common.days', { count: lt.default_days ?? 0 })}</td>
+                    <td className="py-2 px-2 text-center font-num">{t('common.days', { count: lt.accrual_per_month ?? 0 })}</td>
+                    <td className="py-2 px-2 text-center font-num">{t('common.days', { count: lt.carryover_max ?? 0 })}</td>
                     <td className="py-2 px-2 text-center">
-                      <StatusBadge tone={lt.paid ? 'success' : 'neutral'} label={lt.paid ? 'Có lương' : 'Không lương'} />
+                      <StatusBadge tone={lt.paid ? 'success' : 'neutral'} label={lt.paid ? t('leave.paid') : t('leave.unpaid')} />
                     </td>
                     <td className="py-2 px-2 text-center">
                       <button
@@ -637,15 +639,15 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                           try {
                             await api.updateLeaveType(lt.id, { active: !lt.active });
                             await loadAll();
-                            flash(`Đã ${!lt.active ? 'bật' : 'tắt'} loại phép "${lt.name}"`);
+                            flash(!lt.active ? t('leave.enabledToast', { name: lt.name }) : t('leave.disabledToast', { name: lt.name }));
                           } catch (err: any) {
-                            flash(err?.message || 'Không cập nhật được loại phép');
+                            flash(err?.message || t('leave.updateError'));
                           }
                         }}
                         className="px-2 py-0.5 rounded-lg border text-[11px] font-semibold cursor-pointer"
                         style={{ borderColor: 'var(--border-hairline)' }}
                       >
-                        {lt.active ? 'Đang bật' : 'Đã tắt'}
+                        {lt.active ? t('leave.on') : t('leave.off')}
                       </button>
                     </td>
                   </tr>
@@ -658,7 +660,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
 
       {subTab === 'offsite' && (
         <SectionCard
-          title="Báo cáo Chấm công Ngoài vùng (Offsite)"
+          title={t('offsite.title')}
           headerRight={
             <input
               type="month"
@@ -671,18 +673,18 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
           {offsiteItems.length === 0 ? (
             <EmptyState
               icon={MapPin}
-              title="Không có lượt chấm ngoài vùng"
+              title={t('offsite.empty')}
             />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b text-[11px] font-bold" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-sidebar)' }}>
-                    <th className="py-2 px-3">Nhân sự</th>
-                    <th className="py-2 px-2 font-num">Ngày</th>
-                    <th className="py-2 px-2 font-num">Giờ vào / ra</th>
-                    <th className="py-2 px-2">Tọa độ / IP</th>
-                    <th className="py-2 px-2">Ghi chú</th>
+                    <th className="py-2 px-3">{t('common.staff')}</th>
+                    <th className="py-2 px-2 font-num">{t('offsite.date')}</th>
+                    <th className="py-2 px-2 font-num">{t('offsite.inOut')}</th>
+                    <th className="py-2 px-2">{t('offsite.location')}</th>
+                    <th className="py-2 px-2">{t('offsite.note')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -692,7 +694,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                       <td className="py-2 px-2 font-num">{it.work_date}</td>
                       <td className="py-2 px-2 font-num">{it.check_in} – {it.check_out || '--:--'}</td>
                       <td className="py-2 px-2 font-mono text-[11px]">{it.gps_lat ? `${it.gps_lat.toFixed(4)},${it.gps_lng?.toFixed(4)} (±${Math.round(it.gps_accuracy || 0)}m)` : it.client_ip || '--'}</td>
-                      <td className="py-2 px-2 text-[var(--text-muted)]">{it.note || 'Ngoài vùng văn phòng'}</td>
+                      <td className="py-2 px-2 text-[var(--text-muted)]">{it.note || t('offsite.defaultNote')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -708,24 +710,24 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
           setShiftModalOpen(false);
           setEditingShiftId(null);
         }}
-        title={editingShiftId ? 'Chỉnh sửa ca làm việc' : 'Tạo ca làm việc mới'}
+        title={editingShiftId ? t('shifts.editTitle') : t('shifts.newTitle')}
         size="md"
       >
         <form onSubmit={handleSaveShift} className="p-5 space-y-3 text-xs">
           <div>
-            <label className="block font-semibold mb-1">Tên ca làm việc *</label>
+            <label className="block font-semibold mb-1">{t('shifts.name')}</label>
             <input
               type="text"
               required
               value={shiftForm.name}
               onChange={(e) => setShiftForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder="VD: Ca Sáng Kho vận (06:00 – 14:00)"
+              placeholder={t('shifts.namePlaceholder')}
               className="studio-input w-full rounded-xl px-3 py-2"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block font-semibold mb-1">Giờ bắt đầu</label>
+              <label className="block font-semibold mb-1">{t('shifts.start')}</label>
               <input
                 type="text"
                 value={shiftForm.start_time}
@@ -734,7 +736,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
               />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Giờ kết thúc</label>
+              <label className="block font-semibold mb-1">{t('shifts.end')}</label>
               <input
                 type="text"
                 value={shiftForm.end_time}
@@ -745,7 +747,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="block font-semibold mb-1">Ân hạn đi muộn (phút)</label>
+              <label className="block font-semibold mb-1">{t('shifts.lateGrace')}</label>
               <input
                 type="number"
                 value={shiftForm.grace_minutes}
@@ -754,7 +756,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
               />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Ân hạn về sớm (phút)</label>
+              <label className="block font-semibold mb-1">{t('shifts.earlyGrace')}</label>
               <input
                 type="number"
                 value={shiftForm.early_grace_minutes}
@@ -763,7 +765,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
               />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Nghỉ giữa ca (phút)</label>
+              <label className="block font-semibold mb-1">{t('shifts.break')}</label>
               <input
                 type="number"
                 value={shiftForm.lunch_minutes}
@@ -780,7 +782,7 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                 onChange={(e) => setShiftForm((p) => ({ ...p, overnight: e.target.checked }))}
                 className="accent-[var(--accent)]"
               />
-              <span>Ca qua đêm (kết thúc sang ngày hôm sau, VD 22:00 – 06:00)</span>
+              <span>{t('shifts.overnightHint')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -789,15 +791,15 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
                 onChange={(e) => setShiftForm((p) => ({ ...p, is_flexible: e.target.checked }))}
                 className="accent-[var(--accent)]"
               />
-              <span>Ca linh hoạt (không tính đi muộn)</span>
+              <span>{t('shifts.flexibleHint')}</span>
             </label>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setShiftModalOpen(false)} className="px-3.5 py-2 rounded-xl border border-[var(--border-hairline)] cursor-pointer">
-              Hủy
+              {t('common.cancel')}
             </button>
             <button type="submit" className="studio-btn-primary px-4 py-2 rounded-xl cursor-pointer">
-              Lưu ca làm việc
+              {t('shifts.save')}
             </button>
           </div>
         </form>
@@ -807,16 +809,16 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
         open={Boolean(deletingGroup)}
         onClose={() => setDeletingGroup(null)}
         tone="danger"
-        title="Xóa Nhóm chấm công"
-        description={`Bạn chắc chắn muốn xóa nhóm "${deletingGroup?.name || ''}"? Nhân sự trong nhóm sẽ chuyển về quy tắc mặc định.`}
-        confirmLabel="Xóa nhóm"
+        title={t('groups.deleteTitle')}
+        description={t('groups.deleteConfirm', { name: deletingGroup?.name || '' })}
+        confirmLabel={t('groups.delete')}
         onConfirm={async () => {
           if (!deletingGroup) return;
           await api.deleteAttendanceGroup(deletingGroup.id);
           setDeletingGroup(null);
           await loadAll();
           onChanged?.();
-          flash('Đã xóa nhóm chấm công');
+          flash(t('toast.groupDeleted'));
         }}
       />
 
@@ -825,9 +827,9 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
         onClose={() => setDeletingShift(null)}
         tone="danger"
         dataTestId="confirm-delete-shift"
-        title="Xóa Ca làm việc"
-        description={`Bạn chắc chắn muốn xóa ca "${deletingShift?.name || ''}"? Nhân sự đang dùng ca này sẽ tự động chuyển sang ca khác.`}
-        confirmLabel="Xóa ca"
+        title={t('shifts.deleteTitle')}
+        description={t('shifts.deleteConfirm', { name: deletingShift?.name || '' })}
+        confirmLabel={t('shifts.deleteShort')}
         onConfirm={async () => {
           if (!deletingShift) return;
           try {
@@ -835,9 +837,9 @@ export const AdminAttendanceSection: React.FC<AdminAttendanceSectionProps> = ({ 
             setDeletingShift(null);
             await loadAll();
             onChanged?.();
-            flash('Đã xóa ca làm việc');
+            flash(t('toast.shiftDeleted'));
           } catch (err: any) {
-            flash(err?.message || 'Không thể xóa ca làm việc');
+            flash(err?.message || t('errors.shiftDelete'));
           }
         }}
       />
