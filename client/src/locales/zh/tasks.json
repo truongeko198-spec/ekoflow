@@ -14,6 +14,9 @@
     "labelWith": "优先级：{{label}}"
   },
   "sidebar": {
+    "loadOlderDone": "加载更早的已完成任务",
+    "loadingOlderDone": "加载中...",
+    "loadOlderDoneFailed": "无法加载更早的已完成任务",
     "quickAccess": "快速访问",
     "allTasks": "全部任务",
     "owned": "我负责的",
