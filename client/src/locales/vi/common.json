@@ -139,5 +139,11 @@
       "medium": "Vừa",
       "low": "Thấp"
     }
+  },
+  "viewError": {
+    "title": "Phần này đang gặp lỗi",
+    "hint": "Dữ liệu của bạn vẫn an toàn. Thử mở lại hoặc tải lại trang.",
+    "retry": "Thử lại",
+    "reload": "Tải lại trang"
   }
 }
