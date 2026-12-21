@@ -56,13 +56,14 @@ export function apiRateLimit({ windowMs = 60_000, max = 1200, authMax = 120 } = 
 }
 
 export function errorHandler(err, req, res, _next) {
-  const status = Number(err?.status) || 500;
+  const raw = Number(err?.status || err?.statusCode);
+  const status = raw >= 400 && raw < 600 ? raw : 500;
   if (status >= 500) {
     console.error(`[EkoFlow Error][${req.requestId || '-'}]`, err?.message || err);
   }
   if (res.headersSent) return;
   res.status(status).json({
-    error: err?.publicMessage || err?.message || 'Lỗi máy chủ nội bộ',
+    error: err?.publicMessage || (status < 500 && err?.message) || 'Lỗi máy chủ nội bộ',
     requestId: req.requestId || null,
   });
 }
