@@ -1,0 +1,50 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Install server dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: server
+
+      - name: Install client dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: client
+
+      - name: Client unit tests
+        run: npm test
+        working-directory: client
+
+      - name: Build client
+        run: npm run build
+        working-directory: client
+
+      - name: Server tests
+        run: node tools/run-server-tests.mjs
+        env:
+          EKOFLOW_DISABLE_RATE_LIMIT: '1'
