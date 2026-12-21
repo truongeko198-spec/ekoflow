@@ -209,5 +209,79 @@
     "gateTitle": "开启两步验证后继续",
     "gateBody": "公司要求所有账号使用两步验证，大约需要一分钟。",
     "signOut": "退出登录"
+  },
+  "permissionCenter": {
+    "badges": {
+      "granted": "已授权",
+      "denied": "已阻止",
+      "prompt": "未授权"
+    },
+    "camera": {
+      "unsupported": "当前环境不支持摄像头。",
+      "ok": "摄像头工作正常。",
+      "notFound": "未找到摄像头。",
+      "error": "无法开启摄像头：{{error}}",
+      "title": "摄像头 · 视频会议与考勤",
+      "found": "检测到 {{count}} 个设备",
+      "none": "未检测到摄像头或未授权",
+      "stop": "关闭摄像头预览",
+      "test": "授权并预览摄像头",
+      "osSettings": "系统摄像头设置"
+    },
+    "mic": {
+      "unsupported": "当前环境不支持麦克风。",
+      "ok": "麦克风正在录音，请说话查看音量。",
+      "notFound": "未找到麦克风。",
+      "error": "无法开启麦克风：{{error}}",
+      "title": "麦克风与扬声器（会议与录音）",
+      "found": "检测到 {{count}} 个麦克风",
+      "none": "未检测到麦克风",
+      "level": "输入音量",
+      "stop": "停止麦克风测试",
+      "test": "授权并测试麦克风",
+      "osSettings": "系统麦克风设置"
+    },
+    "speaker": {
+      "ok": "已播放测试声音。",
+      "error": "无法播放测试声音。",
+      "test": "测试扬声器"
+    },
+    "gps": {
+      "unsupported": "此设备不支持 GPS 定位。",
+      "ok": "已获取 GPS 坐标。",
+      "error": "无法获取 GPS（{{error}}）。",
+      "denied": "位置权限被拒绝",
+      "title": "GPS 定位（考勤）",
+      "lat": "纬度：",
+      "lng": "经度：",
+      "locating": "正在定位...",
+      "test": "测试 GPS",
+      "osSettings": "位置设置"
+    },
+    "notify": {
+      "testTitle": "EkoFlow · 通知测试",
+      "desktopBody": "桌面通知工作正常。",
+      "sent": "测试通知已发送。",
+      "osOff": "系统已关闭应用通知。",
+      "unsupported": "此浏览器不支持通知。",
+      "webBody": "通知工作正常。",
+      "enabled": "已开启通知权限。",
+      "blocked": "浏览器已阻止通知。",
+      "title": "通知与屏幕共享",
+      "screen": "屏幕共享",
+      "test": "开启并测试通知"
+    },
+    "wifi": {
+      "desktopOnly": "读取 Wi-Fi 仅在 EkoFlow 桌面应用中可用。",
+      "connected": "已连接 Wi-Fi：{{ssid}}（{{bssid}}）",
+      "none": "未检测到 Wi-Fi 连接（正在使用有线网络）。",
+      "read": "读取 Wi-Fi",
+      "notConnected": "未连接 Wi-Fi"
+    },
+    "title": "应用权限与设备",
+    "rescan": "重新扫描",
+    "desktop": {
+      "env": "桌面应用（{{platform}}）· 系统状态：摄像头"
+    }
   }
 }
