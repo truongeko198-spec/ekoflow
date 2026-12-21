@@ -1,0 +1,112 @@
+{
+  "priority": {
+    "urgent": "紧急",
+    "high": "高",
+    "medium": "中",
+    "low": "低"
+  },
+  "approvalTypes": {
+    "leave": "请假",
+    "expense": "费用报销",
+    "purchase": "采购",
+    "attendance_correction": "补卡",
+    "other": "申请"
+  },
+  "checkin": {
+    "onsite": "办公室",
+    "wfh": "远程",
+    "remote": "出差",
+    "inShift": "当班中",
+    "systemTime": "系统时间（GMT+7）",
+    "mode": "工作方式",
+    "workingSince": "工作中（{{time}}）",
+    "start": "上班打卡"
+  },
+  "errors": {
+    "calendar": "无法加载今日日程。",
+    "activity": "无法加载最近动态。",
+    "checkin": "无法打卡。请检查网络或班次规则。",
+    "approval": "无法处理审批申请。",
+    "task": "无法更新任务状态。",
+    "reminder": "无法更新提醒。",
+    "close": "关闭错误提示"
+  },
+  "apps": {
+    "chatMeta": "{{count}} 个群组",
+    "mailMeta": "{{count}} 封新邮件",
+    "calendarMeta": "{{count}} 个日程",
+    "docsMeta": "{{count}} 篇文档",
+    "sheetsMeta": "{{count}} 个表格",
+    "baseMeta": "{{count}} 个数据表",
+    "driveMeta": "{{count}} 个文件",
+    "tasksMeta": "{{count}} 项进行中",
+    "approvalsMeta": "{{count}} 项待审批",
+    "tasks": "任务",
+    "goals": "目标",
+    "attendance": "考勤",
+    "working": "工作中",
+    "ready": "就绪",
+    "approvals": "审批",
+    "admin": "管理",
+    "system": "系统",
+    "nav": "应用导航"
+  },
+  "header": {
+    "today": "今日工作 · {{name}}"
+  },
+  "quick": {
+    "mail": "写邮件",
+    "task": "分配任务",
+    "request": "新建申请",
+    "base": "新建 Base"
+  },
+  "stats": {
+    "unreadMessages": "未读消息",
+    "unreadMail": "未读邮件",
+    "openTasks": "进行中任务",
+    "driveFiles": "EkoDrive 文件"
+  },
+  "approvals": {
+    "title": "待我审批",
+    "open": "打开审批",
+    "empty": "没有待处理申请",
+    "create": "新建申请",
+    "requester": "申请人：{{name}}",
+    "member": "成员",
+    "rejectReason": "拒绝理由...",
+    "cancel": "取消",
+    "send": "发送",
+    "reject": "拒绝",
+    "approve": "批准",
+    "pending": "待处理"
+  },
+  "tasks": {
+    "title": "我的今日任务",
+    "allDone": "所有任务已完成",
+    "assign": "分配新任务",
+    "markDone": "将 {{title}} 标记为完成",
+    "yours": "你的",
+    "unassigned": "未分配",
+    "due": "截止 {{date}}",
+    "openBoard": "打开看板"
+  },
+  "reminders": {
+    "tab": "提醒",
+    "empty": "暂无个人提醒",
+    "create": "设置提醒",
+    "add": "添加提醒"
+  },
+  "calendar": {
+    "title": "今日日程",
+    "open": "打开 EkoCalendar",
+    "loading": "正在加载日程...",
+    "empty": "暂无即将开始的会议",
+    "today": "今天"
+  },
+  "activity": {
+    "title": "最近动态",
+    "newMail": "{{count}} 封新邮件",
+    "loading": "正在加载动态...",
+    "empty": "暂无新动态"
+  }
+}

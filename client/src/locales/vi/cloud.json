@@ -3,5 +3,158 @@
     "loadMore": "Tải thêm tệp",
     "loadingMore": "Đang tải thêm…",
     "moreAvailable": "Đang hiện {{count}} tệp mới nhất. Còn tệp cũ hơn chưa tải."
+  },
+  "newFile": {
+    "defaultBody": "# Tài liệu mới\n\nNội dung khởi tạo trên EkoDrive.\n",
+    "title": "Tạo tài liệu mới",
+    "namePlaceholder": "Tên tệp (VD: Ghi-chu.md, Bang-gia.csv, config.json)",
+    "cancel": "Hủy",
+    "save": "Lưu tệp"
+  },
+  "toast": {
+    "uploaded": "Đã lưu {{name}} (v{{version}})",
+    "uploadError": "Lỗi tải lên",
+    "movedTo": "Đã chuyển tệp vào \"{{name}}\"",
+    "moveError": "Không thể chuyển tệp sang thư mục này",
+    "created": "Đã tạo {{name}}",
+    "versionSaved": "Đã lưu phiên bản mới vào EkoDrive",
+    "imageSaved": "Đã lưu bản chỉnh sửa ảnh mới vào EkoDrive"
+  },
+  "folders": {
+    "rootShort": "Thư mục gốc",
+    "target": "thư mục đích",
+    "createError": "Không tạo được thư mục",
+    "title": "Thư mục",
+    "create": "Tạo thư mục mới",
+    "namePlaceholder": "Tên thư mục...",
+    "renamed": "Đã đổi tên thư mục",
+    "renameError": "Lỗi đổi tên thư mục",
+    "rename": "Đổi tên thư mục",
+    "move": "Di chuyển thư mục",
+    "delete": "Xóa thư mục (chuyển tệp vào rác)",
+    "deleted": "Đã xóa thư mục \"{{name}}\"",
+    "deleteError": "Không xóa được thư mục",
+    "moved": "Đã di chuyển thư mục",
+    "moveError": "Không di chuyển được thư mục",
+    "rootDrive": "Thư mục gốc (EkoDrive)"
+  },
+  "storage": {
+    "usedPct": "{{pct}}% đã dùng",
+    "used": "Đã dùng",
+    "quota": "Hạn mức"
+  },
+  "nav": {
+    "all": "Tất cả tệp",
+    "starred": "Đã gắn sao",
+    "shared": "Đang chia sẻ",
+    "trash": "Thùng rác"
+  },
+  "header": {
+    "drive": "Kho lưu trữ EkoDrive",
+    "closeSidebar": "Đóng danh mục",
+    "openSidebar": "Mở danh mục EkoDrive",
+    "starred": "Tệp gắn sao",
+    "shared": "Tệp đang chia sẻ",
+    "count": "{{count}} tệp"
+  },
+  "upload": {
+    "dropHere": "Thả tệp vào đây để tải lên",
+    "preparing": "Đang chuẩn bị tệp: {{name}}",
+    "progress": "Đang tải lên ({{current}}/{{total}}): {{name}}"
+  },
+  "appBanner": {
+    "text": "Mở trên ứng dụng EkoFlow để đồng bộ tệp ngoại tuyến và truy cập nhanh hơn.",
+    "open": "Mở ứng dụng",
+    "close": "Đóng thông báo"
+  },
+  "trash": {
+    "restoredAll": "Đã khôi phục {{count}} tệp từ Thùng rác",
+    "restoreAllError": "Không thể khôi phục tất cả tệp",
+    "restoreAll": "Khôi phục tất cả",
+    "emptied": "Đã dọn sạch {{count}} tệp khỏi Thùng rác",
+    "empty": "Dọn sạch thùng rác",
+    "retention": "Tệp trong thùng rác tự động xóa vĩnh viễn sau 30 ngày kể từ lúc xóa."
+  },
+  "toolbar": {
+    "search": "Tìm kiếm tệp...",
+    "tableView": "Xem dạng bảng",
+    "gridView": "Xem dạng lưới",
+    "newFile": "Tạo tệp",
+    "upload": "Tải tệp lên",
+    "toggleDetails": "Ẩn hiện chi tiết tệp"
+  },
+  "breadcrumb": {
+    "root": "EkoDrive (Gốc)"
+  },
+  "types": {
+    "all": "Tất cả",
+    "image": "Hình ảnh",
+    "doc": "Tài liệu",
+    "sheet": "Bảng tính & Dữ liệu"
+  },
+  "mobileNav": {
+    "starred": "Gắn sao",
+    "shared": "Chia sẻ"
+  },
+  "empty": {
+    "title": "Không có tệp nào phù hợp",
+    "hint": "Kéo thả tệp vào đây hoặc bấm \"Tải tệp lên\" để lưu vào EkoDrive."
+  },
+  "actions": {
+    "edit": "Sửa",
+    "details": "Chi tiết",
+    "share": "Chia sẻ & Phân quyền",
+    "download": "Tải xuống",
+    "editFile": "Sửa tệp",
+    "shareShort": "Chia sẻ & quyền"
+  },
+  "table": {
+    "name": "Tên tệp",
+    "version": "Phiên bản",
+    "hash": "Mã tệp",
+    "size": "Dung lượng",
+    "updated": "Cập nhật",
+    "actions": "Thao tác"
+  },
+  "badges": {
+    "viewOnly": "Chỉ xem",
+    "private": "Riêng tư",
+    "restricted": "Giới hạn",
+    "daysLeft": "Còn {{count}} ngày"
+  },
+  "detail": {
+    "title": "Chi tiết tệp",
+    "close": "Đóng chi tiết tệp",
+    "renamed": "Đã đổi tên tệp",
+    "saveName": "Lưu tên mới",
+    "rename": "Đổi tên tệp",
+    "folder": "Thư mục:",
+    "moved": "Đã chuyển tệp sang thư mục mới",
+    "restored": "Đã khôi phục \"{{name}}\" từ Thùng rác",
+    "restore": "Khôi phục tệp",
+    "deleteForever": "Xóa vĩnh viễn",
+    "moveToTrash": "Bỏ vào rác",
+    "storageInfo": "Thông tin lưu trữ tệp",
+    "owner": "Chủ sở hữu",
+    "chunkCount": "Số phần dữ liệu",
+    "chunkUnit": "phần (2MB)",
+    "fileId": "Mã định danh tệp"
+  },
+  "shares": {
+    "title": "Liên kết đang chia sẻ ({{count}})",
+    "password": "Có mật khẩu",
+    "public": "Công khai",
+    "downloads": "{{count}} lượt tải",
+    "expires": "Hết hạn: {{date}}",
+    "noExpiry": "Không giới hạn",
+    "copied": "Đã sao chép liên kết chia sẻ",
+    "copy": "Chép link"
+  },
+  "versions": {
+    "title": "Lịch sử phiên bản ({{count}})",
+    "current": "(Hiện tại)",
+    "restored": "Đã khôi phục nội dung từ v{{version}}",
+    "restore": "Khôi phục",
+    "uploadNote": "Tải lên EkoDrive"
   }
 }

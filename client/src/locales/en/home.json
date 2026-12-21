@@ -1,0 +1,112 @@
+{
+  "priority": {
+    "urgent": "Urgent",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "approvalTypes": {
+    "leave": "Leave",
+    "expense": "Expense",
+    "purchase": "Purchase",
+    "attendance_correction": "Attendance correction",
+    "other": "Request"
+  },
+  "checkin": {
+    "onsite": "Office",
+    "wfh": "Remote",
+    "remote": "Business trip",
+    "inShift": "On shift",
+    "systemTime": "System time (GMT+7)",
+    "mode": "Work mode",
+    "workingSince": "Working ({{time}})",
+    "start": "Clock in"
+  },
+  "errors": {
+    "calendar": "Could not load today's schedule.",
+    "activity": "Could not load recent activity.",
+    "checkin": "Could not record attendance. Check your connection or shift rules.",
+    "approval": "Could not process the approval request.",
+    "task": "Could not update the task status.",
+    "reminder": "Could not update the reminder.",
+    "close": "Dismiss error"
+  },
+  "apps": {
+    "chatMeta": "{{count}} groups",
+    "mailMeta": "{{count}} new",
+    "calendarMeta": "{{count}} events",
+    "docsMeta": "{{count}} docs",
+    "sheetsMeta": "{{count}} sheets",
+    "baseMeta": "{{count}} tables",
+    "driveMeta": "{{count}} files",
+    "tasksMeta": "{{count}} open",
+    "approvalsMeta": "{{count}} pending",
+    "tasks": "Tasks",
+    "goals": "Goals",
+    "attendance": "Attendance",
+    "working": "Working",
+    "ready": "Ready",
+    "approvals": "Approvals",
+    "admin": "Admin",
+    "system": "System",
+    "nav": "App navigation"
+  },
+  "header": {
+    "today": "Today · {{name}}"
+  },
+  "quick": {
+    "mail": "New mail",
+    "task": "Assign task",
+    "request": "New request",
+    "base": "New Base"
+  },
+  "stats": {
+    "unreadMessages": "Unread messages",
+    "unreadMail": "Unread mail",
+    "openTasks": "Open tasks",
+    "driveFiles": "EkoDrive files"
+  },
+  "approvals": {
+    "title": "Waiting for my approval",
+    "open": "Open Approvals",
+    "empty": "No pending requests",
+    "create": "New request",
+    "requester": "From: {{name}}",
+    "member": "Member",
+    "rejectReason": "Reason for rejection...",
+    "cancel": "Cancel",
+    "send": "Send",
+    "reject": "Reject",
+    "approve": "Approve",
+    "pending": "Pending"
+  },
+  "tasks": {
+    "title": "My tasks today",
+    "allDone": "All tasks done",
+    "assign": "Assign a task",
+    "markDone": "Mark {{title}} done",
+    "yours": "Yours",
+    "unassigned": "Unassigned",
+    "due": "Due {{date}}",
+    "openBoard": "Open Kanban board"
+  },
+  "reminders": {
+    "tab": "Reminders",
+    "empty": "No personal reminders yet",
+    "create": "Set a reminder",
+    "add": "Add reminder"
+  },
+  "calendar": {
+    "title": "Today's schedule",
+    "open": "Open EkoCalendar",
+    "loading": "Loading schedule...",
+    "empty": "No upcoming meetings",
+    "today": "Today"
+  },
+  "activity": {
+    "title": "Recent activity",
+    "newMail": "{{count}} new emails",
+    "loading": "Loading activity...",
+    "empty": "No new activity"
+  }
+}
