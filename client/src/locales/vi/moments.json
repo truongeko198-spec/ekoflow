@@ -1,0 +1,60 @@
+{
+  "categories": {
+    "all": "Tất cả",
+    "announcement": "Thông báo",
+    "culture": "Văn hóa & Chia sẻ",
+    "praise": "Khen ngợi",
+    "qa": "Hỏi đáp"
+  },
+  "badges": {
+    "announcement": "Thông báo",
+    "culture": "Văn hóa",
+    "praise": "Khen ngợi",
+    "qa": "Hỏi đáp"
+  },
+  "errors": {
+    "load": "Không tải được bảng tin EkoMoments",
+    "post": "Không thể đăng bài",
+    "image": "Không tải được ảnh đính kèm"
+  },
+  "toast": {
+    "posted": "Đã đăng bài lên bảng tin nội bộ"
+  },
+  "title": "Bảng tin nội bộ EkoMoments",
+  "composer": {
+    "placeholder": "Chia sẻ điều gì đó tích cực cùng cả công ty...",
+    "imageAlt": "Ảnh đính kèm",
+    "removeImage": "Gỡ ảnh",
+    "uploading": "Đang tải ảnh...",
+    "attach": "Đính kèm ảnh",
+    "anonOn": "Đang bật ẩn danh",
+    "anon": "Đăng ẩn danh",
+    "post": "Đăng bài"
+  },
+  "search": "Tìm bài viết...",
+  "loading": "Đang tải bảng tin...",
+  "empty": "Chưa có bài đăng nào trong chuyên mục này.",
+  "post": {
+    "pinned": "Đã ghim",
+    "member": "Thành viên",
+    "edit": "Sửa bài viết",
+    "pinError": "Không ghim được bài viết",
+    "pin": "Ghim / Bỏ ghim",
+    "deleted": "Đã xóa bài viết",
+    "deleteError": "Không xóa được bài viết",
+    "delete": "Xóa bài",
+    "updated": "Đã cập nhật bài viết",
+    "updateError": "Không sửa được bài viết",
+    "imageAlt": "Hình ảnh bài đăng",
+    "reactError": "Không thể thả cảm xúc",
+    "comments": "{{count}} bình luận",
+    "commentError": "Không gửi được bình luận",
+    "commentPlaceholder": "Viết bình luận...",
+    "send": "Gửi"
+  },
+  "common": {
+    "cancel": "Hủy",
+    "saving": "Đang lưu...",
+    "save": "Lưu sửa"
+  }
+}

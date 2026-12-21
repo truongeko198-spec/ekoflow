@@ -1,0 +1,26 @@
+{
+  "roles": {
+    "admin": "Quản trị viên",
+    "manager": "Quản lý",
+    "guest": "Cộng tác viên",
+    "member": "Thành viên"
+  },
+  "copied": "Đã sao chép {{email}}",
+  "noPhone": "Chưa cập nhật số điện thoại",
+  "wholeCompany": "Toàn công ty",
+  "title": "Danh bạ tổ chức",
+  "allStaff": "Tất cả nhân sự",
+  "roleTitle": "Vai trò",
+  "allRoles": "Tất cả vai trò",
+  "channels": "Nhóm & kênh nội bộ ({{count}})",
+  "showing": "Hiển thị {{count}} thành viên",
+  "filterDept": "Lọc theo phòng ban",
+  "allDepartments": "Tất cả phòng ban",
+  "filterRole": "Lọc theo vai trò",
+  "search": "Tìm tên, email, chức danh...",
+  "you": "Bạn",
+  "empty": "Không tìm thấy nhân sự nào khớp bộ lọc.",
+  "profile": "Hồ sơ thành viên",
+  "message": "Nhắn tin",
+  "call": "Gọi ngay"
+}

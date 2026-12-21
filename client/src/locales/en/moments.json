@@ -1,0 +1,60 @@
+{
+  "categories": {
+    "all": "All",
+    "announcement": "Announcements",
+    "culture": "Culture & sharing",
+    "praise": "Kudos",
+    "qa": "Q&A"
+  },
+  "badges": {
+    "announcement": "Announcement",
+    "culture": "Culture",
+    "praise": "Kudos",
+    "qa": "Q&A"
+  },
+  "errors": {
+    "load": "Could not load EkoMoments",
+    "post": "Could not post",
+    "image": "Could not upload the image"
+  },
+  "toast": {
+    "posted": "Posted to the internal feed"
+  },
+  "title": "EkoMoments internal feed",
+  "composer": {
+    "placeholder": "Share something positive with the company...",
+    "imageAlt": "Attached image",
+    "removeImage": "Remove image",
+    "uploading": "Uploading...",
+    "attach": "Attach image",
+    "anonOn": "Anonymous on",
+    "anon": "Post anonymously",
+    "post": "Post"
+  },
+  "search": "Search posts...",
+  "loading": "Loading feed...",
+  "empty": "No posts in this category yet.",
+  "post": {
+    "pinned": "Pinned",
+    "member": "Member",
+    "edit": "Edit post",
+    "pinError": "Could not pin the post",
+    "pin": "Pin / unpin",
+    "deleted": "Post deleted",
+    "deleteError": "Could not delete the post",
+    "delete": "Delete post",
+    "updated": "Post updated",
+    "updateError": "Could not edit the post",
+    "imageAlt": "Post image",
+    "reactError": "Could not react",
+    "comments": "{{count}} comments",
+    "commentError": "Could not send the comment",
+    "commentPlaceholder": "Write a comment...",
+    "send": "Send"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save"
+  }
+}

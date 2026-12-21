@@ -1,0 +1,26 @@
+{
+  "roles": {
+    "admin": "管理员",
+    "manager": "经理",
+    "guest": "访客",
+    "member": "成员"
+  },
+  "copied": "已复制 {{email}}",
+  "noPhone": "未填写电话",
+  "wholeCompany": "全公司",
+  "title": "通讯录",
+  "allStaff": "全部员工",
+  "roleTitle": "角色",
+  "allRoles": "所有角色",
+  "channels": "群组与频道（{{count}}）",
+  "showing": "显示 {{count}} 位成员",
+  "filterDept": "按部门筛选",
+  "allDepartments": "所有部门",
+  "filterRole": "按角色筛选",
+  "search": "搜索姓名、邮箱、职位...",
+  "you": "你",
+  "empty": "没有符合筛选条件的员工。",
+  "profile": "成员资料",
+  "message": "发消息",
+  "call": "立即通话"
+}
