@@ -833,6 +833,9 @@ function MainWorkspaceApp() {
           hasPerm={ws.hasPerm}
           onRefresh={ws.refreshCloud}
           onPreviewFile={setPreviewFile}
+          hasMoreFiles={ws.hasMoreCloudFiles}
+          onLoadMoreFiles={ws.loadMoreCloudFiles}
+          onLoadMatchingFiles={ws.loadCloudFilesMatching}
         />
       )}
 

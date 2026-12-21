@@ -1,0 +1,7 @@
+{
+  "files": {
+    "loadMore": "Tải thêm tệp",
+    "loadingMore": "Đang tải thêm…",
+    "moreAvailable": "Đang hiện {{count}} tệp mới nhất. Còn tệp cũ hơn chưa tải."
+  }
+}
