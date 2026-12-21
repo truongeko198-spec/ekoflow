@@ -601,7 +601,7 @@ export function useWorkspace() {
 
   // WebSocket live sync
   useEffect(() => {
-    if (!authenticated || !currentUser) return;
+    if (!authenticated || !currentUser || twoFactorPending) return;
     let closed = false;
     let reconnectTimer: number | undefined;
 
@@ -1062,7 +1062,7 @@ export function useWorkspace() {
       if (reconnectTimer) clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [authenticated, currentUser?.id, refreshCloud]);
+  }, [authenticated, currentUser?.id, refreshCloud, twoFactorPending]);
 
   const login = useCallback(
     async (email: string, password: string, totpCode?: string) => {

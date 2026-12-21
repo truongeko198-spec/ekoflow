@@ -6,6 +6,7 @@ import { canAccessHuddle } from './utils/guards.mjs';
 import { getOfficeLimits } from './utils/officeLimits.mjs';
 import { getClientIp } from './utils/clientIp.mjs';
 import { isUserIpBlocked } from './utils/ipAllowlist.mjs';
+import { twoFactorRequiredFor } from './utils/orgSecurityPolicy.mjs';
 
 function safeParseJson(raw, fallback) {
   try {
@@ -599,6 +600,8 @@ export function attachWebSocket(server, deps = {}) {
   wss = new WebSocketServer({ server, path: '/ws', maxPayload: wsMaxPayloadBytes() });
   wss.on('error', (err) => console.error('[ws] server error', err?.message || err));
 
+  const twoFactorPendingFor = (user) => Boolean(user && !user.totp_enabled && wsDeps.db && twoFactorRequiredFor(wsDeps.db, user));
+
   wss.on('connection', (socket, req) => {
     socket.isAlive = true;
     socket.authenticated = false;
@@ -614,6 +617,10 @@ export function attachWebSocket(server, deps = {}) {
       const validated = wsDeps.validateSessionToken(wsDeps.db, initialToken);
       if (validated && isUserIpBlocked(wsDeps.db, validated.user, clientIp)) {
         socket.close(4403, 'IP not allowed');
+        return;
+      }
+      if (validated && twoFactorPendingFor(validated.user)) {
+        socket.close(4428, 'Two-factor setup required');
         return;
       }
       if (validated) {
@@ -662,6 +669,10 @@ export function attachWebSocket(server, deps = {}) {
             const validated = wsDeps.validateSessionToken(wsDeps.db, msg.token);
             if (validated && isUserIpBlocked(wsDeps.db, validated.user, clientIp)) {
               socket.close(4403, 'IP not allowed');
+              return;
+            }
+            if (validated && twoFactorPendingFor(validated.user)) {
+              socket.close(4428, 'Two-factor setup required');
               return;
             }
             if (validated) {
