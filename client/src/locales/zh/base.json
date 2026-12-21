@@ -318,5 +318,60 @@
     "namePlaceholder": "数据表名称（例如：B2B 合同跟踪）...",
     "cancel": "取消",
     "submit": "创建数据表"
+  },
+  "grid": {
+    "sum": "合计 {{value}}",
+    "pick": "选择...",
+    "addLabel": "+ 标签",
+    "pickPerson": "选择人员...",
+    "publicForm": "公开表单",
+    "enterLink": "输入链接...",
+    "uploadLocal": "从本地上传",
+    "signatureAlt": "签名",
+    "sign": "签名",
+    "addLink": "+ 链接",
+    "resize": "拖动调整列宽",
+    "addField": "添加字段",
+    "peerEditing": "{{name}} 正在查看或编辑此记录",
+    "openRecord": "打开记录详情",
+    "deleteRecord": "删除记录",
+    "addRecord": "添加记录",
+    "recordCount": "{{count}} 条记录",
+    "menu": {
+      "edit": "编辑字段",
+      "description": "编辑字段描述",
+      "conditional": "条件着色",
+      "duplicate": "复制字段",
+      "hide": "隐藏字段",
+      "group": "添加到字段分组",
+      "insertLeft": "在左侧插入",
+      "insertRight": "在右侧插入",
+      "sortAsc": "升序排列",
+      "sortDesc": "降序排列",
+      "delete": "删除字段",
+      "remind": "{{name}} 变化时提醒",
+      "unfreeze": "取消冻结列",
+      "freeze": "冻结至此字段",
+      "groupBy": "按 {{name}} 分组",
+      "filterBy": "按 {{name}} 筛选"
+    },
+    "editor": {
+      "clear": "清除选择",
+      "clearPeople": "清除人员",
+      "link": "链接",
+      "linkText": "显示文字",
+      "linkName": "链接名称...",
+      "pickRecord": "选择关联记录",
+      "noRecords": "目标表中暂无记录"
+    },
+    "common": {
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "signature": {
+      "title": "签名确认",
+      "clear": "清除签名",
+      "save": "保存签名"
+    }
   }
 }

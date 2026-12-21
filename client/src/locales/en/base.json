@@ -318,5 +318,60 @@
     "namePlaceholder": "Table name (e.g. B2B Contract Tracker)...",
     "cancel": "Cancel",
     "submit": "Create Table"
+  },
+  "grid": {
+    "sum": "Total {{value}}",
+    "pick": "Choose...",
+    "addLabel": "+ Label",
+    "pickPerson": "Choose people...",
+    "publicForm": "Public form",
+    "enterLink": "Enter link...",
+    "uploadLocal": "Upload from computer",
+    "signatureAlt": "Signature",
+    "sign": "Sign",
+    "addLink": "+ Link",
+    "resize": "Drag to resize the column",
+    "addField": "Add field",
+    "peerEditing": "{{name}} is viewing or editing this record",
+    "openRecord": "Open record",
+    "deleteRecord": "Delete record",
+    "addRecord": "Add record",
+    "recordCount": "{{count}} records",
+    "menu": {
+      "edit": "Edit field",
+      "description": "Edit field description",
+      "conditional": "Conditional colors",
+      "duplicate": "Duplicate field",
+      "hide": "Hide field",
+      "group": "Add to field group",
+      "insertLeft": "Insert left",
+      "insertRight": "Insert right",
+      "sortAsc": "Sort A to Z",
+      "sortDesc": "Sort Z to A",
+      "delete": "Delete field",
+      "remind": "Notify when {{name}} changes",
+      "unfreeze": "Unfreeze columns",
+      "freeze": "Freeze up to this field",
+      "groupBy": "Group by {{name}}",
+      "filterBy": "Filter by {{name}}"
+    },
+    "editor": {
+      "clear": "Clear selection",
+      "clearPeople": "Clear people",
+      "link": "Link",
+      "linkText": "Display text",
+      "linkName": "Link name...",
+      "pickRecord": "Choose linked record",
+      "noRecords": "No records in the target table"
+    },
+    "common": {
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "signature": {
+      "title": "Sign to confirm",
+      "clear": "Clear signature",
+      "save": "Save signature"
+    }
   }
 }

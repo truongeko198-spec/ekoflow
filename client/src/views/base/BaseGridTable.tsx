@@ -42,6 +42,7 @@ import type { CollabPeer } from '../../hooks/useCollabRoom';
 import { getPillStyle } from './baseFieldMeta';
 import { evaluateBaseFormulaClient } from './baseFormulaEval';
 import { FieldTypeIcon } from './FieldConfigPopover';
+import { useTranslation } from 'react-i18next';
 
 export interface BaseGridTableProps {
   fields: BaseField[];
@@ -122,6 +123,7 @@ export function BaseGridTable({
   onQuickRemindFieldChange,
   onResizeField,
 }: BaseGridTableProps) {
+  const { t } = useTranslation('base');
   const [activeEditor, setActiveEditor] = useState<ActiveEditor | null>(null);
   const [colMenu, setColMenu] = useState<ColMenuState | null>(null);
   const [signatureTarget, setSignatureTarget] = useState<{ recordId: string; fieldId: string; current?: string } | null>(null);
@@ -326,10 +328,10 @@ export function BaseGridTable({
     for (const f of visibleFields) {
       if (f.type === 'currency_vnd') {
         const sum = records.reduce((acc, r) => acc + (Number(r.values[f.id]) || 0), 0);
-        map[f.id] = sum > 0 ? `Tổng ${formatVnd(sum)}` : '';
+        map[f.id] = sum > 0 ? t('grid.sum', { value: formatVnd(sum) }) : '';
       } else if (f.type === 'number') {
         const sum = records.reduce((acc, r) => acc + (Number(r.values[f.id]) || 0), 0);
-        map[f.id] = sum > 0 ? `Tổng ${formatNumber(sum)}` : '';
+        map[f.id] = sum > 0 ? t('grid.sum', { value: formatNumber(sum) }) : '';
       } else if (f.type === 'progress') {
         const vals = records.map((r) => Number(r.values[f.id])).filter((n) => !Number.isNaN(n));
         if (vals.length > 0) {
@@ -348,7 +350,7 @@ export function BaseGridTable({
     switch (field.type) {
       case 'single_select': {
         if (!val) {
-          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">Chọn...</span>;
+          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">{t('grid.pick')}</span>;
         }
         const pill = getPillStyle(String(val));
         return (
@@ -361,7 +363,7 @@ export function BaseGridTable({
       case 'multi_select': {
         const list = Array.isArray(val) ? val : val ? [String(val)] : [];
         if (list.length === 0) {
-          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">+ Nhãn</span>;
+          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">{t('grid.addLabel')}</span>;
         }
         return (
           <div className="flex items-center gap-1 overflow-hidden">
@@ -383,7 +385,7 @@ export function BaseGridTable({
       case 'person': {
         const u = val ? getUser(String(val)) : undefined;
         if (!u) {
-          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">Chọn người...</span>;
+          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">{t('grid.pickPerson')}</span>;
         }
         return (
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--bg-surface-2)]/90 text-[var(--text-primary)] text-[12px] max-w-full">
@@ -403,7 +405,7 @@ export function BaseGridTable({
         const uid = String(val || (field.type === 'created_by' ? rec.created_by : rec.updated_by || rec.created_by) || '');
         const u = uid ? getUser(uid) : undefined;
         if (uid === 'public_form') {
-          return <span className="text-[12px] text-[var(--text-secondary)] truncate">Biểu mẫu công khai</span>;
+          return <span className="text-[12px] text-[var(--text-secondary)] truncate">{t('grid.publicForm')}</span>;
         }
         return u ? (
           <div className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)] truncate">
@@ -646,7 +648,7 @@ export function BaseGridTable({
         const urlStr = typeof val === 'object' && val ? val.url : typeof val === 'string' ? val : '';
         const textStr = typeof val === 'object' && val ? val.text || val.url : typeof val === 'string' ? val : '';
         if (!urlStr && !textStr) {
-          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">Nhập link...</span>;
+          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">{t('grid.enterLink')}</span>;
         }
         return (
           <div className="flex items-center justify-between gap-1 w-full min-w-0">
@@ -694,7 +696,7 @@ export function BaseGridTable({
                 triggerAttachmentUpload(rec.id, field.id, files);
               }}
               className="ml-auto p-1 rounded hover:bg-[var(--bg-surface-2)] text-[var(--text-muted)] hover:text-[#0052FF] opacity-80 group-hover/cell:opacity-100 shrink-0"
-              title="Tải tệp cục bộ"
+              title={t('grid.uploadLocal')}
             >
               {isUploading ? <span className="text-[10px]">...</span> : <Upload className="w-3 h-3" />}
             </button>
@@ -713,10 +715,10 @@ export function BaseGridTable({
             className="w-full h-full flex items-center gap-1.5 text-left"
           >
             {typeof val === 'string' && val.startsWith('data:image') ? (
-              <img src={val} alt="Chữ ký" className="h-6 max-w-[110px] object-contain" />
+              <img src={val} alt={t('grid.signatureAlt')} className="h-6 max-w-[110px] object-contain" />
             ) : (
               <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[#0052FF]">
-                <PenTool className="w-3 h-3" /> Ký tên
+                <PenTool className="w-3 h-3" /> {t('grid.sign')}
               </span>
             )}
           </button>
@@ -727,7 +729,7 @@ export function BaseGridTable({
         const ids: string[] = Array.isArray(val) ? val : [];
         const candidates = field.linkedTableId ? linkedRecordsByTable[field.linkedTableId] || [] : [];
         if (ids.length === 0) {
-          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">+ Liên kết</span>;
+          return <span className="text-slate-300 opacity-0 group-hover/cell:opacity-100 text-[11px]">{t('grid.addLink')}</span>;
         }
         return (
           <div className="flex items-center gap-1 overflow-hidden">
@@ -925,7 +927,7 @@ export function BaseGridTable({
                       onMouseDown={(e) => handleStartResize(e, field)}
                       onClick={(e) => e.stopPropagation()}
                       className="absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#0052FF]/70 transition-colors"
-                      title="Kéo để thay đổi độ rộng cột"
+                      title={t('grid.resize')}
                     />
                   </th>
                 );
@@ -946,7 +948,7 @@ export function BaseGridTable({
                     onOpenAddField((e.currentTarget as HTMLElement).getBoundingClientRect());
                   }}
                   className="w-7 h-7 mx-auto rounded-md flex items-center justify-center text-[var(--text-muted)] hover:text-[#0052FF] hover:bg-[var(--accent-soft)] transition-colors cursor-pointer"
-                  title="Thêm trường mới"
+                  title={t('grid.addField')}
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -969,7 +971,7 @@ export function BaseGridTable({
                     key={rec.id}
                     onMouseDown={() => onFocusRecord?.(rec)}
                     style={activePeer ? { boxShadow: `inset 3px 0 0 ${activePeer.color}` } : undefined}
-                    title={activePeer ? `${activePeer.name} đang xem/chỉnh bản ghi này` : undefined}
+                    title={activePeer ? t('grid.peerEditing', { name: activePeer.name }) : undefined}
                     className={`group/row ${rowHeightClass} ${bg || 'bg-[var(--bg-surface-1)] hover:bg-[var(--accent-soft)]/30'} transition-colors`}
                   >
                       <td
@@ -996,7 +998,7 @@ export function BaseGridTable({
                             onOpenRecordDrawer(rec);
                           }}
                           className="w-full h-full flex items-center justify-center hover:text-[#0052FF] cursor-pointer"
-                          title="Mở chi tiết bản ghi"
+                          title={t('grid.openRecord')}
                         >
                           <span className="group-hover/row:hidden">{rowIdx + 1}</span>
                           <Maximize2 className="w-3 h-3 hidden group-hover/row:inline" />
@@ -1053,7 +1055,7 @@ export function BaseGridTable({
                             onDeleteRecord(rec.id);
                           }}
                           className="p-1 rounded text-slate-300 hover:text-red-500 opacity-0 group-hover/row:opacity-100 transition-opacity cursor-pointer"
-                          title="Xóa bản ghi"
+                          title={t('grid.deleteRecord')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1110,7 +1112,7 @@ export function BaseGridTable({
                 style={{ width: 36, minWidth: 36, maxWidth: 36 }}
                 onClick={onAddRecordInline}
                 className="sticky left-[36px] z-10 bg-[var(--bg-surface-1)] border-r border-b border-[var(--border-hairline)] text-center text-[var(--text-muted)] hover:text-[#0052FF] cursor-pointer"
-                title="Thêm bản ghi mới"
+                title={t('grid.addRecord')}
               >
                 <Plus className="w-3.5 h-3.5 mx-auto" />
               </td>
@@ -1120,7 +1122,7 @@ export function BaseGridTable({
                   onClick={onAddRecordInline}
                   className="text-xs text-[var(--text-muted)] hover:text-[#0052FF] font-medium flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Thêm bản ghi mới</span>
+                  <span>{t('grid.addRecord')}</span>
                 </button>
               </td>
             </tr>
@@ -1138,7 +1140,7 @@ export function BaseGridTable({
               </td>
               {visibleFields.map((field, idx) => {
                 const isFrozen = idx < frozenCount;
-                const summaryText = idx === 0 && !summaryByField[field.id] ? `${records.length} bản ghi` : summaryByField[field.id] || '';
+                const summaryText = idx === 0 && !summaryByField[field.id] ? t('grid.recordCount', { count: records.length }) : summaryByField[field.id] || '';
                 return (
                   <td
                     key={field.id}
@@ -1147,7 +1149,7 @@ export function BaseGridTable({
                       isFrozen ? 'sticky z-30' : ''
                     } ${field.type === 'currency_vnd' || field.type === 'number' || field.type === 'progress' ? 'text-right font-medium text-[var(--text-secondary)]' : 'text-[var(--text-muted)]'}`}
                   >
-                    {idx === 0 && summaryByField[field.id] ? `${records.length} bản ghi · ${summaryText}` : summaryText}
+                    {idx === 0 && summaryByField[field.id] ? `${t('grid.recordCount', { count: records.length })} · ${summaryText}` : summaryText}
                   </td>
                 );
               })}
@@ -1190,7 +1192,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <Edit3 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Trường chỉnh sửa</span>
+            <span>{t('grid.menu.edit')}</span>
           </button>
 
           <button
@@ -1204,7 +1206,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <Info className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Mô tả trường Chỉnh sửa</span>
+            <span>{t('grid.menu.description')}</span>
           </button>
 
           <button
@@ -1217,7 +1219,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <PaintBucket className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Tô màu có điều kiện</span>
+            <span>{t('grid.menu.conditional')}</span>
           </button>
 
           <button
@@ -1230,7 +1232,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Trường trùng lặp</span>
+            <span>{t('grid.menu.duplicate')}</span>
           </button>
 
           <button
@@ -1243,7 +1245,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <EyeOff className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Ẩn các trường</span>
+            <span>{t('grid.menu.hide')}</span>
           </button>
 
           <div className="my-1 border-t border-[var(--border-hairline)]" />
@@ -1259,7 +1261,7 @@ export function BaseGridTable({
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <BellRing className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-              <span className="truncate">Nhắc khi {colMenu.field.name} thay đổi</span>
+              <span className="truncate">{t('grid.menu.remind', { name: colMenu.field.name })}</span>
             </span>
             <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-semibold shrink-0">
               New
@@ -1276,7 +1278,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <LayoutGrid className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Thêm trường vào nhóm</span>
+            <span>{t('grid.menu.group')}</span>
           </button>
 
           <div className="my-1 border-t border-[var(--border-hairline)]" />
@@ -1293,7 +1295,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Chèn sang trái</span>
+            <span>{t('grid.menu.insertLeft')}</span>
           </button>
 
           <button
@@ -1308,7 +1310,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Chèn sang phải</span>
+            <span>{t('grid.menu.insertRight')}</span>
           </button>
 
           <button
@@ -1322,7 +1324,7 @@ export function BaseGridTable({
           >
             <PanelLeft className="w-3.5 h-3.5 text-[var(--text-muted)]" />
             <span>
-              {frozenCount === colMenu.visibleIndex + 1 ? 'Bỏ đóng băng cột' : 'Đóng băng tới Trường này'}
+              {frozenCount === colMenu.visibleIndex + 1 ? t('grid.menu.unfreeze') : t('grid.menu.freeze')}
             </span>
           </button>
 
@@ -1338,7 +1340,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <ArrowDownAZ className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Sắp xếp từ A đến Z</span>
+            <span>{t('grid.menu.sortAsc')}</span>
           </button>
 
           <button
@@ -1351,7 +1353,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <ArrowUpZA className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span>Sắp xếp từ Z đến A</span>
+            <span>{t('grid.menu.sortDesc')}</span>
           </button>
 
           <div className="my-1 border-t border-[var(--border-hairline)]" />
@@ -1366,7 +1368,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <List className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span className="truncate">Nhóm theo {colMenu.field.name}</span>
+            <span className="truncate">{t('grid.menu.groupBy', { name: colMenu.field.name })}</span>
           </button>
 
           <button
@@ -1379,7 +1381,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-[var(--bg-surface-2)] flex items-center gap-2.5 text-left"
           >
             <Filter className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <span className="truncate">Lọc theo {colMenu.field.name}</span>
+            <span className="truncate">{t('grid.menu.filterBy', { name: colMenu.field.name })}</span>
           </button>
 
           <div className="my-1 border-t border-[var(--border-hairline)]" />
@@ -1396,7 +1398,7 @@ export function BaseGridTable({
             className="w-full px-3 py-1.5 hover:bg-red-50 text-red-600 disabled:opacity-40 flex items-center gap-2.5 text-left"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Xóa trường</span>
+            <span>{t('grid.menu.delete')}</span>
           </button>
         </div>
       )}
@@ -1433,6 +1435,7 @@ function FloatingCellEditor({
   onChange: (val: any) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation('base');
   const val = record.values[field.id];
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
@@ -1483,7 +1486,7 @@ function FloatingCellEditor({
             }}
             className="w-full px-2 py-1 rounded-lg hover:bg-[var(--bg-surface-2)] text-[var(--text-muted)] text-left"
           >
-            Xóa lựa chọn
+            {t('grid.editor.clear')}
           </button>
         )}
       </div>
@@ -1563,7 +1566,7 @@ function FloatingCellEditor({
             }}
             className="w-full px-2 py-1 rounded-lg hover:bg-[var(--bg-surface-2)] text-[var(--text-muted)] text-left"
           >
-            Bỏ chọn người
+            {t('grid.editor.clearPeople')}
           </button>
         )}
       </div>
@@ -1578,7 +1581,7 @@ function FloatingCellEditor({
         className="fixed z-50 w-64 bg-[var(--bg-surface-1)] border border-[var(--border-hairline)] rounded-xl shadow-xl p-3 space-y-2 text-xs"
       >
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-[var(--text-muted)]">Liên kết</label>
+          <label className="text-[11px] font-medium text-[var(--text-muted)]">{t('grid.editor.link')}</label>
           <input
             type="text"
             value={urlInput}
@@ -1589,18 +1592,18 @@ function FloatingCellEditor({
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[11px] font-medium text-[var(--text-muted)]">Văn bản hiển thị</label>
+          <label className="text-[11px] font-medium text-[var(--text-muted)]">{t('grid.editor.linkText')}</label>
           <input
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
-            placeholder="Tên liên kết..."
+            placeholder={t('grid.editor.linkName')}
             className="w-full px-2.5 py-1.5 border border-[var(--border-hairline)] rounded-lg focus:outline-none focus:border-[#0052FF]"
           />
         </div>
         <div className="flex justify-end gap-1.5 pt-1">
           <button type="button" onClick={onClose} className="px-2.5 py-1 rounded border border-[var(--border-hairline)] text-[var(--text-secondary)]">
-            Hủy
+            {t('grid.common.cancel')}
           </button>
           <button
             type="button"
@@ -1610,7 +1613,7 @@ function FloatingCellEditor({
             }}
             className="px-2.5 py-1 rounded bg-[#0052FF] text-white font-medium"
           >
-            Lưu
+            {t('grid.common.save')}
           </button>
         </div>
       </div>
@@ -1625,9 +1628,9 @@ function FloatingCellEditor({
         onClick={(e) => e.stopPropagation()}
         className="fixed z-50 w-64 max-h-64 overflow-y-auto bg-[var(--bg-surface-1)] border border-[var(--border-hairline)] rounded-xl shadow-xl p-2 space-y-1 text-xs"
       >
-        <div className="px-1.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]">Chọn bản ghi liên kết</div>
+        <div className="px-1.5 py-1 text-[11px] font-semibold text-[var(--text-muted)]">{t('grid.editor.pickRecord')}</div>
         {linkedCandidates.length === 0 ? (
-          <div className="px-2 py-3 text-[var(--text-muted)] text-center">Chưa có bản ghi ở bảng đích</div>
+          <div className="px-2 py-3 text-[var(--text-muted)] text-center">{t('grid.editor.noRecords')}</div>
         ) : (
           linkedCandidates.map((cand) => {
             const checked = selected.includes(cand.id);
@@ -1663,6 +1666,7 @@ function SignatureModal({
   onClose: () => void;
   onSave: (dataUrl: string) => void;
 }) {
+  const { t } = useTranslation('base');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
 
@@ -1698,7 +1702,7 @@ function SignatureModal({
     <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4" onClick={onClose}>
       <div className="w-full max-w-md bg-[var(--bg-surface-1)] rounded-2xl border border-[var(--border-hairline)] shadow-2xl p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Ký tên xác nhận</h3>
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">{t('grid.signature.title')}</h3>
           <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[var(--bg-surface-2)] text-[var(--text-muted)]">
             <X className="w-4 h-4" />
           </button>
@@ -1736,11 +1740,11 @@ function SignatureModal({
         />
         <div className="flex items-center justify-between">
           <button type="button" onClick={clearCanvas} className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-surface-2)]">
-            Xóa chữ ký
+            {t('grid.signature.clear')}
           </button>
           <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)]">
-              Hủy
+              {t('grid.common.cancel')}
             </button>
             <button
               type="button"
@@ -1751,7 +1755,7 @@ function SignatureModal({
               }}
               className="px-3.5 py-1.5 rounded-lg bg-[#0052FF] text-white text-xs font-medium"
             >
-              Lưu chữ ký
+              {t('grid.signature.save')}
             </button>
           </div>
         </div>
