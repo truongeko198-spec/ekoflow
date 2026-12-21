@@ -323,5 +323,68 @@
     "childrenHeading": "Child tasks ({{count}})",
     "overall": "{{done}}/{{total}}",
     "overallTitle": "Progress across child tasks and checklist"
+  },
+  "table": {
+    "cols": {
+      "title": "Task title",
+      "owners": "Owners",
+      "start_date": "Start",
+      "due_date": "Due date",
+      "lists": "Lists",
+      "status": "Status",
+      "priority": "Priority",
+      "creator": "Creator",
+      "estimate": "Hours / estimate"
+    },
+    "groups": {
+      "none": "Ungrouped",
+      "other": "Other",
+      "unassigned": "Unassigned",
+      "noDue": "No due date",
+      "overdue": "Overdue",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "noList": "No list"
+    },
+    "filters": {
+      "title": "Filters",
+      "advanced": "Advanced filters",
+      "reset": "Reset",
+      "overdueOnly": "Only overdue tasks"
+    },
+    "sort": {
+      "position": "Kanban order",
+      "due": "Due date",
+      "priority": "Priority",
+      "title": "Title",
+      "created": "Created",
+      "toggle": "Reverse sort order"
+    },
+    "group": {
+      "none": "No grouping",
+      "status": "Group by status",
+      "assignee": "Group by owner",
+      "due": "Group by due date",
+      "list": "Group by list",
+      "section": "Sections in list"
+    },
+    "subtasksShown": "Subtasks shown",
+    "subtasksHidden": "Subtasks hidden",
+    "columns": "Columns ({{count}})",
+    "columnsTitle": "Choose columns",
+    "sectionPlaceholder": "+ New section name...",
+    "addSection": "Add section",
+    "selected": "{{count}} tasks selected",
+    "deleteSelected": "Delete selected",
+    "clearSelection": "Clear selection",
+    "task": "Task",
+    "hours": "Hours",
+    "collapseSubtasks": "Collapse subtasks",
+    "expandSubtasks": "Expand subtasks",
+    "parent": "↳ Part of: {{title}}",
+    "editTitleHint": "Double-click to edit the title",
+    "appliedLists": "Lists",
+    "subDone": "Done",
+    "subOpen": "Open"
   }
 }

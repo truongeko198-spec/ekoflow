@@ -18,6 +18,7 @@ import {
 import { TaskMemberPickerPopover } from './TaskMemberPickerPopover';
 import type { TaskItem, TaskList, TaskViewPrefs, User } from '../../types';
 import { taskProgress } from '../../utils/taskProgress';
+import { useTranslation } from 'react-i18next';
 
 export interface LarkTaskTableProps {
   tasks: TaskItem[];
@@ -48,15 +49,15 @@ export interface LarkTaskTableProps {
 }
 
 const ALL_COLUMNS = [
-  { id: 'title', label: 'Tiêu đề công việc', required: true },
-  { id: 'owners', label: 'Chủ sở hữu' },
-  { id: 'start_date', label: 'Bắt đầu' },
-  { id: 'due_date', label: 'Ngày đến hạn' },
-  { id: 'lists', label: 'Danh sách' },
-  { id: 'status', label: 'Trạng thái' },
-  { id: 'priority', label: 'Ưu tiên' },
-  { id: 'creator', label: 'Người tạo' },
-  { id: 'estimate', label: 'Giờ làm / Ước tính' },
+  { id: 'title', labelKey: 'cols.title', required: true },
+  { id: 'owners', labelKey: 'cols.owners' },
+  { id: 'start_date', labelKey: 'cols.start_date' },
+  { id: 'due_date', labelKey: 'cols.due_date' },
+  { id: 'lists', labelKey: 'cols.lists' },
+  { id: 'status', labelKey: 'cols.status' },
+  { id: 'priority', labelKey: 'cols.priority' },
+  { id: 'creator', labelKey: 'cols.creator' },
+  { id: 'estimate', labelKey: 'cols.estimate' },
 ];
 
 const DEFAULT_VISIBLE_COLS = ['title', 'owners', 'start_date', 'due_date', 'lists', 'status', 'priority', 'creator'];
@@ -70,11 +71,11 @@ const PRIORITY_STYLE: Record<string, string> = {
 
 const PRIORITY_ORDER: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 
-const STATUS_OPTIONS: { id: TaskItem['status']; label: string }[] = [
-  { id: 'todo', label: 'Cần làm' },
-  { id: 'in_progress', label: 'Đang làm' },
-  { id: 'review', label: 'Chờ duyệt' },
-  { id: 'done', label: 'Hoàn thành' },
+const STATUS_OPTIONS: { id: TaskItem['status']; labelKey: string }[] = [
+  { id: 'todo', labelKey: 'status.todo' },
+  { id: 'in_progress', labelKey: 'status.inProgress' },
+  { id: 'review', labelKey: 'status.review' },
+  { id: 'done', labelKey: 'status.done' },
 ];
 
 export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
@@ -104,6 +105,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
   justCompletedId,
   getUser,
 }) => {
+  const { t: tr } = useTranslation('tasks');
   const [filterOpen, setFilterOpen] = useState(false);
   const [colOpen, setColOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
@@ -175,7 +177,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
         return !secId || !(activeList.sections || []).some((s) => s.id === secId);
       });
       if (ungrouped.length > 0 || result.length === 0) {
-        result.push({ key: 'sec:none', label: 'Chưa phân nhóm', sectionId: null, items: ungrouped });
+        result.push({ key: 'sec:none', label: tr('table.groups.none'), sectionId: null, items: ungrouped });
       }
       return result;
     }
@@ -187,33 +189,34 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
     const bucket = new Map<string, { label: string; items: TaskItem[] }>();
     for (const t of tableRows) {
       let k = 'other';
-      let label = 'Khác';
+      let label = tr('table.groups.other');
       if (groupBy === 'status') {
         const norm = (t.status as string) === 'doing' ? 'in_progress' : t.status;
         k = norm;
-        label = STATUS_OPTIONS.find((s) => s.id === norm)?.label || t.status;
+        const opt = STATUS_OPTIONS.find((s) => s.id === norm);
+        label = opt ? tr(opt.labelKey) : t.status;
       } else if (groupBy === 'assignee') {
         const uid = t.assignee_ids?.[0] || t.assignee_id || 'unassigned';
         k = uid;
-        label = uid === 'unassigned' ? 'Chưa phân công' : getUser(uid)?.name || uid;
+        label = uid === 'unassigned' ? tr('table.groups.unassigned') : getUser(uid)?.name || uid;
       } else if (groupBy === 'due_date') {
         if (!t.due_date) {
           k = 'no_due';
-          label = 'Chưa có hạn';
+          label = tr('table.groups.noDue');
         } else if (t.due_date < todayIso && t.status !== 'done') {
           k = 'overdue';
-          label = 'Quá hạn';
+          label = tr('table.groups.overdue');
         } else if (t.due_date === todayIso) {
           k = 'today';
-          label = 'Hôm nay';
+          label = tr('table.groups.today');
         } else {
           k = 'upcoming';
-          label = 'Sắp tới';
+          label = tr('table.groups.upcoming');
         }
       } else if (groupBy === 'list') {
         const firstList = t.lists?.[0];
         k = firstList?.list_id || 'no_list';
-        label = firstList?.list_name || 'Chưa gắn danh sách';
+        label = firstList?.list_name || tr('table.groups.noList');
       }
       if (!bucket.has(k)) bucket.set(k, { label, items: [] });
       bucket.get(k)!.items.push(t);
@@ -243,7 +246,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
               style={activeFilterCount > 0 ? undefined : { borderColor: 'var(--border-subtle)' }}
             >
               <Filter className="w-3.5 h-3.5" />
-              <span>Bộ lọc{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+              <span>{tr('table.filters.title')}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
             </button>
             {filterOpen && (
               <div
@@ -251,7 +254,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                 className="studio-popover absolute left-0 top-full mt-1 z-40 w-72 rounded-xl p-3 space-y-3 text-xs shadow-xl"
               >
                 <div className="flex items-center justify-between font-bold">
-                  <span>Bộ lọc nhiều điều kiện</span>
+                  <span>{tr('table.filters.advanced')}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -261,11 +264,11 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                     }}
                     className="text-[11px] text-[#0052FF] hover:underline cursor-pointer"
                   >
-                    Đặt lại
+                    {tr('table.filters.reset')}
                   </button>
                 </div>
                 <div className="space-y-1">
-                  <div className="text-[10.5px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Trạng thái</div>
+                  <div className="text-[10.5px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>{tr('table.cols.status')}</div>
                   <div className="flex flex-wrap gap-1">
                     {STATUS_OPTIONS.map((st) => {
                       const on = statusFilter.includes(st.id);
@@ -281,18 +284,18 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                           }`}
                           style={on ? undefined : { borderColor: 'var(--border-subtle)' }}
                         >
-                          {st.label}
+                          {tr(st.labelKey)}
                         </button>
                       );
                     })}
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <div className="text-[10.5px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>Ưu tiên</div>
+                  <div className="text-[10.5px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>{tr('table.cols.priority')}</div>
                   <div className="flex flex-wrap gap-1">
                     {(['urgent', 'high', 'medium', 'low'] as const).map((p) => {
                       const on = priorityFilter.includes(p);
-                      const lbl = p === 'urgent' ? 'Khẩn cấp' : p === 'high' ? 'Cao' : p === 'medium' ? 'Trung bình' : 'Thấp';
+                      const lbl = tr(`priority.${p}`);
                       return (
                         <button
                           key={p}
@@ -316,7 +319,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                     onChange={(e) => setOverdueOnly(e.target.checked)}
                     className="accent-[#0052FF]"
                   />
-                  <span>Chỉ hiện công việc quá hạn</span>
+                  <span>{tr('table.filters.overdueOnly')}</span>
                 </label>
               </div>
             )}
@@ -330,17 +333,17 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
               onChange={(e) => onUpdatePrefs({ sortBy: e.target.value as any })}
               className="bg-transparent outline-none font-semibold cursor-pointer"
             >
-              <option value="position">Thứ tự Kanban</option>
-              <option value="due_date">Ngày đến hạn</option>
-              <option value="priority">Mức ưu tiên</option>
-              <option value="title">Tiêu đề</option>
-              <option value="created_at">Ngày tạo</option>
+              <option value="position">{tr('table.sort.position')}</option>
+              <option value="due_date">{tr('table.sort.due')}</option>
+              <option value="priority">{tr('table.sort.priority')}</option>
+              <option value="title">{tr('table.sort.title')}</option>
+              <option value="created_at">{tr('table.sort.created')}</option>
             </select>
             <button
               type="button"
               onClick={() => onUpdatePrefs({ sortDir: sortDir === 'asc' ? 'desc' : 'asc' })}
               className="px-1 text-[10px] font-bold text-[#0052FF] cursor-pointer"
-              title="Đổi chiều sắp xếp"
+              title={tr('table.sort.toggle')}
             >
               {sortDir === 'asc' ? '↑' : '↓'}
             </button>
@@ -355,12 +358,12 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
               onChange={(e) => onUpdatePrefs({ groupBy: e.target.value as any })}
               className="bg-transparent outline-none font-semibold cursor-pointer"
             >
-              <option value="none">Không phân nhóm</option>
-              {activeList && <option value="section">Nhóm trong danh sách (Section)</option>}
-              <option value="status">Nhóm theo Trạng thái</option>
-              <option value="assignee">Nhóm theo Chủ sở hữu</option>
-              <option value="due_date">Nhóm theo Ngày đến hạn</option>
-              <option value="list">Nhóm theo Danh sách</option>
+              <option value="none">{tr('table.group.none')}</option>
+              {activeList && <option value="section">{tr('table.group.section')}</option>}
+              <option value="status">{tr('table.group.status')}</option>
+              <option value="assignee">{tr('table.group.assignee')}</option>
+              <option value="due_date">{tr('table.group.due')}</option>
+              <option value="list">{tr('table.group.list')}</option>
             </select>
           </div>
 
@@ -375,7 +378,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
             style={showSubtasks ? undefined : { borderColor: 'var(--border-subtle)' }}
           >
             <ListTree className="w-3.5 h-3.5" />
-            <span>{showSubtasks ? 'Đang hiện tác vụ con' : 'Đang ẩn tác vụ con'}</span>
+            <span>{showSubtasks ? tr('table.subtasksShown') : tr('table.subtasksHidden')}</span>
           </button>
 
           {/* Customize Columns */}
@@ -390,7 +393,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
               className="px-2.5 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-hover)] cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              <Columns className="w-3.5 h-3.5" /> Cột ({visibleCols.length})
+              <Columns className="w-3.5 h-3.5" /> {tr('table.columns', { count: visibleCols.length })}
             </button>
             {colOpen && (
               <div
@@ -398,7 +401,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                 className="studio-popover absolute left-0 top-full mt-1 z-40 w-56 rounded-xl p-3 space-y-1.5 text-xs shadow-xl"
               >
                 <div className="font-bold pb-1 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  Tùy chỉnh cột hiển thị
+                  {tr('table.columnsTitle')}
                 </div>
                 {ALL_COLUMNS.map((c) => {
                   const checked = colSet.has(c.id);
@@ -416,7 +419,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                         }}
                         className="accent-[#0052FF]"
                       />
-                      <span>{c.label}</span>
+                      <span>{tr(`table.${c.labelKey}`)}</span>
                     </label>
                   );
                 })}
@@ -440,11 +443,11 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
               type="text"
               value={newSectionName}
               onChange={(e) => setNewSectionName(e.target.value)}
-              placeholder="+ Tên nhóm (Section) mới..."
+              placeholder={tr('table.sectionPlaceholder')}
               className="studio-input rounded-lg px-2.5 py-1 text-xs w-44"
             />
             <button type="submit" className="px-2.5 py-1 rounded-lg border text-xs font-semibold hover:bg-[var(--bg-hover)] cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
-              Thêm Section
+              {tr('table.addSection')}
             </button>
           </form>
         )}
@@ -453,21 +456,21 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
       {/* Bulk Bar */}
       {selectedTaskIds.length > 0 && canWrite && (
         <div data-testid="task-bulk-bar" className="studio-card rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-[#0052FF]">{selectedTaskIds.length} công việc đã chọn</span>
+          <span className="font-bold text-[#0052FF]">{tr('table.selected', { count: selectedTaskIds.length })}</span>
           <div className="flex items-center gap-1.5 flex-wrap">
             <button type="button" data-testid="task-bulk-doing-btn" onClick={() => onBulkAction('doing')} className="px-2.5 py-1 rounded-lg border font-semibold hover:bg-[var(--bg-hover)] cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
-              Đang làm
+              {tr('status.inProgress')}
             </button>
             <button type="button" data-testid="task-bulk-done-btn" onClick={() => onBulkAction('done')} className="px-2.5 py-1 rounded-lg bg-[#0E9F6E] text-white font-semibold hover:opacity-90 cursor-pointer">
-              Hoàn thành
+              {tr('status.done')}
             </button>
             {canDelete && (
               <button type="button" data-testid="task-bulk-delete-btn" onClick={() => onBulkAction('delete')} className="px-2.5 py-1 rounded-lg border text-[#DC2626] font-semibold hover:bg-red-500/10 cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
-                Xóa đã chọn
+                {tr('table.deleteSelected')}
               </button>
             )}
             <button type="button" onClick={onClearSelected} className="px-2 py-1 rounded-lg text-[11px] hover:bg-[var(--bg-hover)] cursor-pointer" style={{ color: 'var(--text-muted)' }}>
-              Bỏ chọn
+              {tr('table.clearSelection')}
             </button>
           </div>
         </div>
@@ -487,15 +490,15 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                   className="cursor-pointer"
                 />
               </th>
-              <th className="py-2.5 px-3 min-w-[260px]">Công việc</th>
-              {colSet.has('owners') && <th className="py-2.5 px-3 min-w-[140px]">Chủ sở hữu</th>}
-              {colSet.has('start_date') && <th className="py-2.5 px-3">Bắt đầu</th>}
-              {colSet.has('due_date') && <th className="py-2.5 px-3">Ngày đến hạn</th>}
-              {colSet.has('lists') && <th className="py-2.5 px-3 min-w-[150px]">Danh sách</th>}
-              {colSet.has('status') && <th className="py-2.5 px-3">Trạng thái</th>}
-              {colSet.has('priority') && <th className="py-2.5 px-3">Ưu tiên</th>}
-              {colSet.has('creator') && <th className="py-2.5 px-3">Người tạo</th>}
-              {colSet.has('estimate') && <th className="py-2.5 px-3">Giờ</th>}
+              <th className="py-2.5 px-3 min-w-[260px]">{tr('table.task')}</th>
+              {colSet.has('owners') && <th className="py-2.5 px-3 min-w-[140px]">{tr('table.cols.owners')}</th>}
+              {colSet.has('start_date') && <th className="py-2.5 px-3">{tr('table.cols.start_date')}</th>}
+              {colSet.has('due_date') && <th className="py-2.5 px-3">{tr('table.cols.due_date')}</th>}
+              {colSet.has('lists') && <th className="py-2.5 px-3 min-w-[150px]">{tr('table.cols.lists')}</th>}
+              {colSet.has('status') && <th className="py-2.5 px-3">{tr('table.cols.status')}</th>}
+              {colSet.has('priority') && <th className="py-2.5 px-3">{tr('table.cols.priority')}</th>}
+              {colSet.has('creator') && <th className="py-2.5 px-3">{tr('table.cols.creator')}</th>}
+              {colSet.has('estimate') && <th className="py-2.5 px-3">{tr('table.hours')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -567,7 +570,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                                   setExpandedTaskIds((prev) => ({ ...prev, [t.id]: !isExpanded }));
                                 }}
                                 className="mt-0.5 p-0.5 rounded hover:bg-[var(--bg-subtle)] cursor-pointer shrink-0"
-                                title={isExpanded ? 'Thu gọn tác vụ con' : 'Mở rộng tác vụ con'}
+                                title={isExpanded ? tr('table.collapseSubtasks') : tr('table.expandSubtasks')}
                               >
                                 {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                               </button>
@@ -601,7 +604,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                                   }}
                                   className="text-[10px] text-[#0052FF] hover:underline truncate"
                                 >
-                                  ↳ Thuộc: {parentTask.title}
+                                  {tr('table.parent', { title: parentTask.title })}
                                 </div>
                               )}
                               {editingTitleId === t.id ? (
@@ -633,7 +636,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                                       setEditingTitleId(t.id);
                                       setTitleEditVal(t.title);
                                     }}
-                                    title={canWrite ? 'Nháy đúp để sửa tiêu đề' : undefined}
+                                    title={canWrite ? tr('table.editTitleHint') : undefined}
                                     className={`font-bold ${t.status === 'done' ? 'line-through opacity-55' : ''}`}
                                   >
                                     {t.title}
@@ -690,7 +693,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                               currentUserId={currentUserId}
                               selectedIds={ownerIds}
                               onChange={(ids) => onPatchTask(t.id, { assignee_ids: ids })}
-                              title="Chủ sở hữu"
+                              title={tr('table.cols.owners')}
                             />
                           </td>
                         )}
@@ -754,7 +757,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                             {listPopoverTaskId === t.id && (
                               <div className="studio-popover absolute left-0 top-full mt-1 z-40 w-52 rounded-xl p-2.5 space-y-1 shadow-xl">
                                 <div className="text-[11px] font-bold pb-1 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                                  Danh sách áp dụng
+                                  {tr('table.appliedLists')}
                                 </div>
                                 {taskLists.map((l) => {
                                   const inList = taskListIds.has(l.id);
@@ -790,7 +793,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                             >
                               {STATUS_OPTIONS.map((c) => (
                                 <option key={c.id} value={c.id}>
-                                  {c.label}
+                                  {tr(c.labelKey)}
                                 </option>
                               ))}
                             </select>
@@ -813,10 +816,10 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                               onChange={(e) => onPatchTask(t.id, { priority: e.target.value })}
                               className={`rounded px-2 py-1 text-[10.5px] font-bold outline-none cursor-pointer ${PRIORITY_STYLE[t.priority] || ''}`}
                             >
-                              <option value="urgent">Khẩn cấp</option>
-                              <option value="high">Cao</option>
-                              <option value="medium">Trung bình</option>
-                              <option value="low">Thấp</option>
+                              <option value="urgent">{tr('priority.urgent')}</option>
+                              <option value="high">{tr('priority.high')}</option>
+                              <option value="medium">{tr('priority.medium')}</option>
+                              <option value="low">{tr('priority.low')}</option>
                             </select>
                           </td>
                         )}
@@ -869,7 +872,7 @@ export const LarkTaskTable: React.FC<LarkTaskTableProps> = ({
                           {colSet.has('start_date') && <td className="py-1.5 px-3">—</td>}
                           {colSet.has('due_date') && <td className="py-1.5 px-3 font-num">{sub.due_date || '—'}</td>}
                           {colSet.has('lists') && <td />}
-                          {colSet.has('status') && <td className="py-1.5 px-3">{sub.done ? 'Xong' : 'Chưa xong'}</td>}
+                          {colSet.has('status') && <td className="py-1.5 px-3">{sub.done ? tr('table.subDone') : tr('table.subOpen')}</td>}
                           {colSet.has('priority') && <td />}
                           {colSet.has('creator') && <td />}
                           {colSet.has('estimate') && <td />}

@@ -323,5 +323,68 @@
     "childrenHeading": "子任务（{{count}}）",
     "overall": "{{done}}/{{total}}",
     "overallTitle": "包含子任务和检查项的进度"
+  },
+  "table": {
+    "cols": {
+      "title": "任务标题",
+      "owners": "负责人",
+      "start_date": "开始",
+      "due_date": "截止日期",
+      "lists": "清单",
+      "status": "状态",
+      "priority": "优先级",
+      "creator": "创建人",
+      "estimate": "工时 / 预估"
+    },
+    "groups": {
+      "none": "未分组",
+      "other": "其他",
+      "unassigned": "未分配",
+      "noDue": "无截止日期",
+      "overdue": "已逾期",
+      "today": "今天",
+      "upcoming": "即将到期",
+      "noList": "未加入清单"
+    },
+    "filters": {
+      "title": "筛选",
+      "advanced": "多条件筛选",
+      "reset": "重置",
+      "overdueOnly": "仅显示逾期任务"
+    },
+    "sort": {
+      "position": "看板顺序",
+      "due": "截止日期",
+      "priority": "优先级",
+      "title": "标题",
+      "created": "创建日期",
+      "toggle": "切换排序方向"
+    },
+    "group": {
+      "none": "不分组",
+      "status": "按状态分组",
+      "assignee": "按负责人分组",
+      "due": "按截止日期分组",
+      "list": "按清单分组",
+      "section": "清单内分区"
+    },
+    "subtasksShown": "显示子任务",
+    "subtasksHidden": "隐藏子任务",
+    "columns": "列（{{count}}）",
+    "columnsTitle": "自定义显示列",
+    "sectionPlaceholder": "+ 新分区名称...",
+    "addSection": "添加分区",
+    "selected": "已选 {{count}} 个任务",
+    "deleteSelected": "删除所选",
+    "clearSelection": "取消选择",
+    "task": "任务",
+    "hours": "工时",
+    "collapseSubtasks": "收起子任务",
+    "expandSubtasks": "展开子任务",
+    "parent": "↳ 所属：{{title}}",
+    "editTitleHint": "双击编辑标题",
+    "appliedLists": "所属清单",
+    "subDone": "已完成",
+    "subOpen": "未完成"
   }
 }

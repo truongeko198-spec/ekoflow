@@ -1,0 +1,121 @@
+{
+  "apps": {
+    "approvals": {
+      "name": "General approvals",
+      "subtitle": "Requests, multi-step workflows and delegated approval"
+    },
+    "leave": {
+      "name": "Leave request",
+      "subtitle": "Send a leave or business trip request from a template"
+    },
+    "expense": {
+      "name": "Payment request",
+      "subtitle": "Advances, reimbursements and department budgets"
+    },
+    "attendance": {
+      "name": "Attendance & shifts",
+      "subtitle": "Check-in, shifts, timesheets, lateness and overtime"
+    },
+    "tasks": {
+      "name": "Tasks & projects",
+      "subtitle": "Kanban, Gantt, deadlines and time tracking"
+    },
+    "goals": {
+      "name": "OKR goals",
+      "subtitle": "Track key results and CRM sales"
+    },
+    "ekobot": {
+      "name": "EkoBot assistant",
+      "subtitle": "Quick reports, summaries and task suggestions"
+    },
+    "meetings": {
+      "name": "Video meetings",
+      "subtitle": "Online meetings, in-call chat and minutes"
+    },
+    "quickCall": {
+      "name": "Quick call",
+      "subtitle": "Start a meeting with the current channel"
+    },
+    "calendar": {
+      "name": "Calendar & rooms",
+      "subtitle": "Personal calendar, shared free time and tasks"
+    },
+    "notes": {
+      "name": "EkoDocs",
+      "subtitle": "Internal wiki, meeting minutes and block editing"
+    },
+    "sheets": {
+      "name": "EkoSheet",
+      "subtitle": "Formulas, charts and CSV import/export"
+    },
+    "base": {
+      "name": "Base database",
+      "subtitle": "Data tables with grid, Kanban and card views"
+    },
+    "cloud": {
+      "name": "EkoDrive storage",
+      "subtitle": "Store and share files in team folders"
+    },
+    "mail": {
+      "name": "EkoMail",
+      "subtitle": "Business email, filter rules and templates"
+    },
+    "contacts": {
+      "name": "Directory",
+      "subtitle": "Org chart, staff profiles and contacts"
+    },
+    "chat": {
+      "name": "EkoChat",
+      "subtitle": "Messages, threads and file sharing"
+    },
+    "home": {
+      "name": "Today",
+      "subtitle": "Overview of tasks, attendance and notices for the day"
+    },
+    "moments": {
+      "name": "Moments",
+      "subtitle": "Internal news, kudos and anonymous Q&A"
+    },
+    "lingo": {
+      "name": "EkoLingo glossary",
+      "subtitle": "Abbreviations and business terms explained in chat"
+    },
+    "admin": {
+      "name": "Administration",
+      "subtitle": "Members, permissions, departments and security"
+    }
+  },
+  "categories": {
+    "all": "All",
+    "recent": "Recently used",
+    "comms": "Communication & meetings",
+    "docs": "Office & documents",
+    "hr": "HR & attendance",
+    "finance": "Approvals & finance",
+    "okr": "Management & OKR",
+    "automation": "Automation"
+  },
+  "badges": {
+    "pending": "{{count}} pending",
+    "new": "{{count}} new"
+  },
+  "errors": {
+    "loadFavorites": "Could not load favorite apps",
+    "saveFavorites": "Could not update favorites"
+  },
+  "header": {
+    "title": "Workplace · {{org}}"
+  },
+  "search": "Search apps...",
+  "favorites": {
+    "done": "Done",
+    "customize": "Customize favorites",
+    "title": "Favorites ({{count}})",
+    "hint": "Click the star on any app below to pin it to Favorites.",
+    "unpin": "Unpin",
+    "remove": "Remove from favorites",
+    "add": "Pin to favorites"
+  },
+  "retry": "Retry",
+  "empty": "No apps match the current filter."
+}

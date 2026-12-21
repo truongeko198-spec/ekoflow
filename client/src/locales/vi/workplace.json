@@ -1,0 +1,121 @@
+{
+  "apps": {
+    "approvals": {
+      "name": "Phê duyệt chung",
+      "subtitle": "Tạo đề xuất, quy trình nhiều bước & ủy quyền duyệt"
+    },
+    "leave": {
+      "name": "Xin nghỉ phép",
+      "subtitle": "Gửi nhanh đơn nghỉ phép / công tác theo mẫu chuẩn"
+    },
+    "expense": {
+      "name": "Đề nghị thanh toán",
+      "subtitle": "Tạm ứng, hoàn chi & duyệt ngân sách phòng ban"
+    },
+    "attendance": {
+      "name": "Chấm công & Ca làm",
+      "subtitle": "Check-in, ca kíp, bảng công và đi muộn/OT"
+    },
+    "tasks": {
+      "name": "Nhiệm vụ & Dự án",
+      "subtitle": "Kanban, Gantt, Lịch Deadline và theo dõi giờ làm"
+    },
+    "goals": {
+      "name": "Mục tiêu OKR",
+      "subtitle": "Theo dõi chỉ số then chốt và doanh số CRM"
+    },
+    "ekobot": {
+      "name": "Trợ lý EkoBot",
+      "subtitle": "Tra cứu nhanh báo cáo, tổng hợp & gợi ý công việc"
+    },
+    "meetings": {
+      "name": "Phòng họp Video",
+      "subtitle": "Họp trực tuyến, chat trong cuộc gọi & ghi biên bản"
+    },
+    "quickCall": {
+      "name": "Gọi nhanh ngay",
+      "subtitle": "Mở phòng họp với cả kênh hiện tại"
+    },
+    "calendar": {
+      "name": "Lịch & Đặt phòng",
+      "subtitle": "Quản lý lịch cá nhân, tìm giờ rảnh chung & tạo việc"
+    },
+    "notes": {
+      "name": "Kho tài liệu EkoDocs",
+      "subtitle": "Wiki nội bộ, biên bản họp & chỉnh sửa khối nội dung"
+    },
+    "sheets": {
+      "name": "Bảng tính EkoSheet",
+      "subtitle": "Bảng tính công thức, biểu đồ & nhập xuất CSV"
+    },
+    "base": {
+      "name": "Cơ sở dữ liệu Base",
+      "subtitle": "Quản lý bảng dữ liệu đa góc nhìn Lưới, Kanban, Thẻ"
+    },
+    "cloud": {
+      "name": "Kho lưu trữ EkoDrive",
+      "subtitle": "Lưu trữ, chia sẻ tệp theo thư mục nhóm"
+    },
+    "mail": {
+      "name": "Hộp thư EkoMail",
+      "subtitle": "Email doanh nghiệp, quy tắc lọc tự động & mẫu thư"
+    },
+    "contacts": {
+      "name": "Danh bạ tổ chức",
+      "subtitle": "Sơ đồ phòng ban, hồ sơ nhân sự & liên hệ"
+    },
+    "chat": {
+      "name": "Tin nhắn EkoChat",
+      "subtitle": "Nhắn tin, luồng trao đổi & chia sẻ tệp"
+    },
+    "home": {
+      "name": "Bảng tin Hôm nay",
+      "subtitle": "Tổng quan công việc, chấm công và thông báo trong ngày"
+    },
+    "moments": {
+      "name": "Bảng tin Moments",
+      "subtitle": "Tin nội bộ, khen ngợi đồng đội & hỏi đáp ẩn danh"
+    },
+    "lingo": {
+      "name": "Từ điển EkoLingo",
+      "subtitle": "Từ viết tắt, thuật ngữ doanh nghiệp & giải nghĩa nhanh trên Chat"
+    },
+    "admin": {
+      "name": "Quản trị hệ thống",
+      "subtitle": "Quản lý thành viên, phân quyền, phòng ban & bảo mật"
+    }
+  },
+  "categories": {
+    "all": "Tất cả",
+    "recent": "Đã dùng gần đây",
+    "comms": "Giao tiếp & Họp",
+    "docs": "Văn phòng & Tài liệu",
+    "hr": "Nhân sự & Chấm công",
+    "finance": "Phê duyệt & Tài chính",
+    "okr": "Quản lý & OKR",
+    "automation": "Tự động hóa"
+  },
+  "badges": {
+    "pending": "{{count}} chờ",
+    "new": "{{count}} mới"
+  },
+  "errors": {
+    "loadFavorites": "Không tải được danh sách ứng dụng ưa thích",
+    "saveFavorites": "Không thể cập nhật danh sách ưa thích"
+  },
+  "header": {
+    "title": "Nơi làm việc · {{org}}"
+  },
+  "search": "Tìm ứng dụng...",
+  "favorites": {
+    "done": "Xong",
+    "customize": "Tùy chỉnh ưa thích",
+    "title": "Ưa thích ({{count}})",
+    "hint": "Nhấn biểu tượng ngôi sao trên bất kỳ ứng dụng nào bên dưới để ghim vào mục Ưa thích.",
+    "unpin": "Bỏ ghim",
+    "remove": "Bỏ khỏi Ưa thích",
+    "add": "Ghim vào Ưa thích"
+  },
+  "retry": "Thử lại",
+  "empty": "Không tìm thấy ứng dụng phù hợp với bộ lọc hiện tại."
+}
