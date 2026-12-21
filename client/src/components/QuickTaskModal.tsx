@@ -26,6 +26,7 @@ import {
   type TaskScheduleValue,
 } from './tasks/TaskSchedulePopover';
 import type { Channel, CloudFile, Subtask, TaskItem, TaskProject, User } from '../types';
+import { useTranslation } from 'react-i18next';
 
 export { vnTodayIso };
 
@@ -49,11 +50,11 @@ interface QuickTaskModalProps {
   onCreated?: (task: TaskItem) => void | Promise<void>;
 }
 
-const PRIORITY_OPTIONS: { value: TaskItem['priority']; label: string; badge: string }[] = [
-  { value: 'urgent', label: 'Khẩn cấp', badge: 'bg-red-500/12 text-[#DC2626]' },
-  { value: 'high', label: 'Cao', badge: 'bg-amber-500/12 text-[#D97706]' },
-  { value: 'medium', label: 'Trung bình', badge: 'bg-[#0052FF]/10 text-[#0052FF]' },
-  { value: 'low', label: 'Thấp', badge: 'bg-emerald-500/12 text-[#0F9D76]' },
+const PRIORITY_OPTIONS: { value: TaskItem['priority']; badge: string }[] = [
+  { value: 'urgent', badge: 'bg-red-500/12 text-[#DC2626]' },
+  { value: 'high', badge: 'bg-amber-500/12 text-[#D97706]' },
+  { value: 'medium', badge: 'bg-[#0052FF]/10 text-[#0052FF]' },
+  { value: 'low', badge: 'bg-emerald-500/12 text-[#0F9D76]' },
 ];
 
 function cyclePriority(cur?: Subtask['priority']): NonNullable<Subtask['priority']> {
@@ -81,6 +82,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
   initialSectionId = null,
   onCreated,
 }) => {
+  const { t } = useTranslation('tasks');
   const todayIso = useMemo(() => vnTodayIso(0), [open]);
   const tomorrowIso = useMemo(() => vnTodayIso(1), [open]);
 
@@ -273,7 +275,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
       await onCreated?.(created);
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Không thể tạo công việc, vui lòng thử lại.');
+      setError(err?.message || t('quick.createError'));
     } finally {
       setBusy(false);
     }
@@ -316,14 +318,14 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   handleSubmit();
                 }
               }}
-              placeholder="Nhấn Enter để thêm nhiệm vụ"
+              placeholder={t('quick.titlePlaceholder')}
               className="flex-1 bg-transparent outline-none text-base font-semibold py-1"
               style={{ color: 'var(--text-primary)' }}
             />
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={t('quick.close')}
               className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer shrink-0"
               style={{ color: 'var(--text-muted)' }}
             >
@@ -336,7 +338,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0052FF]/10 text-[#0052FF] text-[11px] font-semibold">
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>
-                  Đã tạo trong trò chuyện: #{channels.find((c) => c.id === defaultChannelId)?.name || 'EkoChat'}
+                  {t('quick.fromChat', { name: channels.find((c) => c.id === defaultChannelId)?.name || 'EkoChat' })}
                 </span>
               </div>
             )}
@@ -361,7 +363,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                         type="button"
                         onClick={() => setAssigneeIds((prev) => prev.filter((id) => id !== u.id))}
                         className="hover:text-[#DC2626] cursor-pointer ml-0.5"
-                        title="Bỏ khỏi danh sách chủ sở hữu"
+                        title={t('quick.removeOwner')}
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -381,7 +383,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
                 >
                   <UserPlus className="w-3 h-3" />
-                  <span>{selectedOwners.length === 0 ? 'Thêm chủ sở hữu' : 'Chủ sở hữu'}</span>
+                  <span>{selectedOwners.length === 0 ? t('quick.addOwner') : t('quick.owners')}</span>
                 </button>
 
                 {selectedOwners.length > 1 && (
@@ -393,7 +395,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                     }}
                   >
                     <Users className="w-3 h-3" />
-                    {completionMode === 'all' ? 'Tất cả phải xong' : '1 người xong là đạt'}
+                    {completionMode === 'all' ? t('quick.completeAll') : t('quick.completeAny')}
                   </span>
                 )}
 
@@ -404,7 +406,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   currentUserId={currentUserId}
                   selectedIds={assigneeIds}
                   onChange={(ids) => setAssigneeIds(ids)}
-                  title="Thêm chủ sở hữu"
+                  title={t('quick.addOwner')}
                   showCompletionMode
                   completionMode={completionMode}
                   onCompletionModeChange={setCompletionMode}
@@ -420,10 +422,10 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   onChange={(e) => setProjectId(e.target.value)}
                   className="bg-transparent outline-none text-xs font-medium cursor-pointer py-1 px-1 rounded hover:bg-[var(--bg-hover)]"
                   style={{ color: 'var(--text-secondary)' }}
-                  title="Dự án / Nhóm công việc"
+                  title={t('quick.project')}
                 >
                   {projects.length === 0 ? (
-                    <option value="proj-ekotech">Nhóm mặc định</option>
+                    <option value="proj-ekotech">{t('quick.defaultGroup')}</option>
                   ) : (
                     projects.map((p) => (
                       <option key={p.id} value={p.id} style={{ background: 'var(--bg-surface-1)', color: 'var(--text-primary)' }}>
@@ -438,11 +440,11 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskItem['priority'])}
                 className="ml-auto studio-input rounded-lg px-2 py-1 text-[11px] font-semibold cursor-pointer"
-                title="Độ ưu tiên"
+                title={t('quick.priority')}
               >
                 {PRIORITY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`priority.${opt.value}`)}
                   </option>
                 ))}
               </select>
@@ -471,7 +473,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                     : { background: 'var(--bg-surface-2)', borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }
                 }
               >
-                Hôm nay
+                {t('quick.today')}
               </button>
 
               <button
@@ -494,7 +496,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                     : { background: 'var(--bg-surface-2)', borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }
                 }
               >
-                Ngày mai
+                {t('quick.tomorrow')}
               </button>
 
               <div className="relative">
@@ -516,7 +518,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   <span>
                     {!isTodaySelected && !isTomorrowSelected
                       ? formatScheduleBadge(schedule)
-                      : 'Lịch, giờ & lặp lại'}
+                      : t('quick.schedule')}
                   </span>
                 </button>
 
@@ -549,7 +551,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   data-testid="quick-task-desc"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Nhập mô tả chi tiết, tiêu chí nghiệm thu..."
+                  placeholder={t('quick.descPlaceholder')}
                   className="studio-input w-full rounded-xl p-2.5 text-xs resize-none"
                 />
               ) : (
@@ -560,7 +562,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   style={{ color: 'var(--text-muted)' }}
                 >
                   <AlignLeft className="w-4 h-4" />
-                  <span>Thêm mô tả</span>
+                  <span>{t('quick.addDesc')}</span>
                 </button>
               )}
             </div>
@@ -626,9 +628,9 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                           )
                         }
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer shrink-0 ${priOpt.badge}`}
-                        title="Đổi độ ưu tiên tác vụ con"
+                        title={t('quick.subPriority')}
                       >
-                        {priOpt.label}
+                        {t(`priority.${priOpt.value}`)}
                       </button>
 
                       {/* Subtask Due Date */}
@@ -641,7 +643,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                           }}
                           className="p-1 rounded hover:bg-[var(--bg-hover)] text-[10.5px] font-num flex items-center gap-1 cursor-pointer"
                           style={{ color: sub.due_date ? '#0052FF' : 'var(--text-muted)' }}
-                          title="Đặt hạn tác vụ con"
+                          title={t('quick.subDue')}
                         >
                           <CalendarIcon className="w-3.5 h-3.5" />
                           {sub.due_date && <span>{formatScheduleBadge(sub)}</span>}
@@ -686,7 +688,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                             setActiveSubCalId(null);
                           }}
                           className="p-1 rounded hover:bg-[var(--bg-hover)] flex items-center gap-0.5 cursor-pointer"
-                          title="Thêm chủ sở hữu tác vụ con"
+                          title={t('quick.subAddOwner')}
                         >
                           {subOwners.length > 0 ? (
                             <span className="flex -space-x-1">
@@ -716,7 +718,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                               prev.map((x) => (x.id === sub.id ? { ...x, assignee_ids: ids } : x)),
                             )
                           }
-                          title="Chủ sở hữu tác vụ con"
+                          title={t('quick.subOwner')}
                         />
                       </div>
 
@@ -724,7 +726,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                         type="button"
                         onClick={() => setSubtasks((prev) => prev.filter((x) => x.id !== sub.id))}
                         className="p-0.5 text-[#DC2626] hover:opacity-75 cursor-pointer shrink-0"
-                        title="Xóa tác vụ con"
+                        title={t('quick.subDelete')}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -745,7 +747,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                         addSubtaskItem();
                       }
                     }}
-                    placeholder="Nhấn Enter để tạo tác vụ con..."
+                    placeholder={t('quick.subPlaceholder')}
                     className="studio-input flex-1 rounded-lg px-2.5 py-1.5 text-xs"
                   />
                   <button
@@ -754,7 +756,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                     className="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
                     style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                   >
-                    <Plus className="w-3.5 h-3.5" /> Thêm
+                    <Plus className="w-3.5 h-3.5" /> {t('quick.add')}
                   </button>
                 </div>
               </div>
@@ -787,7 +789,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
             {(followerIds.length > 0 || estimateHours !== 2) && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 {followerIds.length > 0 && (
-                  <span style={{ color: 'var(--text-muted)' }}>Người theo dõi:</span>
+                  <span style={{ color: 'var(--text-muted)' }}>{t('quick.followersLabel')}</span>
                 )}
                 {followerIds.map((fid) => {
                   const u = userMap.get(fid);
@@ -810,7 +812,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   );
                 })}
                 <label className="ml-auto flex items-center gap-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                  <span>Ước tính:</span>
+                  <span>{t('quick.estimate')}</span>
                   <input
                     type="number"
                     min={1}
@@ -837,7 +839,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                 type="button"
                 data-testid="quick-task-subtasks-btn"
                 onClick={() => setShowSubtasks((v) => !v)}
-                title="Tác vụ con"
+                title={t('quick.subtasks')}
                 className="p-1.5 rounded-lg border cursor-pointer transition flex items-center gap-1 text-xs font-medium"
                 style={
                   showSubtasks || subtasks.length > 0
@@ -853,7 +855,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                 type="button"
                 data-testid="quick-task-attach-btn"
                 onClick={() => setCloudPickerOpen(true)}
-                title="Đính kèm tệp từ EkoDrive"
+                title={t('quick.attach')}
                 className="p-1.5 rounded-lg border cursor-pointer transition hover:bg-[var(--bg-hover)]"
                 style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
               >
@@ -875,7 +877,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   style={{ color: followerIds.length > 0 || followerPopoverOpen ? 'var(--accent)' : 'var(--text-secondary)' }}
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  <span>Người theo dõi{followerIds.length > 0 ? ` (${followerIds.length})` : ''}</span>
+                  <span>{t('quick.followers')}{followerIds.length > 0 ? ` (${followerIds.length})` : ''}</span>
                 </button>
 
                 <TaskMemberPickerPopover
@@ -885,7 +887,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                   currentUserId={currentUserId}
                   selectedIds={followerIds}
                   onChange={setFollowerIds}
-                  title="Thêm người theo dõi"
+                  title={t('quick.addFollower')}
                 />
               </div>
 
@@ -899,7 +901,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                       className="accent-[#0052FF] cursor-pointer"
                     />
                     <MessageSquare className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
-                    <span>Gửi tới:</span>
+                    <span>{t('quick.sendTo')}</span>
                   </label>
                   {postToChannel && (
                     <select
@@ -925,7 +927,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                 className="px-3.5 py-1.5 rounded-lg border text-xs font-semibold hover:bg-[var(--bg-hover)] cursor-pointer"
                 style={{ borderColor: 'var(--border-hairline)' }}
               >
-                Hủy
+                {t('quick.cancel')}
               </button>
               <button
                 type="submit"
@@ -933,7 +935,7 @@ export const QuickTaskModal: React.FC<QuickTaskModalProps> = ({
                 disabled={!title.trim() || busy}
                 className="studio-btn-primary px-4 py-1.5 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-45"
               >
-                {busy ? 'Đang tạo...' : 'Tạo'}
+                {busy ? t('quick.creating') : t('quick.create')}
               </button>
             </div>
           </div>
