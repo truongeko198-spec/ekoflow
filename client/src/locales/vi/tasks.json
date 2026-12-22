@@ -422,5 +422,17 @@
     "cancel": "Hủy",
     "creating": "Đang tạo...",
     "create": "Tạo"
+  },
+  "ganttView": {
+    "zoom": {
+      "day": "Ngày",
+      "week": "Tuần",
+      "month": "Tháng"
+    },
+    "today": "Hôm nay",
+    "tasks": "Công việc ({{count}})",
+    "barTitle": "{{title}} ({{start}} → {{due}}) · Kéo để đổi ngày",
+    "dragStart": "Kéo đổi ngày bắt đầu",
+    "dragDue": "Kéo đổi ngày đến hạn"
   }
 }

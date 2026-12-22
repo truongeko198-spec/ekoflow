@@ -297,5 +297,24 @@
     "subpage": "新建子页面",
     "delete": "删除文档",
     "templateLibrary": "EkoDocs 模板库"
+  },
+  "view": {
+    "touchFailed": "无法更新文档打开时间",
+    "noteCategory": "笔记",
+    "createFailed": "无法创建新文档",
+    "templateFailed": "无法从模板创建文档",
+    "imported": "已从 Word（.docx）导入“{{title}}”",
+    "importFailed": "无法导入 Word 文件（.docx）",
+    "subpageTitle": "子页面：{{title}}",
+    "doc": "文档",
+    "subpageFailed": "无法创建子页面",
+    "starFailed": "无法更新收藏状态",
+    "pinFailed": "无法更新置顶状态",
+    "deleted": "文档已删除",
+    "deleteFailed": "无法删除文档",
+    "shareMessage": "分享文档：{{title}}",
+    "untitled": "无标题文档",
+    "shared": "文档已分享到聊天",
+    "shareFailed": "无法将文档分享到聊天"
   }
 }

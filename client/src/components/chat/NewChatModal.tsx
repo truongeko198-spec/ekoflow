@@ -82,7 +82,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
                   mode === 'group' ? 'bg-[#0052FF] text-white' : ''
                 }`}
               >
-                <Users className="w-3.5 h-3.5" /> Tạo Nhóm mới
+                <Users className="w-3.5 h-3.5" /> {t('newChat.newGroup')}
               </button>
             )}
             <button
@@ -91,7 +91,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
                 mode === 'dm' ? 'bg-[#0052FF] text-white' : ''
               }`}
             >
-              <MessageSquare className="w-3.5 h-3.5" /> Nhắn tin 1-1
+              <MessageSquare className="w-3.5 h-3.5" /> {t('newChat.dm')}
             </button>
             <button
               onClick={() => setMode('friends')}
@@ -103,7 +103,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
               <UserPlus className="w-3.5 h-3.5" /> {t('contacts.tab')}
             </button>
           </div>
-          <button onClick={onClose} aria-label="Đóng" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+          <button onClick={onClose} aria-label={t('newChat.close')} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -122,21 +122,21 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               data-testid="new-group-name"
-              placeholder="Tên nhóm (VD: Team Launch Q1)"
+              placeholder={t('newChat.namePh')}
               className="studio-input w-full rounded-lg px-3 py-2 text-xs"
             />
             <input
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder="Mô tả mục tiêu nhóm..."
+              placeholder={t('newChat.descPh')}
               className="studio-input w-full rounded-lg px-3 py-2 text-xs"
             />
 
             <div className="grid grid-cols-3 gap-1.5">
               {([
-                ['private', 'Nhóm kín', Lock],
-                ['public', 'Công khai', Globe],
-                ['guest', 'Gồm CTV', Users],
+                ['private', t('newChat.visibility.private'), Lock],
+                ['public', t('newChat.visibility.public'), Globe],
+                ['guest', t('newChat.visibility.guest'), Users],
               ] as const).map(([v, label, Icon]) => (
                 <button
                   key={v}
@@ -153,7 +153,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
 
             <div>
               <div className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                Chọn thành viên ban đầu ({selectedIds.length} đã chọn)
+                {t('newChat.pickMembers', { count: selectedIds.length })}
               </div>
               <div className="max-h-40 overflow-y-auto space-y-1 border rounded-lg p-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 {colleagues
@@ -188,7 +188,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({
             </div>
 
             <button type="submit" disabled={busy} data-testid="create-group-submit" className="studio-btn-primary w-full rounded-lg py-2 text-xs cursor-pointer">
-              {busy ? 'Đang tạo nhóm...' : 'Tạo Nhóm'}
+              {busy ? t('newChat.creating') : t('newChat.create')}
             </button>
           </form>
         ) : (

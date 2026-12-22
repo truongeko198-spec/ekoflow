@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart3, RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, formatVnd } from '../../api';
 import { formatNumber } from '../../utils/fmt';
 import { SectionCard } from '../../components/ui';
@@ -36,6 +37,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
   fields,
   recordsCount,
 }) => {
+  const { t } = useTranslation('base');
   const [groupByFieldId, setGroupByFieldId] = useState<string>('');
   const [metricFieldId, setMetricFieldId] = useState<string>('');
   const [analytics, setAnalytics] = useState<BaseAnalyticsResponse | null>(null);
@@ -96,14 +98,14 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
           </div>
           <div className="min-w-0">
             <h3 className="text-sm font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-              Phân tích dữ liệu · {tableName}
+              {t('dashboard.title', { table: tableName })}
             </h3>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <label className="flex items-center gap-1.5">
-            <span style={{ color: 'var(--text-muted)' }}>Nhóm theo:</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('dashboard.groupBy')}</span>
             <select
               data-testid="base-dash-group-select"
               value={groupByFieldId || analytics?.group_field?.id || ''}
@@ -119,14 +121,14 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
           </label>
 
           <label className="flex items-center gap-1.5">
-            <span style={{ color: 'var(--text-muted)' }}>Chỉ số:</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('dashboard.metric')}</span>
             <select
               data-testid="base-dash-metric-select"
               value={metricFieldId || analytics?.metric_field?.id || ''}
               onChange={(e) => setMetricFieldId(e.target.value)}
               className="studio-input rounded-lg px-2.5 py-1.5 text-xs"
             >
-              <option value="">Đếm số bản ghi</option>
+              <option value="">{t('dashboard.countRecords')}</option>
               {numericFields.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
@@ -140,10 +142,10 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
             onClick={() => loadAnalytics()}
             className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer"
             style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
-            title="Làm mới số liệu"
+            title={t('dashboard.refreshTitle')}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Làm mới</span>
+            <span>{t('dashboard.refresh')}</span>
           </button>
         </div>
       </div>
@@ -155,7 +157,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
           style={{ background: 'var(--bg-surface-1)', borderColor: 'var(--border-hairline)' }}
         >
           <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-            Tổng bản ghi
+            {t('dashboard.totalRecords')}
           </div>
           <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
             {analytics?.total_records ?? recordsCount}
@@ -167,7 +169,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
           style={{ background: 'var(--bg-surface-1)', borderColor: 'var(--border-hairline)' }}
         >
           <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-            {selectedMetricField ? `Tổng ${selectedMetricField.name}` : 'Tổng lượt ghi nhận'}
+            {selectedMetricField ? t('dashboard.totalOf', { name: selectedMetricField.name }) : t('dashboard.totalEntries')}
           </div>
           <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--accent)' }}>
             {formatMetric(analytics?.total_metric ?? 0)}
@@ -179,7 +181,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
           style={{ background: 'var(--bg-surface-1)', borderColor: 'var(--border-hairline)' }}
         >
           <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-            Trung bình / bản ghi
+            {t('dashboard.average')}
           </div>
           <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
             {formatMetric(analytics?.avg_metric ?? 0)}
@@ -191,7 +193,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
           style={{ background: 'var(--bg-surface-1)', borderColor: 'var(--border-hairline)' }}
         >
           <div className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-            Số nhóm phân loại
+            {t('dashboard.groups')}
           </div>
           <div className="text-xl font-bold tabular-nums" style={{ color: 'var(--text-primary)' }}>
             {series.length}
@@ -203,11 +205,11 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         <div className="lg:col-span-3">
           <SectionCard
-            title={`Phân bổ theo ${analytics?.group_field?.name || 'Nhóm'}`}
+            title={t('dashboard.distribution', { name: analytics?.group_field?.name || t('dashboard.group') })}
           >
             {series.length === 0 ? (
               <div className="py-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-                Chưa có bản ghi nào để thống kê.
+                {t('dashboard.empty')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -222,7 +224,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
                           {item.label}
                         </span>
                         <span className="tabular-nums font-semibold shrink-0" style={{ color: 'var(--text-secondary)' }}>
-                          {formatMetric(metricVal)} ({item.count} dòng · {sharePct}%)
+                          {t('dashboard.rowStat', { value: formatMetric(metricVal), count: item.count, pct: sharePct })}
                         </span>
                       </div>
                       <div
@@ -244,7 +246,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
 
         <div className="lg:col-span-2">
           <SectionCard
-            title="Bảng tổng hợp chi tiết"
+            title={t('dashboard.summaryTitle')}
           >
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
@@ -253,9 +255,9 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
                     className="border-b text-[11px]"
                     style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-muted)' }}
                   >
-                    <th className="py-2 pr-2 font-semibold">Nhóm</th>
-                    <th className="py-2 px-2 font-semibold text-right">Số dòng</th>
-                    <th className="py-2 pl-2 font-semibold text-right">Tổng giá trị</th>
+                    <th className="py-2 pr-2 font-semibold">{t('dashboard.group')}</th>
+                    <th className="py-2 px-2 font-semibold text-right">{t('dashboard.rows')}</th>
+                    <th className="py-2 pl-2 font-semibold text-right">{t('dashboard.totalValue')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -279,7 +281,7 @@ export const BaseDashboardView: React.FC<BaseDashboardViewProps> = ({
                   {series.length === 0 && (
                     <tr>
                       <td colSpan={3} className="py-6 text-center" style={{ color: 'var(--text-muted)' }}>
-                        Không có dữ liệu
+                        {t('dashboard.noData')}
                       </td>
                     </tr>
                   )}

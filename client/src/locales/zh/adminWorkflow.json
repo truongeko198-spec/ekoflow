@@ -181,15 +181,42 @@
     "addMenu": {
       "approvalRouting": "审批与条件路由",
       "automation": "自动化",
-      "approver": { "label": "审批节点", "desc": "主管 / 负责人审批" },
-      "handler": { "label": "办理节点", "desc": "财务 / 行政执行办理" },
-      "conditionRouter": { "label": "条件分支", "desc": "按表单数据拆分审批路径" },
-      "cc": { "label": "抄送节点", "desc": "通知相关成员知悉进度" },
-      "actionChat": { "label": "发送消息卡片", "desc": "自动推送到 EkoChat 群聊" },
-      "actionTask": { "label": "自动创建任务 (EkoTask)", "desc": "发起或通过时自动指派任务" },
-      "actionBase": { "label": "写入 EkoBase 记录", "desc": "自动归档至多维表格数据表" },
-      "actionEmail": { "label": "发送通知邮件", "desc": "通过 EkoMail 自动发送确认邮件" },
-      "webhook": { "label": "触发外部 Webhook", "desc": "推送事件到外部 ERP / CRM 系统" }
+      "approver": {
+        "label": "审批节点",
+        "desc": "主管 / 负责人审批"
+      },
+      "handler": {
+        "label": "办理节点",
+        "desc": "财务 / 行政执行办理"
+      },
+      "conditionRouter": {
+        "label": "条件分支",
+        "desc": "按表单数据拆分审批路径"
+      },
+      "cc": {
+        "label": "抄送节点",
+        "desc": "通知相关成员知悉进度"
+      },
+      "actionChat": {
+        "label": "发送消息卡片",
+        "desc": "自动推送到 EkoChat 群聊"
+      },
+      "actionTask": {
+        "label": "自动创建任务 (EkoTask)",
+        "desc": "发起或通过时自动指派任务"
+      },
+      "actionBase": {
+        "label": "写入 EkoBase 记录",
+        "desc": "自动归档至多维表格数据表"
+      },
+      "actionEmail": {
+        "label": "发送通知邮件",
+        "desc": "通过 EkoMail 自动发送确认邮件"
+      },
+      "webhook": {
+        "label": "触发外部 Webhook",
+        "desc": "推送事件到外部 ERP / CRM 系统"
+      }
     }
   },
   "nodes": {
@@ -338,5 +365,21 @@
       "consecutive": "仅连续出现时自动合并去重",
       "all": "仅需审批一次，后续同审批人节点自动通过"
     }
+  },
+  "list": {
+    "updated": "流程已更新",
+    "created": "已创建新流程",
+    "title": "审批流程",
+    "create": "新建流程",
+    "on": "已启用",
+    "off": "已暂停",
+    "defaultGroup": "财务",
+    "branches": "{{count}} 个条件分支",
+    "defaultDescription": "内部审批流程",
+    "design": "设计流程",
+    "delete": "删除流程",
+    "deleteTitle": "删除审批流程",
+    "deleteBody": "删除流程“{{name}}”？已有申请会保留审批记录。",
+    "deleted": "流程已删除"
   }
 }

@@ -297,5 +297,24 @@
     "subpage": "Tạo trang con",
     "delete": "Xóa tài liệu",
     "templateLibrary": "Thư viện mẫu tài liệu EkoDocs"
+  },
+  "view": {
+    "touchFailed": "Không cập nhật được thời gian mở tài liệu",
+    "noteCategory": "Ghi chú",
+    "createFailed": "Không tạo được tài liệu mới",
+    "templateFailed": "Không tạo được tài liệu từ mẫu",
+    "imported": "Đã nhập “{{title}}” từ Word (.docx)",
+    "importFailed": "Không nhập được tệp Word (.docx)",
+    "subpageTitle": "Trang con: {{title}}",
+    "doc": "Tài liệu",
+    "subpageFailed": "Không tạo được trang con",
+    "starFailed": "Không cập nhật được trạng thái ưa thích",
+    "pinFailed": "Không cập nhật được trạng thái ghim",
+    "deleted": "Đã xóa tài liệu",
+    "deleteFailed": "Không xóa được tài liệu",
+    "shareMessage": "Chia sẻ tài liệu: {{title}}",
+    "untitled": "Tài liệu không có tiêu đề",
+    "shared": "Đã chia sẻ tài liệu vào kênh chat",
+    "shareFailed": "Không chia sẻ được tài liệu vào chat"
   }
 }

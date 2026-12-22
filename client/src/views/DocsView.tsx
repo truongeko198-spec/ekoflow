@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api, getServerBaseUrl } from '../api';
 import { loadDocsListCache, saveDocsListCache } from '../utils/offlineStore';
 import { DocsHubView } from './docs/DocsHubView';
@@ -41,6 +42,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
   pendingDocTarget = null,
   onConsumedDocTarget,
 }) => {
+  const { t } = useTranslation('docs');
   const [surface, setSurface] = useState<'hub' | 'editor'>('hub');
   const [cachedDocsFallback, setCachedDocsFallback] = useState<DocItem[]>([]);
   const effectiveDocs = docs.length > 0 ? docs : cachedDocsFallback;
@@ -88,7 +90,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
     setSurface('editor');
     if (canWrite && (typeof navigator === 'undefined' || navigator.onLine)) {
       api.patchDoc(id, { last_opened_at: new Date().toISOString() }).catch((err) => {
-        if (err?.status) flash(err?.message || 'Không cập nhật được thời gian mở tài liệu', 'err');
+        if (err?.status) flash(err?.message || t('view.touchFailed'), 'err');
       });
     }
   }
@@ -104,7 +106,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
       const created: any = await api.createDoc({
         title: opts?.title ?? '',
         emoji: '📄',
-        category: opts?.doc_type === 'wiki' ? 'SOP' : 'Ghi chú',
+        category: opts?.doc_type === 'wiki' ? 'SOP' : t('view.noteCategory'),
         doc_type: opts?.doc_type || 'note',
         location_space: opts?.location_space || 'drive',
         folder: opts?.doc_type === 'wiki' ? 'SOP' : 'Chung',
@@ -115,7 +117,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
       setFocusBlockId(null);
       setSurface('editor');
     } catch (err: any) {
-      flash(err?.message || 'Không tạo được tài liệu mới', 'err');
+      flash(err?.message || t('view.createFailed'), 'err');
     }
   }
 
@@ -135,7 +137,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
       setFocusBlockId(null);
       setSurface('editor');
     } catch (err: any) {
-      flash(err?.message || 'Không tạo được tài liệu từ mẫu', 'err');
+      flash(err?.message || t('view.templateFailed'), 'err');
     }
   }
 
@@ -146,9 +148,9 @@ export const DocsView: React.FC<DocsViewProps> = ({
       setActiveDocId(created.id);
       setFocusBlockId(null);
       setSurface('editor');
-      flash(`Đã nhập "${created.title || file.name}" từ Word (.docx)`);
+      flash(t('view.imported', { title: created.title || file.name }));
     } catch (err: any) {
-      flash(err?.message || 'Không nhập được tệp Word (.docx)', 'err');
+      flash(err?.message || t('view.importFailed'), 'err');
     }
   }
 
@@ -156,7 +158,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
     if (!canWrite) return;
     try {
       const created: any = await api.createDoc({
-        title: `Trang con — ${parent.title || 'Tài liệu'}`,
+        title: t('view.subpageTitle', { title: parent.title || t('view.doc') }),
         emoji: '📄',
         category: parent.category || 'SOP',
         doc_type: parent.doc_type || 'wiki',
@@ -169,7 +171,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
       setFocusBlockId(null);
       setSurface('editor');
     } catch (err: any) {
-      flash(err?.message || 'Không tạo được trang con', 'err');
+      flash(err?.message || t('view.subpageFailed'), 'err');
     }
   }
 
@@ -178,7 +180,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
     try {
       await api.patchDoc(doc.id, { starred: !doc.starred });
     } catch (err: any) {
-      flash(err?.message || 'Không cập nhật được trạng thái ưa thích', 'err');
+      flash(err?.message || t('view.starFailed'), 'err');
     }
   }
 
@@ -187,7 +189,7 @@ export const DocsView: React.FC<DocsViewProps> = ({
     try {
       await api.patchDoc(doc.id, { pinned: !doc.pinned });
     } catch (err: any) {
-      flash(err?.message || 'Không cập nhật được trạng thái ghim', 'err');
+      flash(err?.message || t('view.pinFailed'), 'err');
     }
   }
 
@@ -199,27 +201,27 @@ export const DocsView: React.FC<DocsViewProps> = ({
         setSurface('hub');
         setActiveDocId('');
       }
-      flash('Đã xóa tài liệu');
+      flash(t('view.deleted'));
     } catch (err: any) {
-      flash(err?.message || 'Không xóa được tài liệu', 'err');
+      flash(err?.message || t('view.deleteFailed'), 'err');
     }
   }
 
   async function handleShareToChat(doc: DocItem) {
     try {
       await api.sendMessage(activeChannelId, {
-        content: `Chia sẻ tài liệu: ${doc.title || 'Tài liệu không có tiêu đề'}`,
+        content: t('view.shareMessage', { title: doc.title || t('view.untitled') }),
         card_type: 'doc',
         card_payload: {
           docId: doc.id,
-          title: doc.title || 'Tài liệu không có tiêu đề',
+          title: doc.title || t('view.untitled'),
           emoji: doc.emoji,
           category: doc.category,
         },
       });
-      flash('Đã chia sẻ tài liệu vào kênh Chat');
+      flash(t('view.shared'));
     } catch (err: any) {
-      flash(err?.message || 'Không chia sẻ được tài liệu vào Chat', 'err');
+      flash(err?.message || t('view.shareFailed'), 'err');
     }
   }
 

@@ -726,5 +726,41 @@
     "otherOrg": "Nhóm thuộc công ty khác với công ty bạn đang mở. Sau khi vào, ứng dụng sẽ chuyển sang công ty đó.",
     "request": "Gửi yêu cầu tham gia",
     "join": "Vào nhóm"
+  },
+  "newChat": {
+    "newGroup": "Tạo nhóm mới",
+    "dm": "Nhắn tin 1-1",
+    "close": "Đóng",
+    "namePh": "Tên nhóm (VD: Team Launch Q1)",
+    "descPh": "Mô tả mục tiêu nhóm...",
+    "visibility": {
+      "private": "Nhóm kín",
+      "public": "Công khai",
+      "guest": "Gồm CTV"
+    },
+    "pickMembers": "Chọn thành viên ban đầu (đã chọn {{count}})",
+    "creating": "Đang tạo nhóm...",
+    "create": "Tạo nhóm"
+  },
+  "thread": {
+    "readFailed": "Không thể cập nhật trạng thái đã đọc của luồng",
+    "loadFailed": "Không thể tải luồng phản hồi",
+    "sendFailed": "Không thể gửi phản hồi trong luồng",
+    "title": "Luồng phản hồi",
+    "close": "Đóng luồng",
+    "loading": "Đang tải luồng thảo luận...",
+    "replies": "{{count}} phản hồi trong luồng",
+    "replyPh": "Trả lời trong luồng..."
+  },
+  "plusMenu": {
+    "media": "Hình ảnh và video",
+    "files": "Tập tin cục bộ",
+    "folder": "Thư mục cục bộ",
+    "event": "Sự kiện",
+    "contact": "Thẻ liên hệ",
+    "task": "Tác vụ",
+    "translateOn": "Dịch khi gõ (đang bật)",
+    "translate": "Dịch khi gõ",
+    "apps": "Ứng dụng phím tắt"
   }
 }

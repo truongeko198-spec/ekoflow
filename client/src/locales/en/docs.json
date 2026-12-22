@@ -297,5 +297,24 @@
     "subpage": "New subpage",
     "delete": "Delete document",
     "templateLibrary": "EkoDocs template library"
+  },
+  "view": {
+    "touchFailed": "Could not update the last opened time",
+    "noteCategory": "Notes",
+    "createFailed": "Could not create the document",
+    "templateFailed": "Could not create from the template",
+    "imported": "Imported “{{title}}” from Word (.docx)",
+    "importFailed": "Could not import the Word file (.docx)",
+    "subpageTitle": "Subpage: {{title}}",
+    "doc": "Document",
+    "subpageFailed": "Could not create the subpage",
+    "starFailed": "Could not update starred",
+    "pinFailed": "Could not update pin",
+    "deleted": "Document deleted",
+    "deleteFailed": "Could not delete the document",
+    "shareMessage": "Shared a document: {{title}}",
+    "untitled": "Untitled document",
+    "shared": "Document shared to chat",
+    "shareFailed": "Could not share the document to chat"
   }
 }

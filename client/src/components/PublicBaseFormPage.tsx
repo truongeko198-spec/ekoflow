@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, FileSpreadsheet } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 
 interface PublicBaseFormPageProps {
@@ -7,6 +8,7 @@ interface PublicBaseFormPageProps {
 }
 
 export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token }) => {
+  const { t } = useTranslation('base');
   const [formMeta, setFormMeta] = useState<{
     token: string;
     title: string;
@@ -27,7 +29,7 @@ export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token })
     api
       .getPublicBaseForm(token)
       .then((res) => setFormMeta(res))
-      .catch((err: unknown) => setErrorMsg(err instanceof Error ? err.message : 'Không tải được biểu mẫu'))
+      .catch((err: unknown) => setErrorMsg(err instanceof Error ? err.message : t('publicForm.loadFailed')))
       .finally(() => setLoading(false));
   }, [token]);
 
@@ -41,7 +43,7 @@ export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token })
       setSubmitted(true);
       setValues({});
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gửi biểu mẫu thất bại');
+      setErrorMsg(err instanceof Error ? err.message : t('publicForm.submitFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -52,11 +54,11 @@ export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token })
       <div className="w-full max-w-lg rounded-2xl border bg-[var(--bg-surface-1)] p-6 shadow-xl space-y-4" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2.5 text-[#0052FF]">
           <FileSpreadsheet className="w-5 h-5" />
-          <span className="text-xs font-extrabold uppercase tracking-wider">EkoBase · Biểu mẫu công khai</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider">{t('publicForm.badge')}</span>
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-xs text-[var(--text-muted)]">Đang tải biểu mẫu...</div>
+          <div className="py-10 text-center text-xs text-[var(--text-muted)]">{t('publicForm.loading')}</div>
         ) : errorMsg && !formMeta ? (
           <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 text-xs">
             {errorMsg}
@@ -64,14 +66,14 @@ export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token })
         ) : submitted ? (
           <div className="py-8 text-center space-y-3">
             <CheckCircle2 className="w-10 h-10 mx-auto text-[#0E9F6E]" />
-            <div className="text-base font-bold text-[var(--text-primary)]">Đã ghi nhận phản hồi!</div>
-            <p className="text-xs text-[var(--text-muted)]">Cảm ơn bạn đã điền thông tin vào {formMeta?.title}.</p>
+            <div className="text-base font-bold text-[var(--text-primary)]">{t('publicForm.thanksTitle')}</div>
+            <p className="text-xs text-[var(--text-muted)]">{t('publicForm.thanksBody', { title: formMeta?.title || '' })}</p>
             <button
               type="button"
               onClick={() => setSubmitted(false)}
               className="studio-btn-primary rounded-lg px-4 py-2 text-xs cursor-pointer"
             >
-              Gửi phản hồi khác
+              {t('publicForm.again')}
             </button>
           </div>
         ) : formMeta ? (
@@ -110,7 +112,7 @@ export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token })
                     onChange={(e) => setValues((p) => ({ ...p, [f.id]: e.target.value }))}
                     className="studio-input w-full rounded-lg px-3 py-2 text-xs"
                   >
-                    <option value="">Chọn...</option>
+                    <option value="">{t('publicForm.choose')}</option>
                     {(f.options || []).map((o: string) => (
                       <option key={o} value={o}>
                         {o}
@@ -124,7 +126,7 @@ export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token })
                       checked={Boolean(values[f.id])}
                       onChange={(e) => setValues((p) => ({ ...p, [f.id]: e.target.checked }))}
                     />
-                    <span>Có / Đồng ý</span>
+                    <span>{t('publicForm.yes')}</span>
                   </label>
                 ) : f.type === 'date' ? (
                   <input
@@ -155,7 +157,7 @@ export const PublicBaseFormPage: React.FC<PublicBaseFormPageProps> = ({ token })
               disabled={submitting}
               className="studio-btn-primary w-full rounded-lg py-2.5 text-xs font-bold cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Đang gửi...' : 'Gửi biểu mẫu'}
+              {submitting ? t('publicForm.submitting') : t('publicForm.submit')}
             </button>
           </form>
         ) : null}

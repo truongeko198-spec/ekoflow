@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Edit3, GitBranch, Plus, Trash2, Webhook } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import { ConfirmDialog, SectionCard, StatusBadge } from '../../components/ui';
 import { WorkflowDesignerModal, type WorkflowDesignerPayload } from './WorkflowDesignerModal';
@@ -11,6 +12,7 @@ interface AdminWorkflowsSectionProps {
 }
 
 export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ users, flash }) => {
+  const { t } = useTranslation('adminWorkflow');
   const [workflows, setWorkflows] = useState<any[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
@@ -42,10 +44,10 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
   async function handlePublish(payload: WorkflowDesignerPayload) {
     if (editing) {
       await api.updateWorkflowTemplate(editing.id, payload);
-      flash('Đã cập nhật quy trình');
+      flash(t('list.updated'));
     } else {
       await api.createWorkflowTemplate(payload);
-      flash('Đã tạo quy trình mới');
+      flash(t('list.created'));
     }
     await loadWorkflows();
   }
@@ -53,7 +55,7 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
   return (
     <div className="space-y-5">
       <SectionCard
-        title="Quy trình phê duyệt"
+        title={t('list.title')}
         headerRight={
           <button
             type="button"
@@ -61,7 +63,7 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
             onClick={openCreate}
             className="studio-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={2} /> Tạo quy trình mới
+            <Plus className="w-3.5 h-3.5" strokeWidth={2} /> {t('list.create')}
           </button>
         }
       >
@@ -80,10 +82,10 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
                   <div className="flex items-center gap-2 flex-wrap">
                     <GitBranch className="w-4 h-4 text-[var(--accent)]" strokeWidth={1.75} />
                     <span className="text-sm font-bold">{wf.name}</span>
-                    <StatusBadge tone={wf.active ? 'success' : 'neutral'} label={wf.active ? 'Đang bật' : 'Tạm tắt'} />
-                    <StatusBadge tone="accent" label={wf.group_name || 'Tài chính'} />
+                    <StatusBadge tone={wf.active ? 'success' : 'neutral'} label={wf.active ? t('list.on') : t('list.off')} />
+                    <StatusBadge tone="accent" label={wf.group_name || t('list.defaultGroup')} />
                     {Number(summary.branchCount || 0) > 0 && (
-                      <StatusBadge tone="neutral" label={`${summary.branchCount} nhánh điều kiện`} tabular />
+                      <StatusBadge tone="neutral" label={t('list.branches', { count: summary.branchCount })} tabular />
                     )}
                     {Number(summary.webhookCount || 0) > 0 && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/12 text-[#0F9D76] text-[10.5px] font-bold">
@@ -91,7 +93,7 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[var(--text-muted)]">{wf.description || 'Quy trình phê duyệt nội bộ'}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{wf.description || t('list.defaultDescription')}</p>
                   <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
                     {previewLabels.map((lbl: string, idx: number) => (
                       <span key={idx} className="px-2 py-0.5 rounded-md bg-[var(--bg-surface-1)] border border-[var(--border-hairline)]">
@@ -108,13 +110,13 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
                     onClick={() => openEdit(wf)}
                     className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-1)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold flex items-center gap-1 cursor-pointer"
                   >
-                    <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} /> Thiết kế luồng
+                    <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('list.design')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleting(wf)}
                     className="p-2 rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--danger)] cursor-pointer"
-                    aria-label="Xóa quy trình"
+                    aria-label={t('list.delete')}
                   >
                     <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </button>
@@ -137,14 +139,14 @@ export const AdminWorkflowsSection: React.FC<AdminWorkflowsSectionProps> = ({ us
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         tone="danger"
-        title="Xóa quy trình phê duyệt"
-        description={`Xóa quy trình "${deleting?.name || ''}"? Các phiếu cũ vẫn giữ nguyên lịch sử duyệt.`}
+        title={t('list.deleteTitle')}
+        description={t('list.deleteBody', { name: deleting?.name || '' })}
         onConfirm={async () => {
           if (!deleting) return;
           await api.deleteWorkflowTemplate(deleting.id);
           setDeleting(null);
           await loadWorkflows();
-          flash('Đã xóa quy trình');
+          flash(t('list.deleted'));
         }}
       />
     </div>

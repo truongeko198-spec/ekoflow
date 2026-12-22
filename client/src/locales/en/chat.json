@@ -732,5 +732,41 @@
     "otherOrg": "This group belongs to another company. After joining, the app switches to that company.",
     "request": "Request to join",
     "join": "Join group"
+  },
+  "newChat": {
+    "newGroup": "New group",
+    "dm": "Direct message",
+    "close": "Close",
+    "namePh": "Group name (e.g. Q1 launch team)",
+    "descPh": "Describe the group goal...",
+    "visibility": {
+      "private": "Private",
+      "public": "Public",
+      "guest": "With guests"
+    },
+    "pickMembers": "Choose initial members ({{count}} selected)",
+    "creating": "Creating group...",
+    "create": "Create group"
+  },
+  "thread": {
+    "readFailed": "Could not mark the thread as read",
+    "loadFailed": "Could not load the thread",
+    "sendFailed": "Could not send the reply",
+    "title": "Thread",
+    "close": "Close thread",
+    "loading": "Loading thread...",
+    "replies": "{{count}} replies",
+    "replyPh": "Reply in thread..."
+  },
+  "plusMenu": {
+    "media": "Photos and videos",
+    "files": "Local files",
+    "folder": "Local folder",
+    "event": "Event",
+    "contact": "Contact card",
+    "task": "Task",
+    "translateOn": "Translate while typing (on)",
+    "translate": "Translate while typing",
+    "apps": "Shortcut apps"
   }
 }

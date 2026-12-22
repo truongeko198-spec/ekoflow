@@ -190,5 +190,76 @@
       "slash": "/（在行首输入）"
     },
     "title": "EkoFlow 快捷键"
+  },
+  "entityLinks": {
+    "types": {
+      "task": "任务",
+      "approval": "审批",
+      "doc": "文档",
+      "base_record": "EkoBase",
+      "event": "会议",
+      "sheet": "表格",
+      "file": "EkoDrive"
+    },
+    "linkLabel": "{{type}} 链接",
+    "title": "跨模块链接（{{count}}）",
+    "close": "关闭",
+    "attach": "添加链接",
+    "searchPh": "搜索任务、文档、审批、EkoBase、日历...",
+    "noMatch": "未找到匹配项。",
+    "loading": "正在加载链接...",
+    "empty": "尚未链接到其他模块。",
+    "remove": "移除链接"
+  },
+  "fileEditor": {
+    "defaultNote": "更新内容",
+    "versionNote": "更新 v{{version}}",
+    "loadFailed": "无法加载文件内容",
+    "invalidJson": "JSON 无效：{{message}}",
+    "editNote": "编辑文件",
+    "saveFailed": "保存失败",
+    "editing": "正在编辑 v{{version}}",
+    "edit": "编辑",
+    "preview": "预览",
+    "close": "关闭编辑器",
+    "loading": "正在加载文件...",
+    "notePh": "新版本的修改说明...",
+    "saving": "正在保存...",
+    "save": "保存 v{{version}}",
+    "viewOnly": "你的角色仅有查看权限"
+  },
+  "imageEditor": {
+    "note": "图片编辑（v{{version}}）",
+    "tools": {
+      "pen": "画笔",
+      "rect": "方框",
+      "arrow": "箭头",
+      "text": "文字"
+    },
+    "undo": "撤销",
+    "close": "关闭图片编辑器",
+    "textNote": "文字注释：",
+    "textPh": "输入要添加到图片上的文字...",
+    "place": "添加到图片",
+    "cancel": "取消",
+    "brightness": "亮度（{{value}}%）",
+    "saving": "正在保存...",
+    "save": "保存新版本（v{{version}}）"
+  },
+  "favorites": {
+    "types": {
+      "all": "全部",
+      "message": "消息",
+      "email": "邮件",
+      "doc": "文档",
+      "file": "文件"
+    },
+    "title": "已保存与收藏",
+    "searchPh": "搜索已保存项...",
+    "loading": "正在加载已保存项...",
+    "empty": "暂无已保存项",
+    "emptyHint": "点击聊天消息或邮件上的书签图标即可快速保存到这里。",
+    "open": "打开来源",
+    "remove": "从已保存中移除"
   }
 }
