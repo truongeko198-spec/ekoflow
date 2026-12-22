@@ -254,5 +254,48 @@
     "resubmit": "Không thể gửi lại đề xuất",
     "delegationUserRequired": "Vui lòng chọn đồng nghiệp nhận ủy quyền",
     "createDelegation": "Không thể tạo ủy quyền"
+  },
+  "builder": {
+    "types": {
+      "expense": "Chi phí / Thanh toán",
+      "leave": "Nghỉ phép",
+      "equipment": "Mua sắm thiết bị",
+      "contract": "Hợp đồng",
+      "attendance_correction": "Giải trình chấm công"
+    },
+    "roles": {
+      "manager": "Quản lý trực tiếp",
+      "hr": "Nhân sự (HR)",
+      "admin": "Quản trị viên"
+    },
+    "defaultStep": {
+      "head": "Trưởng bộ phận duyệt",
+      "manager": "Quản lý duyệt",
+      "board": "Ban giám đốc duyệt"
+    },
+    "errName": "Vui lòng nhập tên quy trình",
+    "errSteps": "Cần ít nhất 1 bước duyệt",
+    "stepN": "Bước {{n}}",
+    "errApprover": "Mỗi bước phải chọn vai trò hoặc nhân sự duyệt",
+    "updated": "Đã cập nhật quy trình mẫu",
+    "created": "Đã tạo quy trình mẫu mới",
+    "saveFailed": "Không thể lưu quy trình",
+    "editTitle": "Sửa quy trình: {{name}}",
+    "createTitle": "Tạo quy trình phê duyệt",
+    "nameLabel": "Tên quy trình *",
+    "namePh": "VD: Duyệt chi phí Marketing",
+    "typeLabel": "Phân loại",
+    "chain": "Chuỗi bước duyệt ({{count}}/6)",
+    "addStep": "Thêm bước",
+    "stepLabel": "Bước {{n}}",
+    "removeStep": "Xóa bước",
+    "stepNamePh": "Tên bước duyệt",
+    "thresholdPh": "Hạn mức tối thiểu (VNĐ)",
+    "byRole": "Duyệt theo vai trò",
+    "byUser": "Chỉ định nhân sự cụ thể",
+    "approverPh": "Chọn người duyệt...",
+    "cancel": "Hủy",
+    "saving": "Đang lưu...",
+    "save": "Lưu quy trình"
   }
 }

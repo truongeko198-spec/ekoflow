@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CreditCard, Receipt, ShieldCheck, Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, formatDateShort, formatVnd } from '../../api';
 import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
 import type { BillingSummaryPayload } from '../../types';
@@ -13,6 +14,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
   onRefreshBootstrap,
   onNotice,
 }) => {
+  const { t } = useTranslation('billing');
   const [summary, setSummary] = useState<BillingSummaryPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -36,7 +38,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
   if (loading && !summary) {
     return (
       <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-        Đang tải thông tin gói cước &amp; thanh toán...
+        {t('admin.loading')}
       </div>
     );
   }
@@ -49,14 +51,14 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
   return (
     <div className="space-y-4 text-xs" data-testid="admin-billing-section">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-bold">Gói cước &amp; Thanh toán Startup</h2>
+        <h2 className="text-base font-bold">{t('admin.title')}</h2>
         <button
           type="button"
           data-testid="open-billing-modal-btn"
           onClick={() => setUpgradeOpen(true)}
           className="px-3.5 py-2 rounded-lg bg-[#0052FF] text-white font-bold flex items-center gap-1.5 cursor-pointer"
         >
-          <CreditCard className="w-3.5 h-3.5" /> Nâng cấp / Thanh toán
+          <CreditCard className="w-3.5 h-3.5" /> {t('admin.upgrade')}
         </button>
       </div>
 
@@ -67,13 +69,13 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-            Gói hiện tại
+            {t('admin.currentPlan')}
           </div>
           <div className="text-lg font-extrabold text-[#0B1F5C]" style={{ color: 'var(--text-primary)' }}>
             {summary?.org?.plan || 'Startup Free'}
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-[#0F9D76] font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5" /> Chu kỳ: {summary?.subscription?.billing_cycle || 'free'}
+            <ShieldCheck className="w-3.5 h-3.5" /> {t('admin.cycle', { cycle: summary?.subscription?.billing_cycle || 'free' })}
           </div>
         </div>
 
@@ -83,7 +85,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold flex items-center gap-1" style={{ color: 'var(--text-muted)' }}>
-              <Users className="w-3.5 h-3.5 text-[#0052FF]" /> Hạn mức nhân sự (Seats)
+              <Users className="w-3.5 h-3.5 text-[#0052FF]" /> {t('admin.seats')}
             </span>
             <span className="font-num font-bold text-[#0052FF]">
               {activeUsers} / {maxUsers}
@@ -97,8 +99,8 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
           </div>
           <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
             {activeUsers >= maxUsers
-              ? 'Đã chạm giới hạn — cần nâng cấp gói Pro để thêm nhân sự mới.'
-              : `Còn ${Math.max(0, maxUsers - activeUsers)} chỗ trống trong hạn mức.`}
+              ? t('admin.atLimit')
+              : t('admin.seatsLeft', { count: Math.max(0, maxUsers - activeUsers) })}
           </div>
         </div>
 
@@ -107,15 +109,15 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-            Biểu phí mở rộng công ty
+            {t('admin.pricing')}
           </div>
           <div className="flex items-baseline justify-between">
-            <span>Trả theo tháng:</span>
-            <span className="font-num font-bold">$2.50 / user / tháng</span>
+            <span>{t('admin.monthly')}</span>
+            <span className="font-num font-bold">{t('admin.perMonth', { price: '2.50' })}</span>
           </div>
           <div className="flex items-baseline justify-between">
-            <span>Mua cả năm:</span>
-            <span className="font-num font-extrabold text-[#0052FF]">$1.99 / user / tháng</span>
+            <span>{t('admin.annual')}</span>
+            <span className="font-num font-extrabold text-[#0052FF]">{t('admin.perMonth', { price: '1.99' })}</span>
           </div>
         </div>
       </div>
@@ -130,25 +132,25 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <Receipt className="w-4 h-4 text-[#0052FF]" />
-          <span>Lịch sử hóa đơn &amp; Gia hạn ({invoices.length})</span>
+          <span>{t('admin.invoices', { count: invoices.length })}</span>
         </div>
 
         {invoices.length === 0 ? (
           <div className="p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-            Chưa có hóa đơn nào.
+            {t('admin.noInvoices')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b text-[11px]" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
-                  <th className="py-2.5 px-4">Mã hóa đơn</th>
-                  <th className="py-2.5 px-4">Chu kỳ &amp; Seats</th>
-                  <th className="py-2.5 px-4">Tổng tiền</th>
-                  <th className="py-2.5 px-4">Phương thức</th>
-                  <th className="py-2.5 px-4">Trạng thái</th>
-                  <th className="py-2.5 px-4">Ngày tạo</th>
-                  <th className="py-2.5 px-4 text-right">Thao tác</th>
+                  <th className="py-2.5 px-4">{t('admin.colCode')}</th>
+                  <th className="py-2.5 px-4">{t('admin.colCycle')}</th>
+                  <th className="py-2.5 px-4">{t('admin.colTotal')}</th>
+                  <th className="py-2.5 px-4">{t('admin.colMethod')}</th>
+                  <th className="py-2.5 px-4">{t('admin.colStatus')}</th>
+                  <th className="py-2.5 px-4">{t('admin.colCreated')}</th>
+                  <th className="py-2.5 px-4 text-right">{t('admin.colActions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -156,7 +158,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
                   <tr key={inv.id} className="border-b last:border-0" style={{ borderColor: 'var(--border-subtle)' }}>
                     <td className="py-2.5 px-4 font-mono font-bold">{inv.invoice_code}</td>
                     <td className="py-2.5 px-4 font-num">
-                      {inv.billing_cycle === 'annual' ? 'Năm ($1.99)' : 'Tháng ($2.50)'} · <b>{inv.seats}</b> users
+                      {inv.billing_cycle === 'annual' ? t('admin.cycleAnnual') : t('admin.cycleMonthly')} · <b>{inv.seats}</b> {t('admin.users')}
                     </td>
                     <td className="py-2.5 px-4 font-num">
                       <b>${Number(inv.total_usd).toFixed(2)}</b>{' '}
@@ -175,7 +177,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
                             : 'bg-amber-500/15 text-[#C97A16]'
                         }`}
                       >
-                        {inv.status === 'paid' ? 'Đã thanh toán' : 'Chờ xác nhận'}
+                        {inv.status === 'paid' ? t('admin.paid') : t('admin.pending')}
                       </span>
                     </td>
                     <td className="py-2.5 px-4 font-num">{formatDateShort(inv.created_at)}</td>
@@ -187,11 +189,11 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
                             await api.confirmBillingInvoice(inv.id);
                             await loadSummary();
                             onRefreshBootstrap();
-                            onNotice(`Đã kích hoạt hóa đơn ${inv.invoice_code}`);
+                            onNotice(t('admin.activated', { code: inv.invoice_code }));
                           }}
                           className="px-2.5 py-1 rounded bg-[#0052FF]/12 text-[#0052FF] font-semibold cursor-pointer"
                         >
-                          Xác nhận đã CK
+                          {t('admin.confirmTransfer')}
                         </button>
                       )}
                     </td>
@@ -210,7 +212,7 @@ export const AdminBillingSection: React.FC<AdminBillingSectionProps> = ({
         onUpgraded={async () => {
           await loadSummary();
           onRefreshBootstrap();
-          onNotice('Đã nâng cấp gói & cập nhật hạn mức nhân sự');
+          onNotice(t('admin.upgraded'));
         }}
       />
     </div>

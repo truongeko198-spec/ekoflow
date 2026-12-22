@@ -7,6 +7,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api, formatVnd } from '../api';
 import type { BillingInvoiceItem, BillingQuotePayload, BillingSummaryPayload } from '../types';
 
@@ -94,6 +95,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
   initialSummary = null,
   reasonMessage = null,
 }) => {
+  const { t } = useTranslation('billing');
   const [summary, setSummary] = useState<BillingSummaryPayload | null>(initialSummary);
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
   const [seats, setSeats] = useState<number>(20);
@@ -140,7 +142,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
         if (!cancelled) setQuote(q);
       })
       .catch((err: unknown) => {
-        if (!cancelled) console.warn('Không tải được báo giá nâng cấp gói:', err);
+        if (!cancelled) console.warn('billing quote failed', err);
       });
     return () => {
       cancelled = true;
@@ -173,10 +175,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
         exp_year: expYear.trim(),
         cvc: cvc.trim(),
       });
-      setSuccessMsg(`Thanh toán ${res.invoice.invoice_code} thành công! Đã mở rộng giới hạn ${res.max_users} thành viên.`);
+      setSuccessMsg(t('upgrade.cardSuccess', { code: res.invoice.invoice_code, count: res.max_users }));
       await onUpgraded?.();
     } catch (err: any) {
-      setError(err?.message || 'Thanh toán thẻ thất bại');
+      setError(err?.message || t('upgrade.cardFailed'));
     } finally {
       setBusy(false);
     }
@@ -193,7 +195,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
       });
       setQrInvoice(res.invoice);
     } catch (err: any) {
-      setError(err?.message || 'Không thể tạo mã VietQR');
+      setError(err?.message || t('upgrade.qrFailed'));
     } finally {
       setBusy(false);
     }
@@ -205,10 +207,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
     setBusy(true);
     try {
       const res = await api.confirmBillingInvoice(qrInvoice.id);
-      setSuccessMsg(`Đã kích hoạt hóa đơn ${res.invoice.invoice_code}! Hạn mức mới: ${res.max_users} thành viên.`);
+      setSuccessMsg(t('upgrade.activated', { code: res.invoice.invoice_code, count: res.max_users }));
       await onUpgraded?.();
     } catch (err: any) {
-      setError(err?.message || 'Không thể xác nhận hóa đơn');
+      setError(err?.message || t('upgrade.confirmFailed'));
     } finally {
       setBusy(false);
     }
@@ -225,21 +227,21 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
         className="w-full max-w-2xl rounded-2xl overflow-hidden border shadow-xl my-auto"
         style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
       >
-        {/* Royal Navy Enterprise Header */}
+        {/* Header */}
         <div className="px-5 py-4 bg-[#0B1F5C] text-white flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded bg-white/15 text-[10.5px] font-bold tracking-wide">
                 EKOTECH BILLING
               </span>
-              <span className="text-[11px] text-[#DBE7FF]">Miễn phí tối đa 15 nhân sự / Startup</span>
+              <span className="text-[11px] text-[#DBE7FF]">{t('upgrade.freeTier')}</span>
             </div>
-            <h3 className="text-base font-extrabold mt-1">Nâng cấp gói Startup Pro &amp; Thanh toán</h3>
+            <h3 className="text-base font-extrabold mt-1">{t('upgrade.title')}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t('upgrade.close')}
             className="p-1.5 rounded-lg hover:bg-white/15 text-white cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -268,7 +270,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                 onClick={onClose}
                 className="px-4 py-2 rounded-lg bg-[#0052FF] text-white font-bold cursor-pointer"
               >
-                Hoàn tất
+                {t('upgrade.done')}
               </button>
             </div>
           ) : (
@@ -289,7 +291,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold">Thanh toán theo tháng</span>
+                    <span className="font-bold">{t('upgrade.monthly')}</span>
                     <span className="font-num font-extrabold text-sm text-[#0052FF]">$2.50 / user</span>
                   </div>
                 </button>
@@ -308,10 +310,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold">Mua cả năm (Tiết kiệm 20.4%)</span>
+                    <span className="font-bold">{t('upgrade.annual')}</span>
                     <span className="font-num font-extrabold text-sm text-[#0052FF]">$1.99 / user</span>
                   </div>
-                  <div className="text-[11px] mt-1 opacity-75">Trọn gói 12 tháng + Tắt quảng cáo toàn công ty</div>
+                  <div className="text-[11px] mt-1 opacity-75">{t('upgrade.annualNote')}</div>
                 </button>
               </div>
 
@@ -324,9 +326,9 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     <Users className="w-4 h-4" />
                   </div>
                   <div>
-                    <label className="font-bold block">Số lượng nhân sự (Seats)</label>
+                    <label className="font-bold block">{t('upgrade.seats')}</label>
                     <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      Tối thiểu {minAllowedSeats} nhân sự (vượt mốc 15 miễn phí)
+                      {t('upgrade.minSeats', { count: minAllowedSeats })}
                     </span>
                   </div>
                 </div>
@@ -349,7 +351,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     </div>
                     <div className="text-[11px] font-num" style={{ color: 'var(--text-muted)' }}>
                       ≈ {formatVnd(computedTotalVnd)}
-                      {computedSavingsUsd > 0 && ` (Tiết kiệm $${computedSavingsUsd.toFixed(2)})`}
+                      {computedSavingsUsd > 0 && ` ${t('upgrade.savings', { amount: computedSavingsUsd.toFixed(2) })}`}
                     </div>
                   </div>
                 </div>
@@ -365,7 +367,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     method === 'vietqr' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
                   }`}
                 >
-                  <QrCode className="w-3.5 h-3.5" /> Chuyển khoản VietQR
+                  <QrCode className="w-3.5 h-3.5" /> {t('upgrade.tabQr')}
                 </button>
                 <button
                   type="button"
@@ -375,7 +377,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     method === 'card' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
                   }`}
                 >
-                  <CreditCard className="w-3.5 h-3.5" /> Thẻ Visa / Mastercard / JCB
+                  <CreditCard className="w-3.5 h-3.5" /> {t('upgrade.tabCard')}
                 </button>
               </div>
 
@@ -384,7 +386,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   {!qrInvoice ? (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: 'var(--border-subtle)' }}>
                       <div className="space-y-1">
-                        <div className="font-bold text-[13px]">Thanh toán quét mã VietQR theo công ty</div>
+                        <div className="font-bold text-[13px]">{t('upgrade.qrTitle')}</div>
                       </div>
                       <button
                         type="button"
@@ -393,7 +395,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                         onClick={handleCreateQr}
                         className="px-4 py-2 rounded-lg bg-[#0052FF] text-white font-bold shrink-0 cursor-pointer disabled:opacity-60"
                       >
-                        {busy ? 'Đang tạo QR...' : 'Tạo mã QR thanh toán'}
+                        {busy ? t('upgrade.qrCreating') : t('upgrade.qrCreate')}
                       </button>
                     </div>
                   ) : (
@@ -415,26 +417,26 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                         </span>
                       </div>
                       <div className="sm:col-span-7 space-y-2">
-                        <div className="font-bold text-sm">Thông tin chuyển khoản</div>
+                        <div className="font-bold text-sm">{t('upgrade.transferInfo')}</div>
                         <div className="space-y-1.5 text-[11.5px]">
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Ngân hàng:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('upgrade.bank')}</span>
                             <span className="font-semibold">{summary?.bank_info?.bank_name || 'MB Bank'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Số tài khoản:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('upgrade.accountNo')}</span>
                             <span className="font-mono font-bold">{summary?.bank_info?.account_no || '0988868686'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Chủ tài khoản:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('upgrade.accountName')}</span>
                             <span className="font-semibold">{summary?.bank_info?.account_name || 'CONG TY TNHH EKOTECH AGENCY'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span style={{ color: 'var(--text-muted)' }}>Số tiền:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('upgrade.amount')}</span>
                             <span className="font-num font-extrabold text-[#0052FF]">{formatVnd(qrInvoice.total_vnd)}</span>
                           </div>
                           <div className="flex items-center justify-between gap-2 pt-1">
-                            <span style={{ color: 'var(--text-muted)' }}>Nội dung CK:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('upgrade.memo')}</span>
                             <button
                               type="button"
                               onClick={() => navigator.clipboard?.writeText(qrInvoice.transfer_content || '')}
@@ -453,7 +455,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                             onClick={handleConfirmQr}
                             className="flex-1 px-3.5 py-2 rounded-lg bg-[#0052FF] text-white font-bold cursor-pointer disabled:opacity-60"
                           >
-                            {busy ? 'Đang kích hoạt...' : 'Tôi đã chuyển khoản — Kích hoạt gói'}
+                            {busy ? t('upgrade.activating') : t('upgrade.iTransferred')}
                           </button>
                         </div>
                       </div>
@@ -463,7 +465,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
               ) : (
                 <form onSubmit={handleCardCheckout} className="space-y-3" data-testid="billing-card-pane">
                   <div>
-                    <label className="block font-semibold mb-1">Tên chủ thẻ (không dấu)</label>
+                    <label className="block font-semibold mb-1">{t('upgrade.cardName')}</label>
                     <input
                       required
                       value={cardholder}
@@ -475,10 +477,10 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="font-semibold">Số thẻ</label>
+                      <label className="font-semibold">{t('upgrade.cardNumber')}</label>
                       {cleanCardDigits.length >= 4 && (
                         <span className={`text-[10.5px] font-bold ${cardLuhnOk ? 'text-[#0F9D76]' : 'text-[#DC2626]'}`}>
-                          {cardBrand} {cardLuhnOk ? '· Hợp lệ' : '· Kiểm tra số thẻ'}
+                          {cardBrand} · {cardLuhnOk ? t('upgrade.cardValid') : t('upgrade.cardCheck')}
                         </span>
                       )}
                     </div>
@@ -494,7 +496,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="block font-semibold mb-1">Tháng hết hạn</label>
+                      <label className="block font-semibold mb-1">{t('upgrade.expMonth')}</label>
                       <input
                         required
                         maxLength={2}
@@ -505,7 +507,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold mb-1">Năm hết hạn</label>
+                      <label className="block font-semibold mb-1">{t('upgrade.expYear')}</label>
                       <input
                         required
                         maxLength={4}
@@ -537,7 +539,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                       data-testid="billing-card-submit"
                       className="px-4 py-2 rounded-lg bg-[#0052FF] text-white font-bold cursor-pointer disabled:opacity-60"
                     >
-                      {busy ? 'Đang xử lý...' : `Thanh toán $${computedTotalUsd.toFixed(2)}`}
+                      {busy ? t('upgrade.processing') : t('upgrade.pay', { amount: computedTotalUsd.toFixed(2) })}
                     </button>
                   </div>
                 </form>

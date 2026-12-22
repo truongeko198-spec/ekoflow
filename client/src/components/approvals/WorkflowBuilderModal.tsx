@@ -3,6 +3,7 @@ import { ArrowRight, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../../api';
 import { EkoDropdown } from '../ui';
 import type { User } from '../../types';
+import { useTranslation } from 'react-i18next';
 
 interface WorkflowStepDraft {
   step_name: string;
@@ -20,19 +21,8 @@ interface WorkflowBuilderModalProps {
   onSaved: (msg: string) => Promise<void> | void;
 }
 
-const WF_TYPES = [
-  { value: 'expense', label: 'Chi phí / Thanh toán' },
-  { value: 'leave', label: 'Nghỉ phép' },
-  { value: 'equipment', label: 'Mua sắm thiết bị' },
-  { value: 'contract', label: 'Hợp đồng' },
-  { value: 'attendance_correction', label: 'Giải trình chấm công' },
-];
-
-const ROLE_OPTIONS = [
-  { value: 'manager', label: 'Quản lý trực tiếp' },
-  { value: 'hr', label: 'Nhân sự (HR)' },
-  { value: 'admin', label: 'Quản trị viên' },
-];
+const WF_TYPE_IDS = ['expense', 'leave', 'equipment', 'contract', 'attendance_correction'] as const;
+const ROLE_IDS = ['manager', 'hr', 'admin'] as const;
 
 export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
   open,
@@ -41,6 +31,9 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
   users,
   onSaved,
 }) => {
+  const { t } = useTranslation('approvals');
+  const wfTypes = WF_TYPE_IDS.map((value) => ({ value, label: t(`builder.types.${value}`) }));
+  const roleOptions = ROLE_IDS.map((value) => ({ value, label: t(`builder.roles.${value}`) }));
   const [name, setName] = useState('');
   const [type, setType] = useState('expense');
   const [steps, setSteps] = useState<WorkflowStepDraft[]>([]);
@@ -63,14 +56,14 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
       setSteps(
         loaded.length > 0
           ? loaded
-          : [{ step_name: 'Trưởng bộ phận duyệt', approver_mode: 'role', approver_role: 'manager', approver_id: '', threshold_min_vnd: '0' }],
+          : [{ step_name: t('builder.defaultStep.head'), approver_mode: 'role', approver_role: 'manager', approver_id: '', threshold_min_vnd: '0' }],
       );
     } else {
       setName('');
       setType('expense');
       setSteps([
-        { step_name: 'Quản lý duyệt', approver_mode: 'role', approver_role: 'manager', approver_id: '', threshold_min_vnd: '0' },
-        { step_name: 'Ban giám đốc duyệt', approver_mode: 'role', approver_role: 'admin', approver_id: '', threshold_min_vnd: '10000000' },
+        { step_name: t('builder.defaultStep.manager'), approver_mode: 'role', approver_role: 'manager', approver_id: '', threshold_min_vnd: '0' },
+        { step_name: t('builder.defaultStep.board'), approver_mode: 'role', approver_role: 'admin', approver_id: '', threshold_min_vnd: '10000000' },
       ]);
     }
   }, [open, editingWorkflow?.id]);
@@ -84,22 +77,22 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setErr('Vui lòng nhập tên quy trình');
+      setErr(t('builder.errName'));
       return;
     }
     if (steps.length === 0) {
-      setErr('Cần ít nhất 1 bước duyệt');
+      setErr(t('builder.errSteps'));
       return;
     }
     const cleanSteps = steps.map((s, idx) => ({
       step_order: idx + 1,
-      step_name: s.step_name.trim() || `Bước ${idx + 1}`,
+      step_name: s.step_name.trim() || t('builder.stepN', { n: idx + 1 }),
       approver_role: s.approver_mode === 'role' ? s.approver_role || 'manager' : null,
       approver_id: s.approver_mode === 'user' ? s.approver_id || null : null,
       threshold_min_vnd: Math.max(0, Number(s.threshold_min_vnd) || 0),
     }));
     if (cleanSteps.some((s) => !s.approver_role && !s.approver_id)) {
-      setErr('Mỗi bước phải chọn vai trò hoặc nhân sự duyệt');
+      setErr(t('builder.errApprover'));
       return;
     }
     setSaving(true);
@@ -114,14 +107,14 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
       };
       if (editingWorkflow) {
         await api.updateWorkflowTemplate(editingWorkflow.id, payload);
-        await onSaved('Đã cập nhật quy trình mẫu');
+        await onSaved(t('builder.updated'));
       } else {
         await api.createWorkflowTemplate(payload);
-        await onSaved('Đã tạo quy trình mẫu mới');
+        await onSaved(t('builder.created'));
       }
       onClose();
     } catch (error: any) {
-      setErr(error?.message || 'Không thể lưu quy trình');
+      setErr(error?.message || t('builder.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -146,7 +139,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
           style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
         >
           <span className="font-bold text-sm">
-            {editingWorkflow ? `Sửa quy trình: ${editingWorkflow.name}` : 'Tạo quy trình phê duyệt'}
+            {editingWorkflow ? t('builder.editTitle', { name: editingWorkflow.name }) : t('builder.createTitle')}
           </span>
           <button type="button" onClick={onClose} className="p-1 rounded-[6px] hover:bg-[var(--bg-hover)] cursor-pointer">
             <X className="w-4 h-4" />
@@ -157,7 +150,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                Tên quy trình *
+                {t('builder.nameLabel')}
               </label>
               <input
                 type="text"
@@ -165,22 +158,22 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                 data-testid="wf-name-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="VD: Duyệt chi phí Marketing"
+                placeholder={t('builder.namePh')}
                 className="studio-input w-full px-3 py-2 rounded-xl text-xs"
               />
             </div>
             <div className="space-y-1">
               <label className="block text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                Phân loại
+                {t('builder.typeLabel')}
               </label>
-              <EkoDropdown dataTestId="wf-type-dropdown" value={type} onChange={setType} options={WF_TYPES} />
+              <EkoDropdown dataTestId="wf-type-dropdown" value={type} onChange={setType} options={wfTypes} />
             </div>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
-                Chuỗi bước duyệt ({steps.length}/6)
+                {t('builder.chain', { count: steps.length })}
               </span>
               {steps.length < 6 && (
                 <button
@@ -190,7 +183,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                     setSteps((prev) => [
                       ...prev,
                       {
-                        step_name: `Bước ${prev.length + 1}`,
+                        step_name: t('builder.stepN', { n: prev.length + 1 }),
                         approver_mode: 'role',
                         approver_role: 'admin',
                         approver_id: '',
@@ -200,7 +193,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                   }
                   className="px-2.5 py-1 rounded-[6px] bg-[var(--accent-soft)] text-[#0052FF] font-semibold flex items-center gap-1 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Thêm bước
+                  <Plus className="w-3.5 h-3.5" /> {t('builder.addStep')}
                 </button>
               )}
             </div>
@@ -217,14 +210,14 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                       <span className="w-5 h-5 rounded-full bg-[#0B1F5C] text-white inline-flex items-center justify-center text-[10px]">
                         {idx + 1}
                       </span>
-                      Bước {idx + 1}
+                      {t('builder.stepLabel', { n: idx + 1 })}
                     </span>
                     {steps.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setSteps((prev) => prev.filter((_, i) => i !== idx))}
                         className="p-1 rounded-[4px] hover:bg-red-500/10 text-[#DC2626] cursor-pointer"
-                        title="Xóa bước"
+                        title={t('builder.removeStep')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -238,7 +231,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                       onChange={(e) =>
                         setSteps((prev) => prev.map((x, i) => (i === idx ? { ...x, step_name: e.target.value } : x)))
                       }
-                      placeholder="Tên bước duyệt"
+                      placeholder={t('builder.stepNamePh')}
                       className="studio-input px-2.5 py-1.5 rounded-xl text-xs"
                     />
                     <input
@@ -250,7 +243,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                           prev.map((x, i) => (i === idx ? { ...x, threshold_min_vnd: e.target.value } : x)),
                         )
                       }
-                      placeholder="Hạn mức tối thiểu (VNĐ)"
+                      placeholder={t('builder.thresholdPh')}
                       className="studio-input px-2.5 py-1.5 rounded-xl text-xs tabular-nums"
                     />
                   </div>
@@ -264,8 +257,8 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                         )
                       }
                       options={[
-                        { value: 'role', label: 'Duyệt theo vai trò' },
-                        { value: 'user', label: 'Chỉ định nhân sự cụ thể' },
+                        { value: 'role', label: t('builder.byRole') },
+                        { value: 'user', label: t('builder.byUser') },
                       ]}
                     />
                     {st.approver_mode === 'role' ? (
@@ -274,12 +267,12 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
                         onChange={(val) =>
                           setSteps((prev) => prev.map((x, i) => (i === idx ? { ...x, approver_role: val } : x)))
                         }
-                        options={ROLE_OPTIONS}
+                        options={roleOptions}
                       />
                     ) : (
                       <EkoDropdown
                         value={st.approver_id}
-                        placeholder="Chọn người duyệt..."
+                        placeholder={t('builder.approverPh')}
                         onChange={(val) =>
                           setSteps((prev) => prev.map((x, i) => (i === idx ? { ...x, approver_id: val } : x)))
                         }
@@ -296,7 +289,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
               {steps.map((s, idx) => (
                 <React.Fragment key={idx}>
                   <span className="px-2 py-0.5 rounded-[6px] border font-medium" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
-                    {idx + 1}. {s.step_name || `Bước ${idx + 1}`}
+                    {idx + 1}. {s.step_name || t('builder.stepN', { n: idx + 1 })}
                   </span>
                   {idx < steps.length - 1 && <ArrowRight className="w-3 h-3 shrink-0" />}
                 </React.Fragment>
@@ -317,7 +310,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
             className="px-3 py-1.5 rounded-[6px] border font-semibold cursor-pointer"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            Hủy
+            {t('builder.cancel')}
           </button>
           <button
             type="submit"
@@ -325,7 +318,7 @@ export const WorkflowBuilderModal: React.FC<WorkflowBuilderModalProps> = ({
             data-testid="wf-save-btn"
             className="studio-btn-primary px-4 py-1.5 rounded-[6px] font-semibold cursor-pointer disabled:opacity-60"
           >
-            {saving ? 'Đang lưu...' : 'Lưu quy trình'}
+            {saving ? t('builder.saving') : t('builder.save')}
           </button>
         </div>
       </form>
