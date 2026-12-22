@@ -190,6 +190,7 @@ import {
   wakeDueSnoozedEmails,
 } from './mailGateway.mjs';
 import { extractIcsInvite, searchEmailsWithOperators } from './utils/mailEngine.mjs';
+import { computeMailCounts, decodeMailCursor, pageMailRows } from './utils/mailPaging.mjs';
 import { dispatchWebhookEvent } from './utils/webhooks.mjs';
 import {
   evaluateBaseRecordConditions,
@@ -6955,19 +6956,42 @@ app.get('/api/mail', requireAuth, (req, res) => {
   const accountId = String(req.query.account_id || '').trim();
   const nowIso = new Date().toISOString();
   const outboxStmt = db.prepare('SELECT id, status, last_error FROM mail_outbox WHERE email_id = ? ORDER BY created_at DESC LIMIT 1');
+  const withOutbox = (row) => {
+    const em = serializeEmail(row);
+    if (em.direction === 'outbound_external' && em.delivery_status !== 'delivered') {
+      const ob = outboxStmt.get(em.id);
+      if (ob) return { ...em, outbox_id: ob.id, outbox_status: ob.status, outbox_error: ob.last_error };
+    }
+    return em;
+  };
+
+  const paged = req.query.limit !== undefined || req.query.before !== undefined;
+  if (paged && !qRaw) {
+    const beforeRaw = String(req.query.before || '');
+    const before = beforeRaw ? decodeMailCursor(beforeRaw) : null;
+    if (beforeRaw && !before) return res.status(400).json({ error: 'Con trỏ phân trang không hợp lệ' });
+    const page = pageMailRows(db, {
+      orgId,
+      userId: req.user.id,
+      folder,
+      label: labelFilter,
+      filter,
+      accountId,
+      limit: req.query.limit,
+      before,
+      nowIso,
+    });
+    const payload = { emails: page.rows.map(withOutbox), next_cursor: page.nextCursor };
+    if (!before) payload.counts = computeMailCounts(db, { orgId, userId: req.user.id, accountId, nowIso });
+    return res.json(payload);
+  }
+
   const allRows = db
     .prepare(
       "SELECT * FROM emails WHERE COALESCE(org_id, 'org-ekotech') = ? AND (owner_user_id = ? OR owner_user_id = 'all') ORDER BY is_pinned DESC, created_at DESC",
     )
     .all(orgId, req.user.id)
-    .map((row) => {
-      const em = serializeEmail(row);
-      if (em.direction === 'outbound_external' && em.delivery_status !== 'delivered') {
-        const ob = outboxStmt.get(em.id);
-        if (ob) return { ...em, outbox_id: ob.id, outbox_status: ob.status, outbox_error: ob.last_error };
-      }
-      return em;
-    });
+    .map(withOutbox);
 
   let rows = allRows;
   if (accountId === 'internal') {
@@ -7025,48 +7049,7 @@ app.get('/api/mail', requireAuth, (req, res) => {
 
   rows.sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0));
 
-  const customCounts = {};
-  const labelCounts = {};
-  const byAccount = { internal: 0 };
-  for (const e of allRows) {
-    if (e.custom_folder_id && e.folder !== 'trash') {
-      customCounts[e.custom_folder_id] = (customCounts[e.custom_folder_id] || 0) + 1;
-    }
-    if (e.folder !== 'trash') {
-      for (const lbl of e.labels || []) {
-        const cleanLbl = String(lbl || '').trim();
-        if (cleanLbl) labelCounts[cleanLbl] = (labelCounts[cleanLbl] || 0) + 1;
-      }
-    }
-    if (e.folder === 'inbox' && !isSnoozedActive(e) && !e.is_read) {
-      const aid = e.account_id || e.sender_account_id || 'internal';
-      byAccount[aid] = (byAccount[aid] || 0) + 1;
-    }
-  }
-  const accountScopedRows = accountId
-    ? allRows.filter((e) =>
-        accountId === 'internal'
-          ? !e.account_id && !e.sender_account_id
-          : (e.account_id || e.sender_account_id) === accountId,
-      )
-    : allRows;
-  const counts = {
-    inbox: accountScopedRows.filter((e) => e.folder === 'inbox' && !isSnoozedActive(e)).length,
-    unread: accountScopedRows.filter((e) => e.folder === 'inbox' && !isSnoozedActive(e) && !e.is_read).length,
-    starred: accountScopedRows.filter((e) => e.is_starred && e.folder !== 'trash' && e.folder !== 'spam').length,
-    pinned: accountScopedRows.filter((e) => e.is_pinned && e.folder !== 'trash' && e.folder !== 'spam').length,
-    snoozed: accountScopedRows.filter((e) => isSnoozedActive(e) && e.folder !== 'trash').length,
-    outbox: accountScopedRows.filter((e) => e.folder === 'outbox').length,
-    sent: accountScopedRows.filter((e) => e.folder === 'sent').length,
-    drafts: accountScopedRows.filter((e) => e.folder === 'drafts').length,
-    scheduled: accountScopedRows.filter((e) => e.folder === 'scheduled').length,
-    archive: accountScopedRows.filter((e) => e.folder === 'archive').length,
-    trash: accountScopedRows.filter((e) => e.folder === 'trash').length,
-    spam: accountScopedRows.filter((e) => e.folder === 'spam').length,
-    custom: customCounts,
-    labels: labelCounts,
-    by_account: byAccount,
-  };
+  const counts = computeMailCounts(db, { orgId, userId: req.user.id, accountId, nowIso });
   res.json({ emails: rows, counts });
 });
 

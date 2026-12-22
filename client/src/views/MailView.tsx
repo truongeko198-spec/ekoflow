@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Inbox,
@@ -99,6 +99,8 @@ const SYSTEM_FOLDERS = [
   { id: 'spam', labelKey: 'folders.spam', icon: ShieldAlert },
 ] as const;
 
+const MAIL_PAGE_SIZE = 50;
+const MAIL_PAGE_MAX = 200;
 const LABEL_COLORS = ['#0052FF', '#0E9F6E', '#D97706', '#DC2626', '#7C3AED', '#0891B2', '#475569'];
 const SEARCH_OPERATORS = [
   { token: 'from:', label: 'from:' },
@@ -253,6 +255,12 @@ export const MailView: React.FC<MailViewProps> = ({
   const [attachmentsLoading, setAttachmentsLoading] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [mailCursor, setMailCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const mailLoadSeqRef = useRef(0);
+  const mailViewKeyRef = useRef('');
+  const emailsRef = useRef<EmailItem[]>([]);
+  emailsRef.current = emails;
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -275,18 +283,49 @@ export const MailView: React.FC<MailViewProps> = ({
       }
       return;
     }
+    const viewKey = `${targetFolder}|${targetFilter}|${targetAccount}`;
+    const keepLoaded = !targetQ && mailViewKeyRef.current === viewKey;
+    const limit = targetQ ? undefined : Math.min(MAIL_PAGE_MAX, Math.max(MAIL_PAGE_SIZE, keepLoaded ? emailsRef.current.length : 0));
+    const seq = ++mailLoadSeqRef.current;
     setLoading(true);
     try {
-      const res = await api.getEmails(targetFolder, targetQ, targetFilter, targetAccount);
+      const res = await api.getEmails(targetFolder, targetQ, targetFilter, targetAccount, limit ? { limit } : undefined);
+      if (seq !== mailLoadSeqRef.current) return;
+      mailViewKeyRef.current = targetQ ? '' : viewKey;
       setEmails(res.emails || []);
+      setMailCursor(res.next_cursor || null);
       setCounts(res.counts || {});
       onUnreadCountChange(res.counts?.unread || 0);
       if (selectedId && !(res.emails || []).some((e: EmailItem) => e.id === selectedId)) {
         setSelectedId(null);
       }
     } finally {
-      setLoading(false);
+      if (seq === mailLoadSeqRef.current) setLoading(false);
     }
+  };
+
+  const loadMoreMail = async () => {
+    if (!mailCursor || loadingMore || search) return;
+    const seq = mailLoadSeqRef.current;
+    setLoadingMore(true);
+    try {
+      const res = await api.getEmails(folder, '', listFilter, selectedAccountId, { limit: MAIL_PAGE_SIZE, before: mailCursor });
+      if (seq !== mailLoadSeqRef.current) return;
+      setEmails((prev) => {
+        const seen = new Set(prev.map((e) => e.id));
+        return [...prev, ...(res.emails || []).filter((e: EmailItem) => !seen.has(e.id))];
+      });
+      setMailCursor(res.next_cursor || null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t('list.loadMoreFailed'));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const onMailListScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (mailCursor && !loadingMore && el.scrollHeight - el.scrollTop - el.clientHeight < 240) void loadMoreMail();
   };
 
   function printEmailMessage(em: EmailItem) {
@@ -1613,7 +1652,11 @@ export const MailView: React.FC<MailViewProps> = ({
         )}
 
         {/* Email Row Stream OR Attachments Hub */}
-        <div className="flex-1 overflow-y-auto divide-y" style={{ borderColor: 'var(--border-hairline)' }}>
+        <div
+          className="flex-1 overflow-y-auto divide-y"
+          style={{ borderColor: 'var(--border-hairline)' }}
+          onScroll={folder === 'attachments' ? undefined : onMailListScroll}
+        >
           {folder === 'attachments' ? (
             attachmentsLoading && attachmentsHub.length === 0 ? (
               <div className="p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -1848,6 +1891,20 @@ export const MailView: React.FC<MailViewProps> = ({
                 </div>
               );
             })
+          )}
+          {folder !== 'attachments' && mailCursor && threadGroups.length > 0 && (
+            <div className="p-3 text-center">
+              <button
+                type="button"
+                data-testid="mail-load-more-btn"
+                disabled={loadingMore}
+                onClick={() => void loadMoreMail()}
+                className="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:opacity-60"
+                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              >
+                {loadingMore ? t('list.loadingMore') : t('list.loadMore')}
+              </button>
+            </div>
           )}
         </div>
       </section>

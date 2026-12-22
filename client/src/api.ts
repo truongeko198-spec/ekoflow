@@ -1227,9 +1227,9 @@ export const api = {
     request(`/api/reminders/${id}/done`, { method: 'PATCH', body: JSON.stringify({ done }) }),
 
   // EkoMail
-  getEmails: (folder = '', q = '', filter = '', accountId = '') =>
-    request<{ emails: any[]; counts: any }>(
-      `/api/mail?folder=${encodeURIComponent(folder)}&q=${encodeURIComponent(q)}${filter ? `&filter=${encodeURIComponent(filter)}` : ''}${accountId ? `&account_id=${encodeURIComponent(accountId)}` : ''}`,
+  getEmails: (folder = '', q = '', filter = '', accountId = '', page?: { limit?: number; before?: string | null }) =>
+    request<{ emails: any[]; counts?: any; next_cursor?: string | null }>(
+      `/api/mail?folder=${encodeURIComponent(folder)}&q=${encodeURIComponent(q)}${filter ? `&filter=${encodeURIComponent(filter)}` : ''}${accountId ? `&account_id=${encodeURIComponent(accountId)}` : ''}${page?.limit ? `&limit=${page.limit}` : ''}${page?.before ? `&before=${encodeURIComponent(page.before)}` : ''}`,
     ),
   getEmailThread: (threadId: string) =>
     request<{ thread_id: string; messages: any[] }>(`/api/mail/threads/${encodeURIComponent(threadId)}`),

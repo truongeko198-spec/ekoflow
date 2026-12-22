@@ -107,7 +107,10 @@
     "outboxSendingAt": "等待发送于 {{time}} · {{snippet}}",
     "snoozedUntil": "延后至 {{date}} {{time}} · {{snippet}}",
     "scheduledAt": "定时发送于 {{date}} {{time}} · {{snippet}}",
-    "noContent": "（无正文）"
+    "noContent": "（无正文）",
+    "loadMore": "加载更多",
+    "loadingMore": "正在加载更多...",
+    "loadMoreFailed": "无法加载更多邮件"
   },
   "bulk": {
     "selectedCount": "已选 {{count}} 项",

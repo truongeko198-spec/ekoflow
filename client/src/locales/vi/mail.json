@@ -107,7 +107,10 @@
     "outboxSendingAt": "Đang chờ gửi lúc {{time}} · {{snippet}}",
     "snoozedUntil": "Hoãn đến {{date}} {{time}} · {{snippet}}",
     "scheduledAt": "Hẹn gửi lúc {{date}} {{time}} · {{snippet}}",
-    "noContent": "(Không có nội dung)"
+    "noContent": "(Không có nội dung)",
+    "loadMore": "Tải thêm",
+    "loadingMore": "Đang tải thêm...",
+    "loadMoreFailed": "Không tải thêm được thư"
   },
   "bulk": {
     "selectedCount": "{{count}} đã chọn",

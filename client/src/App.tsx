@@ -325,7 +325,7 @@ function MainWorkspaceApp() {
   useEffect(() => {
     if (ws.authenticated && ws.activeTab === 'home') {
       api
-        .getEmails('inbox', '')
+        .getEmails('inbox', '', '', '', { limit: 20 })
         .then((r) => setRecentEmails(r.emails || []))
         .catch((err: unknown) => {
           console.warn('Failed to load recent emails on Home:', err);
