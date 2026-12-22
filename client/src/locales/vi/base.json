@@ -405,5 +405,18 @@
     "rows": "Số dòng",
     "totalValue": "Tổng giá trị",
     "noData": "Không có dữ liệu"
+  },
+  "calendarView": {
+    "noDate": "Bảng này chưa có cột kiểu Ngày. Hãy thêm một cột Ngày để dùng chế độ xem Lịch.",
+    "month": "Tháng {{month}} / {{year}}",
+    "today": "Hôm nay",
+    "byField": "Theo cột:",
+    "addHere": "Thêm bản ghi vào ngày này"
+  },
+  "ganttView": {
+    "noDate": "Bảng chưa có cột Ngày để hiển thị biểu đồ Gantt / Timeline.",
+    "start": "Bắt đầu:",
+    "end": "Kết thúc:",
+    "records": "Bản ghi"
   }
 }

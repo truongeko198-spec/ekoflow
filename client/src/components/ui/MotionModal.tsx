@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import {
@@ -54,6 +55,7 @@ export const MotionModal: React.FC<MotionModalProps> = ({
   dataTestId,
   children,
 }) => {
+  const { t } = useTranslation('common');
   const titleId = useId();
   const modalId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -171,7 +173,7 @@ export const MotionModal: React.FC<MotionModalProps> = ({
                     <button
                       type="button"
                       onClick={onClose}
-                      aria-label="Đóng hộp thoại"
+                      aria-label={t('ui.closeDialog')}
                       className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition eko-focus"
                     >
                       <X className="w-4 h-4" strokeWidth={1.75} />

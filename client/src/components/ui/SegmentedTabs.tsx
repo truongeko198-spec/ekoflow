@@ -1,4 +1,5 @@
 import React, { useId, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { EKO_SPRING } from './motionTokens';
 
@@ -30,8 +31,10 @@ export function SegmentedTabs<T extends string = string>({
   fullWidth = false,
   layoutId,
   className = '',
-  ariaLabel = 'Tùy chọn',
+  ariaLabel: ariaLabelProp,
 }: SegmentedTabsProps<T>) {
+  const { t } = useTranslation('common');
+  const ariaLabel = ariaLabelProp ?? t('ui.options');
   const autoId = useId();
   const resolvedLayoutId = layoutId || `eko-seg-${autoId}`;
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});

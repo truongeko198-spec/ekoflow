@@ -434,5 +434,14 @@
     "barTitle": "{{title}} ({{start}} → {{due}}) · Kéo để đổi ngày",
     "dragStart": "Kéo đổi ngày bắt đầu",
     "dragDue": "Kéo đổi ngày đến hạn"
+  },
+  "memberPicker": {
+    "addOwner": "Thêm chủ sở hữu",
+    "suggested": "Bạn có thể cần thêm...",
+    "members": "Thành viên",
+    "selected": "Đã chọn {{count}}",
+    "noMatch": "Không tìm thấy nhân sự phù hợp.",
+    "anyDone": "Hoàn thành khi bất kỳ người nào hoàn thành",
+    "allDone": "Hoàn thành khi tất cả mọi người hoàn thành"
   }
 }

@@ -768,5 +768,34 @@
     "translateOn": "Translate while typing (on)",
     "translate": "Translate while typing",
     "apps": "Shortcut apps"
+  },
+  "sponsored": {
+    "hidden": "Suggestion hidden for 3 days",
+    "badge": "Sponsored",
+    "dot": "Suggestion {{n}}",
+    "hide": "Hide for 3 days (or swipe hard sideways)",
+    "swipe": "Swipe to switch or hide for 3 days",
+    "more": "Learn more"
+  },
+  "cloudPicker": {
+    "title": "Choose files from EkoDrive",
+    "close": "Close",
+    "searchPh": "Search EkoDrive files...",
+    "cancel": "Cancel",
+    "attach": "Attach ({{count}})"
+  },
+  "forward": {
+    "title": "Forward message",
+    "close": "Close",
+    "attachment": "Attachment",
+    "cancel": "Cancel",
+    "send": "Forward ({{count}})"
+  },
+  "receipts": {
+    "title": "Read receipts",
+    "close": "Close",
+    "loading": "Loading...",
+    "read": "Read ({{count}})",
+    "unread": "Not read ({{count}})"
   }
 }

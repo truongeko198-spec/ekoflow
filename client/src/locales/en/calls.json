@@ -118,5 +118,22 @@
     "reactions": "Send a reaction",
     "leave": "Leave",
     "end": "End"
+  },
+  "huddle": {
+    "fullscreen": "Open the meeting full screen",
+    "participants": "{{count}} in the call",
+    "open": "Open meeting",
+    "unmute": "Unmute",
+    "mute": "Mute",
+    "share": "Share screen",
+    "endTitle": "End and post notes to chat",
+    "end": "End"
+  },
+  "incomingModal": {
+    "title": "Incoming call · EkoTech Meeting",
+    "dismiss": "Dismiss call",
+    "code": "Room code: {{code}}",
+    "decline": "Decline",
+    "answer": "Answer"
   }
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Forward, Check } from 'lucide-react';
 import { api } from '../../api';
+import { useTranslation } from 'react-i18next';
 import type { Channel, ChatMessage } from '../../types';
 
 interface ForwardModalProps {
@@ -11,6 +12,7 @@ interface ForwardModalProps {
 }
 
 export const ForwardModal: React.FC<ForwardModalProps> = ({ message, channels, onClose, onForwarded }) => {
+  const { t } = useTranslation('chat');
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -34,15 +36,15 @@ export const ForwardModal: React.FC<ForwardModalProps> = ({ message, channels, o
       <div onClick={(e) => e.stopPropagation()} className="studio-popover w-full max-w-md rounded-xl p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-bold">
-            <Forward className="w-4 h-4 text-[#0052FF]" /> Chuyển tiếp tin nhắn
+            <Forward className="w-4 h-4 text-[#0052FF]" /> {t('forward.title')}
           </div>
-          <button onClick={onClose} aria-label="Đóng" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+          <button onClick={onClose} aria-label={t('forward.close')} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="p-2.5 rounded-lg text-xs border truncate" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}>
-          {message.content || 'Tệp đính kèm'}
+          {message.content || t('forward.attachment')}
         </div>
 
         <div className="max-h-56 overflow-y-auto space-y-1">
@@ -74,7 +76,7 @@ export const ForwardModal: React.FC<ForwardModalProps> = ({ message, channels, o
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="px-3 py-1.5 text-xs font-semibold cursor-pointer">
-            Hủy
+            {t('forward.cancel')}
           </button>
           <button
             disabled={busy || selected.length === 0}
@@ -82,7 +84,7 @@ export const ForwardModal: React.FC<ForwardModalProps> = ({ message, channels, o
             data-testid="confirm-forward-btn"
             className="studio-btn-primary rounded-lg px-4 py-1.5 text-xs disabled:opacity-45 cursor-pointer"
           >
-            Chuyển tiếp ({selected.length})
+            {t('forward.send', { count: selected.length })}
           </button>
         </div>
       </div>

@@ -261,5 +261,13 @@
     "emptyHint": "Bấm biểu tượng đánh dấu trên tin nhắn chat hoặc email để lưu nhanh vào đây.",
     "open": "Mở nguồn",
     "remove": "Xóa khỏi mục đã lưu"
+  },
+  "ui": {
+    "choose": "Chọn...",
+    "noOptions": "Không có lựa chọn",
+    "closeDrawer": "Đóng ngăn kéo",
+    "closeDialog": "Đóng hộp thoại",
+    "options": "Tùy chọn",
+    "steps": "Các bước cấu hình"
   }
 }

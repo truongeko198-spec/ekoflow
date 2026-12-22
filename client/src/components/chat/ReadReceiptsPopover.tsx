@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, CheckCheck, Clock } from 'lucide-react';
 import { api, formatTimeShort } from '../../api';
+import { useTranslation } from 'react-i18next';
 import type { MessageReadsResult } from '../../types';
 
 interface ReadReceiptsPopoverProps {
@@ -9,6 +10,7 @@ interface ReadReceiptsPopoverProps {
 }
 
 export const ReadReceiptsPopover: React.FC<ReadReceiptsPopoverProps> = ({ messageId, onClose }) => {
+  const { t } = useTranslation('chat');
   const [data, setData] = useState<MessageReadsResult | null>(null);
 
   useEffect(() => {
@@ -22,21 +24,21 @@ export const ReadReceiptsPopover: React.FC<ReadReceiptsPopoverProps> = ({ messag
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B101D]/45" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="studio-popover w-full max-w-md rounded-xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="text-sm font-bold">Trạng thái Đã xem (Read Receipts)</div>
-          <button onClick={onClose} aria-label="Đóng" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+          <div className="text-sm font-bold">{t('receipts.title')}</div>
+          <button onClick={onClose} aria-label={t('receipts.close')} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {!data ? (
           <div className="text-xs py-4 text-center" style={{ color: 'var(--text-muted)' }}>
-            Đang tải...
+            {t('receipts.loading')}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <div className="flex items-center gap-1 text-[11px] font-bold text-[#0E9F6E]">
-                <CheckCheck className="w-3.5 h-3.5" /> Đã xem ({data.read_users.length})
+                <CheckCheck className="w-3.5 h-3.5" /> {t('receipts.read', { count: data.read_users.length })}
               </div>
               <div className="space-y-1 max-h-52 overflow-y-auto">
                 {data.read_users.map((u) => (
@@ -57,7 +59,7 @@ export const ReadReceiptsPopover: React.FC<ReadReceiptsPopoverProps> = ({ messag
 
             <div className="space-y-1.5">
               <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
-                <Clock className="w-3.5 h-3.5" /> Chưa xem ({data.unread_users.length})
+                <Clock className="w-3.5 h-3.5" /> {t('receipts.unread', { count: data.unread_users.length })}
               </div>
               <div className="space-y-1 max-h-52 overflow-y-auto">
                 {data.unread_users.map((u) => (

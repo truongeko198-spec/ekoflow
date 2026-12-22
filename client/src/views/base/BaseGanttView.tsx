@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { vnTodayIso } from '../../utils/vnDate';
 import type { BaseField, BaseRecord } from '../../types';
 
@@ -20,6 +21,7 @@ function addDays(iso: string, delta: number): string {
 }
 
 export const BaseGanttView: React.FC<BaseGanttViewProps> = ({ fields, records, onOpenRecord }) => {
+  const { t } = useTranslation('base');
   const dateFields = useMemo(
     () => fields.filter((f) => f.type === 'date' || f.type === 'created_at' || f.type === 'updated_at'),
     [fields],
@@ -55,7 +57,7 @@ export const BaseGanttView: React.FC<BaseGanttViewProps> = ({ fields, records, o
   if (!activeStart) {
     return (
       <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-        Bảng chưa có cột Ngày để hiển thị biểu đồ Gantt / Timeline.
+        {t('ganttView.noDate')}
       </div>
     );
   }
@@ -64,7 +66,7 @@ export const BaseGanttView: React.FC<BaseGanttViewProps> = ({ fields, records, o
     <div className="p-4 space-y-3 h-full flex flex-col" data-testid="base-gantt-view">
       <div className="flex flex-wrap items-center gap-3 text-xs shrink-0">
         <label className="flex items-center gap-1.5">
-          <span style={{ color: 'var(--text-muted)' }}>Bắt đầu:</span>
+          <span style={{ color: 'var(--text-muted)' }}>{t('ganttView.start')}</span>
           <select
             value={activeStart.id}
             onChange={(e) => setStartFieldId(e.target.value)}
@@ -78,7 +80,7 @@ export const BaseGanttView: React.FC<BaseGanttViewProps> = ({ fields, records, o
           </select>
         </label>
         <label className="flex items-center gap-1.5">
-          <span style={{ color: 'var(--text-muted)' }}>Kết thúc:</span>
+          <span style={{ color: 'var(--text-muted)' }}>{t('ganttView.end')}</span>
           <select
             value={activeEnd?.id || ''}
             onChange={(e) => setEndFieldId(e.target.value)}
@@ -97,7 +99,7 @@ export const BaseGanttView: React.FC<BaseGanttViewProps> = ({ fields, records, o
         <div className="min-w-[780px]">
           <div className="flex border-b bg-[var(--bg-sidebar)] sticky top-0 z-10 text-[10.5px] font-semibold" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="w-52 shrink-0 px-3 py-2 border-r" style={{ borderColor: 'var(--border-subtle)' }}>
-              Bản ghi
+              {t('ganttView.records')}
             </div>
             <div className="flex-1 grid" style={{ gridTemplateColumns: `repeat(${totalDays}, minmax(26px, 1fr))` }}>
               {dayHeaders.map((d) => (

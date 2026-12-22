@@ -118,5 +118,22 @@
     "reactions": "Gửi cảm xúc",
     "leave": "Rời phòng",
     "end": "Kết thúc"
+  },
+  "huddle": {
+    "fullscreen": "Mở toàn màn hình phòng họp",
+    "participants": "{{count}} đang tham gia",
+    "open": "Mở phòng họp",
+    "unmute": "Bật mic",
+    "mute": "Tắt mic",
+    "share": "Chia sẻ màn hình",
+    "endTitle": "Kết thúc và gửi biên bản vào chat",
+    "end": "Kết thúc"
+  },
+  "incomingModal": {
+    "title": "Cuộc gọi đến · EkoTech Meeting",
+    "dismiss": "Bỏ qua cuộc gọi",
+    "code": "Mã phòng: {{code}}",
+    "decline": "Từ chối",
+    "answer": "Trả lời"
   }
 }

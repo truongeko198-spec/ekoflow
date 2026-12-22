@@ -434,5 +434,14 @@
     "barTitle": "{{title}}（{{start}} → {{due}}）· 拖动以更改日期",
     "dragStart": "拖动以更改开始日期",
     "dragDue": "拖动以更改截止日期"
+  },
+  "memberPicker": {
+    "addOwner": "添加负责人",
+    "suggested": "你可能需要添加...",
+    "members": "成员",
+    "selected": "已选 {{count}} 人",
+    "noMatch": "未找到匹配的人员。",
+    "anyDone": "任意一人完成即完成",
+    "allDone": "所有人完成才完成"
   }
 }

@@ -118,5 +118,22 @@
     "reactions": "发送表情",
     "leave": "离开",
     "end": "结束"
+  },
+  "huddle": {
+    "fullscreen": "全屏打开会议",
+    "participants": "{{count}} 人参与中",
+    "open": "打开会议",
+    "unmute": "打开麦克风",
+    "mute": "关闭麦克风",
+    "share": "共享屏幕",
+    "endTitle": "结束并将纪要发送到聊天",
+    "end": "结束"
+  },
+  "incomingModal": {
+    "title": "来电 · EkoTech Meeting",
+    "dismiss": "忽略来电",
+    "code": "会议号：{{code}}",
+    "decline": "拒绝",
+    "answer": "接听"
   }
 }

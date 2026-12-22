@@ -263,5 +263,13 @@
     "emptyHint": "Use the bookmark icon on a chat message or email to save it here.",
     "open": "Open source",
     "remove": "Remove from saved"
+  },
+  "ui": {
+    "choose": "Choose...",
+    "noOptions": "No options",
+    "closeDrawer": "Close panel",
+    "closeDialog": "Close dialog",
+    "options": "Options",
+    "steps": "Setup steps"
   }
 }

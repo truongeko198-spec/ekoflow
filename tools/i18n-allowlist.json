@@ -16,6 +16,21 @@
       "file": "views/AttendanceView.tsx",
       "pattern": "leave_category:\\s*'Phép năm'",
       "reason": "Canonical backend leave_category API enum value preserved for R24/R25 compatibility"
+    },
+    {
+      "file": "views/base/BaseAutomationDrawer.tsx",
+      "pattern": "hạn\\|ngày\\|due\\|deadline",
+      "reason": "Heuristic matching of date-like field names typed by users in Vietnamese or English"
+    },
+    {
+      "file": "components/home/WorkDesk.tsx",
+      "pattern": "symbol: 'đ'",
+      "reason": "VND currency symbol"
+    },
+    {
+      "file": "utils/chatTimeline.ts",
+      "pattern": "vi: \\{ today:",
+      "reason": "Per-locale day labels table"
     }
   ]
 }

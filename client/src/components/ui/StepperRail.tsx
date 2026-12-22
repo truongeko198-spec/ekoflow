@@ -1,4 +1,5 @@
 import React, { useId, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { AlertCircle, Check } from 'lucide-react';
 import { EKO_SPRING } from './motionTokens';
@@ -28,8 +29,10 @@ export const StepperRail: React.FC<StepperRailProps> = ({
   onSelect,
   layoutId,
   className = '',
-  ariaLabel = 'Các bước cấu hình',
+  ariaLabel: ariaLabelProp,
 }) => {
+  const { t } = useTranslation('common');
+  const ariaLabel = ariaLabelProp ?? t('ui.steps');
   const autoId = useId();
   const resolvedLayoutId = layoutId || `eko-stepper-${autoId}`;
   const desktopRefs = useRef<Record<string, HTMLButtonElement | null>>({});

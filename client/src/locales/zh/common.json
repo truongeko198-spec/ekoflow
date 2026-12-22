@@ -261,5 +261,13 @@
     "emptyHint": "点击聊天消息或邮件上的书签图标即可快速保存到这里。",
     "open": "打开来源",
     "remove": "从已保存中移除"
+  },
+  "ui": {
+    "choose": "请选择...",
+    "noOptions": "暂无选项",
+    "closeDrawer": "关闭面板",
+    "closeDialog": "关闭对话框",
+    "options": "选项",
+    "steps": "配置步骤"
   }
 }
