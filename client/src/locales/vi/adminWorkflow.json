@@ -381,5 +381,12 @@
     "deleteTitle": "Xóa quy trình phê duyệt",
     "deleteBody": "Xóa quy trình “{{name}}”? Các phiếu cũ vẫn giữ nguyên lịch sử duyệt.",
     "deleted": "Đã xóa quy trình"
+  },
+  "evalFallback": {
+    "handler": "Người xử lý",
+    "approval": "Phê duyệt",
+    "webhook": "Webhook ngoài",
+    "automation": "Tự động hóa",
+    "defaultBranch": "Nhánh mặc định"
   }
 }
