@@ -431,7 +431,16 @@ async function run() {
     });
 
     await test('B3/B4.4: /api/health returns disk & backup metrics cleanly and health worker succeeds', async () => {
-      const hMain = await makeClient(APP_BASE).req('GET', '/api/health');
+      const anonMain = await makeClient(APP_BASE).req('GET', '/api/health');
+      assert.equal(anonMain.status, 200);
+      assert.deepEqual(anonMain.data, { ok: true, service: 'ekoflow-v2' });
+      const anonOps = await makeClient(OPS_BASE).req('GET', '/api/health');
+      assert.equal(anonOps.status, 200);
+      assert.deepEqual(anonOps.data, { ok: true, service: 'ekotech-platform-ops' });
+
+      const platformMain = makeClient(APP_BASE);
+      platformMain.setToken(opsAuth.data.token);
+      const hMain = await platformMain.req('GET', '/api/health');
       assert.equal(hMain.status, 200);
       assert.equal(hMain.data.ok, true);
       assert.equal(hMain.data.db, 'ok');
@@ -440,7 +449,7 @@ async function run() {
       assert.ok(hMain.data.disk && typeof hMain.data.disk.free_pct === 'number');
       assert.ok('backup' in hMain.data);
 
-      const hOps = await makeClient(OPS_BASE).req('GET', '/api/health');
+      const hOps = await opsClient.req('GET', '/api/health');
       assert.equal(hOps.status, 200);
       assert.equal(hOps.data.ok, true);
       assert.ok(hOps.data.disk && typeof hOps.data.disk.free_pct === 'number');

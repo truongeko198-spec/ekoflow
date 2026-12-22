@@ -746,6 +746,7 @@ export function createAuthRouter({ db }) {
       default_server_url: process.env.PUBLIC_BASE_URL || null,
       local_google_sandbox: false,
       clean_mode: process.env.EKOFLOW_CLEAN_START === '1',
+      demo: process.env.EKOFLOW_DEMO === '1' && process.env.DISABLE_DEMO_SWITCH !== '1',
     });
   });
 

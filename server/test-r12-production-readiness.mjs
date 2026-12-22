@@ -198,16 +198,27 @@ async function run() {
     });
 
     await step('Multi-platform Health, Network Info & Capacitor CORS preflight', async () => {
-      const h = await makeClient().get('/api/health');
+      const anonHealth = await makeClient().get('/api/health');
+      assert.equal(anonHealth.status, 200);
+      assert.deepEqual(anonHealth.data, { ok: true, service: 'ekoflow-v2' });
+
+      const h = await admin.get('/api/health');
       assert.equal(h.status, 200);
       assert.equal(h.data.ok, true);
       assert.equal(h.data.version, '3.1.0');
       assert.equal(h.data.clean_mode, true);
+      assert.equal(h.data.db, 'ok');
+      assert.ok(h.data.disk);
 
-      const net = await makeClient().get('/api/system/network-info');
+      const anonNet = await makeClient().get('/api/system/network-info');
+      assert.equal(anonNet.status, 401);
+      assert.equal(anonNet.data.lan_urls, undefined);
+
+      const net = await admin.get('/api/system/network-info');
       assert.equal(net.status, 200);
       assert.equal(net.data.port, TEST_PORT);
       assert.ok(Array.isArray(net.data.lan_urls));
+      assert.equal(typeof net.data.hostname, 'string');
 
       for (const origin of ['capacitor://localhost', 'https://localhost']) {
         const pre = await fetch(`${BASE}/api/auth/providers`, {

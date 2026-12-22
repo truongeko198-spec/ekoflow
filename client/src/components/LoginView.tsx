@@ -115,16 +115,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
         setOtpConfigured(p.otp_configured !== false);
         if (p.default_server_url) setServerDefaultUrl(p.default_server_url);
         setCleanMode(Boolean(p.clean_mode));
+        setDemoEnabled(Boolean(p.demo));
       })
       .catch((err) => {
         console.warn('getAuthProviders error:', err);
-      });
-    probeServerHealth()
-      .then((h) => {
-        setDemoEnabled(Boolean(h.ok && h.demo));
-      })
-      .catch((err) => {
-        console.warn('probeServerHealth error:', err);
         setDemoEnabled(false);
       });
   };

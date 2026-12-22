@@ -131,7 +131,11 @@ async function run() {
       assert.ok(pp.includes('camera=(self)'), `Expected camera=(self) in Permissions-Policy, got: ${pp}`);
       assert.ok(pp.includes('microphone=(self)'), `Expected microphone=(self) in Permissions-Policy, got: ${pp}`);
       assert.ok(pp.includes('display-capture=(self)'), `Expected display-capture=(self) in Permissions-Policy, got: ${pp}`);
-      const body = await r.json();
+      assert.deepEqual(await r.json(), { ok: true, service: 'ekoflow-v2' });
+      const forMember = await fetch(`${BASE}/api/health`, { headers: { Authorization: `Bearer ${member.token}` } });
+      assert.deepEqual(await forMember.json(), { ok: true, service: 'ekoflow-v2' });
+      const forAdmin = await fetch(`${BASE}/api/health`, { headers: { Authorization: `Bearer ${admin.token}` } });
+      const body = await forAdmin.json();
       assert.equal(body.db, 'ok');
       assert.ok(typeof body.uptime_sec === 'number');
       assert.ok(typeof body.memory_mb === 'number');

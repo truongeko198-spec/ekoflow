@@ -144,10 +144,13 @@ try {
 
   const anon = makeClient(BASE);
 
-  await step('Auth: demo-switch disabled by default (/api/health demo:false, POST /demo-switch -> 403)', async () => {
+  await step('Auth: demo-switch disabled by default (/api/auth/providers demo:false, POST /demo-switch -> 403)', async () => {
     const health = await anon.get('/api/health');
     assert.equal(health.status, 200);
-    assert.equal(health.data.demo, false);
+    assert.deepEqual(health.data, { ok: true, service: 'ekoflow-v2' });
+    const providers = await anon.get('/api/auth/providers');
+    assert.equal(providers.status, 200);
+    assert.equal(providers.data.demo, false);
 
     const sw = await anon.post('/api/auth/demo-switch', { user_id: 'u-thaovy' });
     assert.equal(sw.status, 403);
@@ -159,7 +162,7 @@ try {
     assert.equal(g1.data.token, undefined);
   });
 
-  await step('Auth: With EKOFLOW_DEMO=1, /api/health demo:true, non-admin switch allowed, admin switch -> 403', async () => {
+  await step('Auth: With EKOFLOW_DEMO=1, /api/auth/providers demo:true, non-admin switch allowed, admin switch -> 403', async () => {
     demoProc = spawnServer({
       port: PORT_DEMO,
       opsPort: OPS_PORT_DEMO,
@@ -169,9 +172,9 @@ try {
     });
     await waitForHealth(BASE_DEMO);
     const demoAnon = makeClient(BASE_DEMO);
-    const health = await demoAnon.get('/api/health');
-    assert.equal(health.status, 200);
-    assert.equal(health.data.demo, true);
+    const providers = await demoAnon.get('/api/auth/providers');
+    assert.equal(providers.status, 200);
+    assert.equal(providers.data.demo, true);
 
     const adminSwitch = await demoAnon.post('/api/auth/demo-switch', { user_id: 'u-minhanh' });
     assert.equal(adminSwitch.status, 403);
