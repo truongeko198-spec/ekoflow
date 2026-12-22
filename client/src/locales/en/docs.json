@@ -316,5 +316,56 @@
     "untitled": "Untitled document",
     "shared": "Document shared to chat",
     "shareFailed": "Could not share the document to chat"
+  },
+  "templates": {
+    "todo": {
+      "label": "To-Do List",
+      "subtitle": "Tasks and goals for the week",
+      "folder": "Work",
+      "title": "To-Do List — This week's sprint",
+      "heading": "Top priorities today",
+      "item1": "Review progress reports from KOCs and brand partners",
+      "item2": "Finalize the new-hire onboarding guide",
+      "tip": "Tip: Hover over a checklist item and click \"→ Task\" to send it straight to the Kanban board."
+    },
+    "weekly": {
+      "label": "Weekly Status Report",
+      "subtitle": "Weekly wrap-up by team",
+      "folder": "Weekly reports",
+      "title": "Weekly Status Report",
+      "heading1": "1. What we delivered",
+      "tableCaption": "Progress",
+      "colItem": "Item",
+      "colOwner": "Owner",
+      "colStatus": "Status",
+      "row1Item": "November brand campaign",
+      "row1Owner": "Sarah Lee",
+      "row1Status": "Done",
+      "row2Item": "EkoDrive & Mail improvements",
+      "row2Owner": "Mark Tran",
+      "row2Status": "In progress",
+      "heading2": "2. Blockers & plans for next week",
+      "bullet": "Q4 budget still needs sign-off from leadership."
+    },
+    "plan": {
+      "label": "Project Plan",
+      "subtitle": "Rollout plan and milestone breakdown",
+      "folder": "Projects",
+      "title": "Project Plan",
+      "heading": "Background & goals",
+      "intro": "Outline the project scope, target KPIs and acceptance criteria for Eko Tech Agency.",
+      "colGoals": "Business goals\n• Improve team collaboration by 30%",
+      "colResources": "Resources & risks\n• 5 core members · 4-week milestone",
+      "todo": "Hold the kickoff and assign tasks to each team"
+    },
+    "sop": {
+      "label": "SOP (Wiki)",
+      "subtitle": "Document and standardize internal processes",
+      "title": "SOP: Standard operating procedure",
+      "heading": "1. Scope",
+      "intro": "Applies to all employees and contracted collaborators.",
+      "toggle": "Document handover checklist",
+      "toggleBody": "Check file names, save the original to EkoDrive and link it in EkoBase."
+    }
   }
 }

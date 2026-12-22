@@ -316,5 +316,56 @@
     "untitled": "Tài liệu không có tiêu đề",
     "shared": "Đã chia sẻ tài liệu vào kênh chat",
     "shareFailed": "Không chia sẻ được tài liệu vào chat"
+  },
+  "templates": {
+    "todo": {
+      "label": "To-Do List",
+      "subtitle": "Danh sách đầu việc & mục tiêu tuần",
+      "folder": "Công việc",
+      "title": "To-Do List — Sprint tuần này",
+      "heading": "Ưu tiên cao hôm nay",
+      "item1": "Rà soát báo cáo tiến độ KOC & đối tác brand",
+      "item2": "Chốt tài liệu quy trình onboarding nhân sự mới",
+      "tip": "Mẹo: Di chuột vào dòng checklist và bấm \"→ Task\" để đẩy thẳng vào bảng Kanban."
+    },
+    "weekly": {
+      "label": "Weekly Status Report",
+      "subtitle": "Báo cáo tổng kết tuần theo team",
+      "folder": "Báo cáo tuần",
+      "title": "Weekly Status Report — Báo cáo tuần",
+      "heading1": "1. Kết quả hoàn thành",
+      "tableCaption": "Bảng tiến độ",
+      "colItem": "Hạng mục",
+      "colOwner": "Phụ trách",
+      "colStatus": "Trạng thái",
+      "row1Item": "Chiến dịch Brand T11",
+      "row1Owner": "Thảo Vy",
+      "row1Status": "Hoàn thành",
+      "row2Item": "Tối ưu EkoDrive & Mail",
+      "row2Owner": "Gia Huy",
+      "row2Status": "Đang chạy",
+      "heading2": "2. Điểm nghẽn & Đề xuất tuần tới",
+      "bullet": "Cần xác nhận ngân sách Q4 từ Ban Điều hành."
+    },
+    "plan": {
+      "label": "Project Plan",
+      "subtitle": "Kế hoạch triển khai & phân rã mốc",
+      "folder": "Dự án",
+      "title": "Project Plan — Kế hoạch dự án",
+      "heading": "Bối cảnh & Mục tiêu",
+      "intro": "Mô tả phạm vi dự án, KPI đầu ra và tiêu chí nghiệm thu của Eko Tech Agency.",
+      "colGoals": "Mục tiêu kinh doanh\n• Tăng 30% hiệu suất phối hợp",
+      "colResources": "Nguồn lực & Rủi ro\n• 5 nhân sự core · Mốc 4 tuần",
+      "todo": "Chốt kickoff & phân công nhiệm vụ từng bộ phận"
+    },
+    "sop": {
+      "label": "Quy trình SOP (Wiki)",
+      "subtitle": "Tài liệu chuẩn hóa quy trình nội bộ",
+      "title": "SOP: Quy trình chuẩn vận hành",
+      "heading": "1. Phạm vi áp dụng",
+      "intro": "Áp dụng cho toàn thể nhân sự và cộng tác viên chính thức.",
+      "toggle": "Checklist bàn giao tài liệu chuẩn",
+      "toggleBody": "Kiểm tra đặt tên file, lưu bản gốc lên EkoDrive và gắn link trong EkoBase."
+    }
   }
 }

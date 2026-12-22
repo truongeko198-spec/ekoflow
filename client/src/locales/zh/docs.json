@@ -316,5 +316,56 @@
     "untitled": "无标题文档",
     "shared": "文档已分享到聊天",
     "shareFailed": "无法将文档分享到聊天"
+  },
+  "templates": {
+    "todo": {
+      "label": "待办清单",
+      "subtitle": "任务清单与本周目标",
+      "folder": "工作",
+      "title": "待办清单 — 本周冲刺",
+      "heading": "今日重点",
+      "item1": "审阅 KOC 及品牌合作方的进度报告",
+      "item2": "敲定新员工入职流程文档",
+      "tip": "提示：将鼠标悬停在清单项上，点击“→ 任务”即可直接添加到看板。"
+    },
+    "weekly": {
+      "label": "周报",
+      "subtitle": "按团队汇总的每周总结",
+      "folder": "周报",
+      "title": "周报 — 本周进展",
+      "heading1": "1. 已完成工作",
+      "tableCaption": "进度表",
+      "colItem": "事项",
+      "colOwner": "负责人",
+      "colStatus": "状态",
+      "row1Item": "11 月品牌活动",
+      "row1Owner": "林晓雯",
+      "row1Status": "已完成",
+      "row2Item": "EkoDrive 与邮件优化",
+      "row2Owner": "王嘉辉",
+      "row2Status": "进行中",
+      "heading2": "2. 阻碍与下周计划",
+      "bullet": "第四季度预算仍需管理层确认。"
+    },
+    "plan": {
+      "label": "项目计划",
+      "subtitle": "实施计划与里程碑拆解",
+      "folder": "项目",
+      "title": "项目计划",
+      "heading": "背景与目标",
+      "intro": "说明 Eko Tech Agency 的项目范围、目标 KPI 与验收标准。",
+      "colGoals": "业务目标\n• 协作效率提升 30%",
+      "colResources": "资源与风险\n• 5 名核心成员 · 4 周里程碑",
+      "todo": "召开启动会并为各部门分配任务"
+    },
+    "sop": {
+      "label": "标准作业流程（Wiki）",
+      "subtitle": "内部流程标准化文档",
+      "title": "SOP：标准作业流程",
+      "heading": "1. 适用范围",
+      "intro": "适用于全体员工及正式合作人员。",
+      "toggle": "标准文档交接清单",
+      "toggleBody": "检查文件命名，将原件保存到 EkoDrive，并在 EkoBase 中附上链接。"
+    }
   }
 }
