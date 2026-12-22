@@ -45,6 +45,15 @@
     {
       "file": "utils/docExport.ts",
       "reason": "Imported directly by server tests in plain Node, so it cannot load the i18n bundle; export labels are Vietnamese defaults"
+    },
+    {
+      "file": "views/base/baseFieldMeta.ts",
+      "pattern": "normalized\\.includes",
+      "reason": "Colour heuristic matches option text typed by users in Vietnamese or English"
+    },
+    {
+      "file": "utils/workflowPresets.ts",
+      "reason": "Seed data copied into a new workflow; preset name, badge and description are shown through adminWorkflow.presets"
     }
   ]
 }

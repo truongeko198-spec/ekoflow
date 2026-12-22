@@ -381,5 +381,12 @@
     "deleteTitle": "Delete approval workflow",
     "deleteBody": "Delete workflow “{{name}}”? Existing requests keep their approval history.",
     "deleted": "Workflow deleted"
+  },
+  "evalFallback": {
+    "handler": "Handler",
+    "approval": "Approval",
+    "webhook": "External webhook",
+    "automation": "Automation",
+    "defaultBranch": "Default branch"
   }
 }

@@ -443,5 +443,84 @@
     "noMatch": "No matching people.",
     "anyDone": "Done when anyone completes it",
     "allDone": "Done when everyone completes it"
+  },
+  "schedule": {
+    "reminder": {
+      "none": "No reminder",
+      "on_due_1800": "On the due date at 18:00",
+      "at_due": "At the due time",
+      "15m_before": "15 minutes before",
+      "1h_before": "1 hour before",
+      "1d_before_0900": "1 day before at 9:00 AM",
+      "2d_before_0900": "2 days before at 9:00 AM",
+      "1w_before_0900": "1 week before at 9:00 AM"
+    },
+    "reminderShort": {
+      "none": "",
+      "on_due_1800": "18:00 on due date",
+      "at_due": "At due time",
+      "15m_before": "15m before",
+      "1h_before": "1h before",
+      "1d_before_0900": "1 day before",
+      "2d_before_0900": "2 days before",
+      "1w_before_0900": "1 week before"
+    },
+    "recurrence": {
+      "none": "Does not repeat",
+      "daily": "Daily",
+      "weekdays": "Every weekday (Mon–Fri)",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "custom": "Custom..."
+    },
+    "recurrenceShort": {
+      "none": "",
+      "daily": "Daily",
+      "weekdays": "Mon–Fri",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "custom": "Custom"
+    },
+    "weekdays": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "hasReminder": "Reminder set",
+    "weeklyOn": "Weekly ({{days}})",
+    "every": "Every {{count}} {{unit}}",
+    "units": {
+      "day": "day(s)",
+      "week": "week(s)",
+      "month": "month(s)",
+      "year": "year(s)"
+    },
+    "noDue": "No due date",
+    "monthYear": "{{month}}/{{year}}",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "startDate": "Start date (optional)",
+    "dueDate": "Due date",
+    "addTime": "Add time",
+    "startTime": "Start time",
+    "dueTime": "Due time",
+    "notify": "Reminder",
+    "setRepeat": "Set repeat",
+    "clearAll": "Clear all",
+    "repeatOn": "Repeat on:",
+    "everyLabel": "Every",
+    "endsLabel": "Ends:",
+    "ends": {
+      "never": "Never",
+      "date": "On date",
+      "count": "After a number of times"
+    },
+    "maxCount": "Maximum occurrences"
   }
 }

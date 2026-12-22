@@ -45,11 +45,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../api';
 import { formatCurrencyVnd } from '../../utils/fmt';
-import {
-  evaluateWorkflowGraphClient,
-  WORKFLOW_PRESET_TEMPLATES,
-  type ClientRule,
-} from '../../utils/workflowClientEval';
+import { evaluateWorkflowGraphClient, type ClientRule } from '../../utils/workflowClientEval';
+import { WORKFLOW_PRESET_TEMPLATES } from '../../utils/workflowPresets';
 import type { User } from '../../types';
 
 export interface WorkflowNode {

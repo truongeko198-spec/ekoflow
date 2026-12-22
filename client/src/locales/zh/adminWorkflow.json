@@ -381,5 +381,12 @@
     "deleteTitle": "删除审批流程",
     "deleteBody": "删除流程“{{name}}”？已有申请会保留审批记录。",
     "deleted": "流程已删除"
+  },
+  "evalFallback": {
+    "handler": "处理人",
+    "approval": "审批",
+    "webhook": "外部 Webhook",
+    "automation": "自动化",
+    "defaultBranch": "默认分支"
   }
 }
