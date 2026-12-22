@@ -108,5 +108,43 @@
     "newMail": "{{count}} 封新邮件",
     "loading": "正在加载动态...",
     "empty": "暂无新动态"
+  },
+  "pulse": {
+    "nodes": {
+      "doc": "文档",
+      "task": "任务",
+      "approval": "审批",
+      "base_record": "EkoBase",
+      "event": "日历",
+      "sheet": "EkoSheet",
+      "file": "EkoDrive"
+    },
+    "title": "EkoFlow Pulse · 调度中心",
+    "health": "运营健康度 {{score}}%",
+    "nudged": "已为 {{count}} 个任务 / 待审批单发送提醒",
+    "nudgedRecently": "所有任务和审批单在过去 12 小时内都已提醒过。",
+    "nudging": "正在发送提醒...",
+    "nudge": "提醒瓶颈",
+    "launch": "创建五合一项目",
+    "bottlenecks": "待解决瓶颈（{{count}}）",
+    "links": "{{count}} 个活跃的跨模块链接",
+    "overdueTasks": "逾期任务",
+    "pendingApprovals": "待审批",
+    "baseReminders": "EkoBase 提醒",
+    "pendingLabel": "待审批：",
+    "waiting": "等待 {{who}} · {{hours}} 小时",
+    "overdueLabel": "逾期：",
+    "baseLabel": "Base 到期：",
+    "graph": "跨模块链接图",
+    "noLinks": "暂无跨模块链接。",
+    "bundleTitle": "创建五合一关联项目",
+    "launched": "已创建五合一项目“{{name}}”（{{count}} 个跨模块链接）",
+    "nameLabel": "项目 / 活动名称 *",
+    "namePh": "例如：2027 年第一季度产品发布",
+    "goalLabel": "简要目标",
+    "goalPh": "目标、预期 KPI 或主要范围...",
+    "cancel": "取消",
+    "launching": "正在创建...",
+    "create": "创建五合一"
   }
 }

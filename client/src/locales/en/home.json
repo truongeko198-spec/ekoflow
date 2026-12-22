@@ -108,5 +108,43 @@
     "newMail": "{{count}} new emails",
     "loading": "Loading activity...",
     "empty": "No new activity"
+  },
+  "pulse": {
+    "nodes": {
+      "doc": "Doc",
+      "task": "Task",
+      "approval": "Approval",
+      "base_record": "EkoBase",
+      "event": "Calendar",
+      "sheet": "EkoSheet",
+      "file": "EkoDrive"
+    },
+    "title": "EkoFlow Pulse · Command center",
+    "health": "Operational health {{score}}%",
+    "nudged": "Sent reminders for {{count}} tasks / pending approvals",
+    "nudgedRecently": "Everything was already reminded in the last 12 hours.",
+    "nudging": "Sending reminders...",
+    "nudge": "Nudge blockers",
+    "launch": "Start a 5-in-1 project",
+    "bottlenecks": "Blockers to clear ({{count}})",
+    "links": "{{count}} active cross-links",
+    "overdueTasks": "Overdue tasks",
+    "pendingApprovals": "Pending approvals",
+    "baseReminders": "EkoBase reminders",
+    "pendingLabel": "Pending:",
+    "waiting": "Waiting on {{who}} · {{hours}}h",
+    "overdueLabel": "Overdue:",
+    "baseLabel": "Base due:",
+    "graph": "Cross-module link map",
+    "noLinks": "No cross-links yet.",
+    "bundleTitle": "Start a linked 5-in-1 project",
+    "launched": "Created 5-in-1 project “{{name}}” ({{count}} cross-links)",
+    "nameLabel": "Project / campaign name *",
+    "namePh": "e.g. Q1 2027 product launch",
+    "goalLabel": "Short goal",
+    "goalPh": "Goal, expected KPIs or main scope...",
+    "cancel": "Cancel",
+    "launching": "Creating...",
+    "create": "Create 5-in-1"
   }
 }

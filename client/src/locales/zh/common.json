@@ -145,5 +145,50 @@
     "hint": "您的数据是安全的。请重试或刷新页面。",
     "retry": "重试",
     "reload": "刷新页面"
+  },
+  "media": {
+    "pdfLoadFailed": "无法加载 PDF",
+    "pdfRenderFailed": "PDF 页面显示出错",
+    "downloadPdf": "下载 PDF",
+    "prevPage": "上一页",
+    "zoomOutPdf": "缩小 PDF",
+    "zoomInPdf": "放大 PDF",
+    "pdfLoading": "正在加载 PDF...",
+    "readFailed": "无法读取文件内容",
+    "previewFailed": "无法加载预览",
+    "zoomOut": "缩小",
+    "zoomIn": "放大",
+    "download": "下载",
+    "close": "关闭预览",
+    "size": "大小 {{size}}",
+    "officeHint": "Office 文件无法在浏览器中预览，请点击“下载”打开。",
+    "unsupported": "此文件暂不支持预览。",
+    "downloadFile": "下载文件"
+  },
+  "shortcuts": {
+    "groups": {
+      "general": "通用导航",
+      "sheet": "EkoSheet：表格",
+      "mailDocs": "EkoMail 与 EkoDocs"
+    },
+    "items": {
+      "search": "打开统一搜索与快捷命令",
+      "help": "打开快捷键列表",
+      "escape": "关闭对话框或退出单元格编辑",
+      "findReplace": "在工作表中查找和替换",
+      "copyPaste": "复制、剪切和粘贴并自动调整引用",
+      "undoCell": "撤销和重做单元格操作",
+      "contextMenu": "打开右键菜单（插入/删除行、列）",
+      "autoFit": "根据内容自动调整列宽",
+      "sendMail": "在 EkoMail 中快速发送正在撰写的邮件",
+      "slashMenu": "在 EkoDocs 中打开插入块菜单",
+      "undoDoc": "编辑文档时撤销和重做"
+    },
+    "keys": {
+      "rightClick": "右键单击单元格",
+      "doubleClickBorder": "双击列边线",
+      "slash": "/（在行首输入）"
+    },
+    "title": "EkoFlow 快捷键"
   }
 }

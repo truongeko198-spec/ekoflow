@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Edit3, Plus, Search, Trash2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api';
 import type { LingoTerm } from '../types';
 
 export const LingoView: React.FC = () => {
+  const { t } = useTranslation('lingo');
   const [terms, setTerms] = useState<LingoTerm[]>([]);
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -13,7 +15,7 @@ export const LingoView: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [termInput, setTermInput] = useState('');
   const [aliasesInput, setAliasesInput] = useState('');
-  const [categoryInput, setCategoryInput] = useState('Vận hành');
+  const [categoryInput, setCategoryInput] = useState(t('defaultCategory'));
   const [defInput, setDefInput] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export const LingoView: React.FC = () => {
       const res = await api.getLingoTerms(query.trim() || undefined);
       setTerms(res.terms || []);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không tải được từ điển nội bộ');
+      setErrorMsg(err instanceof Error ? err.message : t('loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -60,31 +62,31 @@ export const LingoView: React.FC = () => {
         const updated = await api.updateLingoTerm(editingId, {
           term: termInput.trim(),
           aliases: aliasesInput,
-          category: categoryInput.trim() || 'Vận hành',
+          category: categoryInput.trim() || t('defaultCategory'),
           definition: defInput.trim(),
         });
         setTerms((prev) =>
           prev.map((x) => (x.id === editingId ? updated : x)).sort((a, b) => a.term.localeCompare(b.term)),
         );
         setEditingId(null);
-        flash(`Đã cập nhật thuật ngữ "${updated.term}"`);
+        flash(t('updated', { term: updated.term }));
       } else {
         const created = await api.createLingoTerm({
           term: termInput.trim(),
           aliases: aliasesInput,
-          category: categoryInput.trim() || 'Vận hành',
+          category: categoryInput.trim() || t('defaultCategory'),
           definition: defInput.trim(),
         });
         setTerms((prev) => [...prev, created].sort((a, b) => a.term.localeCompare(b.term)));
-        flash(`Đã thêm thuật ngữ "${created.term}" vào Từ điển công ty`);
+        flash(t('created', { term: created.term }));
       }
       setTermInput('');
       setAliasesInput('');
-      setCategoryInput('Vận hành');
+      setCategoryInput(t('defaultCategory'));
       setDefInput('');
       setAddOpen(false);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Không thể lưu thuật ngữ');
+      setErrorMsg(err?.message || t('saveFailed'));
     }
   }
 
@@ -94,7 +96,7 @@ export const LingoView: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-extrabold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <BookOpen className="w-5 h-5 text-[#0052FF]" /> Từ điển doanh nghiệp EkoLingo
+              <BookOpen className="w-5 h-5 text-[#0052FF]" /> {t('title')}
             </h1>
           </div>
 
@@ -111,13 +113,13 @@ export const LingoView: React.FC = () => {
                 setEditingId(null);
                 setTermInput('');
                 setAliasesInput('');
-                setCategoryInput('Vận hành');
+                setCategoryInput(t('defaultCategory'));
                 setDefInput('');
                 setAddOpen((v) => !v);
               }}
               className="studio-btn-primary rounded-[6px] px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Thêm thuật ngữ
+              <Plus className="w-3.5 h-3.5" /> {t('add')}
             </button>
           </div>
         </div>
@@ -136,7 +138,7 @@ export const LingoView: React.FC = () => {
             style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
           >
             <div className="flex items-center justify-between">
-              <div className="font-bold text-sm">{editingId ? 'Chỉnh sửa thuật ngữ' : 'Định nghĩa thuật ngữ mới'}</div>
+              <div className="font-bold text-sm">{editingId ? t('editTitle') : t('newTitle')}</div>
               <button
                 type="button"
                 onClick={() => {
@@ -154,19 +156,19 @@ export const LingoView: React.FC = () => {
                 data-testid="lingo-term-input"
                 value={termInput}
                 onChange={(e) => setTermInput(e.target.value)}
-                placeholder="Từ khóa (VD: CAC, LTV, AOV)"
+                placeholder={t('termPh')}
                 className="studio-input rounded-[6px] px-3 py-1.5 text-xs"
               />
               <input
                 value={aliasesInput}
                 onChange={(e) => setAliasesInput(e.target.value)}
-                placeholder="Tên gọi khác (cách nhau dấu phẩy)"
+                placeholder={t('aliasesPh')}
                 className="studio-input rounded-[6px] px-3 py-1.5 text-xs"
               />
               <input
                 value={categoryInput}
                 onChange={(e) => setCategoryInput(e.target.value)}
-                placeholder="Nhóm (Tăng trưởng, Kỹ thuật...)"
+                placeholder={t('categoryPh')}
                 className="studio-input rounded-[6px] px-3 py-1.5 text-xs"
               />
             </div>
@@ -176,15 +178,15 @@ export const LingoView: React.FC = () => {
               data-testid="lingo-def-input"
               value={defInput}
               onChange={(e) => setDefInput(e.target.value)}
-              placeholder="Giải thích chi tiết ý nghĩa và ngữ cảnh sử dụng trong công ty..."
+              placeholder={t('definitionPh')}
               className="studio-input w-full p-2.5 rounded-[6px] text-xs resize-none"
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setAddOpen(false)} className="px-3 py-1.5 rounded-[6px] border cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
-                Hủy
+                {t('cancel')}
               </button>
               <button type="submit" data-testid="lingo-save-btn" className="studio-btn-primary px-4 py-1.5 rounded-[6px] cursor-pointer">
-                Lưu thuật ngữ
+                {t('save')}
               </button>
             </div>
           </form>
@@ -203,7 +205,7 @@ export const LingoView: React.FC = () => {
                 }`}
                 style={selectedCategory !== cat ? { color: 'var(--text-secondary)' } : undefined}
               >
-                {cat === 'all' ? 'Tất cả' : cat}
+                {cat === 'all' ? t('all') : cat}
               </button>
             ))}
           </div>
@@ -213,7 +215,7 @@ export const LingoView: React.FC = () => {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm thuật ngữ..."
+              placeholder={t('searchPh')}
               className="studio-input pl-8 pr-3 py-1.5 rounded-[6px] text-xs w-52"
             />
           </div>
@@ -222,7 +224,7 @@ export const LingoView: React.FC = () => {
         {/* Terms Grid */}
         {loading && filtered.length === 0 ? (
           <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>
-            Đang tải Từ điển nội bộ...
+            {t('loading')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -249,12 +251,12 @@ export const LingoView: React.FC = () => {
                           setEditingId(item.id);
                           setTermInput(item.term);
                           setAliasesInput((item.aliases || []).join(', '));
-                          setCategoryInput(item.category || 'Vận hành');
+                          setCategoryInput(item.category || t('defaultCategory'));
                           setDefInput(item.definition);
                           setAddOpen(true);
                         }}
                         className="p-1 text-[var(--text-muted)] hover:text-[#0052FF] cursor-pointer"
-                        title="Sửa thuật ngữ"
+                        title={t('editTerm')}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -265,13 +267,13 @@ export const LingoView: React.FC = () => {
                           try {
                             await api.deleteLingoTerm(item.id);
                             setTerms((prev) => prev.filter((x) => x.id !== item.id));
-                            flash(`Đã xóa thuật ngữ "${item.term}"`);
+                            flash(t('deleted', { term: item.term }));
                           } catch (err: unknown) {
-                            setErrorMsg(err instanceof Error ? err.message : 'Không thể xóa thuật ngữ');
+                            setErrorMsg(err instanceof Error ? err.message : t('deleteFailed'));
                           }
                         }}
                         className="p-1 text-[var(--text-muted)] hover:text-[#DC2626] cursor-pointer"
-                        title="Xóa thuật ngữ"
+                        title={t('deleteTerm')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

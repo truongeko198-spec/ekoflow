@@ -62,7 +62,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
       setCompanyName('');
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Không thể tạo công ty');
+      setError(err?.message || t('workspace.createFailed'));
     } finally {
       setBusy(false);
     }
@@ -82,7 +82,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Không thể tham gia công ty');
+      setError(err?.message || t('workspace.joinFailed'));
     } finally {
       setBusy(false);
     }
@@ -95,10 +95,10 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
       size="md"
       dataTestId="workspace-modal"
       icon={<Building2 className="w-4 h-4" strokeWidth={1.75} />}
-      title="Không gian Doanh nghiệp"
+      title={t('workspace.title')}
       subtitle={
         <>
-          Đang chọn: <b>{currentOrg?.name || 'Eko Tech Agency'}</b> ({currentOrg?.org_code || 'EKO-8842-VN'})
+          {t('workspace.current')} <b>{currentOrg?.name || '—'}</b> ({currentOrg?.org_code || '—'})
         </>
       }
       className="text-xs"
@@ -112,11 +112,11 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
             setError(null);
           }}
           layoutId="workspace-modal-tabs"
-          ariaLabel="Tùy chọn không gian doanh nghiệp"
+          ariaLabel={t('workspace.tabsAria')}
           items={[
-            { id: 'list', label: `Công ty (${organizations.length})` },
-            { id: 'create', label: '+ Tạo công ty', dataTestId: 'workspace-tab-create' },
-            { id: 'join', label: 'Mã mời' },
+            { id: 'list', label: t('workspace.tabList', { count: organizations.length }) },
+            { id: 'create', label: t('workspace.tabCreate'), dataTestId: 'workspace-tab-create' },
+            { id: 'join', label: t('workspace.tabJoin') },
           ]}
         />
       </div>
@@ -145,7 +145,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                       await onSwitchOrg(org.id);
                       onClose();
                     } catch (err: any) {
-                      setError(err?.message || 'Không thể chuyển công ty');
+                      setError(err?.message || t('workspace.switchFailed'));
                     } finally {
                       setBusy(false);
                     }
@@ -159,7 +159,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                   <div className="min-w-0">
                     <div className="font-bold text-[13px] truncate text-[var(--text-primary)]">{org.name}</div>
                     <div className="text-[11px] flex items-center gap-2 text-[var(--text-muted)] tabular-nums">
-                      <span>Mã: {org.org_code}</span>
+                      <span>{t('workspace.code', { code: org.org_code })}</span>
                       <span>·</span>
                       <span>{org.plan}</span>
                     </div>
@@ -173,7 +173,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
               onClick={() => setTab('create')}
               className="w-full py-2.5 rounded-xl border border-dashed border-[var(--accent)]/60 text-[var(--accent)] font-semibold hover:bg-[var(--accent-soft)] flex items-center justify-center gap-1.5 cursor-pointer transition eko-focus"
             >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> Tạo không gian công ty mới
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('workspace.createNew')}
             </button>
           </div>
         )}
@@ -182,7 +182,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
           <form onSubmit={handleCreate} className="space-y-3">
             <div>
               <label className="block text-[11px] font-semibold mb-1 text-[var(--text-secondary)]">
-                Tên công ty / Tổ chức mới
+                {t('workspace.nameLabel')}
               </label>
               <input
                 type="text"
@@ -191,7 +191,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                 data-testid="create-org-name"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="VD: Công ty Cổ phần Eko Commerce..."
+                placeholder={t('workspace.namePh')}
                 className="studio-input w-full rounded-xl px-3 py-2 text-[13px]"
               />
             </div>
@@ -201,7 +201,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                 onClick={onClose}
                 className="px-3.5 py-2 rounded-xl border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold cursor-pointer transition"
               >
-                Hủy
+                {t('workspace.cancel')}
               </button>
               <button
                 type="submit"
@@ -209,7 +209,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                 data-testid="create-org-submit"
                 className="studio-btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                {busy ? 'Đang khởi tạo...' : 'Tạo công ty'}
+                {busy ? t('workspace.creating') : t('workspace.create')}
               </button>
             </div>
           </form>
@@ -229,7 +229,7 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
             )}
             <div>
               <label className="block text-[11px] font-semibold mb-1 text-[var(--text-secondary)]">
-                Mã mời công ty
+                {t('workspace.inviteLabel')}
               </label>
               <div className="relative">
                 <input
@@ -249,14 +249,14 @@ export const WorkspaceModal: React.FC<WorkspaceModalProps> = ({
                 onClick={onClose}
                 className="px-3.5 py-2 rounded-xl border border-[var(--border-hairline)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold cursor-pointer transition"
               >
-                Hủy
+                {t('workspace.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={busy}
                 className="studio-btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                {busy ? 'Đang kiểm tra...' : 'Tham gia'}
+                {busy ? t('workspace.checking') : t('workspace.join')}
               </button>
             </div>
           </form>
