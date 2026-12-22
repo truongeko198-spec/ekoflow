@@ -33,6 +33,7 @@ Chi phí: giữ nguyên một VPS.
    - Đã xong: chạy `PRAGMA optimize=0x10002` khi khởi động và `PRAGMA optimize` mỗi 6 giờ; danh sách truy vấn chậm xem trong `runtime.slow_queries`.
 4. Sao lưu: bản chụp SQLite bằng `VACUUM INTO` mỗi giờ, đẩy lên lưu trữ đối tượng giá rẻ (Cloudflare R2 hoặc Backblaze B2) kèm thư mục khối EkoDrive.
 5. Tác vụ nặng (nhập Excel lớn, tạo ảnh thu nhỏ, gửi thư hàng loạt) chuyển sang `worker_threads` để không chặn vòng sự kiện.
+   - Đã xong: nhập Excel chạy trên nhóm `worker_threads` (tối đa 2 luồng, hàng đợi giới hạn, hết giờ thì khởi động lại luồng); ảnh thu nhỏ do ứng dụng tạo sẵn khi tải lên nên máy chủ không phải xử lý; gửi thư hàng loạt chưa làm.
 
 ## Giai đoạn 2: tách tệp và gọi video (đến khoảng 3.000 người dùng đồng thời)
 

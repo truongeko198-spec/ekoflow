@@ -147,8 +147,8 @@ import {
   checkProtectedRangeEdits,
   exportSpreadsheetToXlsxBuffer,
   importXlsxBufferToTabs,
-  importXlsxBufferWithReport,
 } from './utils/sheetXlsx.mjs';
+import { closeXlsxImportPool, importXlsxOffThread } from './utils/xlsxImportPool.mjs';
 import { ensureVapidKeys, getUserNotificationPrefs, isDndActive, matchAlertKeyword, serializeNotificationPrefs, startNotificationScheduler } from './pushEngine.mjs';
 import { closeAllSockets, flushAllCollabRooms, sendToUser } from './ws.mjs';
 import { startMeshHealthWorker } from './meshStorage.mjs';
@@ -8157,7 +8157,7 @@ app.post('/api/sheets/import-xlsx', requireNonGuest, xlsxUpload.single('file'), 
     if (!req.file?.buffer) {
       return res.status(400).json({ error: 'Vui lòng chọn tệp Excel (.xlsx) hợp lệ' });
     }
-    const { tabs } = await importXlsxBufferWithReport(req.file.buffer);
+    const { tabs } = await importXlsxOffThread(req.file.buffer);
     const targetSheetId = String(req.body?.sheet_id || '').trim();
     const rawFilename = String(req.file.originalname || '').replace(/\.xlsx?$/i, '').trim();
     const title = String(req.body?.title || rawFilename || 'Bảng tính Excel').slice(0, 120);
@@ -10311,5 +10311,5 @@ registerGracefulShutdown({
   opsServer,
   db,
   intervals: activeIntervals,
-  beforeClose: [flushAllCollabRooms, () => closeAllSockets(1012, 'server_restart')],
+  beforeClose: [flushAllCollabRooms, () => closeAllSockets(1012, 'server_restart'), closeXlsxImportPool],
 });

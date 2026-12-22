@@ -565,12 +565,12 @@ export async function exportSpreadsheetToXlsxBuffer(spreadsheet) {
   return Buffer.from(arr);
 }
 
-export async function importXlsxBufferWithReport(buffer) {
+export async function importXlsxBufferWithReport(buffer, limits = getOfficeLimits()) {
   validateXlsxZipSafety(buffer);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
   const tabs = [];
-  const { sheetMaxTabs, sheetMaxCells } = getOfficeLimits();
+  const { sheetMaxTabs, sheetMaxCells } = limits;
   const lastColLetter = colIndexToLetter(XLSX_LIMITS.maxCols - 1);
 
   if (wb.worksheets.length > sheetMaxTabs) {
