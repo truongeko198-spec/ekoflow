@@ -30,6 +30,7 @@ import viAdminAttendanceWizard from '../locales/vi/adminAttendanceWizard.json';
 import viAdminPlatformOps from '../locales/vi/adminPlatformOps.json';
 import viAdminDiagnostics from '../locales/vi/adminDiagnostics.json';
 import viAdminConfig from '../locales/vi/adminConfig.json';
+import viLingo from '../locales/vi/lingo.json';
 import viAdminWebhooks from '../locales/vi/adminWebhooks.json';
 import viBilling from '../locales/vi/billing.json';
 import viAdminShell from '../locales/vi/adminShell.json';
@@ -59,6 +60,7 @@ import enAdminAttendanceWizard from '../locales/en/adminAttendanceWizard.json';
 import enAdminPlatformOps from '../locales/en/adminPlatformOps.json';
 import enAdminDiagnostics from '../locales/en/adminDiagnostics.json';
 import enAdminConfig from '../locales/en/adminConfig.json';
+import enLingo from '../locales/en/lingo.json';
 import enAdminWebhooks from '../locales/en/adminWebhooks.json';
 import enBilling from '../locales/en/billing.json';
 import enAdminShell from '../locales/en/adminShell.json';
@@ -88,6 +90,7 @@ import zhAdminAttendanceWizard from '../locales/zh/adminAttendanceWizard.json';
 import zhAdminPlatformOps from '../locales/zh/adminPlatformOps.json';
 import zhAdminDiagnostics from '../locales/zh/adminDiagnostics.json';
 import zhAdminConfig from '../locales/zh/adminConfig.json';
+import zhLingo from '../locales/zh/lingo.json';
 import zhAdminWebhooks from '../locales/zh/adminWebhooks.json';
 import zhBilling from '../locales/zh/billing.json';
 import zhAdminShell from '../locales/zh/adminShell.json';
@@ -119,6 +122,7 @@ export const resources = {
     adminPlatformOps: viAdminPlatformOps,
     adminDiagnostics: viAdminDiagnostics,
     adminConfig: viAdminConfig,
+    lingo: viLingo,
     adminWebhooks: viAdminWebhooks,
     billing: viBilling,
     adminShell: viAdminShell,
@@ -149,6 +153,7 @@ export const resources = {
     adminPlatformOps: enAdminPlatformOps,
     adminDiagnostics: enAdminDiagnostics,
     adminConfig: enAdminConfig,
+    lingo: enLingo,
     adminWebhooks: enAdminWebhooks,
     billing: enBilling,
     adminShell: enAdminShell,
@@ -179,6 +184,7 @@ export const resources = {
     adminPlatformOps: zhAdminPlatformOps,
     adminDiagnostics: zhAdminDiagnostics,
     adminConfig: zhAdminConfig,
+    lingo: zhLingo,
     adminWebhooks: zhAdminWebhooks,
     billing: zhBilling,
     adminShell: zhAdminShell,

@@ -108,5 +108,43 @@
     "newMail": "{{count}} thư mới",
     "loading": "Đang tải hoạt động...",
     "empty": "Chưa có hoạt động mới"
+  },
+  "pulse": {
+    "nodes": {
+      "doc": "Tài liệu",
+      "task": "Công việc",
+      "approval": "Phê duyệt",
+      "base_record": "EkoBase",
+      "event": "Lịch",
+      "sheet": "EkoSheet",
+      "file": "EkoDrive"
+    },
+    "title": "EkoFlow Pulse · Trung tâm điều phối",
+    "health": "Sức khỏe vận hành {{score}}%",
+    "nudged": "Đã gửi nhắc tới {{count}} đầu việc / phiếu chờ duyệt",
+    "nudgedRecently": "Mọi đầu việc và phiếu duyệt đã được nhắc trong 12 giờ qua.",
+    "nudging": "Đang gửi nhắc...",
+    "nudge": "Nhắc điểm nghẽn",
+    "launch": "Khởi tạo dự án 5-trong-1",
+    "bottlenecks": "Điểm nghẽn cần gỡ ({{count}})",
+    "links": "{{count}} liên kết chéo đang hoạt động",
+    "overdueTasks": "Việc quá hạn",
+    "pendingApprovals": "Phiếu chờ duyệt",
+    "baseReminders": "Hạn nhắc EkoBase",
+    "pendingLabel": "Chờ duyệt:",
+    "waiting": "Chờ {{who}} · {{hours}}h",
+    "overdueLabel": "Quá hạn:",
+    "baseLabel": "Hạn Base:",
+    "graph": "Bản đồ liên kết đa phân hệ",
+    "noLinks": "Chưa có liên kết chéo nào.",
+    "bundleTitle": "Khởi tạo dự án liên kết 5-trong-1",
+    "launched": "Đã khởi tạo gói 5-trong-1 “{{name}}” ({{count}} liên kết chéo)",
+    "nameLabel": "Tên dự án / chiến dịch *",
+    "namePh": "VD: Ra mắt sản phẩm Q1/2027",
+    "goalLabel": "Mục tiêu ngắn gọn",
+    "goalPh": "Mục tiêu, KPI kỳ vọng hoặc phạm vi chính...",
+    "cancel": "Hủy",
+    "launching": "Đang khởi tạo...",
+    "create": "Tạo đồng bộ 5-trong-1"
   }
 }

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Keyboard, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface KeyboardShortcutsModalProps {
   open: boolean;
@@ -8,34 +9,35 @@ interface KeyboardShortcutsModalProps {
 
 const SHORTCUT_GROUPS = [
   {
-    title: 'Điều hướng chung',
+    id: 'general',
     items: [
-      { keys: 'Ctrl / Cmd + K', label: 'Mở Tìm kiếm hợp nhất & Lệnh nhanh' },
-      { keys: '?', label: 'Mở bảng phím tắt nhanh' },
-      { keys: 'Esc', label: 'Đóng hộp thoại hoặc thoát chế độ nhập ô' },
+      { id: 'search', keys: 'Ctrl / Cmd + K' },
+      { id: 'help', keys: '?' },
+      { id: 'escape', keys: 'Esc' },
     ],
   },
   {
-    title: 'EkoSheet — Bảng tính',
+    id: 'sheet',
     items: [
-      { keys: 'Ctrl + F / Ctrl + H', label: 'Tìm kiếm & Thay thế trong trang tính' },
-      { keys: 'Ctrl + C / X / V', label: 'Sao chép, Cắt & Dán kèm tự dịch tham chiếu' },
-      { keys: 'Ctrl + Z / Ctrl + Y', label: 'Hoàn tác & Làm lại thao tác ô' },
-      { keys: 'Chuột phải ô', label: 'Mở thực đơn ngữ cảnh (chèn/xóa hàng, cột)' },
-      { keys: 'Nhấp đúp vạch cột', label: 'Tự động co giãn độ rộng cột theo nội dung' },
+      { id: 'findReplace', keys: 'Ctrl + F / Ctrl + H' },
+      { id: 'copyPaste', keys: 'Ctrl + C / X / V' },
+      { id: 'undoCell', keys: 'Ctrl + Z / Ctrl + Y' },
+      { id: 'contextMenu', keysId: 'rightClick' },
+      { id: 'autoFit', keysId: 'doubleClickBorder' },
     ],
   },
   {
-    title: 'EkoMail & EkoDocs',
+    id: 'mailDocs',
     items: [
-      { keys: 'Ctrl / Cmd + Enter', label: 'Gửi nhanh thư đang soạn trong EkoMail' },
-      { keys: '/ (gõ ở đầu dòng)', label: 'Mở bảng chèn khối nội dung trong EkoDocs' },
-      { keys: 'Ctrl + Z / Ctrl + Y', label: 'Hoàn tác & Làm lại khi biên tập tài liệu' },
+      { id: 'sendMail', keys: 'Ctrl / Cmd + Enter' },
+      { id: 'slashMenu', keysId: 'slash' },
+      { id: 'undoDoc', keys: 'Ctrl + Z / Ctrl + Y' },
     ],
   },
-];
+] as const;
 
 export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ open, onClose }) => {
+  const { t } = useTranslation('common');
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -69,7 +71,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
               <Keyboard className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold">Phím tắt EkoFlow</h2>
+              <h2 className="text-sm font-extrabold">{t('shortcuts.title')}</h2>
             </div>
           </div>
           <button
@@ -85,15 +87,15 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[65vh] overflow-y-auto pr-1">
           {SHORTCUT_GROUPS.map((grp) => (
             <div
-              key={grp.title}
+              key={grp.id}
               className="rounded-xl border p-3.5 space-y-2.5"
               style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}
             >
-              <div className="text-xs font-bold text-[#0052FF]">{grp.title}</div>
+              <div className="text-xs font-bold text-[#0052FF]">{t(`shortcuts.groups.${grp.id}`)}</div>
               <div className="space-y-2">
                 {grp.items.map((it) => (
-                  <div key={it.keys} className="flex items-center justify-between gap-2 text-xs">
-                    <span style={{ color: 'var(--text-secondary)' }}>{it.label}</span>
+                  <div key={it.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span style={{ color: 'var(--text-secondary)' }}>{t(`shortcuts.items.${it.id}`)}</span>
                     <kbd
                       className="px-2 py-0.5 rounded-md border text-[10.5px] font-mono font-semibold shrink-0"
                       style={{
@@ -102,7 +104,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
                         color: 'var(--text-primary)',
                       }}
                     >
-                      {it.keys}
+                      {'keysId' in it ? t(`shortcuts.keys.${it.keysId}`) : it.keys}
                     </kbd>
                   </div>
                 ))}

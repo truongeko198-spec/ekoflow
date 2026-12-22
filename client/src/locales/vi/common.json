@@ -145,5 +145,50 @@
     "hint": "Dữ liệu của bạn vẫn an toàn. Thử mở lại hoặc tải lại trang.",
     "retry": "Thử lại",
     "reload": "Tải lại trang"
+  },
+  "media": {
+    "pdfLoadFailed": "Không tải được tệp PDF",
+    "pdfRenderFailed": "Lỗi hiển thị trang PDF",
+    "downloadPdf": "Tải PDF về máy",
+    "prevPage": "Trang trước",
+    "zoomOutPdf": "Thu nhỏ PDF",
+    "zoomInPdf": "Phóng to PDF",
+    "pdfLoading": "Đang tải PDF...",
+    "readFailed": "Không đọc được nội dung tệp",
+    "previewFailed": "Không tải được bản xem trước",
+    "zoomOut": "Thu nhỏ",
+    "zoomIn": "Phóng to",
+    "download": "Tải xuống",
+    "close": "Đóng xem trước",
+    "size": "Dung lượng {{size}}",
+    "officeHint": "Tệp Office không xem trực tiếp được trên trình duyệt. Bấm Tải xuống để mở.",
+    "unsupported": "Tệp này chưa hỗ trợ xem trực tiếp.",
+    "downloadFile": "Tải tệp về máy"
+  },
+  "shortcuts": {
+    "groups": {
+      "general": "Điều hướng chung",
+      "sheet": "EkoSheet: bảng tính",
+      "mailDocs": "EkoMail và EkoDocs"
+    },
+    "items": {
+      "search": "Mở tìm kiếm hợp nhất và lệnh nhanh",
+      "help": "Mở bảng phím tắt",
+      "escape": "Đóng hộp thoại hoặc thoát chế độ nhập ô",
+      "findReplace": "Tìm kiếm và thay thế trong trang tính",
+      "copyPaste": "Sao chép, cắt và dán kèm tự dịch tham chiếu",
+      "undoCell": "Hoàn tác và làm lại thao tác ô",
+      "contextMenu": "Mở menu ngữ cảnh (chèn/xóa hàng, cột)",
+      "autoFit": "Tự co giãn độ rộng cột theo nội dung",
+      "sendMail": "Gửi nhanh thư đang soạn trong EkoMail",
+      "slashMenu": "Mở bảng chèn khối nội dung trong EkoDocs",
+      "undoDoc": "Hoàn tác và làm lại khi biên tập tài liệu"
+    },
+    "keys": {
+      "rightClick": "Chuột phải vào ô",
+      "doubleClickBorder": "Nhấp đúp vạch cột",
+      "slash": "/ (gõ ở đầu dòng)"
+    },
+    "title": "Phím tắt EkoFlow"
   }
 }

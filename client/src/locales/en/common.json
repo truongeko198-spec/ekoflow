@@ -147,5 +147,50 @@
     "hint": "Your data is safe. Try again or reload the page.",
     "retry": "Try again",
     "reload": "Reload page"
+  },
+  "media": {
+    "pdfLoadFailed": "Could not load the PDF",
+    "pdfRenderFailed": "Could not render the PDF page",
+    "downloadPdf": "Download PDF",
+    "prevPage": "Previous page",
+    "zoomOutPdf": "Zoom out PDF",
+    "zoomInPdf": "Zoom in PDF",
+    "pdfLoading": "Loading PDF...",
+    "readFailed": "Could not read the file",
+    "previewFailed": "Could not load the preview",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "download": "Download",
+    "close": "Close preview",
+    "size": "Size {{size}}",
+    "officeHint": "Office files cannot be previewed in the browser. Click Download to open.",
+    "unsupported": "This file cannot be previewed yet.",
+    "downloadFile": "Download file"
+  },
+  "shortcuts": {
+    "groups": {
+      "general": "General",
+      "sheet": "EkoSheet: spreadsheets",
+      "mailDocs": "EkoMail and EkoDocs"
+    },
+    "items": {
+      "search": "Open search and quick commands",
+      "help": "Open keyboard shortcuts",
+      "escape": "Close dialog or leave cell editing",
+      "findReplace": "Find and replace in the sheet",
+      "copyPaste": "Copy, cut and paste with reference shifting",
+      "undoCell": "Undo and redo cell edits",
+      "contextMenu": "Open the context menu (insert/delete rows, columns)",
+      "autoFit": "Auto-fit column width to content",
+      "sendMail": "Send the draft in EkoMail",
+      "slashMenu": "Open the block menu in EkoDocs",
+      "undoDoc": "Undo and redo while editing"
+    },
+    "keys": {
+      "rightClick": "Right-click a cell",
+      "doubleClickBorder": "Double-click column border",
+      "slash": "/ (at line start)"
+    },
+    "title": "EkoFlow keyboard shortcuts"
   }
 }

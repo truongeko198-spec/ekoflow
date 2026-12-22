@@ -10,6 +10,7 @@ import {
   Plus,
   Rocket,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../../api';
 import { MotionModal } from '../ui';
 import type { NavTab } from '../../types';
@@ -30,21 +31,14 @@ const NODE_COLORS: Record<string, string> = {
   file: '#475569',
 };
 
-const NODE_LABELS: Record<string, string> = {
-  doc: 'Tài liệu',
-  task: 'Công việc',
-  approval: 'Phê duyệt',
-  base_record: 'EkoBase',
-  event: 'Lịch',
-  sheet: 'EkoSheet',
-  file: 'EkoDrive',
-};
+const NODE_TYPES = new Set(['doc', 'task', 'approval', 'base_record', 'event', 'sheet', 'file']);
 
 export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
   onNavigateTab,
   onOpenChannel,
   onRefreshBootstrap,
 }) => {
+  const { t } = useTranslation('home');
   const [pulse, setPulse] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [nudging, setNudging] = useState(false);
@@ -122,9 +116,9 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
           </div>
           <div className="min-w-0">
             <div className="text-[13px] font-extrabold tracking-tight flex items-center gap-2">
-              <span>EkoFlow Pulse · Trung tâm Điều phối</span>
+              <span>{t('pulse.title')}</span>
               <span className="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[10.5px] font-bold tabular-nums">
-                Sức khỏe vận hành {healthScore}%
+                {t('pulse.health', { score: healthScore })}
               </span>
             </div>
           </div>
@@ -141,8 +135,8 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
                 const res = await api.nudgePulseBottlenecks();
                 flash(
                   res.nudged_count > 0
-                    ? `Đã gửi nhắc việc tới ${res.nudged_count} đầu việc / phiếu chờ duyệt`
-                    : 'Mọi đầu việc và phiếu duyệt đã được nhắc trong 12 giờ qua.',
+                    ? t('pulse.nudged', { count: res.nudged_count })
+                    : t('pulse.nudgedRecently'),
                 );
               } finally {
                 setNudging(false);
@@ -151,7 +145,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
             className="px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap"
           >
             <BellRing className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span>{nudging ? 'Đang gửi nhắc...' : 'Nhắc điểm nghẽn'}</span>
+            <span>{nudging ? t('pulse.nudging') : t('pulse.nudge')}</span>
           </button>
 
           <button
@@ -161,7 +155,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
             className="px-3.5 py-1.5 rounded-xl bg-[#0052FF] hover:bg-[#1D68FF] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shadow-sm whitespace-nowrap"
           >
             <Rocket className="w-3.5 h-3.5 shrink-0" />
-            <span>Khởi tạo Dự án 5-trong-1</span>
+            <span>{t('pulse.launch')}</span>
           </button>
         </div>
       </div>
@@ -183,10 +177,10 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               ) : (
                 <CheckCircle2 className="w-4 h-4 text-[#0F9D76]" />
               )}
-              <span>Điểm nghẽn cần gỡ ({totalBottlenecks})</span>
+              <span>{t('pulse.bottlenecks', { count: totalBottlenecks })}</span>
             </span>
             <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
-              {pulse?.metrics?.total_entity_links || 0} liên kết chéo đang hoạt động
+              {t('pulse.links', { count: pulse?.metrics?.total_entity_links || 0 })}
             </span>
           </div>
 
@@ -197,7 +191,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               className="rounded-xl border p-2.5 text-left hover:border-[#0052FF] transition cursor-pointer"
               style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
             >
-              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>Việc quá hạn</div>
+              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{t('pulse.overdueTasks')}</div>
               <div className={`text-base font-extrabold tabular-nums mt-0.5 ${overdueCount > 0 ? 'text-[#DC2626]' : 'text-[#0F9D76]'}`}>
                 {overdueCount}
               </div>
@@ -208,7 +202,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               className="rounded-xl border p-2.5 text-left hover:border-[#0052FF] transition cursor-pointer"
               style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
             >
-              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>Phiếu chờ duyệt</div>
+              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{t('pulse.pendingApprovals')}</div>
               <div className={`text-base font-extrabold tabular-nums mt-0.5 ${pendingCount > 0 ? 'text-[#D97706]' : 'text-[#0F9D76]'}`}>
                 {pendingCount}
               </div>
@@ -219,7 +213,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               className="rounded-xl border p-2.5 text-left hover:border-[#0052FF] transition cursor-pointer"
               style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-surface-2)' }}
             >
-              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>Hạn nhắc EkoBase</div>
+              <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{t('pulse.baseReminders')}</div>
               <div className={`text-base font-extrabold tabular-nums mt-0.5 ${reminderCount > 0 ? 'text-[#0052FF]' : 'text-[#0F9D76]'}`}>
                 {reminderCount}
               </div>
@@ -237,26 +231,26 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
                 style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-1)' }}
               >
                 <span className="truncate">
-                  <b className="text-[#D97706]">Chờ duyệt:</b> {ap.title}
+                  <b className="text-[#D97706]">{t('pulse.pendingLabel')}</b> {ap.title}
                 </span>
                 <span className="text-[10.5px] shrink-0 tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                  Chờ {ap.waiting_for} · {ap.age_hours}h
+                  {t('pulse.waiting', { who: ap.waiting_for, hours: ap.age_hours })}
                 </span>
               </button>
             ))}
-            {(pulse?.bottlenecks?.overdue_tasks || []).slice(0, 2).map((t: any) => (
+            {(pulse?.bottlenecks?.overdue_tasks || []).slice(0, 2).map((task: any) => (
               <button
-                key={t.id}
+                key={task.id}
                 type="button"
                 onClick={() => onNavigateTab('tasks')}
                 className="w-full px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-xs hover:bg-[var(--bg-hover)] cursor-pointer text-left"
                 style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-1)' }}
               >
                 <span className="truncate">
-                  <b className="text-[#DC2626]">Quá hạn:</b> {t.title}
+                  <b className="text-[#DC2626]">{t('pulse.overdueLabel')}</b> {task.title}
                 </span>
                 <span className="text-[10.5px] shrink-0 tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                  {t.assignee_name} · {t.due_date}
+                  {task.assignee_name} · {task.due_date}
                 </span>
               </button>
             ))}
@@ -269,7 +263,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
                 style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface-1)' }}
               >
                 <span className="truncate">
-                  <b className="text-[#0052FF]">Hạn Base:</b> {r.summary}
+                  <b className="text-[#0052FF]">{t('pulse.baseLabel')}</b> {r.summary}
                 </span>
                 <span className="text-[10.5px] shrink-0 tabular-nums" style={{ color: 'var(--text-muted)' }}>
                   {r.table_name} · {r.due_date}
@@ -279,7 +273,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
           </div>
         </div>
 
-        {/* Right: Interactive Cross-Module Knowledge Graph ("Liên kết Lớn") */}
+        {/* Cross-module link graph */}
         <div
           data-testid="pulse-knowledge-graph"
           className="lg:col-span-6 rounded-xl border p-3 flex flex-col justify-between"
@@ -287,13 +281,13 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
         >
           <div className="flex items-center justify-between gap-2 text-xs mb-2">
             <span className="font-bold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
-              <Network className="w-4 h-4 text-[#0052FF]" /> Bản đồ Liên kết Đa phân hệ
+              <Network className="w-4 h-4 text-[#0052FF]" /> {t('pulse.graph')}
             </span>
           </div>
 
           {graphLayout.nodes.length === 0 ? (
             <div className="py-8 text-center text-xs space-y-2" style={{ color: 'var(--text-muted)' }}>
-              <div>Chưa có liên kết chéo nào.</div>
+              <div>{t('pulse.noLinks')}</div>
             </div>
           ) : (
             <div className="space-y-2">
@@ -366,7 +360,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
                       style={{ background: NODE_COLORS[n.type] || '#0B1F5C' }}
                     />
                     <span className="truncate max-w-[115px]">{n.title}</span>
-                    <span className="opacity-60">({NODE_LABELS[n.type] || n.type})</span>
+                    <span className="opacity-60">({NODE_TYPES.has(n.type) ? t(`pulse.nodes.${n.type}`) : n.type})</span>
                     <ArrowUpRight className="w-2.5 h-2.5 opacity-60" />
                   </button>
                 ))}
@@ -380,7 +374,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
       <MotionModal
         open={bundleOpen}
         onClose={() => setBundleOpen(false)}
-        title="Khởi tạo Dự án Liên kết 5-trong-1"
+        title={t('pulse.bundleTitle')}
       >
         <form
           data-testid="pulse-bundle-modal"
@@ -398,7 +392,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               setBundleOpen(false);
               await loadPulse();
               onRefreshBootstrap?.();
-              flash(`Đã khởi tạo gói 5-trong-1 "${res.project?.name}" (${res.links_created} liên kết chéo)`);
+              flash(t('pulse.launched', { name: res.project?.name, count: res.links_created }));
               if (res?.channel?.id && onOpenChannel) {
                 onOpenChannel(res.channel.id);
               }
@@ -409,25 +403,25 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
           className="space-y-3 text-xs"
         >
           <div>
-            <label className="block font-bold mb-1">Tên dự án / Chiến dịch *</label>
+            <label className="block font-bold mb-1">{t('pulse.nameLabel')}</label>
             <input
               required
               autoFocus
               data-testid="pulse-bundle-name-input"
               value={bundleName}
               onChange={(e) => setBundleName(e.target.value)}
-              placeholder="VD: Ra mắt Sản phẩm Q1/2027"
+              placeholder={t('pulse.namePh')}
               className="studio-input w-full rounded-xl px-3 py-2"
             />
           </div>
 
           <div>
-            <label className="block font-bold mb-1">Mục tiêu ngắn gọn</label>
+            <label className="block font-bold mb-1">{t('pulse.goalLabel')}</label>
             <textarea
               rows={2}
               value={bundleDesc}
               onChange={(e) => setBundleDesc(e.target.value)}
-              placeholder="Mục tiêu, KPI kỳ vọng hoặc phạm vi chính..."
+              placeholder={t('pulse.goalPh')}
               className="studio-input w-full rounded-xl px-3 py-2"
             />
           </div>
@@ -439,7 +433,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               className="px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              Hủy
+              {t('pulse.cancel')}
             </button>
             <button
               type="submit"
@@ -448,7 +442,7 @@ export const PulseCommandHero: React.FC<PulseCommandHeroProps> = ({
               className="studio-btn-primary px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <GitBranch className="w-3.5 h-3.5" />
-              <span>{launching ? 'Đang khởi tạo...' : 'Tạo đồng bộ 5-trong-1'}</span>
+              <span>{launching ? t('pulse.launching') : t('pulse.create')}</span>
             </button>
           </div>
         </form>
