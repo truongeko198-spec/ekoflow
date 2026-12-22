@@ -254,5 +254,48 @@
     "resubmit": "无法重新提交审批",
     "delegationUserRequired": "请选择代理同事",
     "createDelegation": "无法创建代理规则"
+  },
+  "builder": {
+    "types": {
+      "expense": "费用 / 付款",
+      "leave": "请假",
+      "equipment": "设备采购",
+      "contract": "合同",
+      "attendance_correction": "考勤更正"
+    },
+    "roles": {
+      "manager": "直属主管",
+      "hr": "人力资源（HR）",
+      "admin": "管理员"
+    },
+    "defaultStep": {
+      "head": "部门负责人审批",
+      "manager": "主管审批",
+      "board": "董事会审批"
+    },
+    "errName": "请输入流程名称",
+    "errSteps": "至少需要一个审批步骤",
+    "stepN": "步骤 {{n}}",
+    "errApprover": "每个步骤都必须选择审批角色或人员",
+    "updated": "流程模板已更新",
+    "created": "已创建新流程模板",
+    "saveFailed": "无法保存流程",
+    "editTitle": "编辑流程：{{name}}",
+    "createTitle": "创建审批流程",
+    "nameLabel": "流程名称 *",
+    "namePh": "例如：市场费用审批",
+    "typeLabel": "类别",
+    "chain": "审批步骤（{{count}}/6）",
+    "addStep": "添加步骤",
+    "stepLabel": "步骤 {{n}}",
+    "removeStep": "删除步骤",
+    "stepNamePh": "步骤名称",
+    "thresholdPh": "最低金额（越南盾）",
+    "byRole": "按角色审批",
+    "byUser": "指定人员",
+    "approverPh": "选择审批人...",
+    "cancel": "取消",
+    "saving": "正在保存...",
+    "save": "保存流程"
   }
 }

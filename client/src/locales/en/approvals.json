@@ -254,5 +254,48 @@
     "resubmit": "Failed to resubmit request",
     "delegationUserRequired": "Please select a colleague to delegate to",
     "createDelegation": "Failed to create delegation"
+  },
+  "builder": {
+    "types": {
+      "expense": "Expense / Payment",
+      "leave": "Leave",
+      "equipment": "Equipment purchase",
+      "contract": "Contract",
+      "attendance_correction": "Attendance correction"
+    },
+    "roles": {
+      "manager": "Direct manager",
+      "hr": "HR",
+      "admin": "Administrator"
+    },
+    "defaultStep": {
+      "head": "Department head approval",
+      "manager": "Manager approval",
+      "board": "Board approval"
+    },
+    "errName": "Enter a workflow name",
+    "errSteps": "Add at least one approval step",
+    "stepN": "Step {{n}}",
+    "errApprover": "Each step needs an approver role or person",
+    "updated": "Workflow template updated",
+    "created": "New workflow template created",
+    "saveFailed": "Could not save the workflow",
+    "editTitle": "Edit workflow: {{name}}",
+    "createTitle": "Create approval workflow",
+    "nameLabel": "Workflow name *",
+    "namePh": "e.g. Marketing expense approval",
+    "typeLabel": "Category",
+    "chain": "Approval steps ({{count}}/6)",
+    "addStep": "Add step",
+    "stepLabel": "Step {{n}}",
+    "removeStep": "Remove step",
+    "stepNamePh": "Step name",
+    "thresholdPh": "Minimum amount (VND)",
+    "byRole": "Approve by role",
+    "byUser": "Specific person",
+    "approverPh": "Choose approver...",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "save": "Save workflow"
   }
 }
