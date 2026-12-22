@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Smile, Sticker, Heart, Plus } from 'lucide-react';
 
 interface EkoEmojiPickerProps {
@@ -19,15 +20,15 @@ const BUSINESS_EMOJIS = [
 ];
 
 const SME_STICKERS = [
-  { text: 'ĐÃ DUYỆT', bg: '#10B981' },
-  { text: 'SHIP NGAY', bg: '#0052FF' },
-  { text: 'OK SẾP', bg: '#0B1F5C' },
-  { text: 'HOÀN THÀNH', bg: '#059669' },
-  { text: 'ĐANG CHECK', bg: '#D97706' },
-  { text: 'CẢM ƠN TEAM', bg: '#7C3AED' },
-  { text: 'HỌP NHANH', bg: '#2563EB' },
-  { text: 'CHỐT DEAL', bg: '#DC2626' },
-];
+  { id: 'approved', bg: '#10B981' },
+  { id: 'ship', bg: '#0052FF' },
+  { id: 'okBoss', bg: '#0B1F5C' },
+  { id: 'done', bg: '#059669' },
+  { id: 'checking', bg: '#D97706' },
+  { id: 'thanks', bg: '#7C3AED' },
+  { id: 'quickSync', bg: '#2563EB' },
+  { id: 'closeDeal', bg: '#DC2626' },
+] as const;
 
 export const EkoEmojiPicker: React.FC<EkoEmojiPickerProps> = ({
   open,
@@ -35,6 +36,8 @@ export const EkoEmojiPicker: React.FC<EkoEmojiPickerProps> = ({
   onSelectEmoji,
   onSendSticker,
 }) => {
+  const { t } = useTranslation('chat');
+  const stickers = SME_STICKERS.map((s) => ({ ...s, text: t(`emoji.stickers.${s.id}`) }));
   const [tab, setTab] = useState<'emoji' | 'sticker' | 'fav'>('emoji');
   const [recent, setRecent] = useState<string[]>(() => {
     try {
@@ -68,7 +71,7 @@ export const EkoEmojiPicker: React.FC<EkoEmojiPickerProps> = ({
             <>
               <div>
                 <div className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                  Thường dùng
+                  {t('emoji.frequent')}
                 </div>
                 <div className="grid grid-cols-9 gap-1">
                   {recent.map((em, i) => (
@@ -86,7 +89,7 @@ export const EkoEmojiPicker: React.FC<EkoEmojiPickerProps> = ({
 
               <div>
                 <div className="text-[11px] font-bold mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                  Biểu tượng cảm xúc mặc định
+                  {t('emoji.default')}
                 </div>
                 <div className="grid grid-cols-9 gap-1">
                   {BUSINESS_EMOJIS.map((em, i) => (
@@ -107,14 +110,14 @@ export const EkoEmojiPicker: React.FC<EkoEmojiPickerProps> = ({
           {tab === 'sticker' && (
             <div>
               <div className="text-[11px] font-bold mb-2" style={{ color: 'var(--text-muted)' }}>
-                Sticker công việc EkoTech SME (bấm để gửi ngay)
+                {t('emoji.stickersTitle')}
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {SME_STICKERS.map((st) => (
+                {stickers.map((st) => (
                   <button
-                    key={st.text}
+                    key={st.id}
                     type="button"
-                    data-testid={`sticker-${st.text}`}
+                    data-testid={`sticker-${st.id}`}
                     onClick={() => {
                       onSendSticker(st.text, st.bg);
                       onClose();
@@ -132,7 +135,7 @@ export const EkoEmojiPicker: React.FC<EkoEmojiPickerProps> = ({
           {tab === 'fav' && (
             <div>
               <div className="text-[11px] font-bold mb-2" style={{ color: 'var(--text-muted)' }}>
-                Cảm xúc yêu thích
+                {t('emoji.favorites')}
               </div>
               <div className="grid grid-cols-6 gap-1.5">
                 {['❤️', '🔥', '✅', '🚀', '👏', '👍'].map((em) => (
@@ -174,7 +177,7 @@ export const EkoEmojiPicker: React.FC<EkoEmojiPickerProps> = ({
             <button
               type="button"
               onClick={() => setTab('fav')}
-              title="Yêu thích"
+              title={t('emoji.favorite')}
               className={`p-1.5 rounded-lg cursor-pointer ${tab === 'fav' ? 'bg-red-500/10 text-[#F54A45]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)]'}`}
             >
               <Heart className="w-4 h-4" />

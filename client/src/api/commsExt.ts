@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { apiUrl, getAuthToken, withAuthUrl } from '../api';
 
 async function commsReq<T>(url: string, options?: RequestInit): Promise<T> {
@@ -10,7 +11,7 @@ async function commsReq<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(apiUrl(url), { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || `Lỗi ${res.status}`);
+    throw new Error(err.error || i18n.t('common:api.status', { status: res.status }));
   }
   return res.json();
 }

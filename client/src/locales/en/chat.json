@@ -797,5 +797,22 @@
     "loading": "Loading...",
     "read": "Read ({{count}})",
     "unread": "Not read ({{count}})"
+  },
+  "emoji": {
+    "stickers": {
+      "approved": "APPROVED",
+      "ship": "SHIP IT",
+      "okBoss": "OK BOSS",
+      "done": "DONE",
+      "checking": "CHECKING",
+      "thanks": "THANKS TEAM",
+      "quickSync": "QUICK SYNC",
+      "closeDeal": "DEAL CLOSED"
+    },
+    "frequent": "Frequently used",
+    "default": "Default emoji",
+    "stickersTitle": "Work stickers (tap to send)",
+    "favorites": "Favorite reactions",
+    "favorite": "Favorite"
   }
 }

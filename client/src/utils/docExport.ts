@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 export interface DocHeadingItem {
   id: string;
   level: 1 | 2 | 3;
@@ -72,7 +73,7 @@ export function computeDocStats(title: string, blocks: any[]): DocStatsSummary {
 }
 
 export function blocksToMarkdown(title: string, blocks: any[]): string {
-  const lines: string[] = [`# ${title?.trim() || 'Tài liệu không tiêu đề'}`, ''];
+  const lines: string[] = [`# ${title?.trim() || i18n.t('common:docExport.untitled')}`, ''];
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || typeof b !== 'object') continue;
     const text = String(b.text || '');
@@ -99,7 +100,7 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
         lines.push(`> ${text}`, '');
         break;
       case 'callout':
-        lines.push(`> **Ghi chú:** ${text}`, '');
+        lines.push(i18n.t('common:docExport.noteMd', { text }), '');
         break;
       case 'code':
         lines.push('```' + String(b.lang || ''), String(b.code || text), '```', '');
@@ -124,14 +125,14 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
         break;
       }
       case 'image':
-        lines.push(`![${b.caption || b.name || 'Hình ảnh'}](${b.url || ''})`, '');
+        lines.push(`![${b.caption || b.name || i18n.t('common:docExport.image')}](${b.url || ''})`, '');
         break;
       case 'file':
       case 'video':
-        lines.push(`[${b.name || text || 'Tệp đính kèm'}](${b.url || ''})`, '');
+        lines.push(`[${b.name || text || i18n.t('common:docExport.attachment')}](${b.url || ''})`, '');
         break;
       case 'link':
-        lines.push(`[${text || b.url || 'Liên kết'}](${b.url || ''})`, '');
+        lines.push(`[${text || b.url || i18n.t('common:docExport.link')}](${b.url || ''})`, '');
         break;
       default:
         lines.push(text, '');
@@ -141,8 +142,8 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 
-export function buildPrintableDocHtml(title: string, blocks: any[], authorName = 'Thành viên EkoTech'): string {
-  const safeTitle = escapeHtml(title?.trim() || 'Tài liệu EkoDocs');
+export function buildPrintableDocHtml(title: string, blocks: any[], authorName = i18n.t('common:docExport.author')): string {
+  const safeTitle = escapeHtml(title?.trim() || i18n.t('common:docExport.docTitle'));
   const safeAuthor = escapeHtml(authorName);
   const bodyParts: string[] = [];
 
@@ -170,7 +171,7 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
         bodyParts.push(`<blockquote>${t}</blockquote>`);
         break;
       case 'callout':
-        bodyParts.push(`<div class="callout"><strong>Ghi chú:</strong> ${t}</div>`);
+        bodyParts.push(`<div class="callout"><strong>${i18n.t('common:docExport.noteLabel')}</strong> ${t}</div>`);
         break;
       case 'code':
         bodyParts.push(`<pre><code>${escapeHtml(b.code || b.text || '')}</code></pre>`);
@@ -225,7 +226,7 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
 </head>
 <body>
   <h1 class="doc-title">${safeTitle}</h1>
-  <div class="meta">Tác giả: ${safeAuthor} · EkoTech Workspace</div>
+  <div class="meta">${escapeHtml(i18n.t('common:docExport.authorLine', { name: authorName }))}</div>
   ${bodyParts.join('\n  ')}
 </body>
 </html>`;

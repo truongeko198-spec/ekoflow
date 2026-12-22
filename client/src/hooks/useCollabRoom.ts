@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Y from 'yjs';
 
@@ -203,7 +204,7 @@ export function useCollabRoom(opts: {
           setPeers(p.peers);
         }
       } else if (detail.type === 'collab:denied') {
-        setDeniedError(p.error || 'Không có quyền cộng tác tài liệu này');
+        setDeniedError(p.error || i18n.t('common:collab.denied'));
         setSyncState('error');
       }
     };

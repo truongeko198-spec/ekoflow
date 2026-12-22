@@ -271,5 +271,80 @@
     "closeDialog": "Close dialog",
     "options": "Options",
     "steps": "Setup steps"
+  },
+  "api": {
+    "timeout": "Connection timed out (4.5s)",
+    "offline": "Cannot reach the server",
+    "status": "Error {{status}}",
+    "exportTasks": "Could not export tasks CSV",
+    "exportDocx": "Could not export Word file (.docx)",
+    "importDocx": "Could not import Word file (.docx)",
+    "importDocx2": "Could not import Word file (.docx)",
+    "exportApprovals": "Could not export approvals CSV",
+    "exportAttendance": "Could not export attendance CSV",
+    "uploadRecording": "Could not upload the meeting recording",
+    "loadForm": "Could not load the public form",
+    "submitForm": "Could not submit the form",
+    "exportBase": "Could not export Base CSV",
+    "uploadCancelled": "Upload cancelled",
+    "uploadNote": "Uploaded to EkoDrive",
+    "uploadFailed": "Upload failed",
+    "uploadBadResponse": "Invalid upload response",
+    "uploadStatus": "Upload error ({{status}})",
+    "uploadNetwork": "Network error during upload",
+    "uploadAborted": "Upload cancelled"
+  },
+  "workspace": {
+    "actionFailed": "Something went wrong, please try again",
+    "markReadFailed": "Could not mark as read",
+    "loadMessagesFailed": "Could not load messages",
+    "refreshChannelsFailed": "Could not refresh channels",
+    "recalled": "Message recalled",
+    "sentAttachment": "Sent an attachment",
+    "incomingCall": "Incoming call from {{name}}",
+    "declined": "{{name}} declined the call",
+    "videoMeeting": "Video meeting",
+    "notifUpdateFailed": "Could not update the notification",
+    "snoozeFailed": "Could not snooze the notification",
+    "markAllFailed": "Could not mark all notifications",
+    "colleague": "A colleague"
+  },
+  "notify": {
+    "unsupported": "This browser does not support system notifications.",
+    "denied": "Notifications are not allowed in this browser.",
+    "enabled": "Notifications are on for this browser.",
+    "mobile": "Mobile device",
+    "desktop": "Desktop browser",
+    "pushEnabled": "Push notifications are on for this device.",
+    "pushFailed": "Could not register push notifications in this browser."
+  },
+  "collab": {
+    "denied": "You cannot collaborate on this document"
+  },
+  "device": {
+    "laptop": "Laptop ({{name}})",
+    "phone": "Phone ({{name}})",
+    "browser": "Browser ({{name}})",
+    "member": "Member"
+  },
+  "vault": {
+    "httpsRequired": "Open the app over HTTPS or localhost to process files",
+    "notEnoughShards": "Not enough pieces (at least 2 of 4) to decrypt the file",
+    "singular": "RS(2,2) piece pair is not invertible",
+    "httpsRequiredEncrypt": "Open the app over HTTPS or localhost to encrypt files",
+    "passwordShort": "Enter a vault password of at least 6 characters (kept on this device only)",
+    "wrongPassword": "Wrong vault password, cannot open the file",
+    "mismatch": "Decrypted file does not match the original"
+  },
+  "docExport": {
+    "untitled": "Untitled document",
+    "noteMd": "> **Note:** {{text}}",
+    "image": "Image",
+    "attachment": "Attachment",
+    "link": "Link",
+    "author": "EkoTech member",
+    "docTitle": "EkoDocs document",
+    "noteLabel": "Note:",
+    "authorLine": "Author: {{name}} · EkoTech Workspace"
   }
 }

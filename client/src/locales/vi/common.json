@@ -269,5 +269,80 @@
     "closeDialog": "Đóng hộp thoại",
     "options": "Tùy chọn",
     "steps": "Các bước cấu hình"
+  },
+  "api": {
+    "timeout": "Hết thời gian kết nối (4.5s)",
+    "offline": "Không kết nối được máy chủ",
+    "status": "Lỗi {{status}}",
+    "exportTasks": "Không xuất được CSV công việc",
+    "exportDocx": "Không xuất được tệp Word (.docx)",
+    "importDocx": "Không nhập được tệp Word (.docx)",
+    "importDocx2": "Không nhập được tệp Word (.docx)",
+    "exportApprovals": "Không xuất được CSV phê duyệt",
+    "exportAttendance": "Không xuất được bảng công CSV",
+    "uploadRecording": "Không thể tải lên bản ghi cuộc họp",
+    "loadForm": "Không tải được biểu mẫu công khai",
+    "submitForm": "Không gửi được biểu mẫu",
+    "exportBase": "Không xuất được CSV bảng Base",
+    "uploadCancelled": "Đã hủy tải lên",
+    "uploadNote": "Tải lên EkoDrive",
+    "uploadFailed": "Lỗi tải tệp lên",
+    "uploadBadResponse": "Phản hồi tải lên không hợp lệ",
+    "uploadStatus": "Lỗi tải lên ({{status}})",
+    "uploadNetwork": "Lỗi kết nối khi tải tệp lên",
+    "uploadAborted": "Đã hủy tải tệp"
+  },
+  "workspace": {
+    "actionFailed": "Thao tác thất bại, vui lòng thử lại",
+    "markReadFailed": "Không thể đánh dấu đã đọc",
+    "loadMessagesFailed": "Không thể tải tin nhắn kênh",
+    "refreshChannelsFailed": "Không thể làm mới danh sách kênh",
+    "recalled": "Tin nhắn đã thu hồi",
+    "sentAttachment": "Đã gửi tệp đính kèm",
+    "incomingCall": "Cuộc gọi đến từ {{name}}",
+    "declined": "{{name}} đã từ chối cuộc gọi",
+    "videoMeeting": "Cuộc họp video",
+    "notifUpdateFailed": "Không thể cập nhật trạng thái thông báo",
+    "snoozeFailed": "Không thể hoãn thông báo",
+    "markAllFailed": "Không thể đánh dấu tất cả thông báo",
+    "colleague": "Đồng nghiệp"
+  },
+  "notify": {
+    "unsupported": "Trình duyệt không hỗ trợ thông báo hệ thống.",
+    "denied": "Bạn chưa cấp quyền hiển thị thông báo trên trình duyệt.",
+    "enabled": "Đã bật thông báo trên trình duyệt này.",
+    "mobile": "Thiết bị di động",
+    "desktop": "Trình duyệt máy tính",
+    "pushEnabled": "Đã bật thông báo đẩy cho thiết bị này.",
+    "pushFailed": "Không thể đăng ký thông báo đẩy trên trình duyệt này."
+  },
+  "collab": {
+    "denied": "Không có quyền cộng tác tài liệu này"
+  },
+  "device": {
+    "laptop": "Laptop ({{name}})",
+    "phone": "Điện thoại ({{name}})",
+    "browser": "Trình duyệt ({{name}})",
+    "member": "Nhân sự"
+  },
+  "vault": {
+    "httpsRequired": "Cần mở bằng HTTPS hoặc localhost để xử lý tệp",
+    "notEnoughShards": "Không đủ mảnh (tối thiểu 2/4) để giải mã tệp",
+    "singular": "Cặp mảnh RS(2,2) không khả nghịch",
+    "httpsRequiredEncrypt": "Cần mở bằng HTTPS hoặc localhost để mã hóa tệp",
+    "passwordShort": "Nhập mật khẩu kho mật từ 6 ký tự (chỉ lưu trên thiết bị)",
+    "wrongPassword": "Sai mật khẩu kho mật, không mở được tệp",
+    "mismatch": "Tệp sau khi giải mã không khớp bản gốc"
+  },
+  "docExport": {
+    "untitled": "Tài liệu không tiêu đề",
+    "noteMd": "> **Ghi chú:** {{text}}",
+    "image": "Hình ảnh",
+    "attachment": "Tệp đính kèm",
+    "link": "Liên kết",
+    "author": "Thành viên EkoTech",
+    "docTitle": "Tài liệu EkoDocs",
+    "noteLabel": "Ghi chú:",
+    "authorLine": "Tác giả: {{name}} · EkoTech Workspace"
   }
 }

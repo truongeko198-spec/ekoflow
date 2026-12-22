@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 export type EkoRuntimePlatform = 'web' | 'desktop' | 'mobile';
 
 export function detectRuntimePlatform(): EkoRuntimePlatform {
@@ -49,7 +50,7 @@ export async function fileToBase64(file: File): Promise<string> {
 
 export async function sha256BytesHex(bytes: Uint8Array): Promise<string> {
   if (!crypto?.subtle) {
-    throw new Error('Cần mở bằng HTTPS hoặc localhost để xử lý tệp');
+    throw new Error(i18n.t('common:vault.httpsRequired'));
   }
   const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
   return bytesToHex(new Uint8Array(digest));
@@ -124,14 +125,14 @@ function decodeRs22(
   ciphertextLen: number,
 ): Uint8Array {
   if (available.length < 2) {
-    throw new Error('Không đủ mảnh (tối thiểu 2/4) để giải mã tệp');
+    throw new Error(i18n.t('common:vault.notEnoughShards'));
   }
   const sA = available[0];
   const sB = available[1];
   const [a0, a1] = RS22_ROWS[sA.index];
   const [b0, b1] = RS22_ROWS[sB.index];
   const det = gfMul(a0, b1) ^ gfMul(a1, b0);
-  if (det === 0) throw new Error('Cặp mảnh RS(2,2) không khả nghịch');
+  if (det === 0) throw new Error(i18n.t('common:vault.singular'));
   const invDet = gfInv(det);
 
   const shardLen = sA.bytes.length;
@@ -158,7 +159,7 @@ export interface ClientWrapMeta {
 
 export async function deriveVaultKey(passphrase: string, saltHex: string): Promise<CryptoKey> {
   if (!crypto?.subtle) {
-    throw new Error('Cần mở bằng HTTPS hoặc localhost để mã hóa tệp');
+    throw new Error(i18n.t('common:vault.httpsRequiredEncrypt'));
   }
   const enc = new TextEncoder();
   const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
@@ -188,7 +189,7 @@ export async function encryptAndShardFileClientSide(
   shards: { index: number; role: string; sha256: string; size_bytes: number; content_base64: string }[];
 }> {
   if (!passphrase || passphrase.length < 6) {
-    throw new Error('Vui lòng nhập Mật khẩu Kho mật tối thiểu 6 ký tự (chỉ lưu trên thiết bị)');
+    throw new Error(i18n.t('common:vault.passwordShort'));
   }
   const plainBuf = new Uint8Array(await file.arrayBuffer());
   const original_sha256 = await sha256BytesHex(plainBuf);
@@ -266,7 +267,7 @@ export async function reconstructAndDecryptClientSide(
     );
     fileDekRaw = new Uint8Array(unwrappedAb);
   } catch {
-    throw new Error('Sai mật khẩu kho mật, không mở được tệp');
+    throw new Error(i18n.t('common:vault.wrongPassword'));
   }
 
   const fileKey = await crypto.subtle.importKey('raw', fileDekRaw as BufferSource, 'AES-GCM', false, ['decrypt']);
@@ -280,7 +281,7 @@ export async function reconstructAndDecryptClientSide(
   if (expectedOriginalSha256) {
     const actualOrig = await sha256BytesHex(plainBytes);
     if (actualOrig.toLowerCase() !== expectedOriginalSha256.toLowerCase()) {
-      throw new Error('Tệp sau khi giải mã không khớp bản gốc');
+      throw new Error(i18n.t('common:vault.mismatch'));
     }
   }
   return plainBytes;

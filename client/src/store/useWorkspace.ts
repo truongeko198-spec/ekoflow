@@ -247,7 +247,7 @@ export function useWorkspace() {
   }, []);
 
   const notifyErrorToast = useCallback(
-    (title: string, err: unknown, fallback = 'Thao tác thất bại, vui lòng thử lại') => {
+    (title: string, err: unknown, fallback = i18n.t('common:workspace.actionFailed')) => {
       const body = err instanceof Error && err.message ? err.message : fallback;
       pushLiveToast({
         id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -299,7 +299,7 @@ export function useWorkspace() {
             c.id === channelId ? { ...c, unread_count: prevUnread, mention_count: prevMention } : c,
           ),
         );
-        notifyErrorToast('Không thể đánh dấu đã đọc', err);
+        notifyErrorToast(i18n.t('common:workspace.markReadFailed'), err);
       }
     },
     [notifyErrorToast],
@@ -370,7 +370,7 @@ export function useWorkspace() {
           await markChannelAsReadOptimized(channelId, page.messages);
         }
       } catch (err) {
-        notifyErrorToast('Không thể tải tin nhắn kênh', err);
+        notifyErrorToast(i18n.t('common:workspace.loadMessagesFailed'), err);
       }
     },
     [markChannelAsReadOptimized, notifyErrorToast],
@@ -408,7 +408,7 @@ export function useWorkspace() {
       }
       setDraftsByChannel((prev) => ({ ...prev, ...draftMap }));
     } catch (err) {
-      notifyErrorToast('Không thể làm mới danh sách kênh', err);
+      notifyErrorToast(i18n.t('common:workspace.refreshChannelsFailed'), err);
     }
   }, [notifyErrorToast]);
 
@@ -616,7 +616,7 @@ export function useWorkspace() {
     window.ekoflowDesktop
       ?.getMuteState?.()
       .then((res) => setDesktopMutedUntil(res?.mutedUntil || 0))
-      .catch((err: unknown) => console.warn('Không đọc được trạng thái tắt thông báo desktop:', err));
+      .catch((err: unknown) => console.warn('desktop notification mute read failed', err));
     const offMute = window.ekoflowDesktop?.onMuteChanged?.((res) => {
       setDesktopMutedUntil(res?.mutedUntil || 0);
     });
@@ -735,8 +735,8 @@ export function useWorkspace() {
                       unread_count: incUnread ? (c.unread_count || 0) + 1 : c.unread_count,
                       mention_count: incMention ? (c.mention_count || 0) + 1 : c.mention_count,
                       last_message_preview: msg.recalled
-                        ? 'Tin nhắn đã thu hồi'
-                        : msg.content || 'Đã gửi tệp đính kèm',
+                        ? i18n.t('common:workspace.recalled')
+                        : msg.content || i18n.t('common:workspace.sentAttachment'),
                       last_message_at: msg.created_at,
                       // A new message brings an archived chat back, unless it is muted (as the server does).
                       archived:
@@ -1024,7 +1024,7 @@ export function useWorkspace() {
                     if (isMention || payload.urgent) {
                       void window.ekoflowDesktop
                         ?.flashTaskbar?.(true)
-                        .catch((err: unknown) => console.warn('Nháy taskbar thất bại:', err));
+                        .catch((err: unknown) => console.warn('taskbar flash failed', err));
                     }
                   }
                 }
@@ -1038,7 +1038,7 @@ export function useWorkspace() {
                   if (prefs?.desktop_enabled !== false) {
                     const hideCaller = prefs?.show_preview === false;
                     showBrowserNotificationIfHidden({
-                      title: hideCaller ? 'EkoFlow' : `Cuộc gọi đến từ ${payload.caller_name}`,
+                      title: hideCaller ? 'EkoFlow' : i18n.t('common:workspace.incomingCall', { name: payload.caller_name }),
                       body: hideCaller ? i18n.t('settings:notifications.hiddenCallBody') : payload.title,
                       target_tab: 'meetings',
                       target_id: payload.huddle_id,
@@ -1069,8 +1069,8 @@ export function useWorkspace() {
                   id: `declined-${Date.now()}`,
                   user_id: currentUser?.id || '',
                   type: 'call',
-                  title: `${payload.declined_by_name || 'Đồng nghiệp'} đã từ chối cuộc gọi`,
-                  body: payload.title || 'Cuộc họp video',
+                  title: i18n.t('common:workspace.declined', { name: payload.declined_by_name || i18n.t('common:workspace.colleague') }),
+                  body: payload.title || i18n.t('common:workspace.videoMeeting'),
                   target_tab: 'meetings',
                   target_id: payload.huddle_id || null,
                   is_read: true,
@@ -1263,7 +1263,7 @@ export function useWorkspace() {
     void clearOfflineCaches();
     if (tok) {
       fetch(apiUrl('/api/auth/logout'), { method: 'POST', headers: { Authorization: `Bearer ${tok}` } }).catch(() => {
-        /* Phiên đã dọn ở client, bỏ qua lỗi mạng lúc đăng xuất */
+        /* session cleared locally; ignore logout network errors */
       });
     }
   }, []);
@@ -1400,7 +1400,7 @@ export function useWorkspace() {
   );
 
   useEffect(() => {
-    countOutbox().then(setOutboxCount).catch(() => { /* Trình duyệt chặn IndexedDB ở chế độ riêng tư */ });
+    countOutbox().then(setOutboxCount).catch(() => { /* IndexedDB blocked in private mode */ });
     const onOnline = () => {
       setIsOnline(true);
       void flushOutbox();
@@ -1452,7 +1452,7 @@ export function useWorkspace() {
       await api.markNotificationRead(id, isRead);
     } catch (err) {
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: !isRead } : n)));
-      notifyErrorToast('Không thể cập nhật trạng thái thông báo', err);
+      notifyErrorToast(i18n.t('common:workspace.notifUpdateFailed'), err);
     }
   }, [notifyErrorToast]);
 
@@ -1465,7 +1465,7 @@ export function useWorkspace() {
       await api.snoozeNotification(id, snoozedUntil);
     } catch (err) {
       setNotifications(prevSnapshot);
-      notifyErrorToast('Không thể hoãn thông báo', err);
+      notifyErrorToast(i18n.t('common:workspace.snoozeFailed'), err);
     }
   }, [notifications, notifyErrorToast]);
 
@@ -1479,7 +1479,7 @@ export function useWorkspace() {
       await api.markAllNotificationsRead();
     } catch (err) {
       setNotifications(snapshot);
-      notifyErrorToast('Không thể đánh dấu tất cả thông báo', err);
+      notifyErrorToast(i18n.t('common:workspace.markAllFailed'), err);
     }
   }, [notifyErrorToast]);
 

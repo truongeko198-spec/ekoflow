@@ -31,6 +31,16 @@
       "file": "utils/chatTimeline.ts",
       "pattern": "vi: \\{ today:",
       "reason": "Per-locale day labels table"
+    },
+    {
+      "file": "components/SlashSkillModal.tsx",
+      "pattern": "option value=\"|useState\\('(Cực sung|Ship thần tốc)'\\)",
+      "reason": "Stored mood, badge and doc-type values; labels are translated"
+    },
+    {
+      "file": "utils/vnDate.ts",
+      "pattern": "Cả năm",
+      "reason": "OKR period values stored with goals"
     }
   ]
 }

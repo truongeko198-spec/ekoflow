@@ -791,5 +791,22 @@
     "loading": "正在加载...",
     "read": "已读（{{count}}）",
     "unread": "未读（{{count}}）"
+  },
+  "emoji": {
+    "stickers": {
+      "approved": "已批准",
+      "ship": "马上发",
+      "okBoss": "好的老板",
+      "done": "已完成",
+      "checking": "检查中",
+      "thanks": "感谢团队",
+      "quickSync": "快速开会",
+      "closeDeal": "成交"
+    },
+    "frequent": "常用",
+    "default": "默认表情",
+    "stickersTitle": "工作贴纸（点击即发送）",
+    "favorites": "常用表情",
+    "favorite": "收藏"
   }
 }

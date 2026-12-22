@@ -791,5 +791,22 @@
     "loading": "Đang tải...",
     "read": "Đã xem ({{count}})",
     "unread": "Chưa xem ({{count}})"
+  },
+  "emoji": {
+    "stickers": {
+      "approved": "ĐÃ DUYỆT",
+      "ship": "SHIP NGAY",
+      "okBoss": "OK SẾP",
+      "done": "HOÀN THÀNH",
+      "checking": "ĐANG CHECK",
+      "thanks": "CẢM ƠN TEAM",
+      "quickSync": "HỌP NHANH",
+      "closeDeal": "CHỐT DEAL"
+    },
+    "frequent": "Thường dùng",
+    "default": "Biểu tượng cảm xúc mặc định",
+    "stickersTitle": "Sticker công việc (bấm để gửi ngay)",
+    "favorites": "Cảm xúc yêu thích",
+    "favorite": "Yêu thích"
   }
 }
