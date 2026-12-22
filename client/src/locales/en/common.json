@@ -335,16 +335,5 @@
     "passwordShort": "Enter a vault password of at least 6 characters (kept on this device only)",
     "wrongPassword": "Wrong vault password, cannot open the file",
     "mismatch": "Decrypted file does not match the original"
-  },
-  "docExport": {
-    "untitled": "Untitled document",
-    "noteMd": "> **Note:** {{text}}",
-    "image": "Image",
-    "attachment": "Attachment",
-    "link": "Link",
-    "author": "EkoTech member",
-    "docTitle": "EkoDocs document",
-    "noteLabel": "Note:",
-    "authorLine": "Author: {{name}} · EkoTech Workspace"
   }
 }

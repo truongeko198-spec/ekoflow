@@ -333,16 +333,5 @@
     "passwordShort": "Nhập mật khẩu kho mật từ 6 ký tự (chỉ lưu trên thiết bị)",
     "wrongPassword": "Sai mật khẩu kho mật, không mở được tệp",
     "mismatch": "Tệp sau khi giải mã không khớp bản gốc"
-  },
-  "docExport": {
-    "untitled": "Tài liệu không tiêu đề",
-    "noteMd": "> **Ghi chú:** {{text}}",
-    "image": "Hình ảnh",
-    "attachment": "Tệp đính kèm",
-    "link": "Liên kết",
-    "author": "Thành viên EkoTech",
-    "docTitle": "Tài liệu EkoDocs",
-    "noteLabel": "Ghi chú:",
-    "authorLine": "Tác giả: {{name}} · EkoTech Workspace"
   }
 }

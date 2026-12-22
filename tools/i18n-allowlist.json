@@ -41,6 +41,10 @@
       "file": "utils/vnDate.ts",
       "pattern": "Cả năm",
       "reason": "OKR period values stored with goals"
+    },
+    {
+      "file": "utils/docExport.ts",
+      "reason": "Imported directly by server tests in plain Node, so it cannot load the i18n bundle; export labels are Vietnamese defaults"
     }
   ]
 }

@@ -333,16 +333,5 @@
     "passwordShort": "请输入至少 6 位的保险库密码（仅保存在本设备）",
     "wrongPassword": "保险库密码错误，无法打开文件",
     "mismatch": "解密后的文件与原文件不一致"
-  },
-  "docExport": {
-    "untitled": "无标题文档",
-    "noteMd": "> **注：** {{text}}",
-    "image": "图片",
-    "attachment": "附件",
-    "link": "链接",
-    "author": "EkoTech 成员",
-    "docTitle": "EkoDocs 文档",
-    "noteLabel": "注：",
-    "authorLine": "作者：{{name}} · EkoTech Workspace"
   }
 }
