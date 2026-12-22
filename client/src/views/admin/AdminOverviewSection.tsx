@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { formatBytes } from '../../api';
 import type { AdminConsolePayload } from '../../types';
+import { useTranslation } from 'react-i18next';
 
 interface AdminOverviewSectionProps {
   data: AdminConsolePayload;
@@ -29,6 +30,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
   onNavigateOrg,
   onNavigateEmail,
 }) => {
+  const { t } = useTranslation('adminShell');
   const { organization, departments, userGroups, users, activeSessions, activitySeries, cloudStats } = data;
   const activeMembers = users.filter((u) => u.active && u.id !== 'u-ekobot');
   const superAdmins = users.filter((u) => u.role_key === 'admin' && u.active).length;
@@ -65,10 +67,10 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
               <img src="/brand/ekotech-appicon-blue.svg" alt="Org" className="w-10 h-10 rounded-xl shrink-0" />
               <div>
                 <h2 className="text-[16px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {organization?.name || 'Tổ chức của bạn'}
+                  {organization?.name || t('overview.yourOrg')}
                 </h2>
                 <div className="text-[11px] font-num" style={{ color: 'var(--text-muted)' }}>
-                  ID tổ chức: <span className="font-semibold">{organization?.org_code || 'EKO-8842-VN'}</span>
+                  {t('overview.orgId')} <span className="font-semibold">{organization?.org_code || '—'}</span>
                 </div>
               </div>
             </div>
@@ -78,17 +80,17 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
               onClick={() => onNavigateOrg('members')}
               className="text-xs font-medium text-[#0052FF] hover:underline flex items-center gap-0.5 cursor-pointer"
             >
-              Quản lý thành viên <ChevronRight className="w-3.5 h-3.5" />
+              {t('overview.manageMembers')} <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {/* 4 Big-Corp Tabular KPIs */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-1">
             {[
-              { label: 'Thành viên', value: activeMembers.length },
-              { label: 'Bộ phận', value: departments.length },
-              { label: 'Quản trị viên cấp cao', value: superAdmins },
-              { label: 'Quản trị viên phụ', value: subAdmins },
+              { label: t('overview.stats.members'), value: activeMembers.length },
+              { label: t('overview.stats.departments'), value: departments.length },
+              { label: t('overview.stats.superAdmins'), value: superAdmins },
+              { label: t('overview.stats.subAdmins'), value: subAdmins },
             ].map((k) => (
               <div key={k.label}>
                 <div className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>{k.label}</div>
@@ -112,7 +114,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                 {organization?.plan || 'Standard F3'}
               </span>
               <span style={{ color: 'var(--text-secondary)' }}>
-                {activeSessions.length} phiên đang mở
+                {t('overview.sessions', { count: activeSessions.length })}
               </span>
             </div>
             <button
@@ -120,7 +122,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
               onClick={() => onNavigateOrg('org-settings')}
               className="px-2.5 py-1 rounded-md bg-[#0052FF] text-white text-[11px] font-semibold cursor-pointer"
             >
-              Cấu hình gói
+              {t('overview.plan')}
             </button>
           </div>
         </div>
@@ -132,7 +134,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
         >
           <div>
             <h3 className="text-[13px] font-bold mb-2.5" style={{ color: 'var(--text-primary)' }}>
-              Tác vụ quản trị
+              {t('overview.tasks')}
             </h3>
             <div className="space-y-2 text-xs">
               <button
@@ -141,7 +143,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                 className="w-full rounded-lg border px-3 py-2 flex items-center justify-between hover:border-[#0052FF] cursor-pointer text-left"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                <span className="font-medium">{activeMembers.length} nhân sự hoạt động</span>
+                <span className="font-medium">{t('overview.activeStaff', { count: activeMembers.length })}</span>
                 <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--text-muted)' }} />
               </button>
             </div>
@@ -157,10 +159,10 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="space-y-3">
-            <div className="text-[13px] font-bold">Tổng quan về hạn mức</div>
+            <div className="text-[13px] font-bold">{t('overview.quotaTitle')}</div>
             <div>
               <div className="flex justify-between text-[11px] mb-1">
-                <span style={{ color: 'var(--text-muted)' }}>Dung lượng EkoDrive</span>
+                <span style={{ color: 'var(--text-muted)' }}>{t('overview.driveUsage')}</span>
                 <span className="font-num font-semibold">{storagePct}%</span>
               </div>
               <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-subtle)' }}>
@@ -173,14 +175,14 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
 
             <div>
               <div className="flex justify-between text-[11px] mb-1">
-                <span style={{ color: 'var(--text-muted)' }}>Lượt dùng EkoBot</span>
+                <span style={{ color: 'var(--text-muted)' }}>{t('overview.botUsage')}</span>
                 <span className="font-num font-semibold">{apiPct}%</span>
               </div>
               <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-subtle)' }}>
                 <div className="h-full bg-[#10B981] rounded-full" style={{ width: `${Math.max(4, apiPct)}%` }} />
               </div>
               <div className="text-[10.5px] font-num mt-1" style={{ color: 'var(--text-muted)' }}>
-                {apiUsage.toLocaleString()} / {apiQuota.toLocaleString()} lượt
+                {t('overview.apiUsage', { used: apiUsage.toLocaleString(), quota: apiQuota.toLocaleString() })}
               </div>
             </div>
           </div>
@@ -190,7 +192,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             onClick={() => onNavigateOrg('resources')}
             className="text-[11.5px] font-medium text-[#0052FF] hover:underline flex items-center gap-0.5 cursor-pointer"
           >
-            Quản lý dung lượng <ChevronRight className="w-3 h-3" />
+            {t('overview.manageStorage')} <ChevronRight className="w-3 h-3" />
           </button>
         </div>
 
@@ -200,19 +202,19 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="space-y-2.5">
-            <div className="text-[13px] font-bold">Trung tâm chính sách</div>
+            <div className="text-[13px] font-bold">{t('overview.policyTitle')}</div>
             <div className="rounded-lg p-2.5 flex items-center gap-2.5" style={{ background: 'var(--bg-subtle)' }}>
               <ShieldCheck className="w-5 h-5 text-[#0052FF] shrink-0" />
               <div className="text-[11.5px] leading-snug">
-                <div className="font-semibold">Tăng cường bảo mật</div>
+                <div className="font-semibold">{t('overview.hardening')}</div>
                 <div style={{ color: 'var(--text-muted)' }}>
-                  Mật khẩu ≥ {organization?.policies?.min_password_length || 6} ký tự · Session {organization?.policies?.session_ttl_days || 14}d
+                  {t('overview.passwordPolicy', { min: organization?.policies?.min_password_length || 6, days: organization?.policies?.session_ttl_days || 14 })}
                 </div>
               </div>
             </div>
             <div className="text-[11px] space-y-1" style={{ color: 'var(--text-secondary)' }}>
-              <div>• Demo Quick-Switch: <b>{organization?.policies?.allow_demo_switch === false ? 'Đã tắt' : 'Đang bật'}</b></div>
-              <div>• Watermark bảo mật: <b>{organization?.policies?.watermark_enabled ? 'Bật' : 'Tắt'}</b></div>
+              <div>• {t('overview.demoSwitch')} <b>{organization?.policies?.allow_demo_switch === false ? t('overview.off') : t('overview.on')}</b></div>
+              <div>• {t('overview.watermark')} <b>{organization?.policies?.watermark_enabled ? t('overview.on') : t('overview.off')}</b></div>
             </div>
           </div>
           <button
@@ -220,7 +222,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             onClick={() => onNavigateOrg('security')}
             className="text-[11.5px] font-medium text-[#0052FF] hover:underline flex items-center gap-0.5 cursor-pointer"
           >
-            Cấu hình chính sách <ChevronRight className="w-3 h-3" />
+            {t('overview.policySettings')} <ChevronRight className="w-3 h-3" />
           </button>
         </div>
 
@@ -230,8 +232,8 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="space-y-2">
-            <div className="text-[13px] font-bold">Nhóm người dùng</div>
-            <div className="text-2xl font-bold font-num">{userGroups.length} nhóm</div>
+            <div className="text-[13px] font-bold">{t('overview.groupsTitle')}</div>
+            <div className="text-2xl font-bold font-num">{t('overview.groupCount', { count: userGroups.length })}</div>
             <div className="space-y-1">
               {userGroups.slice(0, 3).map((g) => (
                 <div key={g.id} className="text-[11px] truncate flex items-center justify-between" style={{ color: 'var(--text-secondary)' }}>
@@ -246,7 +248,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             onClick={() => onNavigateOrg('groups')}
             className="text-[11.5px] font-medium text-[#0052FF] hover:underline flex items-center gap-0.5 cursor-pointer"
           >
-            Quản lý nhóm <ChevronRight className="w-3 h-3" />
+            {t('overview.manageGroups')} <ChevronRight className="w-3 h-3" />
           </button>
         </div>
 
@@ -256,13 +258,13 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
           style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="space-y-2.5">
-            <div className="text-[13px] font-bold">Ứng dụng & Trợ lý AI</div>
+            <div className="text-[13px] font-bold">{t('overview.aiTitle')}</div>
             <div className="rounded-lg border px-3 py-2 flex items-center gap-2 text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
               <Bot className="w-4 h-4 text-[#0052FF] shrink-0" />
               <div className="min-w-0">
                 <div className="font-semibold">@EkoBot Enterprise</div>
                 <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>
-                  {hasGeminiKey ? 'Gemini AI + Workspace' : 'Chế độ Workspace'}
+                  {hasGeminiKey ? 'Gemini AI + Workspace' : t('overview.workspaceMode')}
                 </div>
               </div>
             </div>
@@ -272,7 +274,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             onClick={() => onNavigateOrg('resources')}
             className="text-[11.5px] font-medium text-[#0052FF] hover:underline flex items-center gap-0.5 cursor-pointer"
           >
-            Cài đặt @EkoBot <ChevronRight className="w-3 h-3" />
+            {t('overview.botSettings')} <ChevronRight className="w-3 h-3" />
           </button>
         </div>
 
@@ -283,20 +285,20 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
         >
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-bold">Phân tích dữ liệu</span>
+              <span className="text-[13px] font-bold">{t('overview.analytics')}</span>
               <BarChart3 className="w-3.5 h-3.5 text-[#0052FF]" />
             </div>
 
             <div className="flex items-end justify-between gap-2">
               <div>
-                <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>Thành viên hoạt động</div>
+                <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{t('overview.activeMembers')}</div>
                 <div className="text-lg font-bold font-num">{latestActive.active_users}</div>
               </div>
               <div className="flex items-end gap-1 h-8">
                 {activitySeries.map((pt) => (
                   <div
                     key={pt.date}
-                    title={`${pt.date}: ${pt.active_users} hoạt động`}
+                    title={t('overview.activeOn', { date: pt.date, count: pt.active_users })}
                     className="w-2.5 rounded-t bg-[#0052FF]/80"
                     style={{ height: `${Math.max(25, Math.round((pt.active_users / maxBar) * 100))}%` }}
                   />
@@ -306,7 +308,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
 
             <div className="flex items-end justify-between gap-2 pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
               <div>
-                <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>Tỷ lệ hoạt động</div>
+                <div className="text-[10.5px]" style={{ color: 'var(--text-muted)' }}>{t('overview.activeRate')}</div>
                 <div className="text-base font-bold font-num">{latestActive.active_pct}%</div>
               </div>
               <svg width="96" height="28" viewBox="0 0 120 32" className="shrink-0">
@@ -328,18 +330,18 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
       {/* Row 3: Quick Product Settings Shortcuts (matching Image 7 bottom cards) */}
       <div>
         <div className="text-[12px] font-semibold mb-2.5" style={{ color: 'var(--text-muted)' }}>
-          Lối tắt Cài đặt sản phẩm
+          {t('overview.shortcuts')}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: 'Wiki & EkoDocs', desc: 'Không gian tri thức & mẫu', icon: FileText, color: '#0052FF', act: () => onNavigateOrg('org-settings') },
-            { label: 'EkoMail & Tên miền', desc: 'DNS MX/SPF/DKIM & địa chỉ', icon: Mail, color: '#0E9F6E', act: () => onNavigateEmail('domains') },
-            { label: 'EkoChat', desc: 'Kênh, bảo mật tin nhắn & Bot', icon: MessageSquare, color: '#0052FF', act: () => onNavigateOrg('security') },
-            { label: 'EkoCalendar', desc: 'Quyền lịch họp & phòng', icon: CalendarDays, color: '#D97706', act: () => onNavigateOrg('org-settings') },
-            { label: 'EkoBase', desc: 'Cơ sở dữ liệu & Automation', icon: Table2, color: '#7C3AED', act: () => onNavigateOrg('org-settings') },
-            { label: 'EkoSheet', desc: 'Bảng tính & xuất dữ liệu', icon: FileSpreadsheet, color: '#10B981', act: () => onNavigateOrg('org-settings') },
-            { label: 'EkoDrive & Lưu trữ', desc: 'Hạn mức & thiết bị đồng bộ', icon: HardDrive, color: '#0284C7', act: () => onNavigateOrg('resources') },
-            { label: 'Ma trận Phân quyền', desc: 'Theo vai trò', icon: CheckSquare, color: '#475569', act: () => onNavigateOrg('rbac') },
+            { label: 'Wiki & EkoDocs', desc: t('overview.sc.docs.desc'), icon: FileText, color: '#0052FF', act: () => onNavigateOrg('org-settings') },
+            { label: t('overview.sc.mail.label'), desc: t('overview.sc.mail.desc'), icon: Mail, color: '#0E9F6E', act: () => onNavigateEmail('domains') },
+            { label: 'EkoChat', desc: t('overview.sc.chat.desc'), icon: MessageSquare, color: '#0052FF', act: () => onNavigateOrg('security') },
+            { label: 'EkoCalendar', desc: t('overview.sc.calendar.desc'), icon: CalendarDays, color: '#D97706', act: () => onNavigateOrg('org-settings') },
+            { label: 'EkoBase', desc: t('overview.sc.base.desc'), icon: Table2, color: '#7C3AED', act: () => onNavigateOrg('org-settings') },
+            { label: 'EkoSheet', desc: t('overview.sc.sheet.desc'), icon: FileSpreadsheet, color: '#10B981', act: () => onNavigateOrg('org-settings') },
+            { label: t('overview.sc.drive.label'), desc: t('overview.sc.drive.desc'), icon: HardDrive, color: '#0284C7', act: () => onNavigateOrg('resources') },
+            { label: t('overview.sc.rbac.label'), desc: t('overview.sc.rbac.desc'), icon: CheckSquare, color: '#475569', act: () => onNavigateOrg('rbac') },
           ].map((item) => {
             const Icon = item.icon;
             return (

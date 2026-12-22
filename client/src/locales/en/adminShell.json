@@ -1,0 +1,109 @@
+{
+  "orgNav": {
+    "overview": "Organization overview",
+    "members": "Members & departments",
+    "groups": "User groups",
+    "attendance-groups": "Attendance groups & shifts",
+    "workflows": "Approval workflows",
+    "rbac": "Permission matrix",
+    "webhooks": "Webhooks & integrations",
+    "resources": "Internal storage",
+    "billing": "Plan & billing",
+    "security": "Security & compliance",
+    "org-settings": "Organization settings"
+  },
+  "emailNav": {
+    "domains": "Domains",
+    "gateway": "Mail gateway (SMTP/IMAP)",
+    "addresses": "Addresses",
+    "security": "Security & anti-spam",
+    "compliance": "Data compliance"
+  },
+  "orgPrefix": "Organization",
+  "errors": {
+    "denied": "The admin console is only for admins and managers.",
+    "connect": "Could not reach the admin server. Check the server and try again.",
+    "deniedTitle": "Access restricted (403)",
+    "connectTitle": "Could not reach the admin server"
+  },
+  "loading": "Loading admin console...",
+  "retry": "Retry",
+  "back": "Back to workspace",
+  "titleOrg": "Organization & permissions",
+  "titleEmail": "EkoMail · Service management",
+  "menu": "Admin menu",
+  "manageOrg": "Manage organization",
+  "products": "Products",
+  "productSettings": "Product settings",
+  "driveStorage": "EkoDrive & storage",
+  "enterpriseTools": "Enterprise tools",
+  "search": "Search sections, features...",
+  "overview": {
+    "yourOrg": "Your organization",
+    "orgId": "Organization ID:",
+    "manageMembers": "Manage members",
+    "stats": {
+      "members": "Members",
+      "departments": "Departments",
+      "superAdmins": "Super admins",
+      "subAdmins": "Sub-admins"
+    },
+    "sessions": "{{count}} active sessions",
+    "plan": "Plan settings",
+    "tasks": "Admin tasks",
+    "activeStaff": "{{count}} active staff",
+    "quotaTitle": "Quota overview",
+    "driveUsage": "EkoDrive storage",
+    "botUsage": "EkoBot usage",
+    "apiUsage": "{{used}} / {{quota}} uses",
+    "manageStorage": "Manage storage",
+    "policyTitle": "Policy center",
+    "hardening": "Security hardening",
+    "passwordPolicy": "Password ≥ {{min}} characters · Session {{days}} days",
+    "demoSwitch": "Demo quick switch:",
+    "off": "Off",
+    "on": "On",
+    "watermark": "Security watermark:",
+    "policySettings": "Policy settings",
+    "groupsTitle": "User groups",
+    "groupCount": "{{count}} groups",
+    "manageGroups": "Manage groups",
+    "aiTitle": "Apps & AI assistant",
+    "workspaceMode": "Workspace mode",
+    "botSettings": "@EkoBot settings",
+    "analytics": "Analytics",
+    "activeMembers": "Active members",
+    "activeOn": "{{date}}: {{count}} active",
+    "activeRate": "Activity rate",
+    "shortcuts": "Product settings shortcuts",
+    "sc": {
+      "docs": {
+        "desc": "Knowledge spaces & templates"
+      },
+      "mail": {
+        "desc": "DNS MX/SPF/DKIM & addresses",
+        "label": "EkoMail & domains"
+      },
+      "chat": {
+        "desc": "Channels, message security & bots"
+      },
+      "calendar": {
+        "desc": "Meeting & room permissions"
+      },
+      "base": {
+        "desc": "Databases & automation"
+      },
+      "sheet": {
+        "desc": "Spreadsheets & export"
+      },
+      "drive": {
+        "desc": "Quotas & sync devices",
+        "label": "EkoDrive & storage"
+      },
+      "rbac": {
+        "desc": "By role",
+        "label": "Permission matrix"
+      }
+    }
+  }
+}
