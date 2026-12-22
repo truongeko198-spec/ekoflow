@@ -87,7 +87,16 @@ try {
   let orgADocId;
 
   await step('Plug-and-Play Infra Readiness (/api/health/ready & Ops backup control) pre-warmed on boot', async () => {
-    const ready = await anon.get('/api/health/ready');
+    const anonReady = await anon.get('/api/health/ready');
+    assert.equal(anonReady.status, 200);
+    assert.deepEqual(anonReady.data, { ok: true, status: 'ready' });
+
+    const adminLogin = await anon.post('/api/auth/login', {
+      email: 'minhanh@ekotech.io.vn',
+      password: '123456',
+    });
+    assert.equal(adminLogin.status, 200);
+    const ready = await makeClient(BASE, adminLogin.data.token).get('/api/health/ready');
     assert.equal(ready.status, 200);
     assert.equal(ready.data.ok, true);
     assert.equal(ready.data.checks.sqlite_wal.ready, true);

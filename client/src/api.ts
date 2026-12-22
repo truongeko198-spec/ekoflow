@@ -311,7 +311,7 @@ export interface SheetTrashItem {
 export const api = {
   // Auth
   getNetworkInfo: () =>
-    request<{ port: number; hostname: string; clean_mode: boolean; lan_urls: string[] }>('/api/system/network-info'),
+    request<{ port: number; hostname?: string; clean_mode: boolean; lan_urls: string[] }>('/api/system/network-info'),
   login: (email: string, password: string, totp_code?: string) =>
     request<any>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password, ...(totp_code ? { totp_code } : {}) }) }),
   setup2fa: () => request<{ secret: string; otpauth_uri: string }>('/api/auth/2fa/setup', { method: 'POST' }),
@@ -328,6 +328,7 @@ export const api = {
       default_server_url?: string;
       local_google_sandbox: boolean;
       clean_mode?: boolean;
+      demo?: boolean;
     }>('/api/auth/providers'),
   requestEmailOtp: (email: string, locale?: string) =>
     request<{ ok: boolean; cooldown_sec: number; expires_in_sec: number; message: string }>('/api/auth/otp/request', {

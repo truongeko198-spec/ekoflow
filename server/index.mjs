@@ -73,6 +73,7 @@ import {
   getUserOrgId,
   hashPassword,
   hasPermission,
+  isPlatformOperator,
   parseCookies,
   requireAuth,
   requireNonGuest,
@@ -547,15 +548,27 @@ app.get('/api/link-preview', requireAuth, async (req, res) => {
   }
 });
 
-app.get('/api/health', (_req, res) => {
-  let dbStatus = 'ok';
+function canViewInfraDetails(req) {
+  return Boolean(req.user && isPlatformOperator(req));
+}
+
+function getDbStatus() {
   try {
     db.prepare('SELECT 1').get();
+    return 'ok';
   } catch {
-    dbStatus = 'error';
+    return 'error';
   }
-  res.status(dbStatus === 'ok' ? 200 : 503).json({
-    ok: dbStatus === 'ok',
+}
+
+app.get('/api/health', (req, res) => {
+  const dbStatus = getDbStatus();
+  const ok = dbStatus === 'ok';
+  res.set('Cache-Control', 'no-store');
+  res.status(ok ? 200 : 503);
+  if (!canViewInfraDetails(req)) return res.json({ ok, service: 'ekoflow-v2' });
+  res.json({
+    ok,
     service: 'ekoflow-v2',
     version: '3.1.0',
     clean_mode: process.env.EKOFLOW_CLEAN_START === '1',
@@ -571,12 +584,16 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-app.get('/api/health/ready', (_req, res) => {
+app.get('/api/health/ready', (req, res) => {
   const report = getInfraReadinessReport({ db, dataDir: DATA_DIR });
-  res.status(report.ok ? 200 : 503).json(report);
+  res.set('Cache-Control', 'no-store');
+  res.status(report.ok ? 200 : 503);
+  if (!canViewInfraDetails(req)) return res.json({ ok: report.ok, status: report.ok ? 'ready' : 'not_ready' });
+  res.json(report);
 });
 
-app.get('/api/system/network-info', (_req, res) => {
+// Signed-in users need the LAN addresses for device pairing; hostname stays platform-only.
+app.get('/api/system/network-info', requireAuth, (req, res) => {
   const ifaces = os.networkInterfaces();
   const ips = [];
   for (const entries of Object.values(ifaces)) {
@@ -586,9 +603,10 @@ app.get('/api/system/network-info', (_req, res) => {
       }
     }
   }
+  res.set('Cache-Control', 'no-store');
   res.json({
     port: PORT,
-    hostname: os.hostname(),
+    ...(canViewInfraDetails(req) ? { hostname: os.hostname() } : {}),
     clean_mode: process.env.EKOFLOW_CLEAN_START === '1',
     lan_urls: ips.map((ip) => `http://${ip}:${PORT}`),
   });
@@ -10252,15 +10270,14 @@ if (Number.isFinite(OPS_PORT) && OPS_PORT > 0 && OPS_PORT !== PORT) {
     }),
   );
   opsApp.use(attachUser(db));
-  opsApp.get('/api/health', (_req, res) => {
-    let dbStatus = 'ok';
-    try {
-      db.prepare('SELECT 1').get();
-    } catch {
-      dbStatus = 'error';
-    }
+  opsApp.get('/api/health', (req, res) => {
+    const dbStatus = getDbStatus();
+    const ok = dbStatus === 'ok';
+    res.set('Cache-Control', 'no-store');
+    res.status(ok ? 200 : 503);
+    if (!canViewInfraDetails(req)) return res.json({ ok, service: 'ekotech-platform-ops' });
     res.json({
-      ok: dbStatus === 'ok',
+      ok,
       service: 'ekotech-platform-ops',
       version: '3.1.0',
       port: OPS_PORT,

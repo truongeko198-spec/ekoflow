@@ -159,7 +159,7 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({
     'security' | 'devices' | 'permissions' | 'multidevice' | 'notifications' | 'appearance' | 'diagnostics'
   >('security');
   const [cleanMode, setCleanMode] = useState(false);
-  const [lanInfo, setLanInfo] = useState<{ port: number; hostname: string; lan_urls: string[] } | null>(null);
+  const [lanInfo, setLanInfo] = useState<{ port: number; hostname?: string; lan_urls: string[] } | null>(null);
   const [selectedPairUrl, setSelectedPairUrl] = useState('');
   const [pairCopied, setPairCopied] = useState(false);
   const [serverDraft, setServerDraft] = useState(() => getServerBaseUrl());
