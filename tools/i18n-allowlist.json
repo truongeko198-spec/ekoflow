@@ -54,6 +54,16 @@
     {
       "file": "utils/workflowPresets.ts",
       "reason": "Seed data copied into a new workflow; preset name, badge and description are shown through adminWorkflow.presets"
+    },
+    {
+      "file": "i18n/localeState.ts",
+      "pattern": "label: 'Tiếng Việt'",
+      "reason": "Language names are shown in their own language"
+    },
+    {
+      "file": "utils/fmt.ts",
+      "pattern": "symbol\\?: 'VND' \\| 'đ'",
+      "reason": "VND currency symbol type"
     }
   ]
 }

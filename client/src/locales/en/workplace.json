@@ -97,7 +97,8 @@
   },
   "badges": {
     "pending": "{{count}} pending",
-    "new": "{{count}} new"
+    "new": "{{count}} new",
+    "assistant": "ASSISTANT"
   },
   "errors": {
     "loadFavorites": "Could not load favorite apps",

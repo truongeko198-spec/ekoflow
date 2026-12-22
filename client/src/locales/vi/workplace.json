@@ -97,7 +97,8 @@
   },
   "badges": {
     "pending": "{{count}} chờ",
-    "new": "{{count}} mới"
+    "new": "{{count}} mới",
+    "assistant": "TRỢ LÝ"
   },
   "errors": {
     "loadFavorites": "Không tải được danh sách ứng dụng ưa thích",
