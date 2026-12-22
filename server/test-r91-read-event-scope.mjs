@@ -69,7 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function openSocket(token) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://localhost:${TEST_PORT}/ws?token=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`ws://localhost:${TEST_PORT}/ws`, { headers: { Authorization: `Bearer ${token}` } });
     const events = [];
     ws.on('message', (raw) => {
       try {

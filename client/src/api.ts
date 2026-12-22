@@ -176,8 +176,13 @@ export function getAuthToken(): string | null {
 }
 
 export function setAuthToken(token: string | null) {
+  const previous = localStorage.getItem(TOKEN_KEY);
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
+  if (previous !== token) {
+    clearMediaTicket();
+    if (token) void refreshMediaTicket();
+  }
 }
 
 export function getSavedAccounts(): SavedAccountEntry[] {
@@ -217,12 +222,84 @@ export function removeSavedAccount(userId: string): SavedAccountEntry[] {
   return next;
 }
 
+type MediaTicket = { ticket: string; expiresAt: number };
+
+const MEDIA_TICKET_EVENT = 'ekoflow:media-ticket';
+const MEDIA_TICKET_REFRESH_MARGIN_MS = 3 * 60 * 1000;
+let mediaTicket: MediaTicket | null = null;
+let mediaTicketInflight: Promise<string | null> | null = null;
+let mediaTicketTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleMediaTicketRefresh() {
+  if (mediaTicketTimer) clearTimeout(mediaTicketTimer);
+  mediaTicketTimer = undefined;
+  if (!mediaTicket) return;
+  const delay = Math.max(15_000, mediaTicket.expiresAt - Date.now() - MEDIA_TICKET_REFRESH_MARGIN_MS);
+  mediaTicketTimer = setTimeout(() => void refreshMediaTicket(), delay);
+}
+
+export function clearMediaTicket() {
+  mediaTicket = null;
+  if (mediaTicketTimer) clearTimeout(mediaTicketTimer);
+  mediaTicketTimer = undefined;
+}
+
+export function onMediaTicketChange(listener: () => void): () => void {
+  window.addEventListener(MEDIA_TICKET_EVENT, listener);
+  return () => window.removeEventListener(MEDIA_TICKET_EVENT, listener);
+}
+
+export function refreshMediaTicket(): Promise<string | null> {
+  if (mediaTicketInflight) return mediaTicketInflight;
+  const token = getAuthToken();
+  if (!token) return Promise.resolve(null);
+  mediaTicketInflight = (async () => {
+    try {
+      const res = await fetch(apiUrl('/api/auth/media-ticket'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+      });
+      if (!res.ok || getAuthToken() !== token) return mediaTicket?.ticket ?? null;
+      const data = await res.json();
+      if (typeof data?.ticket !== 'string') return null;
+      const expiresIn = Number(data.expires_in) || 0;
+      const hadTicket = Boolean(mediaTicket && mediaTicket.expiresAt > Date.now());
+      mediaTicket = { ticket: data.ticket, expiresAt: Date.now() + expiresIn * 1000 };
+      scheduleMediaTicketRefresh();
+      // Routine refreshes do not force a re-render, so playing media keeps its URL.
+      if (!hadTicket) window.dispatchEvent(new CustomEvent(MEDIA_TICKET_EVENT));
+      return data.ticket as string;
+    } catch {
+      return mediaTicket?.ticket ?? null;
+    } finally {
+      mediaTicketInflight = null;
+    }
+  })();
+  return mediaTicketInflight;
+}
+
+export async function ensureMediaTicket(): Promise<string | null> {
+  if (mediaTicket && mediaTicket.expiresAt - Date.now() > MEDIA_TICKET_REFRESH_MARGIN_MS) return mediaTicket.ticket;
+  return refreshMediaTicket();
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && getAuthToken()) void ensureMediaTicket();
+  });
+}
+
+/** Adds a short-lived media ticket for URLs loaded without headers (img, video, links). */
 export function withAuthUrl(url: string): string {
   const resolved = apiUrl(url);
-  const token = getAuthToken();
-  if (!token) return resolved;
+  if (!mediaTicket || mediaTicket.expiresAt <= Date.now() || !getAuthToken()) return resolved;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+    const base = getServerBaseUrl() || (typeof location !== 'undefined' ? location.origin : '');
+    if (!base || !url.startsWith(`${base}/`)) return resolved;
+  }
   const sep = resolved.includes('?') ? '&' : '?';
-  return `${resolved}${sep}token=${encodeURIComponent(token)}`;
+  return `${resolved}${sep}ticket=${encodeURIComponent(mediaTicket.ticket)}`;
 }
 
 function formatApiErrorMessage(status: number, errData: any, fallback: string): string {

@@ -4,7 +4,7 @@ import express from 'express';
 import multer from 'multer';
 import { v4 as uuid } from 'uuid';
 import { canAccessChannel, parseJson, serializeTask, UPLOADS_DIR, withTransaction } from '../db.mjs';
-import { getUserOrgId, hasPermission, parseCookies, requirePermission, validateSessionToken, writeAudit } from '../auth.mjs';
+import { getUserOrgId, hasPermission, requirePermission, writeAudit } from '../auth.mjs';
 import { decryptSecret, encryptFileInPlace, encryptSecret, getEncryptedFileMeta, readEncryptedFileRange, secretAad } from '../cryptoVault.mjs';
 import { assertOrgStorageQuota } from '../cloud.mjs';
 import { autoLinkEntities, docBroadcastMeta } from './knowledgePro.mjs';
@@ -1467,18 +1467,9 @@ export function createMeetingsRouter({
     res.json(rows);
   });
 
-  // Stream recording with Bearer / Cookie / ?token= auth and HTTP Range support
+  // Auth comes from attachUser (Bearer, cookie or media ticket); supports HTTP Range.
   router.get('/api/huddles/recordings/:recId/stream', (req, res) => {
-    let authedUser = req.user || null;
-    if (!authedUser) {
-      const cookies = parseCookies(req.headers?.cookie || '');
-      const token =
-        (typeof req.query?.token === 'string' && req.query.token) ||
-        (req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : null) ||
-        cookies.ekoflow_session;
-      const validated = token ? validateSessionToken(db, token) : null;
-      authedUser = validated?.user || null;
-    }
+    const authedUser = req.user || null;
     if (!authedUser) return res.status(401).json({ error: 'Chưa đăng nhập' });
 
     const rec = db.prepare('SELECT * FROM huddle_recordings WHERE id = ?').get(req.params.recId);

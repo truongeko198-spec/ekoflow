@@ -1589,7 +1589,7 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               </button>
               {isAdmin && (
                 <a
-                  href={`${commsExtApi.downloadAdminAuditCsvUrl()}&q=${encodeURIComponent(auditQuery)}`}
+                  href={commsExtApi.downloadAdminAuditCsvUrl(auditQuery)}
                   download="ekoflow-audit-logs.csv"
                   className="px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer"
                   style={{ borderColor: 'var(--border-subtle)' }}

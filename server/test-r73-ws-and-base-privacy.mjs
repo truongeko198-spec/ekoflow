@@ -80,7 +80,7 @@ async function login(email, password = '123456') {
 
 function openWs(token) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`${WS_URL}`, { headers: { Authorization: `Bearer ${token}` } });
     const msgs = [];
     ws.on('message', (buf) => {
       try {

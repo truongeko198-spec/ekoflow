@@ -70,7 +70,7 @@ async function login(email) {
 
 function connectWs(token) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://localhost:${TEST_PORT}/ws?token=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`ws://localhost:${TEST_PORT}/ws`, { headers: { Authorization: `Bearer ${token}` } });
     const queue = [];
     const waiters = [];
 
@@ -230,8 +230,8 @@ async function run() {
       assert.equal(listRes.data.length, 1);
 
       const rangeRes = await fetch(
-        `${BASE}/api/huddles/recordings/${upData.recording.id}/stream?token=${encodeURIComponent(member.token)}`,
-        { headers: { Range: 'bytes=0-15' } },
+        `${BASE}/api/huddles/recordings/${upData.recording.id}/stream`,
+        { headers: { Range: 'bytes=0-15', Authorization: `Bearer ${member.token}` } },
       );
       assert.equal(rangeRes.status, 206);
       assert.equal(rangeRes.headers.get('accept-ranges'), 'bytes');

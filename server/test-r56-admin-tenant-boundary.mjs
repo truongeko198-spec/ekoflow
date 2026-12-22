@@ -136,7 +136,7 @@ async function run() {
     await step('5. Removing a member takes them out of that company only and moves their active company', async () => {
       // ducminh works inside the side company and is in its starter channels
       assert.equal((await dual.post('/api/orgs/switch', { org_id: sideOrg.id })).status, 200);
-      const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws?token=${encodeURIComponent(dual.token)}`);
+      const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws`, { headers: { Authorization: `Bearer ${dual.token}` } });
       const closed = new Promise((resolve) => ws.on('close', (code) => resolve(code)));
       await new Promise((resolve, reject) => { ws.on('open', resolve); ws.on('error', reject); });
       await sleep(300);

@@ -55,5 +55,6 @@ export const commsExtApi = {
 
   getAdminAuditLogs: (q = '', limit = 100) =>
     commsReq<any[]>(`/api/admin/audit-logs?q=${encodeURIComponent(q)}&limit=${limit}`),
-  downloadAdminAuditCsvUrl: () => withAuthUrl('/api/admin/audit-logs/export'),
+  downloadAdminAuditCsvUrl: (q = '') =>
+    withAuthUrl(`/api/admin/audit-logs/export${q ? `?q=${encodeURIComponent(q)}` : ''}`),
 };

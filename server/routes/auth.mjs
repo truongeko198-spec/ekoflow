@@ -11,6 +11,7 @@ import {
   hashPassword,
   hashSessionToken,
   hasPermission,
+  issueMediaTicket,
   requireAuth,
   resolveEffectiveUserLocale,
   sanitizeUser,
@@ -181,6 +182,17 @@ export function createAuthRouter({ db }) {
       detail: { revoked_sessions: revoked },
     });
     res.json({ ok: true, revoked_sessions: revoked });
+  });
+
+  // Short-lived ticket for media/download URLs, so the session token never goes into a URL.
+  router.post('/media-ticket', requireAuth, (req, res) => {
+    if (!req.user.totp_enabled && twoFactorRequiredFor(db, req.user)) {
+      return res.status(403).json({ error: 'Công ty yêu cầu bật xác thực hai lớp (2FA) trước khi tiếp tục.', code: 'TWO_FACTOR_REQUIRED' });
+    }
+    const issued = issueMediaTicket(db, req);
+    if (!issued) return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục' });
+    res.set('Cache-Control', 'no-store');
+    res.json(issued);
   });
 
   router.get('/sessions', requireAuth, (req, res) => {

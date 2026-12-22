@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { WebSocket } from 'ws';
 
 // R129: realtime follows the company two-factor rule.
 
@@ -99,8 +100,8 @@ async function run() {
 
   const openSocket = (token, viaHello) =>
     new Promise((resolve) => {
-      const url = `ws://127.0.0.1:${TEST_PORT}/ws${viaHello ? '' : `?token=${encodeURIComponent(token)}`}`;
-      const ws = new WebSocket(url);
+      const url = `ws://127.0.0.1:${TEST_PORT}/ws`;
+      const ws = new WebSocket(url, viaHello ? undefined : { headers: { Authorization: `Bearer ${token}` } });
       const timer = setTimeout(() => {
         ws.close();
         resolve({ closed: false });
