@@ -26,8 +26,10 @@ Với cấu hình hiện tại, một máy 2 vCPU, 4 GB RAM, SSD phục vụ t�
 Chi phí: giữ nguyên một VPS.
 
 1. Theo dõi: xuất số liệu độ trễ vòng sự kiện, thời gian truy vấn chậm, số kết nối WebSocket, dung lượng đĩa ra `/api/health/ready` (chỉ cho quản trị nền tảng) và cảnh báo qua `monitor-host.sh`.
+   - Đã xong: `/api/health/ready` có mục `runtime` cho quản trị nền tảng; `monitor-host.sh` đọc bằng `EKOFLOW_MONITOR_TOKEN` và cảnh báo theo ngưỡng.
 2. Danh sách lớn luôn phân trang: tin nhắn, việc đã xong, phê duyệt và EkoDrive đã phân trang; tiếp tục với nhật ký kiểm toán, thư và EkoBase.
 3. Chạy `PRAGMA optimize` định kỳ và rà chỉ mục cho các truy vấn chậm nhất mỗi tháng.
+   - Đã xong: chạy `PRAGMA optimize=0x10002` khi khởi động và `PRAGMA optimize` mỗi 6 giờ; danh sách truy vấn chậm xem trong `runtime.slow_queries`.
 4. Sao lưu: bản chụp SQLite bằng `VACUUM INTO` mỗi giờ, đẩy lên lưu trữ đối tượng giá rẻ (Cloudflare R2 hoặc Backblaze B2) kèm thư mục khối EkoDrive.
 5. Tác vụ nặng (nhập Excel lớn, tạo ảnh thu nhỏ, gửi thư hàng loạt) chuyển sang `worker_threads` để không chặn vòng sự kiện.
 

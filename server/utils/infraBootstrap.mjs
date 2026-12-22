@@ -11,7 +11,25 @@ const infraState = {
   reminderTicks: 0,
   lastReminderRunAt: null,
   walMode: 'unknown',
+  lastOptimizeAt: null,
+  optimizeRuns: 0,
+  optimizeError: null,
 };
+
+const OPTIMIZE_INTERVAL_MS = 6 * 3600 * 1000;
+
+export function runSqliteOptimize(db, { full = false } = {}) {
+  try {
+    db.exec(full ? 'PRAGMA optimize=0x10002' : 'PRAGMA optimize');
+    infraState.lastOptimizeAt = new Date().toISOString();
+    infraState.optimizeRuns += 1;
+    infraState.optimizeError = null;
+    return true;
+  } catch (err) {
+    infraState.optimizeError = String(err?.message || err).slice(0, 200);
+    return false;
+  }
+}
 
 export function recordReminderWorkerTick(count = 0) {
   infraState.reminderTicks += 1;
@@ -123,7 +141,12 @@ export function initReadyInfrastructure({ db, dataDir, ensureVapidKeys }) {
   }, 6 * 3600 * 1000);
   if (typeof backupTimer.unref === 'function') backupTimer.unref();
 
-  return { backupTimer };
+  // Long-lived connection: full pass once at boot, then the cheap form periodically.
+  runSqliteOptimize(db, { full: true });
+  const optimizeTimer = setInterval(() => runSqliteOptimize(db), OPTIMIZE_INTERVAL_MS);
+  if (typeof optimizeTimer.unref === 'function') optimizeTimer.unref();
+
+  return { backupTimer, optimizeTimer };
 }
 
 export function getInfraReadinessReport({ db, dataDir }) {
@@ -183,6 +206,13 @@ export function getInfraReadinessReport({ db, dataDir }) {
         ready: backupFiles.length > 0 || Boolean(infraState.lastBackupAt),
         count: backupFiles.length,
         latest: backupFiles[0] || null,
+      },
+      sqlite_optimize: {
+        ready: Boolean(infraState.lastOptimizeAt) && !infraState.optimizeError,
+        runs: infraState.optimizeRuns,
+        last_run_at: infraState.lastOptimizeAt,
+        interval_hours: OPTIMIZE_INTERVAL_MS / 3600000,
+        error: infraState.optimizeError,
       },
       reminder_scheduler: {
         ready: true,

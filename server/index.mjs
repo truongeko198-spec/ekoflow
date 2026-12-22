@@ -129,6 +129,7 @@ import { createChannelInvitesRouter } from './routes/channelInvites.mjs';
 import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccessLevel, autoLinkEntities } from './routes/knowledgePro.mjs';
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
 import { getDiskStatus, getLatestBackupRun } from './utils/pilotBackup.mjs';
+import { getRuntimeMetrics, startEventLoopMonitor } from './utils/runtimeMetrics.mjs';
 import { createMeetingsRouter } from './routes/meetings.mjs';
 import { createSystemDiagnosticsRouter } from './routes/systemDiagnostics.mjs';
 import { createOrgConfigRouter } from './routes/orgConfig.mjs';
@@ -589,7 +590,10 @@ app.get('/api/health/ready', (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.status(report.ok ? 200 : 503);
   if (!canViewInfraDetails(req)) return res.json({ ok: report.ok, status: report.ok ? 'ready' : 'not_ready' });
-  res.json(report);
+  res.json({
+    ...report,
+    runtime: getRuntimeMetrics({ wsConnections: getRtcStats().wsClients, disk: getDiskStatus(DATA_DIR) }),
+  });
 });
 
 // Signed-in users need the LAN addresses for device pairing; hostname stays platform-only.
@@ -10228,6 +10232,8 @@ startOrphanChatFileSweep(db, {
 server.listen(PORT, LISTEN_HOST, () => {
   const infraHandles = initReadyInfrastructure({ db, dataDir: DATA_DIR, ensureVapidKeys });
   if (infraHandles?.backupTimer) activeIntervals.push(infraHandles.backupTimer);
+  if (infraHandles?.optimizeTimer) activeIntervals.push(infraHandles.optimizeTimer);
+  activeIntervals.push(startEventLoopMonitor());
   startMailBackgroundWorker(db, broadcast, createNotification);
   startNotificationScheduler(db, broadcast, createNotification);
   startMeshHealthWorker(db, broadcast);
