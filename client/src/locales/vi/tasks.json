@@ -443,5 +443,84 @@
     "noMatch": "Không tìm thấy nhân sự phù hợp.",
     "anyDone": "Hoàn thành khi bất kỳ người nào hoàn thành",
     "allDone": "Hoàn thành khi tất cả mọi người hoàn thành"
+  },
+  "schedule": {
+    "reminder": {
+      "none": "Không nhắc",
+      "on_due_1800": "Vào ngày đến hạn lúc 18:00",
+      "at_due": "Đúng hạn chót đã đặt",
+      "15m_before": "15 phút trước giờ hạn",
+      "1h_before": "1 giờ trước giờ hạn",
+      "1d_before_0900": "1 ngày trước 9:00 SA",
+      "2d_before_0900": "2 ngày trước 9:00 SA",
+      "1w_before_0900": "1 tuần trước 9:00 SA"
+    },
+    "reminderShort": {
+      "none": "",
+      "on_due_1800": "18:00 ngày hạn",
+      "at_due": "Đúng hạn",
+      "15m_before": "Trước 15p",
+      "1h_before": "Trước 1h",
+      "1d_before_0900": "Trước 1 ngày",
+      "2d_before_0900": "Trước 2 ngày",
+      "1w_before_0900": "Trước 1 tuần"
+    },
+    "recurrence": {
+      "none": "Không lặp lại",
+      "daily": "Hàng ngày",
+      "weekdays": "Mỗi ngày làm việc (T2–T6)",
+      "weekly": "Hàng tuần",
+      "monthly": "Hàng tháng",
+      "yearly": "Hàng năm",
+      "custom": "Tùy chỉnh chu kỳ..."
+    },
+    "recurrenceShort": {
+      "none": "",
+      "daily": "Hàng ngày",
+      "weekdays": "T2–T6",
+      "weekly": "Hàng tuần",
+      "monthly": "Hàng tháng",
+      "yearly": "Hàng năm",
+      "custom": "Tùy chỉnh"
+    },
+    "weekdays": {
+      "mon": "T2",
+      "tue": "T3",
+      "wed": "T4",
+      "thu": "T5",
+      "fri": "T6",
+      "sat": "T7",
+      "sun": "CN"
+    },
+    "hasReminder": "Có nhắc",
+    "weeklyOn": "Hàng tuần ({{days}})",
+    "every": "Mỗi {{count}} {{unit}}",
+    "units": {
+      "day": "ngày",
+      "week": "tuần",
+      "month": "tháng",
+      "year": "năm"
+    },
+    "noDue": "Chưa đặt hạn",
+    "monthYear": "Tháng {{month}} năm {{year}}",
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "startDate": "Ngày bắt đầu (không bắt buộc)",
+    "dueDate": "Ngày đến hạn",
+    "addTime": "Thêm thời gian",
+    "startTime": "Giờ bắt đầu",
+    "dueTime": "Giờ đến hạn",
+    "notify": "Thông báo",
+    "setRepeat": "Thiết lập lặp lại",
+    "clearAll": "Xóa tất cả",
+    "repeatOn": "Lặp vào các thứ:",
+    "everyLabel": "Mỗi",
+    "endsLabel": "Kết thúc vòng lặp:",
+    "ends": {
+      "never": "Không bao giờ",
+      "date": "Đến ngày",
+      "count": "Sau số lần"
+    },
+    "maxCount": "Số kỳ lặp tối đa"
   }
 }

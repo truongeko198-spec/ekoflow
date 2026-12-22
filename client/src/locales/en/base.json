@@ -418,5 +418,170 @@
     "start": "Start:",
     "end": "End:",
     "records": "Records"
+  },
+  "fieldTypes": {
+    "text": {
+      "label": "Text",
+      "description": "Short text or multi-line notes"
+    },
+    "single_select": {
+      "label": "Single select",
+      "description": "Pick one status label or category"
+    },
+    "multi_select": {
+      "label": "Multiple select",
+      "description": "Attach several labels at once"
+    },
+    "person": {
+      "label": "Person",
+      "description": "Assign members in your organization"
+    },
+    "date": {
+      "label": "Date",
+      "description": "A calendar date"
+    },
+    "attachment": {
+      "label": "Attachment",
+      "description": "Upload images, videos or local documents"
+    },
+    "number": {
+      "label": "Number",
+      "description": "Quantities, metrics or units"
+    },
+    "checkbox": {
+      "label": "Checkbox",
+      "description": "Mark done or enabled"
+    },
+    "url": {
+      "label": "Link",
+      "description": "URL with an optional display label"
+    },
+    "phone": {
+      "label": "Phone",
+      "description": "Contact number with quick dial"
+    },
+    "email": {
+      "label": "Email",
+      "description": "Contact email address"
+    },
+    "location": {
+      "label": "Location",
+      "description": "Address or area"
+    },
+    "barcode": {
+      "label": "Barcode",
+      "description": "SKU, QR or tracking code"
+    },
+    "signature": {
+      "label": "Signature",
+      "description": "Sign directly on a canvas"
+    },
+    "progress": {
+      "label": "Progress",
+      "description": "Completion bar from 0 to 100%"
+    },
+    "currency_vnd": {
+      "label": "Currency",
+      "description": "Compact VND currency format"
+    },
+    "rating": {
+      "label": "Rating",
+      "description": "Rate from 1 to 5 stars"
+    },
+    "link_record": {
+      "label": "Linked record",
+      "description": "Link records from another table (one or two way)"
+    },
+    "lookup": {
+      "label": "Lookup",
+      "description": "Pull values from the linked table"
+    },
+    "rollup": {
+      "label": "Rollup",
+      "description": "Sum, average or count across linked rows"
+    },
+    "formula": {
+      "label": "Formula",
+      "description": "Calculated automatically like a sheet formula"
+    },
+    "auto_number": {
+      "label": "Auto number",
+      "description": "Sequential number for each new record"
+    },
+    "created_by": {
+      "label": "Created by",
+      "description": "Records who created the row"
+    },
+    "updated_by": {
+      "label": "Last modified by",
+      "description": "Records who last changed the row"
+    },
+    "created_at": {
+      "label": "Created time",
+      "description": "When the record was created"
+    },
+    "updated_at": {
+      "label": "Last modified time",
+      "description": "When the record was last changed"
+    }
+  },
+  "fieldConfig": {
+    "newField": "New field",
+    "defaultOptions": {
+      "new": "New",
+      "doing": "In progress",
+      "done": "Done"
+    },
+    "linkBi": "Two-way link",
+    "linkUni": "One-way link",
+    "textType": "Text",
+    "createTitle": "New field",
+    "editTitle": "Edit field",
+    "close": "Close",
+    "namePh": "Field name...",
+    "description": "Field description",
+    "descriptionPh": "Explain how members should fill this in...",
+    "addDescription": "Add description",
+    "type": "Field type",
+    "optionsAndDefault": "Options and default",
+    "defaultValue": "Default value",
+    "urlLabel": "Link",
+    "urlPh": "Enter a link (https://...)",
+    "urlTextPh": "Display text",
+    "addOptionPh": "Add an option...",
+    "add": "Add",
+    "linkedTable": "Linked table",
+    "allowBi": "Allow two-way link",
+    "defaultAmount": "Default amount (VND)",
+    "defaultProgress": "Default progress (0–100%)",
+    "defaultNumber": "Default number",
+    "amountPh": "e.g. 1500000",
+    "numberPh": "Enter a number...",
+    "checkedDefault": "Checked for new records",
+    "noDefault": "-- No default --",
+    "defaultPh": "Enter a default value...",
+    "linkFieldHere": "Link field in this table",
+    "noLinkField": "-- No linked record field yet --",
+    "targetTable": "Target table",
+    "sourceField": "Field to pull",
+    "aggregation": "Aggregation",
+    "agg": {
+      "sum": "Sum (SUM)",
+      "avg": "Average (AVG)",
+      "count": "Count (COUNT)",
+      "min": "Minimum (MIN)",
+      "max": "Maximum (MAX)"
+    },
+    "formulaHint": "Formula (use {Field name}; supports IF, SUM, ROUND, CONCAT, DAYS_UNTIL...)",
+    "formulaPh": "e.g. {Price} * {Qty} or IF({Budget} > 1000000, 'Large', 'Small')",
+    "prefix": "Auto number prefix (optional)",
+    "prefixPh": "e.g. CU -> CU-001 (leave empty for 1, 2, 3)",
+    "autoManaged": "Values are managed automatically in each cell.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "searchPh": "Search",
+    "basic": "Basic",
+    "advanced": "Advanced",
+    "noTypeMatch": "No matching field type"
   }
 }

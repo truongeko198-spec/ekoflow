@@ -1,8 +1,9 @@
+import i18n from '../../i18n';
 import type { BaseFieldType } from '../../types';
 
 export interface BaseFieldTypeMeta {
   type: BaseFieldType;
-  label: string;
+  readonly label: string;
   group: 'basic' | 'advanced';
   iconName:
     | 'Type'
@@ -31,36 +32,36 @@ export interface BaseFieldTypeMeta {
     | 'UserCheck'
     | 'CalendarPlus'
     | 'CalendarClock';
-  description: string;
+  readonly description: string;
 }
 
 export const BASE_FIELD_TYPES: BaseFieldTypeMeta[] = [
-  { type: 'text', label: 'Văn bản', group: 'basic', iconName: 'Type', description: 'Văn bản ngắn hoặc mô tả nhiều dòng' },
-  { type: 'single_select', label: 'Một lựa chọn', group: 'basic', iconName: 'CircleDot', description: 'Chọn một nhãn trạng thái hoặc danh mục' },
-  { type: 'multi_select', label: 'Nhiều lựa chọn', group: 'basic', iconName: 'ListChecks', description: 'Gắn nhiều nhãn cùng lúc' },
-  { type: 'person', label: 'Người', group: 'basic', iconName: 'User', description: 'Gán thành viên phụ trách trong tổ chức' },
-  { type: 'date', label: 'Ngày', group: 'basic', iconName: 'Calendar', description: 'Ngày tháng theo lịch chuẩn' },
-  { type: 'attachment', label: 'Tập tin đính kèm', group: 'basic', iconName: 'Paperclip', description: 'Tải lên hình ảnh, video hoặc tài liệu cục bộ' },
-  { type: 'number', label: 'Số', group: 'basic', iconName: 'Hash', description: 'Số lượng, chỉ số hoặc đơn vị' },
-  { type: 'checkbox', label: 'Ô kiểm', group: 'basic', iconName: 'CheckSquare', description: 'Đánh dấu hoàn thành hoặc kích hoạt' },
-  { type: 'url', label: 'Liên kết', group: 'basic', iconName: 'Link2', description: 'URL và nhãn hiển thị tùy chọn' },
-  { type: 'phone', label: 'Số điện thoại', group: 'basic', iconName: 'Phone', description: 'Số liên hệ bấm gọi nhanh' },
-  { type: 'email', label: 'Email', group: 'basic', iconName: 'Mail', description: 'Địa chỉ email liên hệ' },
-  { type: 'location', label: 'Vị trí', group: 'basic', iconName: 'MapPin', description: 'Địa chỉ hoặc khu vực triển khai' },
-  { type: 'barcode', label: 'Mã vạch', group: 'basic', iconName: 'Barcode', description: 'SKU, QR hoặc mã vận đơn' },
-  { type: 'signature', label: 'Chữ ký', group: 'basic', iconName: 'PenTool', description: 'Ký tên trực tiếp trên canvas' },
-  { type: 'progress', label: 'Tiến độ', group: 'basic', iconName: 'Gauge', description: 'Thanh phần trăm hoàn thành 0–100%' },
-  { type: 'currency_vnd', label: 'Tiền tệ', group: 'basic', iconName: 'DollarSign', description: 'Định dạng tiền tệ VNĐ gọn gàng' },
-  { type: 'rating', label: 'Xếp hạng', group: 'basic', iconName: 'Star', description: 'Đánh giá từ 1 đến 5 sao' },
-  { type: 'link_record', label: 'Liên kết bảng', group: 'advanced', iconName: 'GitCompare', description: 'Liên kết bản ghi từ bảng khác (1 chiều / 2 chiều)' },
-  { type: 'lookup', label: 'Tra cứu (Lookup)', group: 'advanced', iconName: 'SearchCheck', description: 'Kéo giá trị từ bảng được liên kết' },
-  { type: 'rollup', label: 'Tổng hợp (Rollup)', group: 'advanced', iconName: 'Sigma', description: 'Tính tổng, trung bình, đếm từ các dòng liên kết' },
-  { type: 'formula', label: 'Công thức (Formula)', group: 'advanced', iconName: 'Calculator', description: 'Tính tự động theo công thức như Trang tính' },
-  { type: 'auto_number', label: 'Số tự động', group: 'advanced', iconName: 'ListOrdered', description: 'Đánh số thứ tự tăng dần tự động cho mỗi bản ghi' },
-  { type: 'created_by', label: 'Người tạo', group: 'advanced', iconName: 'UserPlus', description: 'Tự động ghi nhận người tạo bản ghi' },
-  { type: 'updated_by', label: 'Người sửa đổi', group: 'advanced', iconName: 'UserCheck', description: 'Tự động ghi nhận người cập nhật gần nhất' },
-  { type: 'created_at', label: 'Ngày tạo', group: 'advanced', iconName: 'CalendarPlus', description: 'Thời điểm tạo bản ghi' },
-  { type: 'updated_at', label: 'Ngày sửa đổi gần nhất', group: 'advanced', iconName: 'CalendarClock', description: 'Thời điểm chỉnh sửa gần nhất' },
+  { type: 'text', get label() { return i18n.t('base:fieldTypes.text.label') }, group: 'basic', iconName: 'Type', get description() { return i18n.t('base:fieldTypes.text.description') } },
+  { type: 'single_select', get label() { return i18n.t('base:fieldTypes.single_select.label') }, group: 'basic', iconName: 'CircleDot', get description() { return i18n.t('base:fieldTypes.single_select.description') } },
+  { type: 'multi_select', get label() { return i18n.t('base:fieldTypes.multi_select.label') }, group: 'basic', iconName: 'ListChecks', get description() { return i18n.t('base:fieldTypes.multi_select.description') } },
+  { type: 'person', get label() { return i18n.t('base:fieldTypes.person.label') }, group: 'basic', iconName: 'User', get description() { return i18n.t('base:fieldTypes.person.description') } },
+  { type: 'date', get label() { return i18n.t('base:fieldTypes.date.label') }, group: 'basic', iconName: 'Calendar', get description() { return i18n.t('base:fieldTypes.date.description') } },
+  { type: 'attachment', get label() { return i18n.t('base:fieldTypes.attachment.label') }, group: 'basic', iconName: 'Paperclip', get description() { return i18n.t('base:fieldTypes.attachment.description') } },
+  { type: 'number', get label() { return i18n.t('base:fieldTypes.number.label') }, group: 'basic', iconName: 'Hash', get description() { return i18n.t('base:fieldTypes.number.description') } },
+  { type: 'checkbox', get label() { return i18n.t('base:fieldTypes.checkbox.label') }, group: 'basic', iconName: 'CheckSquare', get description() { return i18n.t('base:fieldTypes.checkbox.description') } },
+  { type: 'url', get label() { return i18n.t('base:fieldTypes.url.label') }, group: 'basic', iconName: 'Link2', get description() { return i18n.t('base:fieldTypes.url.description') } },
+  { type: 'phone', get label() { return i18n.t('base:fieldTypes.phone.label') }, group: 'basic', iconName: 'Phone', get description() { return i18n.t('base:fieldTypes.phone.description') } },
+  { type: 'email', get label() { return i18n.t('base:fieldTypes.email.label') }, group: 'basic', iconName: 'Mail', get description() { return i18n.t('base:fieldTypes.email.description') } },
+  { type: 'location', get label() { return i18n.t('base:fieldTypes.location.label') }, group: 'basic', iconName: 'MapPin', get description() { return i18n.t('base:fieldTypes.location.description') } },
+  { type: 'barcode', get label() { return i18n.t('base:fieldTypes.barcode.label') }, group: 'basic', iconName: 'Barcode', get description() { return i18n.t('base:fieldTypes.barcode.description') } },
+  { type: 'signature', get label() { return i18n.t('base:fieldTypes.signature.label') }, group: 'basic', iconName: 'PenTool', get description() { return i18n.t('base:fieldTypes.signature.description') } },
+  { type: 'progress', get label() { return i18n.t('base:fieldTypes.progress.label') }, group: 'basic', iconName: 'Gauge', get description() { return i18n.t('base:fieldTypes.progress.description') } },
+  { type: 'currency_vnd', get label() { return i18n.t('base:fieldTypes.currency_vnd.label') }, group: 'basic', iconName: 'DollarSign', get description() { return i18n.t('base:fieldTypes.currency_vnd.description') } },
+  { type: 'rating', get label() { return i18n.t('base:fieldTypes.rating.label') }, group: 'basic', iconName: 'Star', get description() { return i18n.t('base:fieldTypes.rating.description') } },
+  { type: 'link_record', get label() { return i18n.t('base:fieldTypes.link_record.label') }, group: 'advanced', iconName: 'GitCompare', get description() { return i18n.t('base:fieldTypes.link_record.description') } },
+  { type: 'lookup', get label() { return i18n.t('base:fieldTypes.lookup.label') }, group: 'advanced', iconName: 'SearchCheck', get description() { return i18n.t('base:fieldTypes.lookup.description') } },
+  { type: 'rollup', get label() { return i18n.t('base:fieldTypes.rollup.label') }, group: 'advanced', iconName: 'Sigma', get description() { return i18n.t('base:fieldTypes.rollup.description') } },
+  { type: 'formula', get label() { return i18n.t('base:fieldTypes.formula.label') }, group: 'advanced', iconName: 'Calculator', get description() { return i18n.t('base:fieldTypes.formula.description') } },
+  { type: 'auto_number', get label() { return i18n.t('base:fieldTypes.auto_number.label') }, group: 'advanced', iconName: 'ListOrdered', get description() { return i18n.t('base:fieldTypes.auto_number.description') } },
+  { type: 'created_by', get label() { return i18n.t('base:fieldTypes.created_by.label') }, group: 'advanced', iconName: 'UserPlus', get description() { return i18n.t('base:fieldTypes.created_by.description') } },
+  { type: 'updated_by', get label() { return i18n.t('base:fieldTypes.updated_by.label') }, group: 'advanced', iconName: 'UserCheck', get description() { return i18n.t('base:fieldTypes.updated_by.description') } },
+  { type: 'created_at', get label() { return i18n.t('base:fieldTypes.created_at.label') }, group: 'advanced', iconName: 'CalendarPlus', get description() { return i18n.t('base:fieldTypes.created_at.description') } },
+  { type: 'updated_at', get label() { return i18n.t('base:fieldTypes.updated_at.label') }, group: 'advanced', iconName: 'CalendarClock', get description() { return i18n.t('base:fieldTypes.updated_at.description') } },
 ];
 
 export const BASE_FIELD_META_MAP: Record<BaseFieldType, BaseFieldTypeMeta> = BASE_FIELD_TYPES.reduce(

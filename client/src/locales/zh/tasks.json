@@ -443,5 +443,84 @@
     "noMatch": "未找到匹配的人员。",
     "anyDone": "任意一人完成即完成",
     "allDone": "所有人完成才完成"
+  },
+  "schedule": {
+    "reminder": {
+      "none": "不提醒",
+      "on_due_1800": "截止日 18:00",
+      "at_due": "截止时",
+      "15m_before": "截止前 15 分钟",
+      "1h_before": "截止前 1 小时",
+      "1d_before_0900": "提前 1 天 上午 9:00",
+      "2d_before_0900": "提前 2 天 上午 9:00",
+      "1w_before_0900": "提前 1 周 上午 9:00"
+    },
+    "reminderShort": {
+      "none": "",
+      "on_due_1800": "截止日 18:00",
+      "at_due": "截止时",
+      "15m_before": "提前 15 分钟",
+      "1h_before": "提前 1 小时",
+      "1d_before_0900": "提前 1 天",
+      "2d_before_0900": "提前 2 天",
+      "1w_before_0900": "提前 1 周"
+    },
+    "recurrence": {
+      "none": "不重复",
+      "daily": "每天",
+      "weekdays": "每个工作日（周一至周五）",
+      "weekly": "每周",
+      "monthly": "每月",
+      "yearly": "每年",
+      "custom": "自定义周期..."
+    },
+    "recurrenceShort": {
+      "none": "",
+      "daily": "每天",
+      "weekdays": "周一至周五",
+      "weekly": "每周",
+      "monthly": "每月",
+      "yearly": "每年",
+      "custom": "自定义"
+    },
+    "weekdays": {
+      "mon": "一",
+      "tue": "二",
+      "wed": "三",
+      "thu": "四",
+      "fri": "五",
+      "sat": "六",
+      "sun": "日"
+    },
+    "hasReminder": "已设提醒",
+    "weeklyOn": "每周（{{days}}）",
+    "every": "每 {{count}} {{unit}}",
+    "units": {
+      "day": "天",
+      "week": "周",
+      "month": "月",
+      "year": "年"
+    },
+    "noDue": "未设截止日期",
+    "monthYear": "{{year}} 年 {{month}} 月",
+    "prevMonth": "上个月",
+    "nextMonth": "下个月",
+    "startDate": "开始日期（可选）",
+    "dueDate": "截止日期",
+    "addTime": "添加时间",
+    "startTime": "开始时间",
+    "dueTime": "截止时间",
+    "notify": "提醒",
+    "setRepeat": "设置重复",
+    "clearAll": "全部清除",
+    "repeatOn": "重复于：",
+    "everyLabel": "每",
+    "endsLabel": "结束：",
+    "ends": {
+      "never": "从不",
+      "date": "到指定日期",
+      "count": "重复若干次后"
+    },
+    "maxCount": "最多重复次数"
   }
 }

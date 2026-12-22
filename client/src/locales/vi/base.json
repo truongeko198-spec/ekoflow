@@ -418,5 +418,170 @@
     "start": "Bắt đầu:",
     "end": "Kết thúc:",
     "records": "Bản ghi"
+  },
+  "fieldTypes": {
+    "text": {
+      "label": "Văn bản",
+      "description": "Văn bản ngắn hoặc mô tả nhiều dòng"
+    },
+    "single_select": {
+      "label": "Một lựa chọn",
+      "description": "Chọn một nhãn trạng thái hoặc danh mục"
+    },
+    "multi_select": {
+      "label": "Nhiều lựa chọn",
+      "description": "Gắn nhiều nhãn cùng lúc"
+    },
+    "person": {
+      "label": "Người",
+      "description": "Gán thành viên phụ trách trong tổ chức"
+    },
+    "date": {
+      "label": "Ngày",
+      "description": "Ngày tháng theo lịch chuẩn"
+    },
+    "attachment": {
+      "label": "Tập tin đính kèm",
+      "description": "Tải lên hình ảnh, video hoặc tài liệu cục bộ"
+    },
+    "number": {
+      "label": "Số",
+      "description": "Số lượng, chỉ số hoặc đơn vị"
+    },
+    "checkbox": {
+      "label": "Ô kiểm",
+      "description": "Đánh dấu hoàn thành hoặc kích hoạt"
+    },
+    "url": {
+      "label": "Liên kết",
+      "description": "URL và nhãn hiển thị tùy chọn"
+    },
+    "phone": {
+      "label": "Số điện thoại",
+      "description": "Số liên hệ bấm gọi nhanh"
+    },
+    "email": {
+      "label": "Email",
+      "description": "Địa chỉ email liên hệ"
+    },
+    "location": {
+      "label": "Vị trí",
+      "description": "Địa chỉ hoặc khu vực triển khai"
+    },
+    "barcode": {
+      "label": "Mã vạch",
+      "description": "SKU, QR hoặc mã vận đơn"
+    },
+    "signature": {
+      "label": "Chữ ký",
+      "description": "Ký tên trực tiếp trên canvas"
+    },
+    "progress": {
+      "label": "Tiến độ",
+      "description": "Thanh phần trăm hoàn thành 0–100%"
+    },
+    "currency_vnd": {
+      "label": "Tiền tệ",
+      "description": "Định dạng tiền tệ VNĐ gọn gàng"
+    },
+    "rating": {
+      "label": "Xếp hạng",
+      "description": "Đánh giá từ 1 đến 5 sao"
+    },
+    "link_record": {
+      "label": "Liên kết bảng",
+      "description": "Liên kết bản ghi từ bảng khác (1 chiều / 2 chiều)"
+    },
+    "lookup": {
+      "label": "Tra cứu (Lookup)",
+      "description": "Kéo giá trị từ bảng được liên kết"
+    },
+    "rollup": {
+      "label": "Tổng hợp (Rollup)",
+      "description": "Tính tổng, trung bình, đếm từ các dòng liên kết"
+    },
+    "formula": {
+      "label": "Công thức (Formula)",
+      "description": "Tính tự động theo công thức như Trang tính"
+    },
+    "auto_number": {
+      "label": "Số tự động",
+      "description": "Đánh số thứ tự tăng dần tự động cho mỗi bản ghi"
+    },
+    "created_by": {
+      "label": "Người tạo",
+      "description": "Tự động ghi nhận người tạo bản ghi"
+    },
+    "updated_by": {
+      "label": "Người sửa đổi",
+      "description": "Tự động ghi nhận người cập nhật gần nhất"
+    },
+    "created_at": {
+      "label": "Ngày tạo",
+      "description": "Thời điểm tạo bản ghi"
+    },
+    "updated_at": {
+      "label": "Ngày sửa đổi gần nhất",
+      "description": "Thời điểm chỉnh sửa gần nhất"
+    }
+  },
+  "fieldConfig": {
+    "newField": "Trường mới",
+    "defaultOptions": {
+      "new": "Mới",
+      "doing": "Đang làm",
+      "done": "Hoàn thành"
+    },
+    "linkBi": "Liên kết hai chiều",
+    "linkUni": "Liên kết một chiều",
+    "textType": "Văn bản",
+    "createTitle": "Tạo trường mới",
+    "editTitle": "Chỉnh sửa trường",
+    "close": "Đóng",
+    "namePh": "Tên trường...",
+    "description": "Mô tả trường",
+    "descriptionPh": "Ghi chú cách nhập liệu cho thành viên...",
+    "addDescription": "Thêm mô tả trường",
+    "type": "Loại trường",
+    "optionsAndDefault": "Danh sách lựa chọn và mặc định",
+    "defaultValue": "Giá trị mặc định",
+    "urlLabel": "Liên kết",
+    "urlPh": "Nhập liên kết (https://...)",
+    "urlTextPh": "Nhập văn bản hiển thị",
+    "addOptionPh": "Thêm lựa chọn...",
+    "add": "Thêm",
+    "linkedTable": "Bảng được liên kết",
+    "allowBi": "Cho phép liên kết hai chiều",
+    "defaultAmount": "Số tiền mặc định (VNĐ)",
+    "defaultProgress": "Tiến độ mặc định (0–100%)",
+    "defaultNumber": "Giá trị số mặc định",
+    "amountPh": "VD: 1500000",
+    "numberPh": "Nhập số...",
+    "checkedDefault": "Đánh dấu sẵn cho bản ghi mới",
+    "noDefault": "-- Không chọn sẵn --",
+    "defaultPh": "Nhập giá trị mặc định...",
+    "linkFieldHere": "Cột liên kết trong bảng này",
+    "noLinkField": "-- Chưa có cột liên kết bảng --",
+    "targetTable": "Bảng đích",
+    "sourceField": "Trường lấy giá trị",
+    "aggregation": "Phép tổng hợp",
+    "agg": {
+      "sum": "Tổng (SUM)",
+      "avg": "Trung bình (AVG)",
+      "count": "Đếm số lượng (COUNT)",
+      "min": "Nhỏ nhất (MIN)",
+      "max": "Lớn nhất (MAX)"
+    },
+    "formulaHint": "Công thức (dùng {Tên cột}, hỗ trợ IF, SUM, ROUND, CONCAT, DAYS_UNTIL...)",
+    "formulaPh": "VD: {Đơn giá} * {Số lượng} hoặc IF({Ngân sách} > 1000000, 'Lớn', 'Nhỏ')",
+    "prefix": "Tiền tố mã tự động (tùy chọn)",
+    "prefixPh": "VD: KH -> KH-001 (để trống nếu chỉ dùng 1, 2, 3)",
+    "autoManaged": "Giá trị được quản lý tự động trên từng ô.",
+    "cancel": "Hủy",
+    "confirm": "Xác nhận",
+    "searchPh": "Tìm kiếm",
+    "basic": "Cơ bản",
+    "advanced": "Nâng cao",
+    "noTypeMatch": "Không tìm thấy loại trường phù hợp"
   }
 }
