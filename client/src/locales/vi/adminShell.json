@@ -1,0 +1,109 @@
+{
+  "orgNav": {
+    "overview": "Tổng quan tổ chức",
+    "members": "Thành viên và Bộ phận",
+    "groups": "Nhóm người dùng",
+    "attendance-groups": "Nhóm chấm công & Ca làm",
+    "workflows": "Quy trình Phê duyệt",
+    "rbac": "Ma trận Phân quyền",
+    "webhooks": "Webhook & Tích hợp",
+    "resources": "Bộ nhớ nội bộ",
+    "billing": "Gói cước & Thanh toán",
+    "security": "Bảo mật & tuân thủ",
+    "org-settings": "Cài đặt tổ chức"
+  },
+  "emailNav": {
+    "domains": "Quản lý tên miền",
+    "gateway": "Cổng gửi/nhận (SMTP/IMAP)",
+    "addresses": "Quản lý địa chỉ",
+    "security": "Bảo mật và chống thư rác",
+    "compliance": "Tuân thủ dữ liệu"
+  },
+  "orgPrefix": "Tổ chức",
+  "errors": {
+    "denied": "Trang quản trị chỉ dành cho vai trò Quản trị viên hoặc Quản lý.",
+    "connect": "Không kết nối được tới máy chủ quản trị. Hãy kiểm tra máy chủ rồi thử lại.",
+    "deniedTitle": "Truy cập bị hạn chế (403)",
+    "connectTitle": "Không kết nối được máy chủ quản trị"
+  },
+  "loading": "Đang tải trang quản trị...",
+  "retry": "Thử tải lại",
+  "back": "Quay lại không gian làm việc",
+  "titleOrg": "Tổ chức & Phân quyền",
+  "titleEmail": "EkoMail · Quản lý dịch vụ",
+  "menu": "Menu quản trị",
+  "manageOrg": "Quản lý tổ chức",
+  "products": "Sản phẩm",
+  "productSettings": "Cài đặt sản phẩm",
+  "driveStorage": "EkoDrive & Lưu trữ",
+  "enterpriseTools": "Công cụ dành cho doanh nghiệp",
+  "search": "Tìm mục, tính năng...",
+  "overview": {
+    "yourOrg": "Tổ chức của bạn",
+    "orgId": "ID tổ chức:",
+    "manageMembers": "Quản lý thành viên",
+    "stats": {
+      "members": "Thành viên",
+      "departments": "Bộ phận",
+      "superAdmins": "Quản trị viên cấp cao",
+      "subAdmins": "Quản trị viên phụ"
+    },
+    "sessions": "{{count}} phiên đang mở",
+    "plan": "Cấu hình gói",
+    "tasks": "Tác vụ quản trị",
+    "activeStaff": "{{count}} nhân sự hoạt động",
+    "quotaTitle": "Tổng quan về hạn mức",
+    "driveUsage": "Dung lượng EkoDrive",
+    "botUsage": "Lượt dùng EkoBot",
+    "apiUsage": "{{used}} / {{quota}} lượt",
+    "manageStorage": "Quản lý dung lượng",
+    "policyTitle": "Trung tâm chính sách",
+    "hardening": "Tăng cường bảo mật",
+    "passwordPolicy": "Mật khẩu ≥ {{min}} ký tự · Phiên {{days}} ngày",
+    "demoSwitch": "Chuyển tài khoản mẫu nhanh:",
+    "off": "Đã tắt",
+    "on": "Đang bật",
+    "watermark": "Watermark bảo mật:",
+    "policySettings": "Cấu hình chính sách",
+    "groupsTitle": "Nhóm người dùng",
+    "groupCount": "{{count}} nhóm",
+    "manageGroups": "Quản lý nhóm",
+    "aiTitle": "Ứng dụng & Trợ lý AI",
+    "workspaceMode": "Chế độ Workspace",
+    "botSettings": "Cài đặt @EkoBot",
+    "analytics": "Phân tích dữ liệu",
+    "activeMembers": "Thành viên hoạt động",
+    "activeOn": "{{date}}: {{count}} hoạt động",
+    "activeRate": "Tỷ lệ hoạt động",
+    "shortcuts": "Lối tắt cài đặt sản phẩm",
+    "sc": {
+      "docs": {
+        "desc": "Không gian tri thức & mẫu"
+      },
+      "mail": {
+        "desc": "DNS MX/SPF/DKIM & địa chỉ",
+        "label": "EkoMail & Tên miền"
+      },
+      "chat": {
+        "desc": "Kênh, bảo mật tin nhắn & Bot"
+      },
+      "calendar": {
+        "desc": "Quyền lịch họp & phòng"
+      },
+      "base": {
+        "desc": "Cơ sở dữ liệu & tự động hóa"
+      },
+      "sheet": {
+        "desc": "Bảng tính & xuất dữ liệu"
+      },
+      "drive": {
+        "desc": "Hạn mức & thiết bị đồng bộ",
+        "label": "EkoDrive & Lưu trữ"
+      },
+      "rbac": {
+        "desc": "Theo vai trò",
+        "label": "Ma trận Phân quyền"
+      }
+    }
+  }
+}

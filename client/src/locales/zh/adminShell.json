@@ -1,0 +1,109 @@
+{
+  "orgNav": {
+    "overview": "组织概览",
+    "members": "成员与部门",
+    "groups": "用户组",
+    "attendance-groups": "考勤组与班次",
+    "workflows": "审批流程",
+    "rbac": "权限矩阵",
+    "webhooks": "Webhook 与集成",
+    "resources": "内部存储",
+    "billing": "套餐与账单",
+    "security": "安全与合规",
+    "org-settings": "组织设置"
+  },
+  "emailNav": {
+    "domains": "域名管理",
+    "gateway": "收发网关（SMTP/IMAP）",
+    "addresses": "地址管理",
+    "security": "安全与反垃圾邮件",
+    "compliance": "数据合规"
+  },
+  "orgPrefix": "组织",
+  "errors": {
+    "denied": "管理后台仅限管理员或经理使用。",
+    "connect": "无法连接管理服务器，请检查服务器后重试。",
+    "deniedTitle": "访问受限（403）",
+    "connectTitle": "无法连接管理服务器"
+  },
+  "loading": "正在加载管理后台...",
+  "retry": "重新加载",
+  "back": "返回工作台",
+  "titleOrg": "组织与权限",
+  "titleEmail": "EkoMail · 服务管理",
+  "menu": "管理菜单",
+  "manageOrg": "管理组织",
+  "products": "产品",
+  "productSettings": "产品设置",
+  "driveStorage": "EkoDrive 与存储",
+  "enterpriseTools": "企业工具",
+  "search": "搜索栏目、功能...",
+  "overview": {
+    "yourOrg": "你的组织",
+    "orgId": "组织 ID：",
+    "manageMembers": "管理成员",
+    "stats": {
+      "members": "成员",
+      "departments": "部门",
+      "superAdmins": "高级管理员",
+      "subAdmins": "子管理员"
+    },
+    "sessions": "{{count}} 个活跃会话",
+    "plan": "套餐设置",
+    "tasks": "管理任务",
+    "activeStaff": "{{count}} 名活跃员工",
+    "quotaTitle": "配额概览",
+    "driveUsage": "EkoDrive 存储",
+    "botUsage": "EkoBot 使用次数",
+    "apiUsage": "{{used}} / {{quota}} 次",
+    "manageStorage": "管理存储",
+    "policyTitle": "策略中心",
+    "hardening": "安全加固",
+    "passwordPolicy": "密码 ≥ {{min}} 位 · 会话 {{days}} 天",
+    "demoSwitch": "演示账号快速切换：",
+    "off": "已关闭",
+    "on": "已开启",
+    "watermark": "安全水印：",
+    "policySettings": "策略设置",
+    "groupsTitle": "用户组",
+    "groupCount": "{{count}} 个组",
+    "manageGroups": "管理用户组",
+    "aiTitle": "应用与 AI 助手",
+    "workspaceMode": "工作台模式",
+    "botSettings": "@EkoBot 设置",
+    "analytics": "数据分析",
+    "activeMembers": "活跃成员",
+    "activeOn": "{{date}}：{{count}} 人活跃",
+    "activeRate": "活跃率",
+    "shortcuts": "产品设置快捷入口",
+    "sc": {
+      "docs": {
+        "desc": "知识空间与模板"
+      },
+      "mail": {
+        "desc": "DNS MX/SPF/DKIM 与地址",
+        "label": "EkoMail 与域名"
+      },
+      "chat": {
+        "desc": "频道、消息安全与机器人"
+      },
+      "calendar": {
+        "desc": "会议与会议室权限"
+      },
+      "base": {
+        "desc": "数据库与自动化"
+      },
+      "sheet": {
+        "desc": "表格与导出"
+      },
+      "drive": {
+        "desc": "配额与同步设备",
+        "label": "EkoDrive 与存储"
+      },
+      "rbac": {
+        "desc": "按角色",
+        "label": "权限矩阵"
+      }
+    }
+  }
+}
