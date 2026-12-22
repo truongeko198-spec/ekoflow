@@ -168,7 +168,7 @@ export const WorkplaceView: React.FC<WorkplaceViewProps> = ({
         name: t('apps.ekobot.name'),
         subtitle: t('apps.ekobot.subtitle'),
         category: 'automation',
-        badgeText: 'TRỢ LÝ',
+        badgeText: t('badges.assistant'),
         action: 'bot',
         target: 'dm-ekobot',
       },

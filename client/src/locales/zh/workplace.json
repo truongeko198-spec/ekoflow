@@ -97,7 +97,8 @@
   },
   "badges": {
     "pending": "{{count}} 待处理",
-    "new": "{{count}} 新"
+    "new": "{{count}} 新",
+    "assistant": "助手"
   },
   "errors": {
     "loadFavorites": "无法加载收藏的应用",
