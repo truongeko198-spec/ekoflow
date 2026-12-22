@@ -434,5 +434,14 @@
     "barTitle": "{{title}} ({{start}} → {{due}}) · Drag to reschedule",
     "dragStart": "Drag to change start date",
     "dragDue": "Drag to change due date"
+  },
+  "memberPicker": {
+    "addOwner": "Add owner",
+    "suggested": "You may want to add...",
+    "members": "Members",
+    "selected": "{{count}} selected",
+    "noMatch": "No matching people.",
+    "anyDone": "Done when anyone completes it",
+    "allDone": "Done when everyone completes it"
   }
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import {
@@ -50,6 +51,7 @@ export const MotionDrawer: React.FC<MotionDrawerProps> = ({
   dataTestId,
   children,
 }) => {
+  const { t } = useTranslation('common');
   const titleId = useId();
   const drawerId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -162,7 +164,7 @@ export const MotionDrawer: React.FC<MotionDrawerProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Đóng ngăn kéo"
+                  aria-label={t('ui.closeDrawer')}
                   className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition eko-focus"
                 >
                   <X className="w-4 h-4" strokeWidth={1.75} />

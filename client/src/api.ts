@@ -164,7 +164,7 @@ export async function probeServerHealth(baseUrl?: string): Promise<{
     return {
       ok: false,
       latencyMs,
-      error: err?.name === 'AbortError' ? 'Hết thời gian kết nối (4.5s)' : err?.message || 'Không kết nối được máy chủ',
+      error: err?.name === 'AbortError' ? i18n.t('common:api.timeout') : err?.message || i18n.t('common:api.offline'),
     };
   } finally {
     window.clearTimeout(timer);
@@ -246,7 +246,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    const errorObj: any = new Error(formatApiErrorMessage(res.status, err, `Lỗi ${res.status}`));
+    const errorObj: any = new Error(formatApiErrorMessage(res.status, err, i18n.t('common:api.status', { status: res.status })));
     errorObj.status = res.status;
     if (err?.requires_2fa) errorObj.requires_2fa = true;
     if (err?.latest !== undefined) errorObj.latest = err.latest;
@@ -603,7 +603,7 @@ export const api = {
     const res = await fetch(apiUrl(path), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error || `Lỗi ${res.status}`);
+      throw new Error(err?.error || i18n.t('common:api.status', { status: res.status }));
     }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -835,7 +835,7 @@ export const api = {
     if (res.status === 401) window.dispatchEvent(new CustomEvent('ekoflow:unauthorized'));
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: res.statusText }));
-      throw new Error(err.error || `Lỗi ${res.status}`);
+      throw new Error(err.error || i18n.t('common:api.status', { status: res.status }));
     }
     const messages = await res.json();
     const hasMore = res.headers.get('X-Has-More') === 'true';
@@ -956,7 +956,7 @@ export const api = {
   downloadTasksCsv: async () => {
     const token = getAuthToken();
     const res = await fetch(apiUrl('/api/tasks/export/csv'), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new Error('Không xuất được CSV công việc');
+    if (!res.ok) throw new Error(i18n.t('common:api.exportTasks'));
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -983,8 +983,8 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: 'Không xuất được tệp Word (.docx)' }));
-      throw new Error(err.error || 'Không xuất được tệp Word (.docx)');
+      const err = await res.json().catch(() => ({ error: i18n.t('common:api.exportDocx') }));
+      throw new Error(err.error || i18n.t('common:api.exportDocx'));
     }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -1011,8 +1011,8 @@ export const api = {
       body: form,
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: `Không nhập được tệp Word (.docx)` }));
-      throw new Error(err.error || 'Không nhập được tệp Word (.docx)');
+      const err = await res.json().catch(() => ({ error: i18n.t('common:api.importDocx') }));
+      throw new Error(err.error || i18n.t('common:api.importDocx2'));
     }
     return res.json();
   },
@@ -1023,7 +1023,7 @@ export const api = {
     const token = getAuthToken();
     const qs = status ? `?status=${encodeURIComponent(status)}` : '';
     const res = await fetch(apiUrl(`/api/approvals/export/csv${qs}`), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new Error('Không xuất được CSV phê duyệt');
+    if (!res.ok) throw new Error(i18n.t('common:api.exportApprovals'));
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1054,7 +1054,7 @@ export const api = {
     const res = await fetch(apiUrl(`/api/attendance/export/csv?month=${encodeURIComponent(month)}`), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    if (!res.ok) throw new Error('Không xuất được bảng công CSV');
+    if (!res.ok) throw new Error(i18n.t('common:api.exportAttendance'));
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1140,7 +1140,7 @@ export const api = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: fd,
     });
-    if (!res.ok) throw new Error('Không thể tải lên bản ghi cuộc họp');
+    if (!res.ok) throw new Error(i18n.t('common:api.uploadRecording'));
     return res.json();
   },
   getRecordingStreamUrl: (recId: string) => withAuthUrl(`/api/huddles/recordings/${recId}/stream`),
@@ -1289,7 +1289,7 @@ export const api = {
   getPublicBaseForm: async (token: string) => {
     const res = await fetch(apiUrl(`/api/public/base-forms/${encodeURIComponent(token)}`));
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Không tải được biểu mẫu công khai');
+    if (!res.ok) throw new Error(data.error || i18n.t('common:api.loadForm'));
     return data as { token: string; title: string; description: string; table_name: string; fields: any[] };
   },
   submitPublicBaseForm: async (token: string, values: Record<string, any>, hp = '') => {
@@ -1299,7 +1299,7 @@ export const api = {
       body: JSON.stringify({ values, _hp: hp }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Không gửi được biểu mẫu');
+    if (!res.ok) throw new Error(data.error || i18n.t('common:api.submitForm'));
     return data as { ok: boolean; id: string; auto_number: number };
   },
   getBaseViews: (tableId: string) => request<any[]>(`/api/base/tables/${tableId}/views`),
@@ -1317,7 +1317,7 @@ export const api = {
   downloadBaseCsv: async (tableId: string) => {
     const token = getAuthToken();
     const res = await fetch(apiUrl(`/api/base/tables/${tableId}/export/csv`), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new Error('Không xuất được CSV bảng Base');
+    if (!res.ok) throw new Error(i18n.t('common:api.exportBase'));
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2048,7 +2048,7 @@ export async function uploadToCloudChunked(
   const chunks: { index: number; blob: Blob; hash: string }[] = [];
 
   for (let i = 0; i < totalChunks; i++) {
-    if (signal?.aborted) throw new Error('Đã hủy tải lên');
+    if (signal?.aborted) throw new Error(i18n.t('common:api.uploadCancelled'));
     const start = i * CHUNK_SIZE;
     const end = Math.min(file.size, start + CHUNK_SIZE);
     const blob = file.slice(start, end);
@@ -2075,7 +2075,7 @@ export async function uploadToCloudChunked(
       size_bytes: file.size,
       chunk_size: CHUNK_SIZE,
       chunk_hashes: chunks.map((c) => c.hash),
-      change_note: opts.change_note || 'Tải lên EkoDrive',
+      change_note: opts.change_note || i18n.t('common:api.uploadNote'),
     }),
   });
 
@@ -2086,7 +2086,7 @@ export async function uploadToCloudChunked(
   let uploadedBytes = 0;
 
   for (const chunk of chunks) {
-    if (signal?.aborted) throw new Error('Đã hủy tải lên');
+    if (signal?.aborted) throw new Error(i18n.t('common:api.uploadCancelled'));
     if (!existingSet.has(chunk.hash)) {
       const res = await fetch(apiUrl(`/api/cloud/uploads/${initRes.sessionId}/chunk/${chunk.index}`), {
         method: 'PUT',
@@ -2100,7 +2100,7 @@ export async function uploadToCloudChunked(
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }));
-        throw new Error(formatApiErrorMessage(res.status, err, 'Lỗi tải tệp lên'));
+        throw new Error(formatApiErrorMessage(res.status, err, i18n.t('common:api.uploadFailed')));
       }
       uploadedBytes += chunk.blob.size;
     }
@@ -2187,18 +2187,18 @@ export function uploadFilesWithProgress(
         try {
           resolve(JSON.parse(xhr.responseText).files || []);
         } catch {
-          reject(new Error('Phản hồi upload không hợp lệ'));
+          reject(new Error(i18n.t('common:api.uploadBadResponse')));
         }
       } else {
         let parsed: any = null;
         try {
           parsed = JSON.parse(xhr.responseText || '{}');
         } catch {}
-        reject(new Error(formatApiErrorMessage(xhr.status, parsed, `Lỗi tải lên (${xhr.status})`)));
+        reject(new Error(formatApiErrorMessage(xhr.status, parsed, i18n.t('common:api.uploadStatus', { status: xhr.status }))));
       }
     };
-    xhr.onerror = () => reject(new Error('Lỗi kết nối khi tải tệp lên'));
-    xhr.onabort = () => reject(new Error('Đã hủy tải tệp'));
+    xhr.onerror = () => reject(new Error(i18n.t('common:api.uploadNetwork')));
+    xhr.onabort = () => reject(new Error(i18n.t('common:api.uploadAborted')));
     xhr.open('POST', apiUrl('/api/upload'));
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     xhr.send(fd);

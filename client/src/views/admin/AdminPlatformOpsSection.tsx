@@ -147,7 +147,7 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
             locked: Boolean(
               err?.status === 403 ||
                 String(err?.code || '') === 'SUPPORT_ACCESS_REQUIRED' ||
-                /ủy quyền|SUPPORT_ACCESS_REQUIRED/i.test(String(err?.message || '')),
+                /SUPPORT_ACCESS_REQUIRED/.test(String(err?.message || '')),
             ),
           }),
         ),

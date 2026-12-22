@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PhoneIncoming, PhoneOff, Video, X } from 'lucide-react';
 import type { IncomingCallPayload } from '../types';
 import { startCallRingtone, stopCallRingtone } from '../utils/notificationEngine';
@@ -18,6 +19,7 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
   onDecline,
   onTimeoutDismiss,
 }) => {
+  const { t } = useTranslation('calls');
   useEffect(() => {
     if (!call) {
       stopCallRingtone();
@@ -53,12 +55,12 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
         <div className="px-4 py-3 flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-2 text-xs font-bold text-[#80A8FF]">
             <PhoneIncoming className="w-4 h-4 animate-pulse" />
-            <span>Cuộc gọi đến · EkoTech Meeting</span>
+            <span>{t('incomingModal.title')}</span>
           </div>
           <button
             type="button"
             onClick={() => onDecline(call)}
-            aria-label="Bỏ qua cuộc gọi"
+            aria-label={t('incomingModal.dismiss')}
             className="p-1 rounded-[6px] hover:bg-white/10 text-white/75 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -81,7 +83,7 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
             <div className="text-xs font-medium text-[#C5D4F0]">{call.title}</div>
             {call.meeting_code && (
               <div className="inline-block px-2 py-0.5 rounded-[4px] bg-white/10 text-[11px] font-num tabular-nums text-[#B2CBFF]">
-                Mã phòng: {call.meeting_code}
+                {t('incomingModal.code', { code: call.meeting_code })}
               </div>
             )}
           </div>
@@ -98,7 +100,7 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
             className="h-10 rounded-[6px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition shadow-sm"
           >
             <PhoneOff className="w-4 h-4" />
-            <span>Từ chối</span>
+            <span>{t('incomingModal.decline')}</span>
           </button>
           <button
             type="button"
@@ -110,7 +112,7 @@ export const IncomingCallModal: React.FC<IncomingCallModalProps> = ({
             className="h-10 rounded-[6px] bg-[#0F9D76] hover:bg-[#0D8766] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition shadow-sm"
           >
             <Video className="w-4 h-4" />
-            <span>Trả lời</span>
+            <span>{t('incomingModal.answer')}</span>
           </button>
         </div>
       </div>

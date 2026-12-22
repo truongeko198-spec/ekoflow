@@ -405,5 +405,18 @@
     "rows": "Rows",
     "totalValue": "Total value",
     "noData": "No data"
+  },
+  "calendarView": {
+    "noDate": "This table has no date field. Add a date field to use the calendar view.",
+    "month": "{{month}} / {{year}}",
+    "today": "Today",
+    "byField": "Date field:",
+    "addHere": "Add a record on this day"
+  },
+  "ganttView": {
+    "noDate": "This table has no date field for a Gantt / timeline view.",
+    "start": "Start:",
+    "end": "End:",
+    "records": "Records"
   }
 }

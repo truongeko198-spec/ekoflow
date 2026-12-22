@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { api } from '../api';
 
 const SHARD_DB_NAME = 'ekoflow-device-shards-v1';
@@ -165,10 +166,10 @@ export async function ensureAndSyncDeviceShards(params: {
         nodeId = existingOwn.id;
       } else {
         const label = isElectron
-          ? `Laptop (${userName || 'Nhân sự'})`
+          ? i18n.t('common:device.laptop', { name: userName || i18n.t('common:device.member') })
           : platform === 'mobile'
-            ? `Điện thoại (${userName || 'Nhân sự'})`
-            : `Trình duyệt (${userName || 'Nhân sự'})`;
+            ? i18n.t('common:device.phone', { name: userName || i18n.t('common:device.member') })
+            : i18n.t('common:device.browser', { name: userName || i18n.t('common:device.member') });
         const created = await api.registerMeshNode({
           device_name: label,
           platform,

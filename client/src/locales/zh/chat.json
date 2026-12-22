@@ -762,5 +762,51 @@
     "translateOn": "输入时翻译（已开启）",
     "translate": "输入时翻译",
     "apps": "快捷应用"
+  },
+  "sponsored": {
+    "hidden": "已隐藏推荐 3 天",
+    "badge": "赞助",
+    "dot": "推荐 {{n}}",
+    "hide": "隐藏 3 天（或用力横向滑动）",
+    "swipe": "横向滑动切换或隐藏 3 天",
+    "more": "了解更多"
+  },
+  "cloudPicker": {
+    "title": "从 EkoDrive 选择文件",
+    "close": "关闭",
+    "searchPh": "搜索 EkoDrive 文件...",
+    "cancel": "取消",
+    "attach": "附加（{{count}}）"
+  },
+  "forward": {
+    "title": "转发消息",
+    "close": "关闭",
+    "attachment": "附件",
+    "cancel": "取消",
+    "send": "转发（{{count}}）"
+  },
+  "receipts": {
+    "title": "已读状态",
+    "close": "关闭",
+    "loading": "正在加载...",
+    "read": "已读（{{count}}）",
+    "unread": "未读（{{count}}）"
+  },
+  "emoji": {
+    "stickers": {
+      "approved": "已批准",
+      "ship": "马上发",
+      "okBoss": "好的老板",
+      "done": "已完成",
+      "checking": "检查中",
+      "thanks": "感谢团队",
+      "quickSync": "快速开会",
+      "closeDeal": "成交"
+    },
+    "frequent": "常用",
+    "default": "默认表情",
+    "stickersTitle": "工作贴纸（点击即发送）",
+    "favorites": "常用表情",
+    "favorite": "收藏"
   }
 }

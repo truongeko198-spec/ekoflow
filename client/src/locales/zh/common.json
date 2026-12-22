@@ -261,5 +261,77 @@
     "emptyHint": "点击聊天消息或邮件上的书签图标即可快速保存到这里。",
     "open": "打开来源",
     "remove": "从已保存中移除"
+  },
+  "ui": {
+    "choose": "请选择...",
+    "noOptions": "暂无选项",
+    "closeDrawer": "关闭面板",
+    "closeDialog": "关闭对话框",
+    "options": "选项",
+    "steps": "配置步骤"
+  },
+  "api": {
+    "timeout": "连接超时（4.5 秒）",
+    "offline": "无法连接服务器",
+    "status": "错误 {{status}}",
+    "exportTasks": "无法导出任务 CSV",
+    "exportDocx": "无法导出 Word 文件（.docx）",
+    "importDocx": "无法导入 Word 文件（.docx）",
+    "importDocx2": "无法导入 Word 文件（.docx）",
+    "exportApprovals": "无法导出审批 CSV",
+    "exportAttendance": "无法导出考勤 CSV",
+    "uploadRecording": "无法上传会议录制",
+    "loadForm": "无法加载公开表单",
+    "submitForm": "无法提交表单",
+    "exportBase": "无法导出 Base CSV",
+    "uploadCancelled": "已取消上传",
+    "uploadNote": "上传到 EkoDrive",
+    "uploadFailed": "上传失败",
+    "uploadBadResponse": "上传响应无效",
+    "uploadStatus": "上传错误（{{status}}）",
+    "uploadNetwork": "上传时网络错误",
+    "uploadAborted": "已取消上传"
+  },
+  "workspace": {
+    "actionFailed": "操作失败，请重试",
+    "markReadFailed": "无法标记为已读",
+    "loadMessagesFailed": "无法加载频道消息",
+    "refreshChannelsFailed": "无法刷新频道列表",
+    "recalled": "消息已撤回",
+    "sentAttachment": "发送了附件",
+    "incomingCall": "来自 {{name}} 的来电",
+    "declined": "{{name}} 拒绝了通话",
+    "videoMeeting": "视频会议",
+    "notifUpdateFailed": "无法更新通知状态",
+    "snoozeFailed": "无法稍后提醒",
+    "markAllFailed": "无法标记全部通知",
+    "colleague": "同事"
+  },
+  "notify": {
+    "unsupported": "此浏览器不支持系统通知。",
+    "denied": "你尚未允许浏览器显示通知。",
+    "enabled": "已在此浏览器开启通知。",
+    "mobile": "移动设备",
+    "desktop": "桌面浏览器",
+    "pushEnabled": "已为此设备开启推送通知。",
+    "pushFailed": "无法在此浏览器注册推送通知。"
+  },
+  "collab": {
+    "denied": "无权协作编辑此文档"
+  },
+  "device": {
+    "laptop": "笔记本（{{name}}）",
+    "phone": "手机（{{name}}）",
+    "browser": "浏览器（{{name}}）",
+    "member": "成员"
+  },
+  "vault": {
+    "httpsRequired": "需通过 HTTPS 或 localhost 打开才能处理文件",
+    "notEnoughShards": "分片不足（至少 2/4），无法解密文件",
+    "singular": "RS(2,2) 分片对不可逆",
+    "httpsRequiredEncrypt": "需通过 HTTPS 或 localhost 打开才能加密文件",
+    "passwordShort": "请输入至少 6 位的保险库密码（仅保存在本设备）",
+    "wrongPassword": "保险库密码错误，无法打开文件",
+    "mismatch": "解密后的文件与原文件不一致"
   }
 }

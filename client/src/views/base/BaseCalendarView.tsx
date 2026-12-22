@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { vnTodayIso } from '../../utils/vnDate';
 import type { BaseField, BaseRecord } from '../../types';
@@ -23,6 +24,7 @@ export const BaseCalendarView: React.FC<BaseCalendarViewProps> = ({
   onOpenRecord,
   onAddRecordWithDate,
 }) => {
+  const { t } = useTranslation('base');
   const dateFields = useMemo(
     () => fields.filter((f) => f.type === 'date' || f.type === 'created_at' || f.type === 'updated_at'),
     [fields],
@@ -75,7 +77,7 @@ export const BaseCalendarView: React.FC<BaseCalendarViewProps> = ({
   if (!activeDateField) {
     return (
       <div className="p-8 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
-        Bảng này chưa có cột kiểu Ngày. Hãy thêm một cột Ngày để sử dụng góc nhìn Lịch.
+        {t('calendarView.noDate')}
       </div>
     );
   }
@@ -93,7 +95,7 @@ export const BaseCalendarView: React.FC<BaseCalendarViewProps> = ({
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="text-sm font-bold tabular-nums min-w-[110px] text-center">
-            Tháng {month.slice(5)} / {month.slice(0, 4)}
+            {t('calendarView.month', { month: month.slice(5), year: month.slice(0, 4) })}
           </span>
           <button
             type="button"
@@ -109,12 +111,12 @@ export const BaseCalendarView: React.FC<BaseCalendarViewProps> = ({
             className="px-2.5 py-1 rounded-lg border text-xs font-semibold hover:bg-[var(--bg-hover)] cursor-pointer"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            Hôm nay
+            {t('calendarView.today')}
           </button>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span style={{ color: 'var(--text-muted)' }}>Theo cột:</span>
+          <span style={{ color: 'var(--text-muted)' }}>{t('calendarView.byField')}</span>
           <select
             value={activeDateField.id}
             onChange={(e) => setDateFieldId(e.target.value)}
@@ -159,7 +161,7 @@ export const BaseCalendarView: React.FC<BaseCalendarViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onAddRecordWithDate(activeDateField.id, c.iso)}
-                      title="Thêm bản ghi vào ngày này"
+                      title={t('calendarView.addHere')}
                       className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-[var(--accent-soft)] text-[#0052FF] cursor-pointer transition"
                     >
                       <Plus className="w-3 h-3" />

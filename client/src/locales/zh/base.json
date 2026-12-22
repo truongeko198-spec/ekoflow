@@ -405,5 +405,18 @@
     "rows": "行数",
     "totalValue": "总值",
     "noData": "暂无数据"
+  },
+  "calendarView": {
+    "noDate": "此表没有日期字段。请添加日期字段以使用日历视图。",
+    "month": "{{year}} 年 {{month}} 月",
+    "today": "今天",
+    "byField": "日期字段：",
+    "addHere": "在此日期添加记录"
+  },
+  "ganttView": {
+    "noDate": "此表没有可用于甘特图 / 时间线的日期字段。",
+    "start": "开始：",
+    "end": "结束：",
+    "records": "记录"
   }
 }

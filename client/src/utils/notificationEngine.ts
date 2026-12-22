@@ -1,4 +1,5 @@
 import { api } from '../api';
+import i18n from '../i18n';
 import type { NotificationPreferences } from '../types';
 
 let ringTimer: number | null = null;
@@ -21,7 +22,7 @@ function getAudioContext(): AudioContext | null {
       ringAudioCtx = new Ctx();
     }
     if (ringAudioCtx.state === 'suspended') {
-      ringAudioCtx.resume().catch(() => { /* Trình duyệt chưa tương tác trước khi đổ chuông */ });
+      ringAudioCtx.resume().catch(() => { /* no user gesture yet */ });
     }
     return ringAudioCtx;
   } catch {
@@ -167,7 +168,7 @@ export function showBrowserNotificationIfHidden(opts: {
           mention: Boolean(opts.mention),
         })
         .catch((err) => {
-          console.warn('Gửi thông báo OS Electron thất bại:', err);
+          console.warn('electron notification failed', err);
         });
       return;
     }
@@ -184,7 +185,7 @@ export function showBrowserNotificationIfHidden(opts: {
       try {
         window.focus();
       } catch {
-        // Trình duyệt có thể chặn focus() nếu tab đang bị thu nhỏ
+        // focus() may be blocked for minimized tabs
       }
       window.dispatchEvent(
         new CustomEvent('ekoflow:open-notification', {
@@ -200,7 +201,7 @@ export function showBrowserNotificationIfHidden(opts: {
       n.close();
     };
   } catch (err) {
-    console.warn('Lỗi hiển thị thông báo hệ thống:', err);
+    console.warn('system notification failed', err);
   }
 }
 
@@ -245,14 +246,14 @@ export async function getBrowserPushStatus(): Promise<{
 
 export async function subscribeBrowserPush(): Promise<{ ok: boolean; message: string }> {
   if (typeof window === 'undefined' || !('Notification' in window)) {
-    return { ok: false, message: 'Trình duyệt không hỗ trợ thông báo hệ thống.' };
+    return { ok: false, message: i18n.t('common:notify.unsupported') };
   }
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
-    return { ok: false, message: 'Bạn chưa cấp quyền hiển thị thông báo trên trình duyệt.' };
+    return { ok: false, message: i18n.t('common:notify.denied') };
   }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    return { ok: true, message: 'Đã bật thông báo trên trình duyệt hiện tại.' };
+    return { ok: true, message: i18n.t('common:notify.enabled') };
   }
   try {
     const { publicKey } = await api.getVapidPublicKey();
@@ -265,12 +266,12 @@ export async function subscribeBrowserPush(): Promise<{ ok: boolean; message: st
       });
     }
     if (sub) {
-      const deviceLabel = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Thiết bị di động' : 'Trình duyệt máy tính';
+      const deviceLabel = /Mobile|Android|iPhone|iPad/i.test(navigator.userAgent) ? i18n.t('common:notify.mobile') : i18n.t('common:notify.desktop');
       await api.subscribePush({ subscription: sub.toJSON(), device_label: deviceLabel });
     }
-    return { ok: true, message: 'Đã kích hoạt thông báo đẩy nền cho thiết bị này.' };
+    return { ok: true, message: i18n.t('common:notify.pushEnabled') };
   } catch (err: any) {
-    return { ok: false, message: err?.message || 'Không thể đăng ký kênh đẩy nền trên trình duyệt này.' };
+    return { ok: false, message: err?.message || i18n.t('common:notify.pushFailed') };
   }
 }
 
@@ -281,11 +282,11 @@ export async function unsubscribeBrowserPush(): Promise<void> {
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
         const endpoint = sub.endpoint;
-        await sub.unsubscribe().catch(() => { /* Subscription push đã hết hạn ở trình duyệt */ });
-        await api.unsubscribePush(endpoint).catch(() => { /* Dọn subscription phía server best-effort */ });
+        await sub.unsubscribe().catch(() => { /* subscription already expired */ });
+        await api.unsubscribePush(endpoint).catch(() => { /* best-effort server cleanup */ });
         return;
       }
     }
-    await api.unsubscribePush().catch(() => { /* Dọn subscription phía server best-effort */ });
+    await api.unsubscribePush().catch(() => { /* best-effort server cleanup */ });
   } catch {}
 }

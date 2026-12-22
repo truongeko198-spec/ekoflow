@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, ShieldCheck, X } from 'lucide-react';
 import { api } from '../api';
+import { useTranslation } from 'react-i18next';
 import type { ChatAdItem } from '../types';
 
 const DISMISS_MS = 72 * 3600 * 1000; // Hide for 3 days max
@@ -20,6 +21,7 @@ function getHiddenUntil(orgId: string): number {
 }
 
 export const ChatSponsoredCard: React.FC<ChatSponsoredCardProps> = ({ orgId, onAction }) => {
+  const { t } = useTranslation('chat');
   const [ads, setAds] = useState<ChatAdItem[]>([]);
   const [idx, setIdx] = useState(0);
   const [hiddenUntil, setHiddenUntil] = useState<number>(() => getHiddenUntil(orgId));
@@ -72,7 +74,7 @@ export const ChatSponsoredCard: React.FC<ChatSponsoredCardProps> = ({ orgId, onA
           color: 'var(--text-muted)',
         }}
       >
-        <span>Đã ẩn thẻ gợi ý trong 3 ngày</span>
+        <span>{t('sponsored.hidden')}</span>
       </div>
     );
   }
@@ -135,7 +137,7 @@ export const ChatSponsoredCard: React.FC<ChatSponsoredCardProps> = ({ orgId, onA
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="px-1.5 py-0.2 rounded-[4px] bg-[#0052FF]/10 text-[#0052FF] text-[9.5px] font-bold">
-                {activeAd.badge || 'Tài trợ'}
+                {activeAd.badge || t('sponsored.badge')}
               </span>
               {ads.length > 1 && (
                 <div className="flex items-center gap-0.5 ml-auto">
@@ -143,7 +145,7 @@ export const ChatSponsoredCard: React.FC<ChatSponsoredCardProps> = ({ orgId, onA
                     <button
                       key={a.id}
                       type="button"
-                      aria-label={`Gợi ý ${i + 1}`}
+                      aria-label={t('sponsored.dot', { n: i + 1 })}
                       onClick={(e) => {
                         e.stopPropagation();
                         setIdx(i);
@@ -168,7 +170,7 @@ export const ChatSponsoredCard: React.FC<ChatSponsoredCardProps> = ({ orgId, onA
         <button
           type="button"
           data-testid="chat-ad-dismiss-btn"
-          title="Ẩn gợi ý trong 3 ngày (hoặc vuốt ngang mạnh)"
+          title={t('sponsored.hide')}
           onClick={(e) => {
             e.stopPropagation();
             dismissFor3Days();
@@ -181,7 +183,7 @@ export const ChatSponsoredCard: React.FC<ChatSponsoredCardProps> = ({ orgId, onA
 
       <div className="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
         <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-          Vuốt ngang để đổi / ẩn 3 ngày
+          {t('sponsored.swipe')}
         </span>
         <button
           type="button"
@@ -192,7 +194,7 @@ export const ChatSponsoredCard: React.FC<ChatSponsoredCardProps> = ({ orgId, onA
           }}
           className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#0052FF] hover:underline cursor-pointer"
         >
-          <span>{activeAd.cta_label || 'Xem thêm'}</span>
+          <span>{activeAd.cta_label || t('sponsored.more')}</span>
           <ChevronRight className="w-3 h-3" />
         </button>
       </div>

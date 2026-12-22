@@ -762,5 +762,51 @@
     "translateOn": "Dịch khi gõ (đang bật)",
     "translate": "Dịch khi gõ",
     "apps": "Ứng dụng phím tắt"
+  },
+  "sponsored": {
+    "hidden": "Đã ẩn thẻ gợi ý trong 3 ngày",
+    "badge": "Tài trợ",
+    "dot": "Gợi ý {{n}}",
+    "hide": "Ẩn gợi ý trong 3 ngày (hoặc vuốt ngang mạnh)",
+    "swipe": "Vuốt ngang để đổi hoặc ẩn 3 ngày",
+    "more": "Xem thêm"
+  },
+  "cloudPicker": {
+    "title": "Chọn tệp từ EkoDrive",
+    "close": "Đóng",
+    "searchPh": "Tìm tệp trên EkoDrive...",
+    "cancel": "Hủy",
+    "attach": "Đính kèm ({{count}})"
+  },
+  "forward": {
+    "title": "Chuyển tiếp tin nhắn",
+    "close": "Đóng",
+    "attachment": "Tệp đính kèm",
+    "cancel": "Hủy",
+    "send": "Chuyển tiếp ({{count}})"
+  },
+  "receipts": {
+    "title": "Trạng thái đã xem",
+    "close": "Đóng",
+    "loading": "Đang tải...",
+    "read": "Đã xem ({{count}})",
+    "unread": "Chưa xem ({{count}})"
+  },
+  "emoji": {
+    "stickers": {
+      "approved": "ĐÃ DUYỆT",
+      "ship": "SHIP NGAY",
+      "okBoss": "OK SẾP",
+      "done": "HOÀN THÀNH",
+      "checking": "ĐANG CHECK",
+      "thanks": "CẢM ƠN TEAM",
+      "quickSync": "HỌP NHANH",
+      "closeDeal": "CHỐT DEAL"
+    },
+    "frequent": "Thường dùng",
+    "default": "Biểu tượng cảm xúc mặc định",
+    "stickersTitle": "Sticker công việc (bấm để gửi ngay)",
+    "favorites": "Cảm xúc yêu thích",
+    "favorite": "Yêu thích"
   }
 }
