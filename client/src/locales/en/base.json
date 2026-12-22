@@ -279,7 +279,18 @@
     "selectPlaceholder": "Select...",
     "selectUserPlaceholder": "Select member...",
     "submitBtn": "Submit to Base",
-    "actorLabel": "Public Form"
+    "actorLabel": "Public Form",
+    "loadFailed": "Could not load the form",
+    "submitFailed": "Could not submit the form",
+    "badge": "EkoBase · Public form",
+    "loading": "Loading form...",
+    "thanksTitle": "Response recorded",
+    "thanksBody": "Thanks for filling in {{title}}.",
+    "again": "Submit another response",
+    "choose": "Choose...",
+    "yes": "Yes / Agree",
+    "submitting": "Submitting...",
+    "submit": "Submit form"
   },
   "drawer": {
     "defaultTitle": "Record details",
@@ -373,5 +384,26 @@
       "clear": "Clear signature",
       "save": "Save signature"
     }
+  },
+  "dashboard": {
+    "title": "Analytics · {{table}}",
+    "groupBy": "Group by:",
+    "metric": "Metric:",
+    "countRecords": "Count records",
+    "refreshTitle": "Refresh data",
+    "refresh": "Refresh",
+    "totalRecords": "Total records",
+    "totalOf": "Total {{name}}",
+    "totalEntries": "Total entries",
+    "average": "Average per record",
+    "groups": "Number of groups",
+    "distribution": "Breakdown by {{name}}",
+    "group": "Group",
+    "empty": "No records to analyze yet.",
+    "rowStat": "{{value}} ({{count}} rows · {{pct}}%)",
+    "summaryTitle": "Summary table",
+    "rows": "Rows",
+    "totalValue": "Total value",
+    "noData": "No data"
   }
 }

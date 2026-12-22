@@ -279,7 +279,18 @@
     "selectPlaceholder": "Chọn...",
     "selectUserPlaceholder": "Chọn nhân sự...",
     "submitBtn": "Gửi biểu mẫu vào Base",
-    "actorLabel": "Biểu mẫu công khai"
+    "actorLabel": "Biểu mẫu công khai",
+    "loadFailed": "Không tải được biểu mẫu",
+    "submitFailed": "Gửi biểu mẫu thất bại",
+    "badge": "EkoBase · Biểu mẫu công khai",
+    "loading": "Đang tải biểu mẫu...",
+    "thanksTitle": "Đã ghi nhận phản hồi",
+    "thanksBody": "Cảm ơn bạn đã điền thông tin vào {{title}}.",
+    "again": "Gửi phản hồi khác",
+    "choose": "Chọn...",
+    "yes": "Có / Đồng ý",
+    "submitting": "Đang gửi...",
+    "submit": "Gửi biểu mẫu"
   },
   "drawer": {
     "defaultTitle": "Chi tiết bản ghi",
@@ -373,5 +384,26 @@
       "clear": "Xóa chữ ký",
       "save": "Lưu chữ ký"
     }
+  },
+  "dashboard": {
+    "title": "Phân tích dữ liệu · {{table}}",
+    "groupBy": "Nhóm theo:",
+    "metric": "Chỉ số:",
+    "countRecords": "Đếm số bản ghi",
+    "refreshTitle": "Làm mới số liệu",
+    "refresh": "Làm mới",
+    "totalRecords": "Tổng bản ghi",
+    "totalOf": "Tổng {{name}}",
+    "totalEntries": "Tổng lượt ghi nhận",
+    "average": "Trung bình / bản ghi",
+    "groups": "Số nhóm phân loại",
+    "distribution": "Phân bổ theo {{name}}",
+    "group": "Nhóm",
+    "empty": "Chưa có bản ghi nào để thống kê.",
+    "rowStat": "{{value}} ({{count}} dòng · {{pct}}%)",
+    "summaryTitle": "Bảng tổng hợp chi tiết",
+    "rows": "Số dòng",
+    "totalValue": "Tổng giá trị",
+    "noData": "Không có dữ liệu"
   }
 }

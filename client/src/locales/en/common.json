@@ -192,5 +192,76 @@
       "slash": "/ (at line start)"
     },
     "title": "EkoFlow keyboard shortcuts"
+  },
+  "entityLinks": {
+    "types": {
+      "task": "Task",
+      "approval": "Approval",
+      "doc": "Doc",
+      "base_record": "EkoBase",
+      "event": "Meeting",
+      "sheet": "Sheet",
+      "file": "EkoDrive"
+    },
+    "linkLabel": "{{type}} link",
+    "title": "Cross-module links ({{count}})",
+    "close": "Close",
+    "attach": "Add link",
+    "searchPh": "Search tasks, docs, approvals, EkoBase, calendar...",
+    "noMatch": "No matching items.",
+    "loading": "Loading links...",
+    "empty": "No links to other modules yet.",
+    "remove": "Remove link"
+  },
+  "fileEditor": {
+    "defaultNote": "Update content",
+    "versionNote": "Update v{{version}}",
+    "loadFailed": "Could not load the file",
+    "invalidJson": "Invalid JSON: {{message}}",
+    "editNote": "Edit file",
+    "saveFailed": "Save failed",
+    "editing": "Editing v{{version}}",
+    "edit": "Edit",
+    "preview": "Preview",
+    "close": "Close editor",
+    "loading": "Loading file...",
+    "notePh": "Change note for the new version...",
+    "saving": "Saving...",
+    "save": "Save v{{version}}",
+    "viewOnly": "Your role can only view"
+  },
+  "imageEditor": {
+    "note": "Image edit (v{{version}})",
+    "tools": {
+      "pen": "Draw",
+      "rect": "Box",
+      "arrow": "Arrow",
+      "text": "Text"
+    },
+    "undo": "Undo",
+    "close": "Close image editor",
+    "textNote": "Text note:",
+    "textPh": "Text to place on the image...",
+    "place": "Place on image",
+    "cancel": "Cancel",
+    "brightness": "Brightness ({{value}}%)",
+    "saving": "Saving...",
+    "save": "Save new version (v{{version}})"
+  },
+  "favorites": {
+    "types": {
+      "all": "All",
+      "message": "Messages",
+      "email": "Email",
+      "doc": "Docs",
+      "file": "Files"
+    },
+    "title": "Saved items and favorites",
+    "searchPh": "Search saved items...",
+    "loading": "Loading saved items...",
+    "empty": "Nothing saved yet",
+    "emptyHint": "Use the bookmark icon on a chat message or email to save it here.",
+    "open": "Open source",
+    "remove": "Remove from saved"
   }
 }

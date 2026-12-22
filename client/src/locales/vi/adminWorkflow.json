@@ -181,15 +181,42 @@
     "addMenu": {
       "approvalRouting": "Phê duyệt & Điều hướng",
       "automation": "Tự động hóa",
-      "approver": { "label": "Người phê duyệt", "desc": "Quản lý / Giám đốc duyệt" },
-      "handler": { "label": "Người xử lý nghiệp vụ", "desc": "Kế toán / Hành chính thực hiện" },
-      "conditionRouter": { "label": "Rẽ nhánh điều kiện", "desc": "Chia nhánh theo dữ liệu" },
-      "cc": { "label": "Gửi CC thông báo", "desc": "Báo người liên quan theo dõi" },
-      "actionChat": { "label": "Gửi thẻ vào Kênh Chat", "desc": "Báo tự động vào nhóm EkoChat" },
-      "actionTask": { "label": "Tạo Công việc (EkoTask)", "desc": "Tự giao Task khi gửi / khi duyệt" },
-      "actionBase": { "label": "Ghi dòng vào Bảng EkoBase", "desc": "Tự động lưu hồ sơ vào bảng dữ liệu" },
-      "actionEmail": { "label": "Gửi Email thông báo", "desc": "Gửi thư xác nhận tự động qua EkoMail" },
-      "webhook": { "label": "Chạy Webhook ghép ngoài", "desc": "Đẩy sự kiện sang ERP / CRM ngoài" }
+      "approver": {
+        "label": "Người phê duyệt",
+        "desc": "Quản lý / Giám đốc duyệt"
+      },
+      "handler": {
+        "label": "Người xử lý nghiệp vụ",
+        "desc": "Kế toán / Hành chính thực hiện"
+      },
+      "conditionRouter": {
+        "label": "Rẽ nhánh điều kiện",
+        "desc": "Chia nhánh theo dữ liệu"
+      },
+      "cc": {
+        "label": "Gửi CC thông báo",
+        "desc": "Báo người liên quan theo dõi"
+      },
+      "actionChat": {
+        "label": "Gửi thẻ vào Kênh Chat",
+        "desc": "Báo tự động vào nhóm EkoChat"
+      },
+      "actionTask": {
+        "label": "Tạo Công việc (EkoTask)",
+        "desc": "Tự giao Task khi gửi / khi duyệt"
+      },
+      "actionBase": {
+        "label": "Ghi dòng vào Bảng EkoBase",
+        "desc": "Tự động lưu hồ sơ vào bảng dữ liệu"
+      },
+      "actionEmail": {
+        "label": "Gửi Email thông báo",
+        "desc": "Gửi thư xác nhận tự động qua EkoMail"
+      },
+      "webhook": {
+        "label": "Chạy Webhook ghép ngoài",
+        "desc": "Đẩy sự kiện sang ERP / CRM ngoài"
+      }
     }
   },
   "nodes": {
@@ -338,5 +365,21 @@
       "consecutive": "Chỉ tự động gộp các bước liền kề trùng người duyệt",
       "all": "Chỉ cần duyệt 1 lần duy nhất, tự động thông qua các bước sau của cùng người đó"
     }
+  },
+  "list": {
+    "updated": "Đã cập nhật quy trình",
+    "created": "Đã tạo quy trình mới",
+    "title": "Quy trình phê duyệt",
+    "create": "Tạo quy trình mới",
+    "on": "Đang bật",
+    "off": "Tạm tắt",
+    "defaultGroup": "Tài chính",
+    "branches": "{{count}} nhánh điều kiện",
+    "defaultDescription": "Quy trình phê duyệt nội bộ",
+    "design": "Thiết kế luồng",
+    "delete": "Xóa quy trình",
+    "deleteTitle": "Xóa quy trình phê duyệt",
+    "deleteBody": "Xóa quy trình “{{name}}”? Các phiếu cũ vẫn giữ nguyên lịch sử duyệt.",
+    "deleted": "Đã xóa quy trình"
   }
 }

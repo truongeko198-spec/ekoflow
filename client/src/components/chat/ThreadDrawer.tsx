@@ -41,10 +41,10 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
           onThreadRead?.(res.root.channel_id, id);
         }
       } catch (err) {
-        onShowNotice?.(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái đã đọc luồng');
+        onShowNotice?.(err instanceof Error ? err.message : t('thread.readFailed'));
       }
     } catch (err) {
-      onShowNotice?.(err instanceof Error ? err.message : 'Không thể tải luồng phản hồi');
+      onShowNotice?.(err instanceof Error ? err.message : t('thread.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -74,7 +74,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
       onReplySent();
     } catch (err) {
       setDraft(text);
-      onShowNotice?.(err instanceof Error ? err.message : 'Không thể gửi phản hồi trong luồng');
+      onShowNotice?.(err instanceof Error ? err.message : t('thread.sendFailed'));
     }
   }
 
@@ -85,7 +85,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
       <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2">
           <MessageSquare className="w-4 h-4 text-[#0052FF]" />
-          <span className="text-xs font-extrabold uppercase tracking-wider">Luồng phản hồi (Thread)</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider">{t('thread.title')}</span>
         </div>
         <div className="flex items-center gap-1">
           {following !== null && root && (
@@ -111,7 +111,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
               {following ? t('topics.unfollow') : t('topics.follow')}
             </button>
           )}
-          <button onClick={onClose} aria-label="Đóng Thread" data-testid="close-thread-drawer" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+          <button onClick={onClose} aria-label={t('thread.close')} data-testid="close-thread-drawer" className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -120,7 +120,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading && !root ? (
           <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            Đang tải luồng thảo luận...
+            {t('thread.loading')}
           </div>
         ) : (
           root && (
@@ -137,7 +137,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
               </div>
 
               <div className="text-[10px] font-bold uppercase tracking-wider pt-1" style={{ color: 'var(--text-muted)' }}>
-                {replies.length} phản hồi trong luồng
+                {t('thread.replies', { count: replies.length })}
               </div>
 
               <div className="space-y-2.5">
@@ -174,7 +174,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           data-testid="thread-input"
-          placeholder="Trả lời trong luồng..."
+          placeholder={t('thread.replyPh')}
           className="studio-input flex-1 rounded-lg px-3 py-2 text-xs"
         />
         <button type="submit" data-testid="thread-send-btn" className="studio-btn-primary rounded-lg px-3 py-2 cursor-pointer">

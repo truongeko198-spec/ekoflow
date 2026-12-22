@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { TaskItem, User } from '../../types';
 
 export interface TaskGanttViewProps {
@@ -35,6 +36,7 @@ export const TaskGanttView: React.FC<TaskGanttViewProps> = ({
   onOpenTask,
   onUpdateTaskDates,
 }) => {
+  const { t } = useTranslation('tasks');
   const [zoom, setZoom] = useState<ZoomMode>('day');
   const [offsetDays, setOffsetDays] = useState(0);
   const [dragState, setDragState] = useState<{
@@ -148,9 +150,9 @@ export const TaskGanttView: React.FC<TaskGanttViewProps> = ({
         <div className="flex items-center gap-1 rounded-lg p-0.5 bg-[var(--bg-subtle)]">
           {(
             [
-              ['day', 'Ngày'],
-              ['week', 'Tuần'],
-              ['month', 'Tháng'],
+              ['day', t('ganttView.zoom.day')],
+              ['week', t('ganttView.zoom.week')],
+              ['month', t('ganttView.zoom.month')],
             ] as const
           ).map(([z, lbl]) => (
             <button
@@ -181,7 +183,7 @@ export const TaskGanttView: React.FC<TaskGanttViewProps> = ({
             className="px-2.5 py-1 rounded-lg border font-semibold hover:bg-[var(--bg-hover)] cursor-pointer"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            Hôm nay
+            {t('ganttView.today')}
           </button>
           <button
             type="button"
@@ -199,7 +201,7 @@ export const TaskGanttView: React.FC<TaskGanttViewProps> = ({
           {/* Left Sticky Task Column */}
           <div className="w-[240px] shrink-0 sticky left-0 z-20 border-r" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
             <div className="h-9 px-3 flex items-center text-[11px] font-bold border-b" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-sidebar)' }}>
-              Công việc ({rowBars.length})
+              {t('ganttView.tasks', { count: rowBars.length })}
             </div>
             {rowBars.map(({ task, start, due }) => {
               const owner = getUser(task.assignee_ids?.[0] || task.assignee_id);
@@ -333,7 +335,7 @@ export const TaskGanttView: React.FC<TaskGanttViewProps> = ({
                         if (!dragState) onOpenTask(task.id);
                       }}
                       style={{ left: leftPx, width: widthPx, background: barColor }}
-                      title={`${task.title} (${start} → ${due}) · Kéo để đổi ngày`}
+                      title={t('ganttView.barTitle', { title: task.title, start, due })}
                       className="absolute h-6 rounded-md text-white text-[10px] font-bold flex items-center justify-between px-1.5 shadow-sm select-none cursor-grab active:cursor-grabbing z-20"
                     >
                       {canWrite && (
@@ -343,7 +345,7 @@ export const TaskGanttView: React.FC<TaskGanttViewProps> = ({
                             setDragState({ task, mode: 'start', originX: e.clientX, origStart: start, origDue: due, deltaDays: 0 });
                           }}
                           className="w-1.5 h-4 rounded-sm bg-white/40 hover:bg-white cursor-ew-resize shrink-0"
-                          title="Kéo đổi ngày bắt đầu"
+                          title={t('ganttView.dragStart')}
                         />
                       )}
                       <span className="truncate px-1">{task.title}</span>
@@ -354,7 +356,7 @@ export const TaskGanttView: React.FC<TaskGanttViewProps> = ({
                             setDragState({ task, mode: 'end', originX: e.clientX, origStart: start, origDue: due, deltaDays: 0 });
                           }}
                           className="w-1.5 h-4 rounded-sm bg-white/40 hover:bg-white cursor-ew-resize shrink-0"
-                          title="Kéo đổi ngày đến hạn"
+                          title={t('ganttView.dragDue')}
                         />
                       )}
                     </div>

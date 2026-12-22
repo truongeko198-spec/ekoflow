@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, RotateCw, Undo2, Save, PenTool, Square, ArrowUpRight, Type } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { uploadToCloudChunked, withAuthUrl } from '../api';
 import type { CloudFile } from '../types';
 
@@ -14,6 +15,7 @@ type DrawTool = 'pen' | 'rect' | 'arrow' | 'text';
 const PALETTE = ['#0052FF', '#DC2626', '#0E9F6E', '#F59E0B', '#FFFFFF'];
 
 export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdit, onClose, onSaved }) => {
+  const { t } = useTranslation('common');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [tool, setTool] = useState<DrawTool>('pen');
   const [color, setColor] = useState('#DC2626');
@@ -173,7 +175,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
       await uploadToCloudChunked(editedFile, {
         file_id: file.id,
         folder_id: file.folder_id,
-        change_note: `Chỉnh sửa ảnh (v${file.current_version_num + 1})`,
+        change_note: t('imageEditor.note', { version: file.current_version_num + 1 }),
       });
       onSaved();
       onClose();
@@ -198,10 +200,10 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
 
           <div className="flex flex-wrap items-center gap-1.5">
             {([
-              ['pen', 'Vẽ', PenTool],
-              ['rect', 'Khung', Square],
-              ['arrow', 'Mũi tên', ArrowUpRight],
-              ['text', 'Chữ', Type],
+              ['pen', t('imageEditor.tools.pen'), PenTool],
+              ['rect', t('imageEditor.tools.rect'), Square],
+              ['arrow', t('imageEditor.tools.arrow'), ArrowUpRight],
+              ['text', t('imageEditor.tools.text'), Type],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
@@ -239,9 +241,9 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
               disabled={history.length === 0}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-[var(--bg-hover)] disabled:opacity-40 cursor-pointer"
             >
-              <Undo2 className="w-3.5 h-3.5" /> Hoàn tác
+              <Undo2 className="w-3.5 h-3.5" /> {t('imageEditor.undo')}
             </button>
-            <button onClick={onClose} aria-label="Đóng trình sửa ảnh" className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer">
+            <button onClick={onClose} aria-label={t('imageEditor.close')} className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -267,17 +269,17 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
             className="px-4 py-2 border-b flex items-center gap-2 text-xs bg-[var(--bg-surface-2)]"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <span className="font-semibold text-[var(--accent)]">Ghi chú chữ:</span>
+            <span className="font-semibold text-[var(--accent)]">{t('imageEditor.textNote')}</span>
             <input
               type="text"
               autoFocus
               value={textNoteDraft}
               onChange={(e) => setTextNoteDraft(e.target.value)}
-              placeholder="Nhập nội dung gắn lên ảnh..."
+              placeholder={t('imageEditor.textPh')}
               className="studio-input flex-1 rounded-lg px-2.5 py-1 text-xs"
             />
             <button type="submit" className="studio-btn-primary px-3 py-1 rounded-lg font-semibold cursor-pointer">
-              Gắn lên ảnh
+              {t('imageEditor.place')}
             </button>
             <button
               type="button"
@@ -288,7 +290,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
               className="px-2.5 py-1 rounded-lg border font-semibold cursor-pointer"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
-              Hủy
+              {t('imageEditor.cancel')}
             </button>
           </form>
         )}
@@ -309,7 +311,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
         <div className="px-4 py-3 border-t flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center gap-3 text-xs">
             <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}>
-              Độ sáng (<span className="font-num">{brightness}%</span>)
+              {t('imageEditor.brightness', { value: brightness })}
             </span>
             <input
               type="range"
@@ -329,7 +331,7 @@ export const ImageEditorModal: React.FC<ImageEditorModalProps> = ({ file, canEdi
               className="studio-btn-primary rounded-lg px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
-              {saving ? 'Đang lưu...' : `Lưu bản mới (v${file.current_version_num + 1})`}
+              {saving ? t('imageEditor.saving') : t('imageEditor.save', { version: file.current_version_num + 1 })}
             </button>
           )}
         </div>

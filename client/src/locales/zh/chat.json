@@ -726,5 +726,41 @@
     "otherOrg": "该群组属于其他公司，加入后应用将切换到该公司。",
     "request": "申请加入",
     "join": "加入群组"
+  },
+  "newChat": {
+    "newGroup": "新建群组",
+    "dm": "私信",
+    "close": "关闭",
+    "namePh": "群组名称（例如：Q1 发布团队）",
+    "descPh": "描述群组目标...",
+    "visibility": {
+      "private": "私密",
+      "public": "公开",
+      "guest": "含外部成员"
+    },
+    "pickMembers": "选择初始成员（已选 {{count}} 人）",
+    "creating": "正在创建群组...",
+    "create": "创建群组"
+  },
+  "thread": {
+    "readFailed": "无法更新话题的已读状态",
+    "loadFailed": "无法加载话题",
+    "sendFailed": "无法在话题中发送回复",
+    "title": "话题",
+    "close": "关闭话题",
+    "loading": "正在加载话题...",
+    "replies": "{{count}} 条回复",
+    "replyPh": "在话题中回复..."
+  },
+  "plusMenu": {
+    "media": "图片和视频",
+    "files": "本地文件",
+    "folder": "本地文件夹",
+    "event": "日程",
+    "contact": "联系人名片",
+    "task": "任务",
+    "translateOn": "输入时翻译（已开启）",
+    "translate": "输入时翻译",
+    "apps": "快捷应用"
   }
 }

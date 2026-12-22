@@ -422,5 +422,17 @@
     "cancel": "取消",
     "creating": "正在创建...",
     "create": "创建"
+  },
+  "ganttView": {
+    "zoom": {
+      "day": "日",
+      "week": "周",
+      "month": "月"
+    },
+    "today": "今天",
+    "tasks": "任务（{{count}}）",
+    "barTitle": "{{title}}（{{start}} → {{due}}）· 拖动以更改日期",
+    "dragStart": "拖动以更改开始日期",
+    "dragDue": "拖动以更改截止日期"
   }
 }

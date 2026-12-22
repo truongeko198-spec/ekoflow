@@ -422,5 +422,17 @@
     "cancel": "Cancel",
     "creating": "Creating...",
     "create": "Create"
+  },
+  "ganttView": {
+    "zoom": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "today": "Today",
+    "tasks": "Tasks ({{count}})",
+    "barTitle": "{{title}} ({{start}} → {{due}}) · Drag to reschedule",
+    "dragStart": "Drag to change start date",
+    "dragDue": "Drag to change due date"
   }
 }

@@ -279,7 +279,18 @@
     "selectPlaceholder": "请选择...",
     "selectUserPlaceholder": "选择成员...",
     "submitBtn": "提交到多维表格",
-    "actorLabel": "公开表单"
+    "actorLabel": "公开表单",
+    "loadFailed": "无法加载表单",
+    "submitFailed": "提交表单失败",
+    "badge": "EkoBase · 公开表单",
+    "loading": "正在加载表单...",
+    "thanksTitle": "已收到回复",
+    "thanksBody": "感谢你填写 {{title}}。",
+    "again": "再提交一份",
+    "choose": "请选择...",
+    "yes": "是 / 同意",
+    "submitting": "正在提交...",
+    "submit": "提交表单"
   },
   "drawer": {
     "defaultTitle": "记录详情",
@@ -373,5 +384,26 @@
       "clear": "清除签名",
       "save": "保存签名"
     }
+  },
+  "dashboard": {
+    "title": "数据分析 · {{table}}",
+    "groupBy": "分组：",
+    "metric": "指标：",
+    "countRecords": "记录数",
+    "refreshTitle": "刷新数据",
+    "refresh": "刷新",
+    "totalRecords": "记录总数",
+    "totalOf": "{{name}} 合计",
+    "totalEntries": "记录总数",
+    "average": "每条记录平均值",
+    "groups": "分组数",
+    "distribution": "按 {{name}} 分布",
+    "group": "分组",
+    "empty": "暂无可统计的记录。",
+    "rowStat": "{{value}}（{{count}} 行 · {{pct}}%）",
+    "summaryTitle": "汇总明细表",
+    "rows": "行数",
+    "totalValue": "总值",
+    "noData": "暂无数据"
   }
 }

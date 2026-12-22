@@ -190,5 +190,76 @@
       "slash": "/ (gõ ở đầu dòng)"
     },
     "title": "Phím tắt EkoFlow"
+  },
+  "entityLinks": {
+    "types": {
+      "task": "Công việc",
+      "approval": "Phê duyệt",
+      "doc": "Tài liệu",
+      "base_record": "EkoBase",
+      "event": "Lịch họp",
+      "sheet": "Trang tính",
+      "file": "EkoDrive"
+    },
+    "linkLabel": "Liên kết {{type}}",
+    "title": "Liên kết đa phân hệ ({{count}})",
+    "close": "Đóng",
+    "attach": "Gắn liên kết",
+    "searchPh": "Tìm việc, tài liệu, phê duyệt, EkoBase, lịch...",
+    "noMatch": "Không tìm thấy mục phù hợp.",
+    "loading": "Đang tải liên kết...",
+    "empty": "Chưa gắn liên kết chéo sang phân hệ khác.",
+    "remove": "Gỡ liên kết"
+  },
+  "fileEditor": {
+    "defaultNote": "Cập nhật nội dung",
+    "versionNote": "Cập nhật v{{version}}",
+    "loadFailed": "Không tải được nội dung tệp",
+    "invalidJson": "JSON không hợp lệ: {{message}}",
+    "editNote": "Chỉnh sửa tệp",
+    "saveFailed": "Lưu thất bại",
+    "editing": "Đang sửa v{{version}}",
+    "edit": "Sửa",
+    "preview": "Xem trước",
+    "close": "Đóng trình sửa",
+    "loading": "Đang tải nội dung tệp...",
+    "notePh": "Ghi chú thay đổi cho phiên bản mới...",
+    "saving": "Đang lưu...",
+    "save": "Lưu bản v{{version}}",
+    "viewOnly": "Vai trò của bạn chỉ có quyền xem"
+  },
+  "imageEditor": {
+    "note": "Chỉnh sửa ảnh (v{{version}})",
+    "tools": {
+      "pen": "Vẽ",
+      "rect": "Khung",
+      "arrow": "Mũi tên",
+      "text": "Chữ"
+    },
+    "undo": "Hoàn tác",
+    "close": "Đóng trình sửa ảnh",
+    "textNote": "Ghi chú chữ:",
+    "textPh": "Nhập nội dung gắn lên ảnh...",
+    "place": "Gắn lên ảnh",
+    "cancel": "Hủy",
+    "brightness": "Độ sáng ({{value}}%)",
+    "saving": "Đang lưu...",
+    "save": "Lưu bản mới (v{{version}})"
+  },
+  "favorites": {
+    "types": {
+      "all": "Tất cả",
+      "message": "Tin nhắn",
+      "email": "Email",
+      "doc": "Tài liệu",
+      "file": "Tệp"
+    },
+    "title": "Mục đã lưu và yêu thích",
+    "searchPh": "Tìm trong mục đã lưu...",
+    "loading": "Đang tải mục đã lưu...",
+    "empty": "Chưa có mục nào được lưu",
+    "emptyHint": "Bấm biểu tượng đánh dấu trên tin nhắn chat hoặc email để lưu nhanh vào đây.",
+    "open": "Mở nguồn",
+    "remove": "Xóa khỏi mục đã lưu"
   }
 }

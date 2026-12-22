@@ -181,15 +181,42 @@
     "addMenu": {
       "approvalRouting": "Approval & Routing",
       "automation": "Automations",
-      "approver": { "label": "Approver", "desc": "Manager / Executive approval" },
-      "handler": { "label": "Handler", "desc": "Finance / Admin execution" },
-      "conditionRouter": { "label": "Condition Branch", "desc": "Split paths by rules" },
-      "cc": { "label": "CC Notification", "desc": "Notify stakeholders to follow" },
-      "actionChat": { "label": "Send Chat Card", "desc": "Auto-post to EkoChat channel" },
-      "actionTask": { "label": "Create Task (EkoTask)", "desc": "Auto-assign task on submit / approve" },
-      "actionBase": { "label": "Insert Row to EkoBase", "desc": "Auto-save record into database table" },
-      "actionEmail": { "label": "Send Email Notification", "desc": "Auto-send confirmation via EkoMail" },
-      "webhook": { "label": "Trigger External Webhook", "desc": "Push event to external ERP / CRM" }
+      "approver": {
+        "label": "Approver",
+        "desc": "Manager / Executive approval"
+      },
+      "handler": {
+        "label": "Handler",
+        "desc": "Finance / Admin execution"
+      },
+      "conditionRouter": {
+        "label": "Condition Branch",
+        "desc": "Split paths by rules"
+      },
+      "cc": {
+        "label": "CC Notification",
+        "desc": "Notify stakeholders to follow"
+      },
+      "actionChat": {
+        "label": "Send Chat Card",
+        "desc": "Auto-post to EkoChat channel"
+      },
+      "actionTask": {
+        "label": "Create Task (EkoTask)",
+        "desc": "Auto-assign task on submit / approve"
+      },
+      "actionBase": {
+        "label": "Insert Row to EkoBase",
+        "desc": "Auto-save record into database table"
+      },
+      "actionEmail": {
+        "label": "Send Email Notification",
+        "desc": "Auto-send confirmation via EkoMail"
+      },
+      "webhook": {
+        "label": "Trigger External Webhook",
+        "desc": "Push event to external ERP / CRM"
+      }
     }
   },
   "nodes": {
@@ -338,5 +365,21 @@
       "consecutive": "Auto-merge only consecutive duplicate approver steps",
       "all": "Approve once — Auto-approve all subsequent steps for the same approver"
     }
+  },
+  "list": {
+    "updated": "Workflow updated",
+    "created": "Workflow created",
+    "title": "Approval workflows",
+    "create": "New workflow",
+    "on": "On",
+    "off": "Paused",
+    "defaultGroup": "Finance",
+    "branches": "{{count}} condition branches",
+    "defaultDescription": "Internal approval workflow",
+    "design": "Design flow",
+    "delete": "Delete workflow",
+    "deleteTitle": "Delete approval workflow",
+    "deleteBody": "Delete workflow “{{name}}”? Existing requests keep their approval history.",
+    "deleted": "Workflow deleted"
   }
 }
