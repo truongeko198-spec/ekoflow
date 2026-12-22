@@ -181,8 +181,8 @@ async function run() {
 
       // Cross-block Range request bytes=0-65550 (crosses 64KB boundary!)
       const rangeRes = await fetch(
-        `${BASE}/api/huddles/recordings/${recId}/stream?token=${encodeURIComponent(admin.token)}`,
-        { headers: { Range: 'bytes=0-65550' } },
+        `${BASE}/api/huddles/recordings/${recId}/stream`,
+        { headers: { Range: 'bytes=0-65550', Authorization: `Bearer ${admin.token}` } },
       );
       assert.equal(rangeRes.status, 206);
       assert.equal(rangeRes.headers.get('accept-ranges'), 'bytes');

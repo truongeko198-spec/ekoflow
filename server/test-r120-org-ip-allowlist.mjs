@@ -65,9 +65,9 @@ async function login(email) {
 
 async function socketCloseCode(token, viaHello) {
   const { WebSocket } = await import('ws');
-  const url = `ws://127.0.0.1:${TEST_PORT}/ws${viaHello ? '' : `?token=${encodeURIComponent(token)}`}`;
+  const url = `ws://127.0.0.1:${TEST_PORT}/ws`;
   return new Promise((resolve) => {
-    const ws = new WebSocket(url);
+    const ws = new WebSocket(url, viaHello ? undefined : { headers: { Authorization: `Bearer ${token}` } });
     const timer = setTimeout(() => {
       ws.terminate();
       resolve('open');

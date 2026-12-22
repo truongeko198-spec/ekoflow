@@ -74,7 +74,12 @@ async function run() {
     const upUnauth = await fetch(`${BASE}/uploads/sample-koc-poster.svg`);
     assert.equal(upUnauth.status, 401);
 
-    const upBearer = await fetch(`${BASE}/uploads/sample-koc-poster.svg?token=${encodeURIComponent(adminToken)}`);
+    const upQueryToken = await fetch(`${BASE}/uploads/sample-koc-poster.svg?token=${encodeURIComponent(adminToken)}`);
+    assert.equal(upQueryToken.status, 401, 'a session token in the URL is not accepted');
+
+    const upBearer = await fetch(`${BASE}/uploads/sample-koc-poster.svg`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
     assert.equal(upBearer.status, 200);
 
     const upCookie = await fetch(`${BASE}/uploads/sample-koc-poster.svg`, {
@@ -97,7 +102,7 @@ async function run() {
     });
 
     await new Promise((resolve, reject) => {
-      const authWs = new WebSocket(`${WS_URL}?token=${encodeURIComponent(adminToken)}`);
+      const authWs = new WebSocket(`${WS_URL}`, { headers: { Authorization: `Bearer ${adminToken}` } });
       const timer = setTimeout(() => reject(new Error('Authenticated WS failed to stay open')), 3000);
       authWs.on('open', () => {
         setTimeout(() => {

@@ -74,7 +74,7 @@ async function login(email) {
 function connectWs(token) {
   return new Promise((resolve, reject) => {
     const events = [];
-    const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`${WS_URL}`, { headers: { Authorization: `Bearer ${token}` } });
     ws.on('open', () => resolve({ ws, events }));
     ws.on('message', (buf) => {
       try {

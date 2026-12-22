@@ -62,7 +62,7 @@ function makeClient(token = null, extraHeaders = {}) {
 
 function connectWs(token) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`${WS_BASE}/ws`, { headers: { Authorization: `Bearer ${token}` } });
     const inbox = [];
     const waiters = [];
     ws.on('message', (raw) => {

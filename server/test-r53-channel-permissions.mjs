@@ -87,7 +87,7 @@ async function run() {
 
   function wsCollect(token) {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws?token=${encodeURIComponent(token)}`);
+      const ws = new WebSocket(`ws://127.0.0.1:${TEST_PORT}/ws`, { headers: { Authorization: `Bearer ${token}` } });
       const events = [];
       ws.on('message', (raw) => {
         try { events.push(JSON.parse(raw.toString())); } catch {}

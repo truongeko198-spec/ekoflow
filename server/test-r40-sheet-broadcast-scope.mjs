@@ -83,7 +83,7 @@ function stopProc(proc) {
 
 function connectWs(base, token) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`${base}/ws?token=${encodeURIComponent(token)}`);
+    const ws = new WebSocket(`${base}/ws`, { headers: { Authorization: `Bearer ${token}` } });
     const msgs = [];
     ws.on('message', (raw) => {
       try { msgs.push(JSON.parse(raw.toString())); } catch {}

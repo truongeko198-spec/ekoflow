@@ -9267,12 +9267,7 @@ function buildUserIcsPayload(orgId, viewerUserId, onlyPersonal = false) {
 }
 
 app.get('/api/calendar/export.ics', (req, res) => {
-  const cookies = parseCookies(req.headers.cookie || '');
-  const authHeader = req.headers.authorization || '';
-  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const rawToken = bearer || String(req.query.token || '').trim() || cookies.ekoflow_session || '';
-  const validated = rawToken ? validateSessionToken(db, rawToken) : null;
-  const authedUser = validated?.user || null;
+  const authedUser = req.user || null;
   if (!authedUser) return res.status(401).json({ error: 'Chưa xác thực tải lịch (.ics)' });
 
   const orgId = authedUser.active_org_id || 'org-ekotech';

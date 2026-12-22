@@ -90,9 +90,9 @@ function startMockCloudflareTurn() {
   });
 }
 
-function connectWs(wsUrl) {
+function connectWs(wsUrl, token) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(wsUrl);
+    const ws = new WebSocket(wsUrl, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
     const inbox = [];
     const waiters = [];
     ws.on('message', (raw) => {
@@ -409,13 +409,13 @@ async function run() {
       // Also check WebSocket rtc:join 6th socket gets rtc:room-full with CALL_ROOM_FULL
       const sockets = [];
       try {
-        const wsHost = await connectWs(`${WS_BASE}/ws?token=${encodeURIComponent(admin.getToken())}`);
+        const wsHost = await connectWs(`${WS_BASE}/ws`, admin.getToken());
         sockets.push(wsHost);
         wsHost.send('rtc:join', { huddleId: hid });
         await wsHost.waitFor((m) => m.type === 'rtc:peers');
 
         for (let i = 0; i < 4; i++) {
-          const s = await connectWs(`${WS_BASE}/ws?token=${encodeURIComponent(peerClients[i].getToken())}`);
+          const s = await connectWs(`${WS_BASE}/ws`, peerClients[i].getToken());
           sockets.push(s);
           s.send('rtc:join', { huddleId: hid });
           await s.waitFor((m) => m.type === 'rtc:peers');
@@ -428,7 +428,7 @@ async function run() {
         curParts.push(p5Me.data.user.id);
         db.prepare('UPDATE huddles SET participants_json = ? WHERE id = ?').run(JSON.stringify(curParts), hid);
 
-        const ws6 = await connectWs(`${WS_BASE}/ws?token=${encodeURIComponent(peerClients[4].getToken())}`);
+        const ws6 = await connectWs(`${WS_BASE}/ws`, peerClients[4].getToken());
         sockets.push(ws6);
         ws6.send('rtc:join', { huddleId: hid });
         const fullMsg = await ws6.waitFor((m) => m.type === 'rtc:room-full');

@@ -308,6 +308,10 @@ export function validateSessionToken(db, token) {
   if (!token || typeof token !== 'string') return null;
   const hashed = hashSessionToken(token);
   const sess = db.prepare('SELECT * FROM sessions WHERE token = ? OR token = ? LIMIT 1').get(hashed, token);
+  return validateSessionRow(db, sess);
+}
+
+function validateSessionRow(db, sess) {
   if (!sess || new Date(sess.expires_at).getTime() <= Date.now()) return null;
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(sess.user_id);
   if (!user || !user.active) return null;
@@ -344,55 +348,128 @@ export function validateSessionToken(db, token) {
   };
 }
 
-const QUERY_TOKEN_PATHS = [
+// Read-only resources that <img>, <video>, <a href> and window.open load without headers.
+const MEDIA_TICKET_PATHS = [
   /^\/uploads\/[^/]+$/,
   /^\/api\/cloud\/files\/[^/]+\/(content|raw)$/,
   /^\/api\/mesh\/manifests\/[^/]+\/reconstruct$/,
   /^\/api\/huddles\/recordings\/[^/]+\/stream$/,
+  /^\/api\/sheets\/[^/]+\/export-xlsx$/,
   /^\/api\/calendar\/export\.ics$/,
   /^\/api\/admin\/audit-logs\/export$/,
-  /^\/api\/admin\/vault\/backups\/[^/]+\/download$/,
 ];
 
-export function isQueryTokenAllowed(req) {
+export const MEDIA_TICKET_TTL_MS = 15 * 60 * 1000;
+
+export function isMediaTicketRequest(req) {
   const method = String(req?.method || 'GET').toUpperCase();
   if (method !== 'GET' && method !== 'HEAD') return false;
   const p = String(req?.originalUrl || req?.url || '').split('?')[0];
-  return QUERY_TOKEN_PATHS.some((re) => re.test(p));
+  return MEDIA_TICKET_PATHS.some((re) => re.test(p));
+}
+
+// Already-shipped bundled clients (Tauri, Capacitor) still send ?token= on media URLs.
+// Off by default; operators with such builds can opt in until users update.
+function legacyQueryTokenEnabled() {
+  return process.env.EKOFLOW_LEGACY_MEDIA_QUERY_TOKEN === '1';
+}
+
+const mediaTicketTableReady = new WeakSet();
+function ensureMediaTicketTable(db) {
+  if (mediaTicketTableReady.has(db)) return;
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS media_tickets (
+      ticket_hash TEXT PRIMARY KEY,
+      session_token TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      org_id TEXT,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_media_tickets_expires ON media_tickets(expires_at);
+  `);
+  mediaTicketTableReady.add(db);
+}
+
+function hashMediaTicket(ticket) {
+  return crypto.createHash('sha256').update(`media:${ticket}`).digest('hex');
+}
+
+export function issueMediaTicket(db, req) {
+  if (!req?.user || !req?.session?.token || req.authVia === 'media_ticket') return null;
+  ensureMediaTicketTable(db);
+  const now = Date.now();
+  db.prepare('DELETE FROM media_tickets WHERE expires_at <= ?').run(now);
+  const ticket = `mt_${crypto.randomBytes(24).toString('base64url')}`;
+  const sessionExpiry = new Date(req.session.expires_at).getTime();
+  const expiresAt = Math.min(now + MEDIA_TICKET_TTL_MS, Number.isFinite(sessionExpiry) ? sessionExpiry : now);
+  db.prepare(
+    'INSERT INTO media_tickets (ticket_hash, session_token, user_id, org_id, expires_at) VALUES (?,?,?,?,?)',
+  ).run(hashMediaTicket(ticket), req.session.token, req.user.id, req.user.active_org_id || null, expiresAt);
+  return { ticket, expires_at: new Date(expiresAt).toISOString(), expires_in: Math.max(0, Math.floor((expiresAt - now) / 1000)) };
+}
+
+export function resolveMediaTicket(db, ticket) {
+  if (!ticket || typeof ticket !== 'string' || !ticket.startsWith('mt_') || ticket.length > 80) return null;
+  ensureMediaTicketTable(db);
+  const row = db.prepare('SELECT * FROM media_tickets WHERE ticket_hash = ?').get(hashMediaTicket(ticket));
+  if (!row || row.expires_at <= Date.now()) return null;
+  const sess = db.prepare('SELECT * FROM sessions WHERE token = ?').get(row.session_token);
+  const validated = validateSessionRow(db, sess);
+  if (!validated || validated.user.id !== row.user_id) return null;
+  if ((validated.user.active_org_id || null) !== (row.org_id || null)) return null;
+  return validated;
 }
 
 export function attachUser(db) {
   return (req, _res, next) => {
     const authHeader = req.headers.authorization || '';
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
-    // A token in the URL ends up in logs, history and caches, so it is only accepted for
-    // plain GET/HEAD reads of resources that <img>/<a>/<video> tags must load directly.
-    const queryToken =
-      typeof req.query?.token === 'string' && isQueryTokenAllowed(req) ? req.query.token : null;
+    const mediaRequest = isMediaTicketRequest(req);
+    const ticket = mediaRequest && typeof req.query?.ticket === 'string' ? req.query.ticket : null;
+    const legacyQueryToken =
+      mediaRequest && !ticket && legacyQueryTokenEnabled() && typeof req.query?.token === 'string' ? req.query.token : null;
     const cookieToken = parseCookies(req.headers.cookie).ekoflow_session || null;
-    const token = bearer || queryToken || cookieToken;
 
-    req.authToken = token;
+    req.authToken = null;
+    req.authVia = null;
     req.user = null;
     req.userPermissions = [];
     req.session = null;
     req.activeOrgStatus = 'active';
 
-    if (token) {
-      const validated = validateSessionToken(db, token);
+    let validated = null;
+    if (bearer) {
+      validated = validateSessionToken(db, bearer);
       if (validated) {
-        req.user = validated.user;
-        req.userPermissions = validated.permissions;
-        req.session = validated.session;
-        try {
-          const orgRow = db
-            .prepare('SELECT status FROM organizations WHERE id = ?')
-            .get(validated.user.active_org_id || 'org-ekotech');
-          req.activeOrgStatus = orgRow?.status || 'active';
-        } catch {
-          req.activeOrgStatus = 'active';
-        }
+        req.authToken = bearer;
+        req.authVia = 'bearer';
+      }
+    } else if (ticket) {
+      validated = resolveMediaTicket(db, ticket);
+      if (validated) req.authVia = 'media_ticket';
+    } else if (legacyQueryToken || cookieToken) {
+      const token = legacyQueryToken || cookieToken;
+      validated = validateSessionToken(db, token);
+      if (validated) {
+        req.authToken = token;
+        req.authVia = legacyQueryToken ? 'query_token' : 'cookie';
+      }
+    }
 
+    if (validated) {
+      req.user = validated.user;
+      req.userPermissions = validated.permissions;
+      req.session = validated.session;
+      try {
+        const orgRow = db
+          .prepare('SELECT status FROM organizations WHERE id = ?')
+          .get(validated.user.active_org_id || 'org-ekotech');
+        req.activeOrgStatus = orgRow?.status || 'active';
+      } catch {
+        req.activeOrgStatus = 'active';
+      }
+
+      if (req.authVia !== 'media_ticket') {
         const lastMs = validated.session.last_active_at ? new Date(validated.session.last_active_at).getTime() : 0;
         if (Date.now() - lastMs > 60 * 1000) {
           try {

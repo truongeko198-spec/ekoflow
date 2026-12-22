@@ -403,14 +403,11 @@ function leaveAllCollabRooms(socket) {
   }
 }
 
+// Browsers authenticate with the session cookie or a 'hello' frame; native clients may send a
+// Bearer header. A token in the URL query is ignored so it never reaches proxy logs.
 function extractWsToken(req) {
-  try {
-    const url = new URL(req?.url || '/ws', 'http://localhost');
-    const qToken = url.searchParams.get('token');
-    if (qToken) return qToken;
-  } catch {
-    // ignore URL parse error
-  }
+  const authHeader = String(req?.headers?.authorization || '');
+  if (authHeader.startsWith('Bearer ')) return authHeader.slice(7).trim() || null;
   const cookies = parseCookies(req?.headers?.cookie || '');
   return cookies.ekoflow_session || null;
 }
@@ -676,6 +673,8 @@ export function attachWebSocket(server, deps = {}) {
               return;
             }
             if (validated) {
+              // The cookie may belong to another saved account; the hello token wins.
+              if (socket.userId && socket.userId !== validated.user.id) presenceLeave(socket);
               socket.authenticated = true;
               socket.user = validated.user;
               socket.userId = validated.user.id;

@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, apiUrl, getAuthToken, getSavedAccounts, getServerBaseUrl, setAuthToken, upsertSavedAccount, wsUrl } from '../api';
+import {
+  api,
+  apiUrl,
+  getAuthToken,
+  getSavedAccounts,
+  getServerBaseUrl,
+  clearMediaTicket,
+  ensureMediaTicket,
+  onMediaTicketChange,
+  setAuthToken,
+  upsertSavedAccount,
+  wsUrl,
+} from '../api';
 import i18n, { setAppLocale, type AppLocale } from '../i18n';
 
 // "Typing" indicator: a peer stays listed this long after their last typing:start, and we
@@ -82,6 +94,8 @@ export function useWorkspace() {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState<boolean>(() => Boolean(getAuthToken()));
   const [error, setError] = useState<string | null>(null);
+  const [mediaTicketRev, setMediaTicketRev] = useState(0);
+  useEffect(() => onMediaTicketChange(() => setMediaTicketRev((n) => n + 1)), []);
   const [theme, setTheme] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem('ekoflow-v2-theme') as ThemeMode | null;
     return saved === 'dark' ? 'dark' : 'light';
@@ -553,7 +567,7 @@ export function useWorkspace() {
       }
     }
     try {
-      const data = await api.bootstrap();
+      const [data] = await Promise.all([api.bootstrap(), ensureMediaTicket()]);
       if (data?.security?.two_factor_pending) {
         setCurrentUser(data.auth?.user || null);
         setTwoFactorPending(true);
@@ -655,8 +669,7 @@ export function useWorkspace() {
     let reconnectTimer: number | undefined;
 
     function connect() {
-      const token = getAuthToken();
-      const ws = new WebSocket(wsUrl(`/ws${token ? `?token=${encodeURIComponent(token)}` : ''}`));
+      const ws = new WebSocket(wsUrl('/ws'));
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -1220,6 +1233,7 @@ export function useWorkspace() {
   const switchOrganization = useCallback(
     async (orgId: string) => {
       const res = await api.switchOrg(orgId);
+      clearMediaTicket();
       setOrganization(res.organization);
       setOrganizations(res.organizations || []);
       await refreshBootstrap();
@@ -1526,6 +1540,7 @@ export function useWorkspace() {
 
   return {
     loading,
+    mediaTicketRev,
     authenticated,
     twoFactorPending,
     twoFactorRequired,
