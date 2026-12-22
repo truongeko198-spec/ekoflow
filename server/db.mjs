@@ -10,6 +10,7 @@ import { evaluateWorkflowGraph, compileLegacyStepsToGraph } from './utils/workfl
 import { FREE_STORAGE_QUOTA_BYTES, getPlanStorageQuotaBytes } from './utils/planConfig.mjs';
 import { filterVisibleTasks } from './utils/taskAccess.mjs';
 import { baseAccessLevel } from './utils/baseAccess.mjs';
+import { installSqlTiming } from './utils/runtimeMetrics.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_ROOT = process.env.EKOFLOW_DATA_ROOT
@@ -25,6 +26,7 @@ export const DB_PATH = process.env.EKOFLOW_DB_PATH
   ? path.resolve(process.env.EKOFLOW_DB_PATH)
   : path.join(DATA_DIR, 'ekoflow-v2.db');
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+installSqlTiming();
 export const db = new DatabaseSync(DB_PATH);
 
 db.exec(`
