@@ -145,7 +145,10 @@
       "title": "审计日志 ({{count}})",
       "filterPlaceholder": "筛选操作 / 详情...",
       "exportCsvBtn": "CSV",
-      "downloadAllBtn": "下载全部"
+      "downloadAllBtn": "下载全部",
+      "loadMore": "加载更多",
+      "loading": "加载中...",
+      "loadError": "无法加载审计日志，请稍后重试。"
     },
     "messageWindows": {
       "recallTitle": "撤回和删除消息的时限",

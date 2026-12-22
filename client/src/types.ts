@@ -192,6 +192,7 @@ export interface AdminConsolePayload {
   activeSessions: AdminSessionItem[];
   activitySeries: ActivityDayPoint[];
   auditLogs: AuditLogItem[];
+  auditLogsNextCursor?: string | null;
   cloudStats: CloudStats;
 }
 

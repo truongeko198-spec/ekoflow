@@ -3,6 +3,7 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { canAccessChannel, parseJson, searchFtsIds } from '../db.mjs';
 import { csvRow } from '../utils/csvExport.mjs';
+import { pageAuditLogs } from '../utils/auditPaging.mjs';
 import { getUserOrgId, hasPermission, requireAuth, requirePermission, writeAudit } from '../auth.mjs';
 import { docAccessLevel } from './knowledgePro.mjs';
 import { decryptSecret, encryptSecret, secretAad } from '../cryptoVault.mjs';
@@ -266,35 +267,34 @@ export function createPlatformEnterpriseRouter({ db }) {
   });
 
   // ---------- Admin filtered audit logs & CSV export ----------
-  function queryAuditLogs(req) {
-    const orgId = getUserOrgId(req);
-    const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 100));
-    const q = String(req.query.q || '').trim().toLowerCase();
-    const actionFilter = String(req.query.action || '').trim().toLowerCase();
-    let rows = db
-      .prepare('SELECT * FROM audit_logs WHERE org_id = ? ORDER BY created_at DESC LIMIT ?')
-      .all(orgId, limit * 2)
-      .map((r) => ({ ...r, detail: parseJson(r.detail_json, {}) }));
-    if (actionFilter) {
-      rows = rows.filter((r) => String(r.action || '').toLowerCase().includes(actionFilter));
-    }
-    if (q) {
-      rows = rows.filter(
-        (r) =>
-          String(r.action || '').toLowerCase().includes(q) ||
-          String(r.target_type || '').toLowerCase().includes(q) ||
-          JSON.stringify(r.detail || {}).toLowerCase().includes(q),
-      );
-    }
-    return rows.slice(0, limit);
+  const AUDIT_EXPORT_MAX_ROWS = 50000;
+
+  function auditPageOpts(req, maxLimit) {
+    return { limit: req.query.limit, before: req.query.before, q: req.query.q, action: req.query.action, maxLimit };
   }
 
   router.get('/admin/audit-logs', admin, (req, res) => {
-    res.json(queryAuditLogs(req));
+    const page = pageAuditLogs(db, getUserOrgId(req), auditPageOpts(req, 500));
+    if (page.next_cursor) res.setHeader('X-Next-Cursor', page.next_cursor);
+    res.json(page.items);
+  });
+
+  router.get('/admin/audit-logs/page', requireAuth, (req, res) => {
+    if (!hasPermission(db, req.user, '*') && !hasPermission(db, req.user, 'audit:read')) {
+      return res.status(403).json({ error: 'Cần quyền Manager hoặc Admin để xem nhật ký kiểm toán' });
+    }
+    res.json(pageAuditLogs(db, getUserOrgId(req), auditPageOpts(req, 200)));
   });
 
   router.get('/admin/audit-logs/export', admin, (req, res) => {
-    const rows = queryAuditLogs(req);
+    const orgId = getUserOrgId(req);
+    const rows = [];
+    let before = null;
+    do {
+      const page = pageAuditLogs(db, orgId, { limit: 500, before, q: req.query.q, action: req.query.action, maxLimit: 500 });
+      rows.push(...page.items);
+      before = page.next_cursor;
+    } while (before && rows.length < AUDIT_EXPORT_MAX_ROWS);
     const users = new Map(db.prepare('SELECT id, name FROM users').all().map((u) => [u.id, u.name]));
     const lines = [csvRow(['Time', 'Actor', 'Action', 'TargetType', 'TargetId', 'Detail'])];
     for (const r of rows) {

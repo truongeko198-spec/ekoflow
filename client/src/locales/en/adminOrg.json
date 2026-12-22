@@ -145,7 +145,10 @@
       "title": "Audit Log ({{count}})",
       "filterPlaceholder": "Filter action / detail...",
       "exportCsvBtn": "CSV",
-      "downloadAllBtn": "Download all"
+      "downloadAllBtn": "Download all",
+      "loadMore": "Load more",
+      "loading": "Loading...",
+      "loadError": "Could not load the audit log. Try again later."
     },
     "messageWindows": {
       "recallTitle": "Time limit to recall or delete a message",
