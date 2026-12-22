@@ -107,7 +107,10 @@
     "outboxSendingAt": "Queued at {{time}} · {{snippet}}",
     "snoozedUntil": "Snoozed until {{date}} {{time}} · {{snippet}}",
     "scheduledAt": "Scheduled for {{date}} {{time}} · {{snippet}}",
-    "noContent": "(No content)"
+    "noContent": "(No content)",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more...",
+    "loadMoreFailed": "Could not load more emails"
   },
   "bulk": {
     "selectedCount": "{{count}} selected",

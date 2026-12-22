@@ -2344,6 +2344,7 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_emails_org_owner_created ON emails(org_id, owner_user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_emails_org_owner_folder_sort ON emails(org_id, owner_user_id, folder, is_pinned DESC, created_at DESC, id DESC);
   CREATE INDEX IF NOT EXISTS idx_emails_snoozed ON emails(snoozed_until);
   CREATE INDEX IF NOT EXISTS idx_emails_send_after ON emails(folder, send_after);
   CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read);
