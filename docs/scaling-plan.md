@@ -28,6 +28,7 @@ Chi phí: giữ nguyên một VPS.
 1. Theo dõi: xuất số liệu độ trễ vòng sự kiện, thời gian truy vấn chậm, số kết nối WebSocket, dung lượng đĩa ra `/api/health/ready` (chỉ cho quản trị nền tảng) và cảnh báo qua `monitor-host.sh`.
    - Đã xong: `/api/health/ready` có mục `runtime` cho quản trị nền tảng; `monitor-host.sh` đọc bằng `EKOFLOW_MONITOR_TOKEN` và cảnh báo theo ngưỡng.
 2. Danh sách lớn luôn phân trang: tin nhắn, việc đã xong, phê duyệt và EkoDrive đã phân trang; tiếp tục với nhật ký kiểm toán, thư và EkoBase.
+   - Đã xong: nhật ký kiểm toán phân trang theo con trỏ (`created_at`, `id`) qua `/api/admin/audit-logs/page`, trang quản trị có nút Xem thêm, tải CSV lấy đủ toàn bộ; thư và bản ghi EkoBase còn lọc, đếm và tính công thức trên toàn bộ dữ liệu nên cần chuyển lọc xuống SQL trước khi phân trang.
 3. Chạy `PRAGMA optimize` định kỳ và rà chỉ mục cho các truy vấn chậm nhất mỗi tháng.
    - Đã xong: chạy `PRAGMA optimize=0x10002` khi khởi động và `PRAGMA optimize` mỗi 6 giờ; danh sách truy vấn chậm xem trong `runtime.slow_queries`.
 4. Sao lưu: bản chụp SQLite bằng `VACUUM INTO` mỗi giờ, đẩy lên lưu trữ đối tượng giá rẻ (Cloudflare R2 hoặc Backblaze B2) kèm thư mục khối EkoDrive.

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { createSendRateLimiter } from './middleware/rateLimit.mjs';
+import { pageAuditLogs } from './utils/auditPaging.mjs';
 import { startDataRetention } from './utils/dataRetention.mjs';
 import { startOrphanChatFileSweep } from './utils/chatFileSweep.mjs';
 import { runDueChatReminders } from './utils/chatReminders.mjs';
@@ -692,15 +693,9 @@ app.get('/api/admin/overview', requireAuth, (req, res) => {
       permissions: parseJson(ov ? ov.permissions_json : r.permissions_json, []),
     };
   });
-  const auditLogs = db
-    .prepare("SELECT * FROM audit_logs WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC LIMIT 100")
-    .all(orgId)
-    .map((l) => ({
-      ...l,
-      detail: parseJson(l.detail_json, {}),
-    }));
+  const auditPage = pageAuditLogs(db, orgId, { limit: 100, maxLimit: 100 });
   const cloudStats = getCloudStats(db, orgId);
-  res.json({ users, roles, auditLogs, cloudStats });
+  res.json({ users, roles, auditLogs: auditPage.items, auditLogsNextCursor: auditPage.next_cursor, cloudStats });
 });
 
 function isValidRoleKey(roleKey, orgId) {

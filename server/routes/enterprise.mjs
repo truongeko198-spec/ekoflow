@@ -25,6 +25,7 @@ import { DEFAULT_EDIT_WINDOW_MINUTES, DEFAULT_RECALL_WINDOW_MINUTES, normalizeWi
 import { normalizeBlockedExtensions } from '../utils/uploadPolicy.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { getCloudStats } from '../cloud.mjs';
+import { pageAuditLogs } from '../utils/auditPaging.mjs';
 import { disconnectRevokedSessions } from '../ws.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
 
@@ -276,10 +277,8 @@ export function createEnterpriseRouter({ db, broadcast }) {
         last_active_at: s.last_active_at || s.created_at,
       }));
 
-    const auditLogs = db
-      .prepare("SELECT * FROM audit_logs WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC LIMIT 100")
-      .all(orgId)
-      .map((l) => ({ ...l, detail: parseJson(l.detail_json, {}) }));
+    const auditPage = pageAuditLogs(db, orgId, { limit: 100, maxLimit: 100 });
+    const auditLogs = auditPage.items;
 
     const activeUsersCount = users.filter((u) => u.active && u.id !== 'u-ekobot').length;
     const activitySeries = Array.from({ length: 7 }, (_, i) => {
@@ -300,6 +299,7 @@ export function createEnterpriseRouter({ db, broadcast }) {
       activeSessions,
       activitySeries,
       auditLogs,
+      auditLogsNextCursor: auditPage.next_cursor,
       cloudStats: getCloudStats(db, orgId),
     });
   });

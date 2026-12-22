@@ -145,7 +145,10 @@
       "title": "Nhật ký kiểm toán Audit Log ({{count}})",
       "filterPlaceholder": "Lọc action / chi tiết...",
       "exportCsvBtn": "CSV",
-      "downloadAllBtn": "Tải toàn bộ"
+      "downloadAllBtn": "Tải toàn bộ",
+      "loadMore": "Xem thêm",
+      "loading": "Đang tải...",
+      "loadError": "Không tải được nhật ký, thử lại sau."
     },
     "messageWindows": {
       "recallTitle": "Thời hạn thu hồi và xóa tin nhắn",

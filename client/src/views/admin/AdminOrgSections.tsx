@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   Check,
   Copy,
-  Download,
   HardDrive,
   KeyRound,
   Link2,
@@ -22,8 +21,8 @@ import { commsExtApi } from '../../api/commsExt';
 import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
 import { AdminDataExportPanel } from './AdminDataExportPanel';
 import { BulkInvitePanel } from './BulkInvitePanel';
-import { csvRow } from '../../utils/csv';
 import { IpAllowlistPanel } from './IpAllowlistPanel';
+import { AuditLogPanel } from './AuditLogPanel';
 import { UploadPolicyPanel } from './UploadPolicyPanel';
 import { MemberHandoverModal, type HandoverFollowUp } from './MemberHandoverModal';
 import { SUPPORTED_LOCALES, type AppLocale } from '../../i18n';
@@ -113,7 +112,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
   const [newGroupDesc, setNewGroupDesc] = useState('');
 
   // Security & Audit
-  const [auditQuery, setAuditQuery] = useState('');
 
   // Custom RBAC role creation
   const [newRoleKey, setNewRoleKey] = useState('');
@@ -1262,26 +1260,6 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
 
   if (section === 'security') {
     const policies = data.organization?.policies || {};
-    const filteredLogs = data.auditLogs.filter((l) => {
-      if (!auditQuery.trim()) return true;
-      const q = auditQuery.toLowerCase();
-      return l.action.toLowerCase().includes(q) || JSON.stringify(l.detail).toLowerCase().includes(q);
-    });
-
-    function exportAuditCsv() {
-      const lines = [csvRow(['Time', 'Actor', 'Action', 'Target', 'Detail'])];
-      for (const l of filteredLogs) {
-        lines.push(csvRow([l.created_at, getUser(l.actor_id)?.name || l.actor_id, l.action, l.target_type, JSON.stringify(l.detail)]));
-      }
-      const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'ekoflow-audit-logs.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
     return (
       <div className="space-y-5">
         <h2 className="text-base font-bold">{t('security.title')}</h2>
@@ -1568,56 +1546,12 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
           </div>
         </div>
 
-        {/* Audit Log */}
-        <div className="rounded-xl border overflow-hidden" style={{ background: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}>
-          <div className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-subtle)' }}>
-            <span className="text-xs font-bold">{t('security.audit.title', { count: filteredLogs.length })}</span>
-            <div className="flex items-center gap-2">
-              <input
-                value={auditQuery}
-                onChange={(e) => setAuditQuery(e.target.value)}
-                placeholder={t('security.audit.filterPlaceholder')}
-                className="studio-input rounded-lg px-2.5 py-1 text-xs w-44"
-              />
-              <button
-                type="button"
-                onClick={exportAuditCsv}
-                className="px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                <Download className="w-3.5 h-3.5" /> {t('security.audit.exportCsvBtn')}
-              </button>
-              {isAdmin && (
-                <a
-                  href={commsExtApi.downloadAdminAuditCsvUrl(auditQuery)}
-                  download="ekoflow-audit-logs.csv"
-                  className="px-2.5 py-1 rounded-lg border text-xs font-semibold flex items-center gap-1 hover:bg-[var(--bg-hover)] cursor-pointer"
-                  style={{ borderColor: 'var(--border-subtle)' }}
-                >
-                  <Download className="w-3.5 h-3.5" /> {t('security.audit.downloadAllBtn')}
-                </a>
-              )}
-            </div>
-          </div>
-          <div className="overflow-x-auto max-h-72">
-            <table className="w-full text-left border-collapse text-xs min-w-[600px]">
-              <tbody>
-                {filteredLogs.map((l) => (
-                  <tr key={l.id} className="border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <td className="py-2 px-3.5 font-num text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      {formatDateShort(l.created_at)} {formatTimeShort(l.created_at)}
-                    </td>
-                    <td className="py-2 px-3.5 font-semibold">{getUser(l.actor_id)?.name || l.actor_id}</td>
-                    <td className="py-2 px-3.5 font-mono text-[11px] text-[#0052FF]">{l.action}</td>
-                    <td className="py-2 px-3.5 font-mono text-[11px] truncate max-w-md" style={{ color: 'var(--text-secondary)' }}>
-                      {JSON.stringify(l.detail)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <AuditLogPanel
+          initialLogs={data.auditLogs}
+          initialCursor={data.auditLogsNextCursor || null}
+          isAdmin={isAdmin}
+          getUser={getUser}
+        />
       </div>
     );
   }

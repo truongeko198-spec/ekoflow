@@ -2365,7 +2365,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_push_sub_user ON push_subscriptions(user_id);
   CREATE INDEX IF NOT EXISTS idx_notif_dedup_time ON notification_dedup(created_at);
   CREATE INDEX IF NOT EXISTS idx_org_keys_org_active ON org_keys(org_id, active);
-  CREATE INDEX IF NOT EXISTS idx_audit_org_created ON audit_logs(org_id, created_at);
+  DROP INDEX IF EXISTS idx_audit_org_created;
+  CREATE INDEX IF NOT EXISTS idx_audit_org_created_id ON audit_logs(org_id, created_at, id);
   CREATE INDEX IF NOT EXISTS idx_emails_message_id ON emails(message_id);
   CREATE INDEX IF NOT EXISTS idx_emails_thread_id ON emails(thread_id);
   CREATE INDEX IF NOT EXISTS idx_mail_outbox_status ON mail_outbox(status, next_retry_at);

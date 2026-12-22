@@ -1,5 +1,6 @@
 import i18n from '../i18n';
 import { apiUrl, getAuthToken, withAuthUrl } from '../api';
+import type { AuditLogItem } from '../types';
 
 async function commsReq<T>(url: string, options?: RequestInit): Promise<T> {
   const token = getAuthToken();
@@ -53,6 +54,13 @@ export const commsExtApi = {
 
   deleteMailTemplate: (id: string) => commsReq<{ ok: boolean }>(`/api/mail/templates/${id}`, { method: 'DELETE' }),
 
+  getAdminAuditLogsPage: (params: { q?: string; before?: string | null; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.before) qs.set('before', params.before);
+    qs.set('limit', String(params.limit || 100));
+    return commsReq<{ items: AuditLogItem[]; next_cursor: string | null }>(`/api/admin/audit-logs/page?${qs.toString()}`);
+  },
   getAdminAuditLogs: (q = '', limit = 100) =>
     commsReq<any[]>(`/api/admin/audit-logs?q=${encodeURIComponent(q)}&limit=${limit}`),
   downloadAdminAuditCsvUrl: (q = '') =>
