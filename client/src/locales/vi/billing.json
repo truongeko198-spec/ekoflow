@@ -1,7 +1,5 @@
 {
   "upgrade": {
-    "cardSuccess": "Thanh toán {{code}} thành công. Đã mở rộng giới hạn lên {{count}} thành viên.",
-    "cardFailed": "Thanh toán thẻ thất bại",
     "qrFailed": "Không thể tạo mã VietQR",
     "activated": "Đã kích hoạt hóa đơn {{code}}. Hạn mức mới: {{count}} thành viên.",
     "confirmFailed": "Không thể xác nhận hóa đơn",
@@ -15,8 +13,6 @@
     "seats": "Số lượng nhân sự (seats)",
     "minSeats": "Tối thiểu {{count}} nhân sự (vượt mốc 15 miễn phí)",
     "savings": "(Tiết kiệm ${{amount}})",
-    "tabQr": "Chuyển khoản VietQR",
-    "tabCard": "Thẻ Visa / Mastercard / JCB",
     "qrTitle": "Thanh toán bằng mã VietQR của công ty",
     "qrCreating": "Đang tạo QR...",
     "qrCreate": "Tạo mã QR thanh toán",
@@ -27,15 +23,7 @@
     "amount": "Số tiền:",
     "memo": "Nội dung CK:",
     "activating": "Đang kích hoạt...",
-    "iTransferred": "Tôi đã chuyển khoản, kích hoạt gói",
-    "cardName": "Tên chủ thẻ (không dấu)",
-    "cardNumber": "Số thẻ",
-    "cardValid": "Hợp lệ",
-    "cardCheck": "Kiểm tra số thẻ",
-    "expMonth": "Tháng hết hạn",
-    "expYear": "Năm hết hạn",
-    "processing": "Đang xử lý...",
-    "pay": "Thanh toán ${{amount}}"
+    "iTransferred": "Tôi đã chuyển khoản, kích hoạt gói"
   },
   "admin": {
     "loading": "Đang tải thông tin gói cước và thanh toán...",

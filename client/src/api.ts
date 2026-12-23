@@ -1946,19 +1946,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ seats, billing_cycle }),
     }),
-  checkoutBillingCard: (body: {
-    seats: number;
-    billing_cycle: 'monthly' | 'annual';
-    cardholder_name: string;
-    card_number: string;
-    exp_month: string;
-    exp_year: string;
-    cvc: string;
-  }) =>
-    request<{ ok: boolean; invoice: import('./types').BillingInvoiceItem; subscription: import('./types').BillingSubscriptionItem; max_users: number }>(
-      '/api/billing/checkout/card',
-      { method: 'POST', body: JSON.stringify(body) },
-    ),
   checkoutBillingQr: (body: { seats: number; billing_cycle: 'monthly' | 'annual' }) =>
     request<{ invoice: import('./types').BillingInvoiceItem; bank_info: any }>('/api/billing/checkout/qr', {
       method: 'POST',

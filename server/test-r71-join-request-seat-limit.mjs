@@ -148,15 +148,9 @@ async function run() {
     });
 
     await step('4. After upgrading plan to 20 seats, approving the same join request succeeds (200)', async () => {
-      const upg = await founder.post('/api/billing/checkout/card', {
-        seats: 20,
-        billing_cycle: 'annual',
-        cardholder_name: 'FOUNDER R71',
-        card_number: '4111111111111111',
-        exp_month: '12',
-        exp_year: '2028',
-        cvc: '123',
-      });
+      const qr = await founder.post('/api/billing/checkout/qr', { seats: 20, billing_cycle: 'annual' });
+      assert.equal(qr.status, 201, JSON.stringify(qr.data));
+      const upg = await founder.post(`/api/billing/invoices/${qr.data.invoice.id}/confirm`, {});
       assert.equal(upg.status, 200, JSON.stringify(upg.data));
       assert.equal(upg.data.max_users, 20);
 

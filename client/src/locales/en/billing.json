@@ -1,7 +1,5 @@
 {
   "upgrade": {
-    "cardSuccess": "Payment {{code}} succeeded. Your limit is now {{count}} members.",
-    "cardFailed": "Card payment failed",
     "qrFailed": "Could not create the VietQR code",
     "activated": "Invoice {{code}} activated. New limit: {{count}} members.",
     "confirmFailed": "Could not confirm the invoice",
@@ -15,8 +13,6 @@
     "seats": "Number of seats",
     "minSeats": "At least {{count}} seats (above the free 15)",
     "savings": "(Save ${{amount}})",
-    "tabQr": "VietQR transfer",
-    "tabCard": "Visa / Mastercard / JCB card",
     "qrTitle": "Pay with your company VietQR code",
     "qrCreating": "Creating QR...",
     "qrCreate": "Create payment QR",
@@ -27,15 +23,7 @@
     "amount": "Amount:",
     "memo": "Transfer memo:",
     "activating": "Activating...",
-    "iTransferred": "I have transferred, activate plan",
-    "cardName": "Cardholder name",
-    "cardNumber": "Card number",
-    "cardValid": "Valid",
-    "cardCheck": "Check the card number",
-    "expMonth": "Expiry month",
-    "expYear": "Expiry year",
-    "processing": "Processing...",
-    "pay": "Pay ${{amount}}"
+    "iTransferred": "I have transferred, activate plan"
   },
   "admin": {
     "loading": "Loading plan and billing...",

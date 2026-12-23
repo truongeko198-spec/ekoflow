@@ -182,27 +182,14 @@ try {
     assert.ok(qYear.data.savings_usd > 100);
   });
 
-  await step('Free org receives subtle dismissible chat ads; upgrading via Card unlocks seats & hides ads', async () => {
+  await step('Free org receives subtle dismissible chat ads; card checkout is refused; VietQR upgrade unlocks seats & hides ads', async () => {
     const adsBefore = await founderClient.get('/api/ads/chat-feed');
     assert.equal(adsBefore.status, 200);
     assert.equal(adsBefore.data.ad_free, false);
     assert.equal(adsBefore.data.dismiss_days, 3);
     assert.ok(adsBefore.data.ads.length >= 1);
 
-    // Invalid Luhn card rejected
-    const badCard = await founderClient.post('/api/billing/checkout/card', {
-      seats: 20,
-      billing_cycle: 'annual',
-      cardholder_name: 'FOUNDER NOVA',
-      card_number: '4111111111111112',
-      exp_month: '12',
-      exp_year: '2028',
-      cvc: '123',
-    });
-    assert.equal(badCard.status, 400);
-
-    // Valid Luhn test Visa accepted & masked
-    const okCard = await founderClient.post('/api/billing/checkout/card', {
+    const cardRes = await founderClient.post('/api/billing/checkout/card', {
       seats: 20,
       billing_cycle: 'annual',
       cardholder_name: 'FOUNDER NOVA',
@@ -211,10 +198,14 @@ try {
       exp_year: '2028',
       cvc: '123',
     });
-    assert.equal(okCard.status, 200);
-    assert.equal(okCard.data.max_users, 20);
-    assert.equal(okCard.data.invoice.card_last4, '1111');
-    assert.equal(okCard.data.invoice.card_brand, 'Visa');
+    assert.equal(cardRes.status, 410);
+    assert.equal(cardRes.data.code, 'CARD_PAYMENT_DISABLED');
+
+    const upgradeQr = await founderClient.post('/api/billing/checkout/qr', { seats: 20, billing_cycle: 'annual' });
+    assert.equal(upgradeQr.status, 201);
+    const upgradeApprove = await opsClient.post(`/api/platform/billing/invoices/${upgradeQr.data.invoice.id}/approve`, {});
+    assert.equal(upgradeApprove.status, 200);
+    assert.equal(upgradeApprove.data.invoice.status, 'paid');
 
     // Seat #16 now succeeds!
     const seat16 = await founderClient.post('/api/admin/users', {
@@ -229,10 +220,9 @@ try {
     assert.equal(adsAfter.data.ad_free, true);
     assert.equal(adsAfter.data.ads.length, 0);
 
-    // Verify raw PAN is never stored anywhere in DB
     const rawDb = new DatabaseSync(TMP_DB);
-    const invRow = rawDb.prepare('SELECT * FROM billing_invoices WHERE id = ?').get(okCard.data.invoice.id);
-    assert.ok(!JSON.stringify(invRow).includes('4111111111111111'));
+    const cardRows = rawDb.prepare("SELECT COUNT(*) AS n FROM billing_invoices WHERE payment_method = 'card'").get();
+    assert.equal(Number(cardRows.n), 0);
     rawDb.close();
   });
 
