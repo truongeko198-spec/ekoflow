@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Copy,
-  CreditCard,
   QrCode,
   Users,
   X,
@@ -19,37 +18,7 @@ interface BillingUpgradeModalProps {
   reasonMessage?: string | null;
 }
 
-function luhnCheck(raw: string): boolean {
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length < 13 || digits.length > 19) return false;
-  let sum = 0;
-  let alt = false;
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let n = parseInt(digits[i], 10);
-    if (alt) {
-      n *= 2;
-      if (n > 9) n -= 9;
-    }
-    sum += n;
-    alt = !alt;
-  }
-  return sum % 10 === 0;
-}
-
-function detectBrand(raw: string): string {
-  const d = raw.replace(/\D/g, '');
-  if (/^4/.test(d)) return 'Visa';
-  if (/^(5[1-5]|2[2-7])/.test(d)) return 'Mastercard';
-  if (/^35/.test(d)) return 'JCB';
-  return 'Card';
-}
-
-function formatCardDisplay(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 19);
-  return digits.replace(/(.{4})/g, '$1 ').trim();
-}
-
-// Deterministic fallback QR matrix SVG when offline / external VietQR CDN blocked
+// Fallback QR when the VietQR image cannot load
 const FallbackQrSvg: React.FC<{ seed: string }> = ({ seed }) => {
   const cells = useMemo(() => {
     let h = 2166136261;
@@ -100,14 +69,7 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
   const [seats, setSeats] = useState<number>(20);
   const [quote, setQuote] = useState<BillingQuotePayload | null>(null);
-  const [method, setMethod] = useState<'vietqr' | 'card'>('vietqr');
 
-  // Card inputs
-  const [cardholder, setCardholder] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [expMonth, setExpMonth] = useState('12');
-  const [expYear, setExpYear] = useState('2028');
-  const [cvc, setCvc] = useState('');
 
   // VietQR state
   const [qrInvoice, setQrInvoice] = useState<BillingInvoiceItem | null>(null);
@@ -156,33 +118,6 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
   const computedTotalUsd = quote?.total_usd ?? Number((seats * (cycle === 'annual' ? 1.99 * 12 : 2.5)).toFixed(2));
   const computedTotalVnd = quote?.total_vnd ?? Math.round(computedTotalUsd * usdRate);
   const computedSavingsUsd = quote?.savings_usd ?? (cycle === 'annual' ? Number(((2.5 - 1.99) * 12 * seats).toFixed(2)) : 0);
-
-  const cleanCardDigits = cardNumber.replace(/\D/g, '');
-  const cardLuhnOk = cleanCardDigits.length >= 13 && luhnCheck(cleanCardDigits);
-  const cardBrand = detectBrand(cleanCardDigits);
-
-  async function handleCardCheckout(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await api.checkoutBillingCard({
-        seats: Math.max(minAllowedSeats, seats),
-        billing_cycle: cycle,
-        cardholder_name: cardholder.trim(),
-        card_number: cleanCardDigits,
-        exp_month: expMonth.trim(),
-        exp_year: expYear.trim(),
-        cvc: cvc.trim(),
-      });
-      setSuccessMsg(t('upgrade.cardSuccess', { code: res.invoice.invoice_code, count: res.max_users }));
-      await onUpgraded?.();
-    } catch (err: any) {
-      setError(err?.message || t('upgrade.cardFailed'));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function handleCreateQr() {
     setError(null);
@@ -357,31 +292,6 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                 </div>
               </div>
 
-              {/* Payment Method Tabs */}
-              <div className="flex gap-2 border-b pb-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
-                <button
-                  type="button"
-                  data-testid="billing-tab-vietqr"
-                  onClick={() => setMethod('vietqr')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer ${
-                    method === 'vietqr' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  <QrCode className="w-3.5 h-3.5" /> {t('upgrade.tabQr')}
-                </button>
-                <button
-                  type="button"
-                  data-testid="billing-tab-card"
-                  onClick={() => setMethod('card')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer ${
-                    method === 'card' ? 'bg-[#0052FF] text-white' : 'bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  <CreditCard className="w-3.5 h-3.5" /> {t('upgrade.tabCard')}
-                </button>
-              </div>
-
-              {method === 'vietqr' ? (
                 <div className="space-y-3" data-testid="billing-vietqr-pane">
                   {!qrInvoice ? (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -462,88 +372,6 @@ export const BillingUpgradeModal: React.FC<BillingUpgradeModalProps> = ({
                     </div>
                   )}
                 </div>
-              ) : (
-                <form onSubmit={handleCardCheckout} className="space-y-3" data-testid="billing-card-pane">
-                  <div>
-                    <label className="block font-semibold mb-1">{t('upgrade.cardName')}</label>
-                    <input
-                      required
-                      value={cardholder}
-                      onChange={(e) => setCardholder(e.target.value)}
-                      placeholder="NGUYEN MINH ANH"
-                      data-testid="billing-cardholder-input"
-                      className="studio-input w-full px-3 py-2 rounded-lg uppercase"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="font-semibold">{t('upgrade.cardNumber')}</label>
-                      {cleanCardDigits.length >= 4 && (
-                        <span className={`text-[10.5px] font-bold ${cardLuhnOk ? 'text-[#0F9D76]' : 'text-[#DC2626]'}`}>
-                          {cardBrand} · {cardLuhnOk ? t('upgrade.cardValid') : t('upgrade.cardCheck')}
-                        </span>
-                      )}
-                    </div>
-                    <input
-                      required
-                      inputMode="numeric"
-                      value={formatCardDisplay(cardNumber)}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      placeholder="4111 1111 1111 1111"
-                      data-testid="billing-cardnumber-input"
-                      className="studio-input w-full px-3 py-2 rounded-lg font-mono tracking-wider"
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="block font-semibold mb-1">{t('upgrade.expMonth')}</label>
-                      <input
-                        required
-                        maxLength={2}
-                        value={expMonth}
-                        onChange={(e) => setExpMonth(e.target.value)}
-                        placeholder="12"
-                        className="studio-input w-full px-3 py-2 rounded-lg font-num text-center"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold mb-1">{t('upgrade.expYear')}</label>
-                      <input
-                        required
-                        maxLength={4}
-                        value={expYear}
-                        onChange={(e) => setExpYear(e.target.value)}
-                        placeholder="2028"
-                        className="studio-input w-full px-3 py-2 rounded-lg font-num text-center"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold mb-1">CVC / CVV</label>
-                      <input
-                        required
-                        maxLength={4}
-                        type="password"
-                        value={cvc}
-                        onChange={(e) => setCvc(e.target.value)}
-                        placeholder="123"
-                        data-testid="billing-cvc-input"
-                        className="studio-input w-full px-3 py-2 rounded-lg font-num text-center"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <span />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      data-testid="billing-card-submit"
-                      className="px-4 py-2 rounded-lg bg-[#0052FF] text-white font-bold cursor-pointer disabled:opacity-60"
-                    >
-                      {busy ? t('upgrade.processing') : t('upgrade.pay', { amount: computedTotalUsd.toFixed(2) })}
-                    </button>
-                  </div>
-                </form>
-              )}
             </>
           )}
         </div>

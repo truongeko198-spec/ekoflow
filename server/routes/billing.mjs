@@ -8,32 +8,6 @@ export const FREE_SEAT_LIMIT = 15;
 export const PRICE_MONTHLY_USD = 2.5;
 export const PRICE_ANNUAL_USD = 1.99;
 
-export function validateLuhn(rawDigits) {
-  const digits = String(rawDigits || '').replace(/\D/g, '');
-  if (digits.length < 13 || digits.length > 19) return false;
-  let sum = 0;
-  let alt = false;
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let n = parseInt(digits[i], 10);
-    if (alt) {
-      n *= 2;
-      if (n > 9) n -= 9;
-    }
-    sum += n;
-    alt = !alt;
-  }
-  return sum % 10 === 0;
-}
-
-export function detectCardBrand(rawDigits) {
-  const digits = String(rawDigits || '').replace(/\D/g, '');
-  if (/^4/.test(digits)) return 'Visa';
-  if (/^(5[1-5]|2[2-7])/.test(digits)) return 'Mastercard';
-  if (/^35(2[89]|[3-8])/.test(digits)) return 'JCB';
-  if (/^3[47]/.test(digits)) return 'Amex';
-  return 'Card';
-}
-
 export function computeBillingQuote(seatsInput, cycleInput, usdVndRate = 25500) {
   const cycle = cycleInput === 'annual' ? 'annual' : 'monthly';
   const seats = Math.max(FREE_SEAT_LIMIT + 1, Math.min(2000, Math.floor(Number(seatsInput) || (FREE_SEAT_LIMIT + 1))));
@@ -191,102 +165,12 @@ export function createBillingRouter({ db, broadcast }) {
     res.json(computeBillingQuote(requestedSeats, billing_cycle, settings?.usd_vnd_rate));
   });
 
-  router.post('/checkout/card', orgAdmin, (req, res) => {
-    const orgId = getUserOrgId(req);
-    const activeUsers = countOrgActiveUsers(db, orgId);
-    const settings = getSettings();
-    const {
-      seats = Math.max(FREE_SEAT_LIMIT + 1, activeUsers + 1),
-      billing_cycle = 'annual',
-      cardholder_name = '',
-      card_number = '',
-      exp_month = '',
-      exp_year = '',
-      cvc = '',
-    } = req.body || {};
-
-    const digits = String(card_number || '').replace(/\D/g, '');
-    if (!String(cardholder_name || '').trim()) {
-      return res.status(400).json({ error: 'Vui lòng nhập tên chủ thẻ' });
-    }
-    if (!validateLuhn(digits)) {
-      return res.status(400).json({ error: 'Số thẻ không hợp lệ (kiểm tra chuẩn Luhn)' });
-    }
-    const mm = parseInt(String(exp_month || ''), 10);
-    let yy = parseInt(String(exp_year || ''), 10);
-    if (yy > 0 && yy < 100) yy += 2000;
-    const nowDate = new Date();
-    const nowYm = nowDate.getFullYear() * 12 + (nowDate.getMonth() + 1);
-    const expYm = yy * 12 + mm;
-    if (!(mm >= 1 && mm <= 12) || !(yy >= 2024) || expYm < nowYm) {
-      return res.status(400).json({ error: 'Ngày hết hạn thẻ không hợp lệ hoặc đã hết hạn' });
-    }
-    if (!/^\d{3,4}$/.test(String(cvc || '').trim())) {
-      return res.status(400).json({ error: 'Mã bảo mật CVC/CVV phải gồm 3-4 chữ số' });
-    }
-
-    const reqSeats = Number(seats) || (FREE_SEAT_LIMIT + 1);
-    if (reqSeats <= FREE_SEAT_LIMIT || reqSeats < activeUsers) {
-      return res.status(400).json({ error: `Số lượng ghế gói trả phí phải từ ${Math.max(FREE_SEAT_LIMIT + 1, activeUsers)} trở lên` });
-    }
-
-    const quote = computeBillingQuote(reqSeats, billing_cycle, settings?.usd_vnd_rate);
-    const brand = detectCardBrand(digits);
-    const last4 = digits.slice(-4);
-    const nowIso = new Date().toISOString();
-    const id = `inv-${uuid().slice(0, 8)}`;
-    const invoiceCode = `INV-${nowIso.slice(0, 10).replace(/-/g, '')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-    const providerRef = `CARD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-
-    withTransaction(db, () => {
-      db.prepare(
-        `INSERT INTO billing_invoices (
-          id, org_id, actor_id, invoice_code, billing_cycle, seats, unit_price_usd,
-          total_usd, total_vnd, payment_method, status, card_brand, card_last4, provider_ref, paid_at, created_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      ).run(
-        id,
-        orgId,
-        req.user.id,
-        invoiceCode,
-        quote.billing_cycle,
-        quote.seats,
-        quote.unit_price_usd,
-        quote.total_usd,
-        quote.total_vnd,
-        'card',
-        'paid',
-        brand,
-        last4,
-        providerRef,
-        nowIso,
-        nowIso,
-      );
-
-      applyPaidSubscription(db, {
-        orgId,
-        seats: quote.seats,
-        cycle: quote.billing_cycle,
-        paymentMethod: 'card',
-        cardBrand: brand,
-        cardLast4: last4,
-        unitPriceUsd: quote.unit_price_usd,
-      });
+  // Card data must go to a payment gateway, never to this server.
+  router.post('/checkout/card', orgAdmin, (_req, res) => {
+    res.status(410).json({
+      error: 'Thanh toán thẻ tạm ngưng. Vui lòng dùng chuyển khoản VietQR.',
+      code: 'CARD_PAYMENT_DISABLED',
     });
-
-    writeAudit(db, {
-      actor_id: req.user.id,
-      org_id: orgId,
-      action: 'billing.card_paid',
-      target_type: 'billing_invoice',
-      target_id: id,
-      detail: { invoice_code: invoiceCode, seats: quote.seats, cycle: quote.billing_cycle, total_usd: quote.total_usd, card_brand: brand, card_last4: last4 },
-    });
-    broadcast('org:updated', { orgId }, null, { orgId });
-
-    const invoice = db.prepare('SELECT * FROM billing_invoices WHERE id = ?').get(id);
-    const subscription = db.prepare('SELECT * FROM org_subscriptions WHERE org_id = ?').get(orgId);
-    res.json({ ok: true, invoice, subscription, max_users: quote.seats });
   });
 
   router.post('/checkout/qr', orgAdmin, (req, res) => {
