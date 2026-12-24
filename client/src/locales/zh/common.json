@@ -290,7 +290,8 @@
     "uploadBadResponse": "上传响应无效",
     "uploadStatus": "上传错误（{{status}}）",
     "uploadNetwork": "上传时网络错误",
-    "uploadAborted": "已取消上传"
+    "uploadAborted": "已取消上传",
+    "downloadZip": "无法下载压缩包"
   },
   "workspace": {
     "actionFailed": "操作失败，请重试",

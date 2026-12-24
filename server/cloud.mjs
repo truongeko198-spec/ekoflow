@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -198,6 +199,17 @@ export function readVersionRangeBuffer(version, start, end) {
   }
 
   return out.subarray(0, writePos);
+}
+
+// Plain bytes of a version as a stream, read one chunk at a time.
+export function versionReadable(version) {
+  const chunkHashes = JSON.parse(version.chunk_hashes_json || '[]');
+  return Readable.from(
+    (function* chunks() {
+      for (const h of chunkHashes) yield readChunkPlainBuffer(h);
+    })(),
+    { objectMode: false },
+  );
 }
 
 export function streamVersionWithRange(version, mimeType, req, res, { downloadName = null } = {}) {

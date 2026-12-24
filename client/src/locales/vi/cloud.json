@@ -194,5 +194,10 @@
     "created": "Đã tạo liên kết chia sẻ",
     "copied": "Đã chép",
     "copy": "Chép"
+  },
+  "zip": {
+    "downloadFolder": "Tải cả thư mục (.zip)",
+    "preparing": "Đang nén…",
+    "error": "Không tải được tệp nén"
   }
 }

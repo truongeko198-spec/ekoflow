@@ -104,6 +104,7 @@ export const CloudView: React.FC<CloudViewProps> = ({
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const runtimePlatform = useMemo(() => detectRuntimePlatform(), []);
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [zipBusy, setZipBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'doc' | 'sheet'>('all');
   const [layout, setLayout] = useState<'table' | 'grid'>('table');
@@ -757,6 +758,27 @@ export const CloudView: React.FC<CloudViewProps> = ({
             <span className="text-[11px] font-num px-2 py-0.5 rounded bg-[var(--bg-subtle)]" style={{ color: 'var(--text-muted)' }}>
               {t('header.count', { count: visibleFiles.length })}
             </span>
+            {selectedFolderId && navFilter === 'all' && visibleFiles.length > 0 && (
+              <button
+                type="button"
+                data-testid="cloud-folder-zip-btn"
+                disabled={zipBusy}
+                onClick={async () => {
+                  setZipBusy(true);
+                  try {
+                    await api.downloadCloudZip({ folder_id: selectedFolderId }, folders.find((f) => f.id === selectedFolderId)?.name);
+                  } catch (err: unknown) {
+                    notify(err instanceof Error ? err.message : t('zip.error'));
+                  } finally {
+                    setZipBusy(false);
+                  }
+                }}
+                className="px-2.5 py-1 rounded-lg border text-[11px] font-bold hover:bg-[var(--bg-hover)] flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <Download className="w-3 h-3" /> {zipBusy ? t('zip.preparing') : t('zip.downloadFolder')}
+              </button>
+            )}
             {navFilter === 'trash' && visibleFiles.length > 0 && canEdit && (
               <button
                 type="button"

@@ -194,5 +194,10 @@
     "created": "Share link created",
     "copied": "Copied",
     "copy": "Copy"
+  },
+  "zip": {
+    "downloadFolder": "Download folder (.zip)",
+    "preparing": "Zipping…",
+    "error": "Could not download the archive"
   }
 }

@@ -214,6 +214,7 @@ import {
   sha256,
   storeChunk,
   streamVersionWithRange,
+  versionReadable,
 } from './cloud.mjs';
 import { canManageTrashEntry, purgeExpiredTaskTrash, restoreTrashEntry, serializeTrashEntry, trashTask, TASK_TRASH_DAYS } from './utils/taskTrash.mjs';
 import { checkSheetTabsLimits, checkDocBlocksLimits, purgeSheetCompletely, purgeExpiredSheetTrash, SHEET_TRASH_DAYS } from './utils/officeLimits.mjs';
@@ -1523,6 +1524,115 @@ app.get('/api/cloud/files/:id/content', requireAuth, (req, res) => {
 
   const downloadName = req.query.download === '1' ? file.name : null;
   return streamVersionWithRange(version, file.mime_type, req, res, { downloadName });
+});
+
+const ZIP_MAX_FILES = 1000;
+
+// Collects the files under a folder the user may open, keeping the folder path for the archive.
+function collectFolderFilesForZip(rootFolder, user, orgId) {
+  const out = [];
+  const queue = [{ folder: rootFolder, prefix: '' }];
+  const seen = new Set();
+  while (queue.length && out.length <= ZIP_MAX_FILES) {
+    const { folder, prefix } = queue.shift();
+    if (seen.has(folder.id)) continue;
+    seen.add(folder.id);
+    const files = db
+      .prepare("SELECT * FROM cloud_files WHERE folder_id = ? AND COALESCE(org_id, 'org-ekotech') = ? AND trashed = 0")
+      .all(folder.id, orgId);
+    for (const f of files) {
+      if (cloudFileAccessLevel(db, f, user, orgId) !== null) out.push({ file: f, dir: prefix });
+    }
+    const children = db
+      .prepare("SELECT * FROM cloud_folders WHERE parent_id = ? AND COALESCE(org_id, 'org-ekotech') = ?")
+      .all(folder.id, orgId);
+    for (const child of children) {
+      if (cloudFolderAccessLevel(db, child, user, orgId) !== null) {
+        queue.push({ folder: child, prefix: `${prefix}${sanitizeZipSegment(child.name)}/` });
+      }
+    }
+  }
+  return out;
+}
+
+function sanitizeZipSegment(name) {
+  const clean = String(name || '')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+    .replace(/^\.+/, '_')
+    .trim();
+  return clean.slice(0, 180) || 'file';
+}
+
+function uniqueZipPath(used, dir, name) {
+  const base = sanitizeZipSegment(name);
+  const dot = base.lastIndexOf('.');
+  const stem = dot > 0 ? base.slice(0, dot) : base;
+  const ext = dot > 0 ? base.slice(dot) : '';
+  let candidate = `${dir}${base}`;
+  for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${dir}${stem} (${n})${ext}`;
+  used.add(candidate.toLowerCase());
+  return candidate;
+}
+
+app.post('/api/cloud/download-zip', requireAuth, async (req, res) => {
+  const orgId = getUserOrgId(req);
+  if (req.user.role_key === 'guest' && getOrgDlpPolicies(orgId).blockGuestDownload) {
+    return res.status(403).json({ error: 'Quản trị viên đã chặn tài khoản khách tải tệp' });
+  }
+  const fileIds = Array.isArray(req.body?.file_ids) ? [...new Set(req.body.file_ids.map(String))] : [];
+  const folderId = req.body?.folder_id ? String(req.body.folder_id) : '';
+  if (!fileIds.length && !folderId) return res.status(400).json({ error: 'Chưa chọn tệp hoặc thư mục', code: 'ZIP_EMPTY' });
+  if (fileIds.length > ZIP_MAX_FILES) return res.status(400).json({ error: `Tối đa ${ZIP_MAX_FILES} tệp mỗi lần`, code: 'ZIP_TOO_MANY' });
+
+  const entries = [];
+  let archiveName = `EkoFlow-${new Date().toISOString().slice(0, 10)}`;
+  if (folderId) {
+    const folder = db.prepare('SELECT * FROM cloud_folders WHERE id = ?').get(folderId);
+    if (!folder || cloudFolderAccessLevel(db, folder, req.user, orgId) === null) {
+      return res.status(404).json({ error: 'Không tìm thấy thư mục' });
+    }
+    entries.push(...collectFolderFilesForZip(folder, req.user, orgId));
+    if (folder.id !== 'fld-root') archiveName = sanitizeZipSegment(folder.name);
+  }
+  for (const id of fileIds) {
+    const file = getOrgCloudFile(id, orgId);
+    if (!file || Number(file.trashed) === 1 || cloudFileAccessLevel(db, file, req.user, orgId) === null) {
+      return res.status(404).json({ error: 'Không tìm thấy một số tệp đã chọn', code: 'ZIP_FILE_NOT_FOUND' });
+    }
+    entries.push({ file, dir: '' });
+  }
+  if (!entries.length) return res.status(400).json({ error: 'Thư mục không có tệp nào', code: 'ZIP_EMPTY' });
+  if (entries.length > ZIP_MAX_FILES) return res.status(400).json({ error: `Tối đa ${ZIP_MAX_FILES} tệp mỗi lần`, code: 'ZIP_TOO_MANY' });
+  const maxBytes = Math.max(1, Number(process.env.EKOFLOW_ZIP_MAX_BYTES || 1024 * 1024 * 1024));
+  const totalBytes = entries.reduce((sum, e) => sum + Number(e.file.size_bytes || 0), 0);
+  if (totalBytes > maxBytes) {
+    return res.status(413).json({ error: 'Dung lượng vượt giới hạn tải một lần, hãy chọn ít tệp hơn', code: 'ZIP_TOO_LARGE' });
+  }
+
+  const { default: archiver } = await import('archiver');
+  const archive = archiver('zip', { zlib: { level: 6 } });
+  res.status(200);
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(`${archiveName}.zip`)}`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  archive.on('error', () => res.destroy());
+  res.on('close', () => archive.abort());
+  archive.pipe(res);
+  const used = new Set();
+  for (const { file, dir } of entries) {
+    const version = db.prepare('SELECT * FROM cloud_file_versions WHERE id = ? AND file_id = ?').get(file.current_version_id, file.id);
+    if (!version) continue;
+    archive.append(versionReadable(version), { name: uniqueZipPath(used, dir, file.name), date: new Date(file.updated_at || Date.now()) });
+  }
+  writeAudit(db, {
+    actor_id: req.user.id,
+    org_id: orgId,
+    action: 'cloud.zip_download',
+    target_type: folderId ? 'folder' : 'file',
+    target_id: folderId || null,
+    detail: { files: entries.length, bytes: totalBytes },
+  });
+  archive.finalize();
 });
 
 app.get('/api/cloud/files/:id/versions', requireAuth, (req, res) => {
