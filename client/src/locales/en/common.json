@@ -292,7 +292,8 @@
     "uploadBadResponse": "Invalid upload response",
     "uploadStatus": "Upload error ({{status}})",
     "uploadNetwork": "Network error during upload",
-    "uploadAborted": "Upload cancelled"
+    "uploadAborted": "Upload cancelled",
+    "downloadZip": "Could not download the archive"
   },
   "workspace": {
     "actionFailed": "Something went wrong, please try again",

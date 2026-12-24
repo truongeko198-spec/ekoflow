@@ -290,7 +290,8 @@
     "uploadBadResponse": "Phản hồi tải lên không hợp lệ",
     "uploadStatus": "Lỗi tải lên ({{status}})",
     "uploadNetwork": "Lỗi kết nối khi tải tệp lên",
-    "uploadAborted": "Đã hủy tải tệp"
+    "uploadAborted": "Đã hủy tải tệp",
+    "downloadZip": "Không tải được tệp nén"
   },
   "workspace": {
     "actionFailed": "Thao tác thất bại, vui lòng thử lại",

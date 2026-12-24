@@ -1033,6 +1033,27 @@ export const api = {
     request<{ action: 'started' | 'stopped'; log: any; task: any }>(`/api/tasks/${id}/timer/toggle`, { method: 'POST', body: JSON.stringify({ note }) }),
   addTaskTimeLog: (id: string, duration_minutes: number, note?: string) =>
     request<{ log: any; task: any }>(`/api/tasks/${id}/time-logs`, { method: 'POST', body: JSON.stringify({ duration_minutes, note }) }),
+  downloadCloudZip: async (body: { file_ids?: string[]; folder_id?: string }, fallbackName = 'EkoDrive') => {
+    const token = getAuthToken();
+    const res = await fetch(apiUrl('/api/cloud/download-zip'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      throw new Error(err?.error || i18n.t('common:api.downloadZip'));
+    }
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = match ? decodeURIComponent(match[1]) : `${fallbackName}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
   downloadTasksCsv: async () => {
     const token = getAuthToken();
     const res = await fetch(apiUrl('/api/tasks/export/csv'), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
