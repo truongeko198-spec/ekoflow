@@ -1171,6 +1171,39 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS org_sso_configs (
+    org_id TEXT PRIMARY KEY,
+    issuer TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    client_secret_enc TEXT,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    enforce INTEGER NOT NULL DEFAULT 0,
+    default_role TEXT NOT NULL DEFAULT 'member',
+    updated_by TEXT,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS org_sso_domains (
+    org_id TEXT NOT NULL,
+    domain TEXT NOT NULL,
+    verify_token TEXT NOT NULL,
+    verified_at TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (org_id, domain)
+  );
+  CREATE INDEX IF NOT EXISTS idx_org_sso_domains_domain ON org_sso_domains(domain, verified_at);
+
+  CREATE TABLE IF NOT EXISTS user_sso_identities (
+    issuer TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    org_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_login_at TEXT,
+    PRIMARY KEY (issuer, subject)
+  );
+  CREATE INDEX IF NOT EXISTS idx_user_sso_identities_user ON user_sso_identities(user_id);
+
   CREATE TABLE IF NOT EXISTS auth_exchange_codes (
     code_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -1301,6 +1334,8 @@ ensureColumn('users', 'email_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'has_password', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'timezone', 'TEXT');
 ensureColumn('oauth_states', 'app_challenge', 'TEXT');
+ensureColumn('oauth_states', 'sso_org_id', 'TEXT');
+ensureColumn('oauth_states', 'nonce', 'TEXT');
 ensureColumn('auth_exchange_codes', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'totp_attempts', 'INTEGER DEFAULT 0');
 ensureColumn('organizations', 'default_locale', "TEXT DEFAULT 'vi'");

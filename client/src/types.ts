@@ -2170,3 +2170,17 @@ declare global {
     ekoflowDesktop?: EkoflowDesktopApi;
   }
 }
+
+export interface OrgSsoSettings {
+  config: {
+    issuer: string;
+    client_id: string;
+    has_secret: boolean;
+    enabled: boolean;
+    enforce: boolean;
+    default_role: 'member' | 'guest';
+    updated_at: string;
+  } | null;
+  domains: { domain: string; verified: boolean; verified_at: string | null; txt_name: string; txt_value: string }[];
+  redirect_uri: string;
+}

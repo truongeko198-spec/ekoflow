@@ -134,6 +134,7 @@ import { getRuntimeMetrics, startEventLoopMonitor } from './utils/runtimeMetrics
 import { createMeetingsRouter } from './routes/meetings.mjs';
 import { createSystemDiagnosticsRouter } from './routes/systemDiagnostics.mjs';
 import { createOrgConfigRouter } from './routes/orgConfig.mjs';
+import { createOrgSsoRouter } from './routes/orgSso.mjs';
 import { createVaultRouter } from './routes/vault.mjs';
 import { createMailGatewayRouter } from './routes/mailGateway.mjs';
 import { createNotificationsRouter } from './routes/notifications.mjs';
@@ -642,6 +643,7 @@ app.use('/api', createMailGatewayRouter({ db, broadcast, createNotification }));
 app.use('/api', createNotificationsRouter({ db, broadcast, createNotification }));
 app.use('/api', createSystemDiagnosticsRouter({ db, dataDir: DATA_DIR }));
 app.use('/api', createOrgConfigRouter({ db }));
+app.use('/api', createOrgSsoRouter({ db }));
 app.use('/api/billing', createBillingRouter({ db, broadcast }));
 app.use('/api/ads', createAdsRouter({ db }));
 if (!DISABLE_PUBLIC_OPS) {

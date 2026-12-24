@@ -117,12 +117,20 @@ export function checkOutboundUrl(raw) {
   return { ok: true, url: u.toString() };
 }
 
+function makeGuardedLookup(allowPrivate) {
+  return (hostname, options, callback) => guardedLookupWith(allowPrivate, hostname, options, callback);
+}
+
 function guardedLookup(hostname, options, callback) {
+  guardedLookupWith(privateWebhooksAllowed(), hostname, options, callback);
+}
+
+function guardedLookupWith(allowPrivate, hostname, options, callback) {
   dns.lookup(hostname, { ...options, all: true, verbatim: true }, (err, addresses) => {
     if (err) return callback(err);
     const list = Array.isArray(addresses) ? addresses : [{ address: addresses, family: options?.family || 4 }];
     if (!list.length) return callback(new Error('NO_ADDRESS'));
-    if (!privateWebhooksAllowed() && list.some((a) => !isPublicAddress(a.address))) {
+    if (!allowPrivate && list.some((a) => !isPublicAddress(a.address))) {
       const e = new Error(PRIVATE_TARGET_ERROR);
       e.code = 'BLOCKED_ADDRESS';
       return callback(e);
@@ -186,5 +194,84 @@ export function postJsonSafely(rawUrl, { body, headers = {}, timeoutMs = 5000 } 
     req.on('timeout', () => req.destroy(new Error('Hết thời gian chờ phản hồi')));
     req.on('error', (err) => finish({ status: 0, ok: false, text: '', error: String(err?.message || 'Lỗi kết nối webhook') }));
     req.end(payload);
+  });
+}
+
+/**
+ * GET or POST to a URL set by a company admin (for example an identity provider), with the
+ * same address guards as webhooks. https only unless `allowPrivateEnv` is set to 1, which
+ * also allows private addresses for self-hosted setups.
+ * Resolves to { status, ok, text, error } and never throws.
+ */
+export function requestTextSafely(
+  rawUrl,
+  { method = 'GET', body = null, headers = {}, timeoutMs = 8000, maxBytes = 256 * 1024, allowPrivateEnv = 'EKOFLOW_ALLOW_PRIVATE_WEBHOOKS' } = {},
+) {
+  return new Promise((resolve) => {
+    const allowPrivate = process.env[allowPrivateEnv] === '1';
+    let u;
+    try {
+      u = new URL(String(rawUrl || '').trim());
+    } catch {
+      return resolve({ status: 0, ok: false, text: '', error: 'Địa chỉ không hợp lệ' });
+    }
+    if (u.protocol !== 'https:' && !(allowPrivate && u.protocol === 'http:')) {
+      return resolve({ status: 0, ok: false, text: '', error: 'Địa chỉ phải dùng https://' });
+    }
+    if (u.username || u.password) return resolve({ status: 0, ok: false, text: '', error: 'Địa chỉ không được chứa mật khẩu' });
+    const host = stripBrackets(u.hostname).toLowerCase();
+    if (!allowPrivate && (isInternalHostName(host) || (net.isIP(host) && !isPublicAddress(host)))) {
+      return resolve({ status: 0, ok: false, text: '', error: PRIVATE_TARGET_ERROR });
+    }
+    const payload = body == null ? null : String(body);
+    const lib = u.protocol === 'https:' ? https : http;
+    let settled = false;
+    const finish = (out) => {
+      if (settled) return;
+      settled = true;
+      resolve(out);
+    };
+    const req = lib.request(
+      u,
+      {
+        method,
+        lookup: makeGuardedLookup(allowPrivate),
+        agent: false,
+        timeout: timeoutMs,
+        headers: {
+          'User-Agent': 'EkoFlow/1.0',
+          Accept: 'application/json',
+          ...headers,
+          ...(payload != null ? { 'Content-Length': Buffer.byteLength(payload) } : {}),
+        },
+      },
+      (res) => {
+        const status = res.statusCode || 0;
+        let size = 0;
+        const chunks = [];
+        let tooLarge = false;
+        res.on('data', (chunk) => {
+          size += chunk.length;
+          if (size > maxBytes) {
+            tooLarge = true;
+            res.destroy();
+            return;
+          }
+          chunks.push(chunk);
+        });
+        const done = () =>
+          finish(
+            tooLarge
+              ? { status, ok: false, text: '', error: 'Phản hồi quá lớn' }
+              : { status, ok: status >= 200 && status < 300, text: Buffer.concat(chunks).toString('utf8') },
+          );
+        res.on('end', done);
+        res.on('close', done);
+        res.on('error', done);
+      },
+    );
+    req.on('timeout', () => req.destroy(new Error('Hết thời gian chờ phản hồi')));
+    req.on('error', (err) => finish({ status: 0, ok: false, text: '', error: String(err?.message || 'Lỗi kết nối') }));
+    req.end(payload ?? undefined);
   });
 }
