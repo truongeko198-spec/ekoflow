@@ -1193,6 +1193,30 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_org_sso_domains_domain ON org_sso_domains(domain, verified_at);
 
+  CREATE TABLE IF NOT EXISTS wiki_spaces (
+    id TEXT PRIMARY KEY,
+    org_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    icon TEXT NOT NULL DEFAULT '📚',
+    description TEXT NOT NULL DEFAULT '',
+    visibility TEXT NOT NULL DEFAULT 'org',
+    default_access TEXT NOT NULL DEFAULT 'view',
+    home_page_id TEXT,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_wiki_spaces_org ON wiki_spaces(org_id);
+
+  CREATE TABLE IF NOT EXISTS wiki_space_members (
+    space_id TEXT NOT NULL,
+    subject_type TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'view',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (space_id, subject_type, subject_id)
+  );
+
   CREATE TABLE IF NOT EXISTS org_scim_tokens (
     org_id TEXT PRIMARY KEY,
     token_hash TEXT NOT NULL UNIQUE,
@@ -1345,6 +1369,7 @@ ensureColumn('oauth_states', 'app_challenge', 'TEXT');
 ensureColumn('oauth_states', 'sso_org_id', 'TEXT');
 ensureColumn('oauth_states', 'nonce', 'TEXT');
 ensureColumn('organization_members', 'scim_external_id', 'TEXT');
+ensureColumn('docs', 'wiki_space_id', 'TEXT');
 ensureColumn('auth_exchange_codes', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'totp_attempts', 'INTEGER DEFAULT 0');
 ensureColumn('organizations', 'default_locale', "TEXT DEFAULT 'vi'");
@@ -2291,6 +2316,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_tasks_org_due ON tasks(org_id, due_date);
   CREATE INDEX IF NOT EXISTS idx_tasks_org_created_desc ON tasks(org_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_docs_org_updated_desc ON docs(org_id, updated_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_docs_wiki_space ON docs(wiki_space_id, parent_id);
   CREATE INDEX IF NOT EXISTS idx_emails_org_created_desc ON emails(org_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_checkins_org_user_date ON checkins(org_id, user_id, work_date);
   CREATE INDEX IF NOT EXISTS idx_checkins_org_in ON checkins(org_id, checked_in_at);

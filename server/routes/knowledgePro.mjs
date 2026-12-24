@@ -5,6 +5,7 @@ import { canAccessChannel, canViewApproval, db as sharedDb, parseJson } from '..
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { adminPrivateLevel, isPrivateVisibility, recordAdminPrivateAccess } from '../utils/adminPrivateAccess.mjs';
 import { isUserInOrg } from '../utils/guards.mjs';
+import { getWikiSpace, wikiPageRestricted, wikiSpaceRole } from '../utils/wikiSpaces.mjs';
 import { canViewTask, filterVisibleTasks } from '../utils/taskAccess.mjs';
 import { cloudFileAccessLevel } from '../utils/cloudAcl.mjs';
 import { maskEventForViewer } from '../utils/calendarEngine.mjs';
@@ -170,6 +171,7 @@ export function docAccessLevel(doc, user, db = sharedDb) {
   if (!doc || !user || doc.deleted_at) return null;
   if ((doc.org_id || 'org-ekotech') !== (user.active_org_id || 'org-ekotech')) return null;
   if (doc.author_id === user.id) return 'owner';
+  if (doc.wiki_space_id) return wikiPageAccessLevel(doc, user, db);
   const isAdmin = hasPermission(db, user, '*');
   // Admins keep edit on shared docs; on someone else's private / restricted doc
   // they get adminPrivateLevel() (read-only by default) unless granted more.
@@ -197,6 +199,36 @@ export function docAccessLevel(doc, user, db = sharedDb) {
   const orgDefault = doc.org_access === 'edit' ? 'edit' : 'view';
   if (best && LEVEL_RANK[best] > LEVEL_RANK[orgDefault]) return best;
   return best || orgDefault;
+}
+
+function docGrantLevel(doc, user, db) {
+  const perms = db.prepare('SELECT subject_type, subject_id, access_level FROM doc_permissions WHERE doc_id = ?').all(doc.id);
+  if (!perms.length) return null;
+  const groupIds = db
+    .prepare('SELECT group_id FROM user_group_members WHERE user_id = ?')
+    .all(user.id)
+    .map((g) => g.group_id);
+  let best = null;
+  for (const p of perms) {
+    const match =
+      (p.subject_type === 'user' && p.subject_id === user.id) ||
+      (p.subject_type === 'department' && p.subject_id === user.department_id) ||
+      (p.subject_type === 'group' && groupIds.includes(p.subject_id));
+    if (match && (!best || LEVEL_RANK[p.access_level] > LEVEL_RANK[best])) best = p.access_level;
+  }
+  return best;
+}
+
+// A page in a wiki space: space admins edit everything; other members get their space role
+// unless the page or an ancestor is restricted. Page grants can only add access.
+function wikiPageAccessLevel(doc, user, db) {
+  const role = wikiSpaceRole(db, getWikiSpace(db, doc.wiki_space_id), user);
+  const granted = docGrantLevel(doc, user, db);
+  if (role === 'admin') return 'edit';
+  const fromSpace = role && !wikiPageRestricted(db, doc) ? (role === 'edit' ? 'edit' : 'view') : null;
+  if (!fromSpace) return granted;
+  if (!granted) return fromSpace;
+  return LEVEL_RANK[granted] > LEVEL_RANK[fromSpace] ? granted : fromSpace;
 }
 
 /** Returns the effective access level for a user on a spreadsheet: 'owner' | 'edit' | 'view' | null. */
