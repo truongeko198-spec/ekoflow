@@ -5,6 +5,12 @@ import { enrichMessageForUser, parseJson, serializeBaseRecord, serializeBaseTabl
 import { getUserOrgId, requireAuth, requireNonGuest } from '../auth.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
 import { hydrateComputedRecords } from '../utils/baseCompute.mjs';
+import {
+  applyBaseRecordQuery,
+  baseQueryIsPlain,
+  baseQueryNeedsHydration,
+  parseBaseRecordQuery,
+} from '../utils/baseRecordQuery.mjs';
 import { baseAccessLevel, canEditBase, canViewBase, BASE_EDIT_ERROR } from '../utils/baseAccess.mjs';
 import {
   evaluateBaseRecordConditions,
@@ -89,11 +95,52 @@ export function createBaseProRouter({ db, broadcast, createNotification = null }
     return hydrateComputedRecords(table, raw, linkedRecordsReader(table, user));
   }
 
-  // Override GET /base/tables/:id/records to include hydrated formula/rollup/lookup/auto_number/system values
+  function queryRecordsPage(table, query, user) {
+    const opts = parseBaseRecordQuery(query, table.fields);
+    if (opts.error) return { error: opts.error };
+    const reader = linkedRecordsReader(table, user);
+    if (baseQueryIsPlain(opts)) {
+      const { n } = db.prepare('SELECT COUNT(*) AS n FROM base_records WHERE table_id = ? AND deleted_at IS NULL').get(table.id);
+      const rows = db
+        .prepare(
+          'SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC, id ASC LIMIT ? OFFSET ?',
+        )
+        .all(table.id, opts.limit, opts.offset)
+        .map(serializeBaseRecord);
+      return { records: hydrateComputedRecords(table, rows, reader), total: Number(n), opts };
+    }
+    const raw = db
+      .prepare('SELECT * FROM base_records WHERE table_id = ? AND deleted_at IS NULL ORDER BY position ASC, created_at ASC, id ASC')
+      .all(table.id)
+      .map(serializeBaseRecord);
+    const hydrateFirst = baseQueryNeedsHydration(opts, table.fields);
+    const matched = applyBaseRecordQuery(hydrateFirst ? hydrateComputedRecords(table, raw, reader) : raw, opts);
+    const page = matched.slice(opts.offset, opts.offset + opts.limit);
+    return { records: hydrateFirst ? page : hydrateComputedRecords(table, page, reader), total: matched.length, opts };
+  }
+
+  // Without `limit` the whole table is returned, as older clients expect.
   router.get('/base/tables/:id/records', requireAuth, (req, res) => {
     const table = loadTable(req, res);
     if (!table) return;
-    res.json({ table, records: loadHydratedRecords(table, false, req.user) });
+    if (req.query.limit === undefined) {
+      res.json({ table, records: loadHydratedRecords(table, false, req.user) });
+      return;
+    }
+    const result = queryRecordsPage(table, req.query, req.user);
+    if (result.error) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    const { records, total, opts } = result;
+    res.json({
+      table,
+      records,
+      total,
+      offset: opts.offset,
+      limit: opts.limit,
+      has_more: opts.offset + records.length < total,
+    });
   });
 
   // Record Change History

@@ -68,6 +68,9 @@ interface BaseViewProps {
   getUser: (id: string | null | undefined) => User | null;
 }
 
+const BASE_PAGE_SIZE = 500;
+const BASE_PAGE_MAX = 1000;
+
 const OPTION_PALETTE = [
   'bg-sky-500/12 text-[#0284C7]',
   'bg-amber-500/12 text-[#D97706]',
@@ -152,6 +155,11 @@ export const BaseView: React.FC<BaseViewProps> = ({
   const [publicForms, setPublicForms] = useState<BasePublicFormItem[]>([]);
   const [publicFormBusy, setPublicFormBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [serverPaging, setServerPaging] = useState(false);
+  const [recordTotal, setRecordTotal] = useState(0);
+  const [hasMoreRecords, setHasMoreRecords] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const lastServerQueryKey = useRef('');
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -169,13 +177,17 @@ export const BaseView: React.FC<BaseViewProps> = ({
     if (!tableId) return;
     try {
       const [recRes, viewList, autoList, formRes] = await Promise.all([
-        api.getBaseRecords(tableId),
+        api.queryBaseRecords(tableId, { limit: BASE_PAGE_SIZE }),
         api.getBaseViews(tableId),
         api.getBaseAutomations(tableId),
         api.getBasePublicForms(tableId).catch(() => ({ forms: [] })),
       ]);
       setActiveTable(recRes.table);
       setRecords(recRes.records || []);
+      setRecordTotal(recRes.total ?? (recRes.records || []).length);
+      setHasMoreRecords(Boolean(recRes.has_more));
+      setServerPaging(Boolean(recRes.has_more));
+      lastServerQueryKey.current = `${tableId}|initial`;
       setViews(viewList || []);
       setAutomations(autoList || []);
       setPublicForms(formRes?.forms || []);
@@ -285,7 +297,80 @@ export const BaseView: React.FC<BaseViewProps> = ({
     return tables.filter((t) => t.name.toLowerCase().includes(q));
   }, [tables, tableSearch]);
 
+  const serverQuery = useMemo(
+    () => ({
+      q: search.trim() || undefined,
+      filters: filters.map((f) => ({ field_id: f.field_id, op: f.op, value: f.value })),
+      filterMode: (cfg.filterMode || 'and') as 'and' | 'or',
+      sortField: sorts[0]?.field_id,
+      sortDir: sorts[0]?.dir,
+      lang: i18n.language,
+    }),
+    [search, filters, cfg.filterMode, sorts, i18n.language],
+  );
+
+  async function reloadRecords() {
+    if (!activeTable) return;
+    const tableId = activeTable.id;
+    if (!serverPaging) {
+      const res = await api.getBaseRecords(tableId);
+      setRecords(res.records || []);
+      setRecordTotal((res.records || []).length);
+      return;
+    }
+    const limit = Math.min(BASE_PAGE_MAX, Math.max(BASE_PAGE_SIZE, records.length));
+    const res = await api.queryBaseRecords(tableId, { ...serverQuery, limit });
+    setRecords(res.records || []);
+    setRecordTotal(res.total);
+    setHasMoreRecords(res.has_more);
+  }
+
+  async function loadMoreRecords() {
+    if (!activeTable || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await api.queryBaseRecords(activeTable.id, { ...serverQuery, limit: BASE_PAGE_SIZE, offset: records.length });
+      setRecords((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        return [...prev, ...(res.records || []).filter((r) => !seen.has(r.id))];
+      });
+      setRecordTotal(res.total);
+      setHasMoreRecords(res.has_more);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : t('errors.loadTable'));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  // The first page of a table is fetched unfiltered; the active view's query is applied here.
+  const serverQueryKey = `${activeTable?.id || ''}|${JSON.stringify(serverQuery)}`;
+  const serverQueryIsPlain = !serverQuery.q && serverQuery.filters.length === 0 && !serverQuery.sortField;
+  useEffect(() => {
+    if (!serverPaging || !activeTable) {
+      lastServerQueryKey.current = serverQueryKey;
+      return;
+    }
+    if (lastServerQueryKey.current === serverQueryKey) return;
+    const fromInitial = lastServerQueryKey.current === `${activeTable.id}|initial`;
+    lastServerQueryKey.current = serverQueryKey;
+    if (fromInitial && serverQueryIsPlain) return;
+    const tableId = activeTable.id;
+    const timer = window.setTimeout(() => {
+      api
+        .queryBaseRecords(tableId, { ...serverQuery, limit: BASE_PAGE_SIZE })
+        .then((res) => {
+          setRecords(res.records || []);
+          setRecordTotal(res.total);
+          setHasMoreRecords(res.has_more);
+        })
+        .catch((err: unknown) => showToast(err instanceof Error ? err.message : t('errors.loadTable')));
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [serverQueryKey, serverPaging, activeTable?.id]);
+
   const processedRecords = useMemo(() => {
+    if (serverPaging) return records;
     let list = [...records];
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -319,7 +404,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
       });
     }
     return list;
-  }, [records, search, filters, cfg.filterMode, sorts, i18n.language]);
+  }, [records, serverPaging, search, filters, cfg.filterMode, sorts, i18n.language]);
 
   const groupedRecords = useMemo(() => {
     if (!cfg.groupBy) {
@@ -399,8 +484,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
         setRecords((prev) => prev.map((r) => (r.id === recordId ? { ...r, ...updated, values: { ...r.values, ...updated.values } } : r)));
       }
       if (activeTable && fields.some((f) => ['formula', 'lookup', 'rollup'].includes(f.type))) {
-        const refreshed = await api.getBaseRecords(activeTable.id);
-        setRecords(refreshed.records || []);
+        await reloadRecords();
       }
     } catch (err: unknown) {
       setRecords(prevSnapshot);
@@ -470,8 +554,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
       if (Array.isArray(res?.records) && res.records.length > 0) {
         setRecords((prev) => [...prev, ...res.records]);
       } else {
-        const refreshed = await api.getBaseRecords(activeTable.id);
-        setRecords(refreshed.records || []);
+        await reloadRecords();
       }
       showToast(t('toast.csvImported', { count: res?.imported ?? 0 }));
     } catch (err: any) {
@@ -536,8 +619,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
       setActiveTable(updatedTable);
       setTables((prev) => prev.map((t) => (t.id === updatedTable.id ? updatedTable : t)));
       setFieldConfigModal(null);
-      const recRes = await api.getBaseRecords(activeTable.id);
-      setRecords(recRes.records || []);
+      await reloadRecords();
       showToast(msg);
     } catch (err: any) {
       if (err?.status === 409) {
@@ -685,7 +767,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
       await api.sendMessage(activeChannelId, {
         content: t('shareChat.summaryMessage', {
           tableName: activeTable.name,
-          recordCount: records.length,
+          recordCount: serverPaging ? recordTotal : records.length,
           fieldCount: fields.length,
         }),
       });
@@ -700,8 +782,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
     if (!activeTable) return;
     try {
       await api.createBaseRecord(activeTable.id, formValues);
-      const recRes = await api.getBaseRecords(activeTable.id);
-      setRecords(recRes.records || []);
+      await reloadRecords();
       setFormValues({});
       showToast(t('toast.formSubmitted'));
     } catch (err: unknown) {
@@ -769,7 +850,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
               <Table2 className="w-4 h-4 shrink-0" />
               <span className="truncate flex-1">{tb.name}</span>
               <span className="text-[10.5px] font-num shrink-0" style={{ color: 'var(--text-muted)' }}>
-                {tb.id === activeTable?.id ? records.length : tb.record_count ?? 0}
+                {tb.id === activeTable?.id ? (serverPaging ? recordTotal : records.length) : tb.record_count ?? 0}
               </span>
             </button>
           );
@@ -1817,8 +1898,30 @@ export const BaseView: React.FC<BaseViewProps> = ({
                     tableId={activeTable.id}
                     tableName={activeTable.name}
                     fields={fields}
-                    recordsCount={records.length}
+                    recordsCount={serverPaging ? recordTotal : records.length}
                   />
+                )}
+                {serverPaging && activeView.view_type !== 'dashboard' && activeView.view_type !== 'form' && (
+                  <div
+                    className="sticky bottom-0 flex items-center justify-between gap-3 px-4 py-2 border-t text-[12px]"
+                    style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
+                    data-testid="base-paging-bar"
+                  >
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      {t('paging.loaded', { loaded: records.length, total: recordTotal })}
+                    </span>
+                    {hasMoreRecords && (
+                      <button
+                        type="button"
+                        disabled={loadingMore}
+                        onClick={() => void loadMoreRecords()}
+                        data-testid="base-load-more"
+                        className="px-3 py-1 rounded-lg font-semibold text-[#0052FF] hover:bg-[var(--bg-hover)] cursor-pointer disabled:opacity-60"
+                      >
+                        {loadingMore ? t('paging.loading') : t('paging.loadMore')}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -2223,8 +2326,7 @@ export const BaseView: React.FC<BaseViewProps> = ({
                             try {
                               await api.restoreBaseRecord(tr.id);
                               setTrashedRecords((prev) => prev.filter((x) => x.id !== tr.id));
-                              const refreshed = await api.getBaseRecords(activeTable.id);
-                              setRecords(refreshed.records || []);
+                              await reloadRecords();
                               showToast(t('toast.recordRestored'));
                             } catch (err: unknown) {
                               showToast(err instanceof Error ? err.message : t('errors.restoreRecord'));

@@ -1335,6 +1335,32 @@ export const api = {
   updateBaseSharing: (tableId: string, body: { visibility?: string; org_access?: string; members?: { user_id: string; access_level: string }[] }) =>
     request<any>(`/api/base/tables/${tableId}/sharing`, { method: 'PUT', body: JSON.stringify(body) }),
   getBaseRecords: (tableId: string) => request<{ table: any; records: any[] }>(`/api/base/tables/${tableId}/records`),
+  queryBaseRecords: (
+    tableId: string,
+    params: {
+      limit: number;
+      offset?: number;
+      q?: string;
+      filters?: { field_id: string; op: string; value: string }[];
+      filterMode?: 'and' | 'or';
+      sortField?: string;
+      sortDir?: 'asc' | 'desc';
+      lang?: string;
+    },
+  ) => {
+    const qs = new URLSearchParams({ limit: String(params.limit), offset: String(params.offset || 0) });
+    if (params.q) qs.set('q', params.q);
+    if (params.filters?.length) qs.set('filters', JSON.stringify(params.filters));
+    if (params.filterMode) qs.set('filter_mode', params.filterMode);
+    if (params.sortField) {
+      qs.set('sort_field', params.sortField);
+      qs.set('sort_dir', params.sortDir || 'asc');
+    }
+    if (params.lang) qs.set('lang', params.lang);
+    return request<{ table: any; records: any[]; total: number; offset: number; limit: number; has_more: boolean }>(
+      `/api/base/tables/${tableId}/records?${qs.toString()}`,
+    );
+  },
   createBaseRecord: (tableId: string, values: Record<string, any>) =>
     request<any>(`/api/base/tables/${tableId}/records`, { method: 'POST', body: JSON.stringify({ values }) }),
   duplicateBaseRecord: (tableId: string, recordId: string) =>

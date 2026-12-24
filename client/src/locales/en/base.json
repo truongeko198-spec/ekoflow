@@ -583,5 +583,10 @@
     "basic": "Basic",
     "advanced": "Advanced",
     "noTypeMatch": "No matching field type"
+  },
+  "paging": {
+    "loaded": "Loaded {{loaded}} of {{total}} rows",
+    "loadMore": "Load more",
+    "loading": "Loading…"
   }
 }

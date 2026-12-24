@@ -583,5 +583,10 @@
     "basic": "基础",
     "advanced": "高级",
     "noTypeMatch": "未找到匹配的字段类型"
+  },
+  "paging": {
+    "loaded": "已加载 {{loaded}}/{{total}} 行",
+    "loadMore": "加载更多",
+    "loading": "加载中…"
   }
 }
