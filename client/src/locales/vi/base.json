@@ -583,5 +583,10 @@
     "basic": "Cơ bản",
     "advanced": "Nâng cao",
     "noTypeMatch": "Không tìm thấy loại trường phù hợp"
+  },
+  "paging": {
+    "loaded": "Đã tải {{loaded}}/{{total}} dòng",
+    "loadMore": "Tải thêm",
+    "loading": "Đang tải…"
   }
 }
