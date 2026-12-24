@@ -34,3 +34,34 @@ export function isEmailVerified(user) {
 
 export const MULTI_ORG_MESSAGE =
   'Nhân sự này còn thuộc công ty khác, nên tài khoản dùng chung không thể bị thay đổi từ công ty này. Hãy gỡ họ khỏi công ty thay vì khóa hoặc đặt lại mật khẩu.';
+
+/**
+ * Takes the user out of one company: membership and that company's channels. When it was
+ * their active company they switch to their next one. The caller checks that one exists.
+ * Returns how many channels they left.
+ */
+export function removeFromCompany(db, { userId, orgId }) {
+  const target = db.prepare('SELECT active_org_id FROM users WHERE id = ?').get(userId);
+  const others = otherCompanyIds(db, userId, orgId);
+  const wasActiveHere = (target?.active_org_id || 'org-ekotech') === orgId;
+  let removedChannels = 0;
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM organization_members WHERE org_id = ? AND user_id = ?').run(orgId, userId);
+    removedChannels = db
+      .prepare(
+        `DELETE FROM channel_members WHERE user_id = ?
+           AND channel_id IN (SELECT id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ?)`,
+      )
+      .run(userId, orgId).changes;
+    if (wasActiveHere && others[0]) {
+      const next = db.prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(others[0], userId);
+      db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(others[0], next?.role_key || 'member', userId);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  return removedChannels;
+}

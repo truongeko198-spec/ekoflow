@@ -385,5 +385,18 @@
     "copied": "已复制",
     "loadError": "无法加载 SSO 设置",
     "saveError": "无法保存 SSO 设置"
+  },
+  "scim": {
+    "title": "用户同步 (SCIM)",
+    "off": "已关闭。创建令牌后，将地址和令牌填入 Microsoft Entra、Okta 或 Google Workspace，即可自动添加和锁定成员。",
+    "neverUsed": "已创建令牌，尚未同步。",
+    "lastUsed": "最近同步：{{time}}",
+    "tokenOnce": "令牌只显示一次，请立即复制到身份提供方。",
+    "create": "创建 SCIM 令牌",
+    "rotate": "创建新令牌",
+    "rotateConfirm": "当前令牌将立即失效。确定创建新令牌？",
+    "revoke": "撤销令牌",
+    "revokeConfirm": "撤销 SCIM 令牌？身份提供方将无法再同步。",
+    "revoked": "已撤销 SCIM 令牌"
   }
 }

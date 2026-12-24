@@ -386,5 +386,18 @@
     "copied": "Copied",
     "loadError": "Could not load SSO settings",
     "saveError": "Could not save SSO settings"
+  },
+  "scim": {
+    "title": "User provisioning (SCIM)",
+    "off": "Off. Create a token, then paste the URL and token into Microsoft Entra, Okta or Google Workspace to add and lock members automatically.",
+    "neverUsed": "Token created, no sync yet.",
+    "lastUsed": "Last sync: {{time}}",
+    "tokenOnce": "This token is shown once. Copy it into your identity provider now.",
+    "create": "Create SCIM token",
+    "rotate": "Create new token",
+    "rotateConfirm": "The current token stops working at once. Create a new one?",
+    "revoke": "Revoke token",
+    "revokeConfirm": "Revoke the SCIM token? Your identity provider will no longer be able to sync.",
+    "revoked": "SCIM token revoked"
   }
 }

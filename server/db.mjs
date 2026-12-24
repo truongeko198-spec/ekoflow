@@ -1193,6 +1193,14 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_org_sso_domains_domain ON org_sso_domains(domain, verified_at);
 
+  CREATE TABLE IF NOT EXISTS org_scim_tokens (
+    org_id TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_used_at TEXT
+  );
+
   CREATE TABLE IF NOT EXISTS user_sso_identities (
     issuer TEXT NOT NULL,
     subject TEXT NOT NULL,
@@ -1336,6 +1344,7 @@ ensureColumn('users', 'timezone', 'TEXT');
 ensureColumn('oauth_states', 'app_challenge', 'TEXT');
 ensureColumn('oauth_states', 'sso_org_id', 'TEXT');
 ensureColumn('oauth_states', 'nonce', 'TEXT');
+ensureColumn('organization_members', 'scim_external_id', 'TEXT');
 ensureColumn('auth_exchange_codes', 'app_challenge', 'TEXT');
 ensureColumn('auth_exchange_codes', 'totp_attempts', 'INTEGER DEFAULT 0');
 ensureColumn('organizations', 'default_locale', "TEXT DEFAULT 'vi'");
