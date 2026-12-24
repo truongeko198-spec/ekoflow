@@ -136,6 +136,8 @@ import { createSystemDiagnosticsRouter } from './routes/systemDiagnostics.mjs';
 import { createOrgConfigRouter } from './routes/orgConfig.mjs';
 import { createOrgSsoRouter } from './routes/orgSso.mjs';
 import { createScimRouter } from './routes/scim.mjs';
+import { createWikiSpacesRouter } from './routes/wikiSpaces.mjs';
+import { wikiParentError } from './utils/wikiSpaces.mjs';
 import { createVaultRouter } from './routes/vault.mjs';
 import { createMailGatewayRouter } from './routes/mailGateway.mjs';
 import { createNotificationsRouter } from './routes/notifications.mjs';
@@ -639,6 +641,7 @@ app.use('/api', createContactsRouter({ db, broadcast, createNotification }));
 app.use('/api', createWorkProRouter({ db, broadcast }));
 app.use('/api', createCommsProRouter({ db, broadcast }));
 app.use('/api', createKnowledgeProRouter({ db, broadcast }));
+app.use('/api', createWikiSpacesRouter({ db, broadcast }));
 app.use('/api', createPlatformEnterpriseRouter({ db, broadcast }));
 app.use('/api', createEnterpriseRouter({ db, broadcast }));
 app.use('/api', createVaultRouter({ db }));
@@ -6048,6 +6051,10 @@ app.patch('/api/docs/:id', requirePermission(db, 'notes:write'), (req, res) => {
   const nextBlocksJson = b.blocks !== undefined && process.env.EKOFLOW_FIELD_ENCRYPTION === '1'
     ? encryptField(plainNextBlocksJson, { db, orgId, aad: `doc:${req.params.id}` })
     : (b.blocks !== undefined ? plainNextBlocksJson : existing.blocks_json);
+  if (b.parent_id !== undefined && b.parent_id !== (existing.parent_id || null)) {
+    const parentErr = wikiParentError(db, existing, b.parent_id || null);
+    if (parentErr) return res.status(400).json({ error: parentErr });
+  }
   const nextVer = contentChanged ? currVer + 1 : currVer;
   const now = new Date().toISOString();
   const nextUpdatedAt = contentChanged ? now : existing.updated_at;
