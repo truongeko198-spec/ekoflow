@@ -385,5 +385,18 @@
     "copied": "Đã sao chép",
     "loadError": "Không tải được cấu hình SSO",
     "saveError": "Không lưu được cấu hình SSO"
+  },
+  "scim": {
+    "title": "Tự đồng bộ nhân sự (SCIM)",
+    "off": "Đang tắt. Tạo mã rồi dán địa chỉ và mã vào Microsoft Entra, Okta hoặc Google Workspace để tự thêm và khóa nhân viên.",
+    "neverUsed": "Đã có mã, chưa có lần đồng bộ nào.",
+    "lastUsed": "Lần đồng bộ gần nhất: {{time}}",
+    "tokenOnce": "Mã chỉ hiện một lần. Hãy sao chép và lưu vào máy chủ đăng nhập ngay.",
+    "create": "Tạo mã SCIM",
+    "rotate": "Tạo mã mới",
+    "rotateConfirm": "Mã cũ sẽ ngừng hoạt động ngay. Tạo mã mới?",
+    "revoke": "Thu hồi mã",
+    "revokeConfirm": "Thu hồi mã SCIM? Máy chủ đăng nhập sẽ không đồng bộ được nữa.",
+    "revoked": "Đã thu hồi mã SCIM"
   }
 }

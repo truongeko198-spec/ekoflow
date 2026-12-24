@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Copy, KeyRound, Loader2, Trash2 } from 'lucide-react';
 import { api } from '../../api';
-import type { OrgSsoSettings } from '../../types';
+import type { OrgScimSettings, OrgSsoSettings } from '../../types';
 
 interface SsoSettingsPanelProps {
   isAdmin: boolean;
@@ -21,6 +21,8 @@ export const SsoSettingsPanel: React.FC<SsoSettingsPanelProps> = ({ isAdmin, onN
   const [newDomain, setNewDomain] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [scim, setScim] = useState<OrgScimSettings | null>(null);
+  const [scimToken, setScimToken] = useState('');
 
   function apply(next: OrgSsoSettings) {
     setData(next);
@@ -38,7 +40,41 @@ export const SsoSettingsPanel: React.FC<SsoSettingsPanelProps> = ({ isAdmin, onN
       .adminGetSso()
       .then(apply)
       .catch((err: any) => setError(err?.message || t('sso.loadError')));
+    api
+      .adminGetScim()
+      .then(setScim)
+      .catch(() => setScim(null));
   }, [isAdmin]);
+
+  async function createScimToken() {
+    if (scim?.enabled && !window.confirm(t('scim.rotateConfirm'))) return;
+    setBusy('scim');
+    setError(null);
+    try {
+      const res = await api.adminCreateScimToken();
+      setScimToken(res.token);
+      setScim(res);
+    } catch (err: any) {
+      setError(err?.message || t('sso.saveError'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function revokeScimToken() {
+    if (!window.confirm(t('scim.revokeConfirm'))) return;
+    setBusy('scim');
+    setError(null);
+    try {
+      setScim(await api.adminRevokeScimToken());
+      setScimToken('');
+      onNotice(t('scim.revoked'));
+    } catch (err: any) {
+      setError(err?.message || t('sso.saveError'));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function run(key: string, fn: () => Promise<OrgSsoSettings>, notice: string) {
     setBusy(key);
@@ -219,6 +255,63 @@ export const SsoSettingsPanel: React.FC<SsoSettingsPanelProps> = ({ isAdmin, onN
           <span>{t('sso.enforce')}</span>
         </label>
       </div>
+
+      {scim && (
+        <div className="space-y-2 rounded-lg border p-2.5" style={{ borderColor: 'var(--border-subtle)' }} data-testid="admin-scim-section">
+          <div className="text-[11px] font-semibold">{t('scim.title')}</div>
+          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {scim.enabled
+              ? scim.last_used_at
+                ? t('scim.lastUsed', { time: new Date(scim.last_used_at).toLocaleString() })
+                : t('scim.neverUsed')
+              : t('scim.off')}
+          </div>
+          <div className="flex items-center gap-1.5 text-[11px]">
+            <code className="flex-1 rounded px-2 py-1 font-mono break-all" style={{ background: 'var(--bg-subtle)' }}>
+              {scim.base_url}
+            </code>
+            <button type="button" onClick={() => copy(scim.base_url)} title={t('sso.copy')} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {scimToken && (
+            <div className="space-y-1 text-[11px]">
+              <div className="font-semibold text-[#B45309]">{t('scim.tokenOnce')}</div>
+              <div className="flex items-center gap-1.5">
+                <code className="flex-1 rounded px-2 py-1 font-mono break-all" style={{ background: 'var(--bg-subtle)' }} data-testid="admin-scim-token">
+                  {scimToken}
+                </code>
+                <button type="button" onClick={() => copy(scimToken)} title={t('sso.copy')} className="p-1 rounded hover:bg-[var(--bg-hover)] cursor-pointer">
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            {scim.enabled && (
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => void revokeScimToken()}
+                className="px-3 py-1.5 rounded-lg border text-xs cursor-pointer hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                {t('scim.revoke')}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => void createScimToken()}
+              data-testid="admin-scim-create"
+              className="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer hover:bg-[var(--bg-hover)] disabled:opacity-50"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              {scim.enabled ? t('scim.rotate') : t('scim.create')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && <div className="text-[11px] text-[#DC2626]">{error}</div>}
 

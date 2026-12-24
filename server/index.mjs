@@ -135,6 +135,7 @@ import { createMeetingsRouter } from './routes/meetings.mjs';
 import { createSystemDiagnosticsRouter } from './routes/systemDiagnostics.mjs';
 import { createOrgConfigRouter } from './routes/orgConfig.mjs';
 import { createOrgSsoRouter } from './routes/orgSso.mjs';
+import { createScimRouter } from './routes/scim.mjs';
 import { createVaultRouter } from './routes/vault.mjs';
 import { createMailGatewayRouter } from './routes/mailGateway.mjs';
 import { createNotificationsRouter } from './routes/notifications.mjs';
@@ -230,7 +231,7 @@ import {
   disconnectUserSockets,
   isUserOnline,
 } from './ws.mjs';
-import { isCompanyMember, isMultiCompanyUser, otherCompanyIds, MULTI_ORG_MESSAGE } from './utils/orgMembership.mjs';
+import { isCompanyMember, isMultiCompanyUser, otherCompanyIds, MULTI_ORG_MESSAGE, removeFromCompany } from './utils/orgMembership.mjs';
 import { performHandover, summarizeHandover, validateSuccessor } from './utils/memberHandover.mjs';
 import { describeWindow, getMessageWindows, isWithinWindow } from './utils/messageWindows.mjs';
 import { migrateAllLegacyDocsToYjs, normalizeDocBlocks } from './utils/docYjs.mjs';
@@ -621,6 +622,7 @@ app.get('/api/system/network-info', requireAuth, (req, res) => {
 
 app.use('/api', apiRateLimit());
 app.use('/api/auth', createAuthRouter({ db, broadcast }));
+app.use('/scim/v2', createScimRouter({ db, broadcast, disconnectUserSockets }));
 app.use('/api/orgs', createOrgRouter({ db, broadcast }));
 app.use('/api/mesh', createMeshRouter({ db, broadcast }));
 // Enterprise upgrade routers (mounted before legacy handlers so their guards run first)
@@ -920,26 +922,7 @@ app.delete('/api/admin/users/:id/membership', requirePermission(db, '*'), (req, 
       .get(orgId)?.c || 0;
     if (admins <= 1) return res.status(400).json({ error: 'Không thể gỡ quản trị viên cuối cùng của công ty', code: 'LAST_ADMIN' });
   }
-  const wasActiveHere = (target.active_org_id || 'org-ekotech') === orgId;
-  let removedChannels = 0;
-  db.exec('BEGIN');
-  try {
-    db.prepare('DELETE FROM organization_members WHERE org_id = ? AND user_id = ?').run(orgId, userId);
-    removedChannels = db
-      .prepare(
-        `DELETE FROM channel_members WHERE user_id = ?
-           AND channel_id IN (SELECT id FROM channels WHERE COALESCE(org_id, 'org-ekotech') = ?)`,
-      )
-      .run(userId, orgId).changes;
-    if (wasActiveHere) {
-      const next = db.prepare('SELECT org_id, role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(others[0], userId);
-      db.prepare('UPDATE users SET active_org_id = ?, role_key = ? WHERE id = ?').run(others[0], next?.role_key || 'member', userId);
-    }
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  const removedChannels = removeFromCompany(db, { userId, orgId });
   // Live sockets cache the user's active company; drop them so they reconnect with fresh state.
   disconnectUserSockets(userId, 'removed_from_org');
   writeAudit(db, {

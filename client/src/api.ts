@@ -1336,6 +1336,10 @@ export const api = {
   getBaseSharing: (tableId: string) => request<any>(`/api/base/tables/${tableId}/sharing`),
   updateBaseSharing: (tableId: string, body: { visibility?: string; org_access?: string; members?: { user_id: string; access_level: string }[] }) =>
     request<any>(`/api/base/tables/${tableId}/sharing`, { method: 'PUT', body: JSON.stringify(body) }),
+  adminGetScim: () => request<import('./types').OrgScimSettings>('/api/admin/scim'),
+  adminCreateScimToken: () =>
+    request<import('./types').OrgScimSettings & { token: string }>('/api/admin/scim/token', { method: 'POST' }),
+  adminRevokeScimToken: () => request<import('./types').OrgScimSettings>('/api/admin/scim/token', { method: 'DELETE' }),
   adminGetSso: () => request<import('./types').OrgSsoSettings>('/api/admin/sso'),
   adminSaveSso: (body: {
     issuer?: string;

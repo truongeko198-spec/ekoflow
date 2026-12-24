@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import express from 'express';
 import { requirePermission, writeAudit } from '../auth.mjs';
@@ -12,6 +13,7 @@ import {
   SSO_TXT_PREFIX,
 } from '../utils/orgSso.mjs';
 import { getPublicOrigin } from '../utils/requestOrigin.mjs';
+import { hashScimToken } from './scim.mjs';
 
 const SSO_ROLES = new Set(['member', 'guest']);
 const MAX_DOMAINS = 20;
@@ -171,6 +173,39 @@ export function createOrgSsoRouter({ db }) {
     if (!anyVerified) db.prepare('UPDATE org_sso_configs SET enabled = 0, enforce = 0 WHERE org_id = ?').run(orgId);
     audit(req, 'org.sso_domain_remove', { domain });
     res.json(view(req));
+  });
+
+  function scimView(req) {
+    const row = db.prepare('SELECT created_at, last_used_at FROM org_scim_tokens WHERE org_id = ?').get(orgOf(req));
+    return {
+      enabled: Boolean(row),
+      created_at: row?.created_at || null,
+      last_used_at: row?.last_used_at || null,
+      base_url: `${getPublicOrigin(req)}/scim/v2`,
+    };
+  }
+
+  router.get('/admin/scim', adminOnly, (req, res) => {
+    res.json(scimView(req));
+  });
+
+  // Creating a token replaces the previous one. The token is shown once and only its hash is kept.
+  router.post('/admin/scim/token', adminOnly, (req, res) => {
+    const orgId = orgOf(req);
+    const token = `scim_${crypto.randomBytes(32).toString('base64url')}`;
+    db.prepare(
+      `INSERT INTO org_scim_tokens (org_id, token_hash, created_by, created_at, last_used_at) VALUES (?,?,?,?,NULL)
+       ON CONFLICT(org_id) DO UPDATE SET token_hash = excluded.token_hash, created_by = excluded.created_by,
+         created_at = excluded.created_at, last_used_at = NULL`,
+    ).run(orgId, hashScimToken(token), req.user.id, new Date().toISOString());
+    audit(req, 'org.scim_token_create', {});
+    res.status(201).json({ ...scimView(req), token });
+  });
+
+  router.delete('/admin/scim/token', adminOnly, (req, res) => {
+    db.prepare('DELETE FROM org_scim_tokens WHERE org_id = ?').run(orgOf(req));
+    audit(req, 'org.scim_token_revoke', {});
+    res.json(scimView(req));
   });
 
   return router;

@@ -2184,3 +2184,10 @@ export interface OrgSsoSettings {
   domains: { domain: string; verified: boolean; verified_at: string | null; txt_name: string; txt_value: string }[];
   redirect_uri: string;
 }
+
+export interface OrgScimSettings {
+  enabled: boolean;
+  created_at: string | null;
+  last_used_at: string | null;
+  base_url: string;
+}
