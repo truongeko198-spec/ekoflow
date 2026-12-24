@@ -22,6 +22,7 @@ import { BillingUpgradeModal } from '../../components/BillingUpgradeModal';
 import { AdminDataExportPanel } from './AdminDataExportPanel';
 import { BulkInvitePanel } from './BulkInvitePanel';
 import { IpAllowlistPanel } from './IpAllowlistPanel';
+import { SsoSettingsPanel } from './SsoSettingsPanel';
 import { AuditLogPanel } from './AuditLogPanel';
 import { UploadPolicyPanel } from './UploadPolicyPanel';
 import { MemberHandoverModal, type HandoverFollowUp } from './MemberHandoverModal';
@@ -1373,6 +1374,8 @@ export const AdminOrgSections: React.FC<AdminOrgSectionsProps> = ({
               ))}
             </select>
           </div>
+
+          <SsoSettingsPanel isAdmin={isAdmin} onNotice={onNotice} />
 
           <IpAllowlistPanel
             rules={Array.isArray(policies.login_ip_allowlist) ? policies.login_ip_allowlist : []}

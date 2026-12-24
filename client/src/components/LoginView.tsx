@@ -13,6 +13,7 @@ import {
   QrCode,
   RefreshCw,
   Server,
+  ShieldCheck,
   UserPlus,
 } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -38,6 +39,12 @@ const DEMO_ACCOUNTS = [
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onTokenLogin, initialAuthError = null }) => {
   const { t, i18n } = useTranslation('auth');
+
+  function describeAuthError(raw: string | null): string | null {
+    if (!raw) return null;
+    if (/^(SSO|OAUTH)_[A-Z_]+$/.test(raw)) return t(`sso.errors.${raw}`, { defaultValue: t('sso.errors.generic') });
+    return raw;
+  }
   const urlInviteCode = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('invite')?.trim() || '' : '';
 
   const [mode, setMode] = useState<'otp' | 'password' | 'register' | 'qr'>('otp');
@@ -53,7 +60,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
   const [needsTotp, setNeedsTotp] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [demoExpanded, setDemoExpanded] = useState(false);
-  const [error, setError] = useState<string | null>(initialAuthError);
+  const [error, setError] = useState<string | null>(() => describeAuthError(initialAuthError));
+  const [ssoOpen, setSsoOpen] = useState(false);
+  const [ssoEmail, setSsoEmail] = useState('');
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -96,7 +105,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
   const [qrLoading, setQrLoading] = useState(false);
 
   useEffect(() => {
-    if (initialAuthError) setError(initialAuthError);
+    if (initialAuthError) setError(describeAuthError(initialAuthError));
   }, [initialAuthError]);
 
   useEffect(() => {
@@ -285,6 +294,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
         setNeedsTotp(false);
         setTotpCode('');
       }
+      if (err?.code === 'SSO_REQUIRED') {
+        setSsoEmail(otpEmail.trim());
+        setSsoOpen(true);
+      }
       setError(err?.message || t('errors.otpVerifyFailed'));
     } finally {
       setBusy(false);
@@ -299,6 +312,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
       await onLogin(email.trim(), password, needsTotp && totpCode ? totpCode : undefined);
     } catch (err: any) {
       if (err?.requires_2fa) setNeedsTotp(true);
+      if (err?.code === 'SSO_REQUIRED') {
+        setSsoEmail(email.trim());
+        setSsoOpen(true);
+      }
       setError(err?.message || t('errors.loginFailed'));
     } finally {
       setBusy(false);
@@ -325,13 +342,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
     }
   }
 
-  async function handleGoogleOAuthStart() {
+  async function openProviderAuth(path: string, extra: Record<string, string>, failKey: string, openingKey: string) {
     setError(null);
     setInfoMsg(null);
     const isDesktop = Boolean(window.ekoflowDesktop?.isElectron);
     const isNativeMobile = Boolean((window as any)?.Capacitor?.isNativePlatform?.());
     const platform = isDesktop ? 'desktop' : isNativeMobile ? 'android' : 'web';
-    const sp = new URLSearchParams();
+    const sp = new URLSearchParams(extra);
     sp.set('platform', platform);
     sp.set('locale', i18n.language || 'vi');
     if (platform === 'web') {
@@ -340,22 +357,19 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
       const { challenge } = await createOAuthAppPkce();
       sp.set('app_challenge', challenge);
     }
-    const inviteToUse = otpInviteCode.trim() || urlInviteCode;
-    if (inviteToUse) sp.set('invite', inviteToUse);
-
-    const startUrl = apiUrl(`/api/auth/google/start?${sp.toString()}`);
+    const startUrl = apiUrl(`${path}?${sp.toString()}`);
 
     if (isDesktop && window.ekoflowDesktop?.openExternalAuth) {
       setBusy(true);
       try {
         const res = await window.ekoflowDesktop.openExternalAuth(startUrl);
         if (!res?.ok) {
-          setError(res?.error || t('errors.googleLoginFailed'));
+          setError(res?.error || t(failKey));
         } else {
-          setInfoMsg(t('login.googleOpeningExternal'));
+          setInfoMsg(t(openingKey));
         }
       } catch (err: any) {
-        setError(err?.message || t('errors.googleLoginFailed'));
+        setError(err?.message || t(failKey));
       } finally {
         setBusy(false);
       }
@@ -364,11 +378,39 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
 
     if (isNativeMobile) {
       window.open(startUrl, '_system');
-      setInfoMsg(t('login.googleOpeningExternal'));
+      setInfoMsg(t(openingKey));
       return;
     }
 
     window.location.href = startUrl;
+  }
+
+  async function handleGoogleOAuthStart() {
+    const extra: Record<string, string> = {};
+    const inviteToUse = otpInviteCode.trim() || urlInviteCode;
+    if (inviteToUse) extra.invite = inviteToUse;
+    await openProviderAuth('/api/auth/google/start', extra, 'errors.googleLoginFailed', 'login.googleOpeningExternal');
+  }
+
+  async function handleSsoStart(e: React.FormEvent) {
+    e.preventDefault();
+    const target = ssoEmail.trim().toLowerCase();
+    if (!target) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await api.lookupSso(target);
+      if (!res.sso) {
+        setError(t('sso.notConfigured'));
+        return;
+      }
+    } catch (err: any) {
+      setError(err?.message || t('sso.errors.generic'));
+      return;
+    } finally {
+      setBusy(false);
+    }
+    await openProviderAuth('/api/auth/sso/start', { email: target }, 'sso.errors.generic', 'sso.openingExternal');
   }
 
   const displayedDefaultHost = (activeServer || serverDefaultUrl || getDefaultServerUrl()).replace(/^https?:\/\//i, '');
@@ -457,6 +499,57 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onDemoSwitch, onT
                   </div>
                 </>
               ) : null}
+              {ssoOpen ? (
+                <form onSubmit={handleSsoStart} className="space-y-2" data-testid="login-sso-form">
+                  <label className="block text-[12px] font-semibold" htmlFor="login-sso-email">
+                    {t('sso.emailLabel')}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="login-sso-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={ssoEmail}
+                      onChange={(e) => setSsoEmail(e.target.value)}
+                      placeholder={t('sso.emailPlaceholder')}
+                      className="studio-input flex-1 rounded-xl px-3.5 py-2.5 text-[13.5px]"
+                      data-testid="login-sso-email"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="studio-btn-primary rounded-xl px-4 text-[13px] font-semibold cursor-pointer disabled:opacity-60"
+                      data-testid="login-sso-submit"
+                    >
+                      {t('sso.continue')}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSsoOpen(false)}
+                    className="text-[11.5px] font-semibold hover:underline cursor-pointer"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {t('sso.back')}
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="login-sso-btn"
+                  disabled={busy}
+                  onClick={() => {
+                    setSsoEmail((prev) => prev || email.trim() || otpEmail.trim());
+                    setSsoOpen(true);
+                  }}
+                  className="w-full rounded-xl border py-2.5 px-4 text-[13px] font-semibold flex items-center justify-center gap-2.5 hover:bg-[var(--bg-hover)] cursor-pointer transition disabled:opacity-60"
+                  style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)', background: 'var(--bg-elevated)' }}
+                >
+                  <ShieldCheck className="w-4 h-4 shrink-0 text-[#0052FF]" />
+                  <span>{t('sso.button')}</span>
+                </button>
+              )}
             </>
           )}
 

@@ -31,6 +31,9 @@ import { getClientIp, isLoopbackIp } from '../utils/clientIp.mjs';
 import { hashOtpCode } from '../utils/otpSecret.mjs';
 import { isEmailVerified } from '../utils/orgMembership.mjs';
 import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
+import { buildAuthorizeUrl, discoverOidc, emailFromClaims, exchangeOidcCode, verifyOidcIdToken } from '../utils/oidc.mjs';
+import { belongsOnlyTo, emailDomain, findSsoOrgForEmail, isVerifiedSsoDomain, readClientSecret, ssoRequiredFor } from '../utils/orgSso.mjs';
+import { ssoRedirectUri } from './orgSso.mjs';
 
 export function createAuthRouter({ db }) {
   const router = express.Router();
@@ -52,6 +55,10 @@ export function createAuthRouter({ db }) {
     if (!user || !user.active || !passwordOk) {
       loginLimiter.recordFailure(req);
       return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác' });
+    }
+    const ssoRule = ssoRequiredFor(db, user);
+    if (ssoRule) {
+      return res.status(403).json({ error: ssoRequiredMessage(ssoRule), code: 'SSO_REQUIRED' });
     }
     if (Number(user.totp_enabled) === 1 && user.totp_secret_enc) {
       const secret = decryptSecret(user.totp_secret_enc, {
@@ -406,24 +413,24 @@ export function createAuthRouter({ db }) {
     }
   }
 
-  function setOAuthStateCookie(req, res, stateVal) {
+  function setOAuthStateCookie(req, res, stateVal, cookiePath = '/api/auth/google') {
     const parts = [
       `${OAUTH_STATE_COOKIE}=${encodeURIComponent(stateVal)}`,
       'HttpOnly',
       'SameSite=Lax',
-      'Path=/api/auth/google',
+      `Path=${cookiePath}`,
       'Max-Age=600',
     ];
     if (isHttpsRequest(req)) parts.push('Secure');
     appendSetCookieHeader(res, parts.join('; '));
   }
 
-  function clearOAuthStateCookie(req, res) {
+  function clearOAuthStateCookie(req, res, cookiePath = '/api/auth/google') {
     const parts = [
       `${OAUTH_STATE_COOKIE}=`,
       'HttpOnly',
       'SameSite=Lax',
-      'Path=/api/auth/google',
+      `Path=${cookiePath}`,
       'Max-Age=0',
     ];
     if (isHttpsRequest(req)) parts.push('Secure');
@@ -680,6 +687,19 @@ export function createAuthRouter({ db }) {
     };
   }
 
+  function ssoRequiredMessage(rule) {
+    return rule?.org_name
+      ? `${rule.org_name} yêu cầu đăng nhập bằng tài khoản công ty (SSO)`
+      : 'Công ty của bạn yêu cầu đăng nhập bằng tài khoản công ty (SSO)';
+  }
+
+  function newEmailSsoRule(email) {
+    const cfg = findSsoOrgForEmail(db, email);
+    if (!cfg || Number(cfg.enforce) !== 1) return null;
+    const org = db.prepare('SELECT name FROM organizations WHERE id = ?').get(cfg.org_id);
+    return { org_id: cfg.org_id, org_name: org?.name || '' };
+  }
+
   function completeVerifiedEmailLogin({ email, name = '', provider = 'otp', inviteCode = '', companyName = '', locale = 'vi' }) {
     const resolvedEmail = String(email || '').trim().toLowerCase();
     const resolvedName = String(name || resolvedEmail.split('@')[0] || 'User').trim();
@@ -689,6 +709,13 @@ export function createAuthRouter({ db }) {
     if (user && !user.active) {
       const e = new Error('Tài khoản đã bị khóa bởi quản trị viên');
       e.status = 403;
+      throw e;
+    }
+    const ssoRule = user ? ssoRequiredFor(db, user) : newEmailSsoRule(resolvedEmail);
+    if (ssoRule) {
+      const e = new Error(ssoRequiredMessage(ssoRule));
+      e.status = 403;
+      e.code = 'SSO_REQUIRED';
       throw e;
     }
 
@@ -959,7 +986,263 @@ export function createAuthRouter({ db }) {
 
       return res.json({ token, ...authResult, password_reset_via_otp: resetApplies });
     } catch (err) {
-      return res.status(err?.status || 500).json({ error: err?.message || 'Lỗi xác thực OTP' });
+      return res.status(err?.status || 500).json({ error: err?.message || 'Lỗi xác thực OTP', ...(err?.code ? { code: err.code } : {}) });
+    }
+  });
+
+  // Ends a browser sign-in through an outside provider: issues the one-time code the app trades
+  // for a session, or opens the session directly on the web unless 2FA still has to be entered.
+  function finishProviderLogin(req, res, { authResult, stateRow, deviceLabel }) {
+    const twoFactorRow = db.prepare('SELECT totp_enabled, totp_secret_enc FROM users WHERE id = ?').get(authResult.user.id);
+    const needsTotp = Boolean(twoFactorRow && Number(twoFactorRow.totp_enabled) === 1 && twoFactorRow.totp_secret_enc);
+    const oneTimeCode = crypto.randomBytes(24).toString('base64url');
+    const now = new Date();
+    const codeExpires = new Date(now.getTime() + (needsTotp ? 5 * 60_000 : 60_000)).toISOString();
+    db.prepare(
+      `INSERT INTO auth_exchange_codes (code_hash, user_id, needs_onboarding, onboarding_state, app_challenge, expires_at, created_at)
+       VALUES (?,?,?,?,?,?,?)`,
+    ).run(
+      hashOpaqueToken(oneTimeCode),
+      authResult.user.id,
+      authResult.needs_onboarding ? 1 : 0,
+      authResult.onboarding_state || 'ready',
+      stateRow.app_challenge || null,
+      codeExpires,
+      now.toISOString(),
+    );
+
+    if (stateRow.platform === 'desktop' || stateRow.platform === 'android') {
+      return res.redirect(302, `ekoflow://auth?code=${encodeURIComponent(oneTimeCode)}`);
+    }
+    if (!needsTotp) {
+      const sessionToken = createSession(db, authResult.user.id, {
+        deviceInfo: req.headers['user-agent'] || deviceLabel,
+        ipAddress: getClientIp(req),
+      });
+      setSessionCookie(res, sessionToken);
+    }
+    const returnPath = resolveRelativeReturnUrl(stateRow.return_to);
+    return res.redirect(302, `${returnPath}#auth_code=${encodeURIComponent(oneTimeCode)}`);
+  }
+
+  // ================= Company SSO (OpenID Connect) =================
+  const SSO_COOKIE_PATH = '/api/auth/sso';
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function ssoError(message, status, code) {
+    const e = new Error(message);
+    e.status = status;
+    e.code = code;
+    return e;
+  }
+
+  router.get('/sso/lookup', loginLimiter.check, (req, res) => {
+    const email = String(req.query?.email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Email không hợp lệ', code: 'SSO_EMAIL_INVALID' });
+    const cfg = findSsoOrgForEmail(db, email);
+    if (!cfg) return res.json({ sso: false });
+    const org = db.prepare('SELECT name FROM organizations WHERE id = ?').get(cfg.org_id);
+    return res.json({ sso: true, org_name: org?.name || '', enforce: Number(cfg.enforce) === 1 });
+  });
+
+  router.get('/sso/start', async (req, res) => {
+    try {
+      const email = String(req.query?.email || '').trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) throw ssoError('Email không hợp lệ', 400, 'SSO_EMAIL_INVALID');
+      const cfg = findSsoOrgForEmail(db, email);
+      if (!cfg) throw ssoError('Tên miền email này chưa bật đăng nhập SSO', 404, 'SSO_NOT_CONFIGURED');
+      const rawPlatform = String(req.query?.platform || 'web').trim().toLowerCase();
+      const platform = ['web', 'desktop', 'android'].includes(rawPlatform) ? rawPlatform : 'web';
+      const appChallenge = String(req.query?.app_challenge || '').trim();
+      if (platform !== 'web' && !/^[A-Za-z0-9_-]{32,128}$/.test(appChallenge)) {
+        throw ssoError('Thiếu app_challenge hợp lệ cho deep link', 400, 'OAUTH_MISSING_APP_CHALLENGE');
+      }
+      const locale = VALID_LOCALES.has(String(req.query?.locale || '')) ? String(req.query.locale) : 'vi';
+      const discovery = await discoverOidc(cfg.issuer);
+      const redirectUri = ssoRedirectUri(req);
+      const state = crypto.randomBytes(24).toString('base64url');
+      const nonce = crypto.randomBytes(18).toString('base64url');
+      const codeVerifier = crypto.randomBytes(32).toString('base64url');
+      const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+      const now = new Date();
+      db.prepare(
+        `INSERT INTO oauth_states (state, code_verifier, platform, return_to, redirect_uri, invite_code, locale, app_challenge, sso_org_id, nonce, expires_at, created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ).run(
+        state,
+        codeVerifier,
+        platform,
+        resolveRelativeReturnUrl(req.query?.return),
+        redirectUri,
+        null,
+        locale,
+        appChallenge || null,
+        cfg.org_id,
+        nonce,
+        new Date(now.getTime() + 10 * 60_000).toISOString(),
+        now.toISOString(),
+      );
+      if (platform === 'web') setOAuthStateCookie(req, res, state, SSO_COOKIE_PATH);
+      return res.redirect(
+        302,
+        buildAuthorizeUrl(discovery, { clientId: cfg.client_id, redirectUri, state, nonce, codeChallenge, loginHint: email }),
+      );
+    } catch (err) {
+      return res.status(err?.status || 500).json({ error: err?.message || 'Không bắt đầu được đăng nhập SSO', code: err?.code || 'SSO_FAILED' });
+    }
+  });
+
+  function createSsoUser(email, name, locale) {
+    const id = `u-sso-${uuid().slice(0, 8)}`;
+    const displayName = String(name || email.split('@')[0] || 'User').trim().slice(0, 120);
+    const initials =
+      displayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() || '')
+        .join('') || 'EK';
+    db.prepare(
+      `INSERT INTO users (id, email, password_hash, role_key, name, role, department, avatar_initials, avatar_color, vibe_emoji, vibe_text, status, xp, active, active_org_id, auth_provider, email_verified, has_password, locale)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    ).run(
+      id,
+      email,
+      hashPassword(uuid()),
+      'member',
+      displayName,
+      'Thành viên',
+      'Chưa phân phòng',
+      initials,
+      '#3370FF',
+      '🔐',
+      'Đăng nhập qua SSO công ty',
+      'online',
+      100,
+      1,
+      null,
+      'sso',
+      1,
+      0,
+      VALID_LOCALES.has(locale) ? locale : 'vi',
+    );
+    return db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  }
+
+  // Signs in the account a company's identity provider vouches for. The provider may only
+  // speak for emails on the company's verified domains, and only for accounts that belong to
+  // that company alone.
+  function resolveSsoAccount({ cfg, claims, locale }) {
+    const orgId = cfg.org_id;
+    const issuer = String(claims.iss).replace(/\/+$/, '');
+    const subject = String(claims.sub);
+    const email = emailFromClaims(claims);
+    if (!email) throw ssoError('Tài khoản công ty không có email hợp lệ', 400, 'SSO_EMAIL_MISSING');
+    if (!isVerifiedSsoDomain(db, orgId, emailDomain(email))) {
+      throw ssoError('Email này không thuộc tên miền đã xác minh của công ty', 403, 'SSO_EMAIL_DOMAIN_MISMATCH');
+    }
+
+    const identity = db.prepare('SELECT * FROM user_sso_identities WHERE issuer = ? AND subject = ?').get(issuer, subject);
+    let user = identity ? db.prepare('SELECT * FROM users WHERE id = ?').get(identity.user_id) : null;
+    if (identity && (!user || identity.org_id !== orgId)) {
+      db.prepare('DELETE FROM user_sso_identities WHERE issuer = ? AND subject = ?').run(issuer, subject);
+      user = null;
+    }
+    if (!user) user = db.prepare('SELECT * FROM users WHERE lower(email) = lower(?)').get(email) || null;
+    if (user && !user.active) throw ssoError('Tài khoản đã bị khóa bởi quản trị viên', 403, 'SSO_ACCOUNT_LOCKED');
+    if (user && !belongsOnlyTo(db, user.id, orgId)) {
+      throw ssoError(
+        'Tài khoản này còn thuộc công ty khác nên không đăng nhập bằng SSO được. Vui lòng đăng nhập bằng mật khẩu hoặc mã email.',
+        409,
+        'SSO_ACCOUNT_IN_OTHER_ORG',
+      );
+    }
+
+    const now = new Date().toISOString();
+    let created = false;
+    let member = user ? db.prepare('SELECT role_key FROM organization_members WHERE org_id = ? AND user_id = ?').get(orgId, user.id) : null;
+    if (!member) {
+      const org = db.prepare('SELECT max_users FROM organizations WHERE id = ?').get(orgId);
+      if (countOrgActiveUsers(db, orgId) >= Number(org?.max_users || FREE_SEAT_LIMIT)) {
+        throw ssoError('Công ty đã dùng hết số chỗ, vui lòng liên hệ quản trị viên', 403, 'SSO_SEATS_FULL');
+      }
+      if (!user) {
+        user = createSsoUser(email, claims.name || [claims.given_name, claims.family_name].filter(Boolean).join(' '), locale);
+        created = true;
+      }
+      db.prepare('INSERT OR IGNORE INTO organization_members (org_id, user_id, role_key, joined_at) VALUES (?,?,?,?)').run(
+        orgId,
+        user.id,
+        cfg.default_role || 'member',
+        now,
+      );
+      member = { role_key: cfg.default_role || 'member' };
+    }
+    db.prepare('UPDATE users SET active_org_id = ?, role_key = ?, email_verified = 1 WHERE id = ?').run(orgId, member.role_key, user.id);
+    db.prepare(
+      `INSERT INTO user_sso_identities (issuer, subject, org_id, user_id, created_at, last_login_at) VALUES (?,?,?,?,?,?)
+       ON CONFLICT(issuer, subject) DO UPDATE SET last_login_at = excluded.last_login_at`,
+    ).run(issuer, subject, orgId, user.id, now, now);
+    const fresh = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    return { user: fresh, email, created };
+  }
+
+  router.get('/sso/callback', async (req, res) => {
+    const state = String(req.query?.state || '').trim();
+    const stateRow = state ? db.prepare('SELECT * FROM oauth_states WHERE state = ? AND sso_org_id IS NOT NULL').get(state) : null;
+    if (stateRow) db.prepare('DELETE FROM oauth_states WHERE state = ?').run(state);
+    const cookieState = readCookie(req, OAUTH_STATE_COOKIE);
+    clearOAuthStateCookie(req, res, SSO_COOKIE_PATH);
+
+    const fail = (err) => {
+      const code = err?.code || 'SSO_FAILED';
+      if (stateRow?.platform === 'web') {
+        return res.redirect(302, `${resolveRelativeReturnUrl(stateRow.return_to)}#auth_error=${encodeURIComponent(code)}`);
+      }
+      if (stateRow) return res.redirect(302, `ekoflow://auth?error=${encodeURIComponent(code)}`);
+      return res.status(err?.status || 400).json({ error: err?.message || 'Đăng nhập SSO thất bại', code });
+    };
+
+    try {
+      if (!stateRow || new Date(stateRow.expires_at).getTime() <= Date.now()) {
+        return res.status(400).json({ error: 'Phiên đăng nhập SSO đã hết hạn hoặc không hợp lệ', code: 'OAUTH_INVALID_STATE' });
+      }
+      if (stateRow.platform === 'web') {
+        const expectedBuf = Buffer.from(state);
+        const cookieBuf = Buffer.from(cookieState);
+        if (!cookieState || cookieBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(cookieBuf, expectedBuf)) {
+          return res.status(400).json({ error: 'Phiên đăng nhập SSO không hợp lệ, vui lòng thử lại', code: 'OAUTH_INVALID_STATE' });
+        }
+      }
+      if (req.query?.error) throw ssoError('Đăng nhập tại máy chủ công ty đã bị hủy hoặc bị từ chối', 401, 'SSO_PROVIDER_DENIED');
+      const authCode = String(req.query?.code || '').trim();
+      if (!authCode) throw ssoError('Thiếu mã xác thực từ máy chủ công ty', 400, 'OAUTH_INVALID_CALLBACK');
+
+      const cfg = db.prepare('SELECT * FROM org_sso_configs WHERE org_id = ? AND enabled = 1').get(stateRow.sso_org_id);
+      if (!cfg) throw ssoError('Công ty đã tắt đăng nhập SSO', 403, 'SSO_NOT_CONFIGURED');
+      const discovery = await discoverOidc(cfg.issuer);
+      const tokens = await exchangeOidcCode(discovery, {
+        code: authCode,
+        clientId: cfg.client_id,
+        clientSecret: readClientSecret(db, cfg),
+        redirectUri: stateRow.redirect_uri,
+        codeVerifier: stateRow.code_verifier,
+      });
+      const claims = await verifyOidcIdToken(tokens.id_token, { discovery, clientId: cfg.client_id, nonce: stateRow.nonce });
+      const { user, email, created } = resolveSsoAccount({ cfg, claims, locale: stateRow.locale || 'vi' });
+
+      writeAudit(db, {
+        actor_id: user.id,
+        org_id: cfg.org_id,
+        action: 'auth.sso_login',
+        target_type: 'user',
+        target_id: user.id,
+        detail: { email, platform: stateRow.platform, created, ip_address: getClientIp(req) },
+      });
+      const authResult = { user: { id: user.id }, needs_onboarding: false, onboarding_state: 'ready' };
+      return finishProviderLogin(req, res, { authResult, stateRow, deviceLabel: 'SSO Web' });
+    } catch (err) {
+      return fail(err);
     }
   });
 
@@ -1076,26 +1359,6 @@ export function createAuthRouter({ db }) {
         locale: stateRow.locale || 'vi',
       });
 
-      // Tài khoản đã bật 2FA: không tạo phiên ngay, người dùng phải nhập mã TOTP khi đổi mã một lần.
-      // Cho mã một lần sống 5 phút thay vì 60 giây để kịp mở ứng dụng xác thực.
-      const twoFactorRow = db.prepare('SELECT totp_enabled, totp_secret_enc FROM users WHERE id = ?').get(authResult.user.id);
-      const needsTotp = Boolean(twoFactorRow && Number(twoFactorRow.totp_enabled) === 1 && twoFactorRow.totp_secret_enc);
-      const oneTimeCode = crypto.randomBytes(24).toString('base64url');
-      const now = new Date();
-      const codeExpires = new Date(now.getTime() + (needsTotp ? 5 * 60_000 : 60_000)).toISOString();
-      db.prepare(
-        `INSERT INTO auth_exchange_codes (code_hash, user_id, needs_onboarding, onboarding_state, app_challenge, expires_at, created_at)
-         VALUES (?,?,?,?,?,?,?)`,
-      ).run(
-        hashOpaqueToken(oneTimeCode),
-        authResult.user.id,
-        authResult.needs_onboarding ? 1 : 0,
-        authResult.onboarding_state || 'ready',
-        stateRow.app_challenge || null,
-        codeExpires,
-        now.toISOString(),
-      );
-
       writeAudit(db, {
         actor_id: authResult.user.id,
         org_id: authResult.user.active_org_id || null,
@@ -1110,19 +1373,7 @@ export function createAuthRouter({ db }) {
         },
       });
 
-      if (stateRow.platform === 'desktop' || stateRow.platform === 'android') {
-        return res.redirect(302, `ekoflow://auth?code=${encodeURIComponent(oneTimeCode)}`);
-      }
-
-      if (!needsTotp) {
-        const sessionToken = createSession(db, authResult.user.id, {
-          deviceInfo: req.headers['user-agent'] || 'Google OAuth Web',
-          ipAddress: getClientIp(req),
-        });
-        setSessionCookie(res, sessionToken);
-      }
-      const returnPath = resolveRelativeReturnUrl(stateRow.return_to);
-      return res.redirect(302, `${returnPath}#auth_code=${encodeURIComponent(oneTimeCode)}`);
+      return finishProviderLogin(req, res, { authResult, stateRow, deviceLabel: 'Google OAuth Web' });
     } catch (err) {
       return res.status(err?.status || 500).json({
         error: err?.message || 'Lỗi xác thực Google',

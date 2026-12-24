@@ -407,6 +407,8 @@ export const api = {
       clean_mode?: boolean;
       demo?: boolean;
     }>('/api/auth/providers'),
+  lookupSso: (email: string) =>
+    request<{ sso: boolean; org_name?: string; enforce?: boolean }>(`/api/auth/sso/lookup?email=${encodeURIComponent(email)}`),
   requestEmailOtp: (email: string, locale?: string) =>
     request<{ ok: boolean; cooldown_sec: number; expires_in_sec: number; message: string }>('/api/auth/otp/request', {
       method: 'POST',
@@ -1334,6 +1336,22 @@ export const api = {
   getBaseSharing: (tableId: string) => request<any>(`/api/base/tables/${tableId}/sharing`),
   updateBaseSharing: (tableId: string, body: { visibility?: string; org_access?: string; members?: { user_id: string; access_level: string }[] }) =>
     request<any>(`/api/base/tables/${tableId}/sharing`, { method: 'PUT', body: JSON.stringify(body) }),
+  adminGetSso: () => request<import('./types').OrgSsoSettings>('/api/admin/sso'),
+  adminSaveSso: (body: {
+    issuer?: string;
+    client_id?: string;
+    client_secret?: string;
+    enabled?: boolean;
+    enforce?: boolean;
+    default_role?: 'member' | 'guest';
+  }) => request<import('./types').OrgSsoSettings>('/api/admin/sso', { method: 'PUT', body: JSON.stringify(body) }),
+  adminDeleteSso: () => request<import('./types').OrgSsoSettings>('/api/admin/sso', { method: 'DELETE' }),
+  adminAddSsoDomain: (domain: string) =>
+    request<import('./types').OrgSsoSettings>('/api/admin/sso/domains', { method: 'POST', body: JSON.stringify({ domain }) }),
+  adminVerifySsoDomain: (domain: string) =>
+    request<import('./types').OrgSsoSettings>(`/api/admin/sso/domains/${encodeURIComponent(domain)}/verify`, { method: 'POST' }),
+  adminRemoveSsoDomain: (domain: string) =>
+    request<import('./types').OrgSsoSettings>(`/api/admin/sso/domains/${encodeURIComponent(domain)}`, { method: 'DELETE' }),
   getBaseRecords: (tableId: string) => request<{ table: any; records: any[] }>(`/api/base/tables/${tableId}/records`),
   queryBaseRecords: (
     tableId: string,
