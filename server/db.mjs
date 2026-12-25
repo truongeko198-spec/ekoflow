@@ -2399,6 +2399,9 @@ db.exec(`
     match_value TEXT NOT NULL,
     action_type TEXT NOT NULL DEFAULT 'label',
     action_value TEXT NOT NULL DEFAULT '',
+    match_mode TEXT NOT NULL DEFAULT 'all',
+    conditions_json TEXT NOT NULL DEFAULT '[]',
+    actions_json TEXT NOT NULL DEFAULT '[]',
     enabled INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
   );

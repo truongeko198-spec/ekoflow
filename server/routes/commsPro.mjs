@@ -4,7 +4,13 @@ import { canAccessChannel, enrichMessageForUser, parseJson, serializeCalendarEve
 import { getUserOrgId, hasPermission, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { isUserInOrg, requireOrgRow } from '../utils/guards.mjs';
 import { expandEventsInRange, maskEventForViewer, vnDayEndUtcMs, vnDayStartUtcMs } from '../utils/calendarEngine.mjs';
-import { applyMailRulesToEmail } from '../utils/mailEngine.mjs';
+import {
+  VALID_RULE_ACTIONS,
+  VALID_RULE_FIELDS,
+  VALID_RULE_OPERATORS,
+  applyMailRulesToEmail,
+  normalizeMailRuleRow,
+} from '../utils/mailEngine.mjs';
 import { normalizeTimeZone, resolveUserTimeZone } from '../utils/timezones.mjs';
 import { createNotification } from './enterprise.mjs';
 
@@ -45,6 +51,9 @@ export function createCommsProRouter({ db, broadcast }) {
       match_value TEXT NOT NULL,
       action_type TEXT NOT NULL DEFAULT 'label',
       action_value TEXT NOT NULL,
+      match_mode TEXT NOT NULL DEFAULT 'all',
+      conditions_json TEXT NOT NULL DEFAULT '[]',
+      actions_json TEXT NOT NULL DEFAULT '[]',
       enabled INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
     );
@@ -58,6 +67,11 @@ export function createCommsProRouter({ db, broadcast }) {
       created_at TEXT NOT NULL
     );
   `);
+
+  const ruleCols = db.prepare('PRAGMA table_info(email_rules)').all().map((c) => c.name);
+  if (!ruleCols.includes('match_mode')) db.exec("ALTER TABLE email_rules ADD COLUMN match_mode TEXT NOT NULL DEFAULT 'all'");
+  if (!ruleCols.includes('conditions_json')) db.exec("ALTER TABLE email_rules ADD COLUMN conditions_json TEXT NOT NULL DEFAULT '[]'");
+  if (!ruleCols.includes('actions_json')) db.exec("ALTER TABLE email_rules ADD COLUMN actions_json TEXT NOT NULL DEFAULT '[]'");
 
   function channelFor(req, res) {
     const ch = db.prepare('SELECT * FROM channels WHERE id = ?').get(req.params.id);
@@ -360,45 +374,104 @@ export function createCommsProRouter({ db, broadcast }) {
   });
 
   // ---------- Mail rules ----------
-  const VALID_RULE_FIELDS = new Set(['subject', 'sender', 'to', 'body']);
-  const VALID_RULE_ACTIONS = new Set(['label', 'archive', 'star', 'mark_read', 'pin', 'spam', 'folder']);
+  function parseIncomingRuleSpec(body = {}, existing = null) {
+    const matchMode = body.match_mode !== undefined
+      ? (body.match_mode === 'any' ? 'any' : body.match_mode === 'all' ? 'all' : null)
+      : (existing?.match_mode === 'any' ? 'any' : 'all');
+    if (!matchMode) return { error: 'Chế độ kết hợp điều kiện phải là AND (all) hoặc OR (any)' };
+
+    let conditions;
+    if (Array.isArray(body.conditions)) {
+      conditions = [];
+      for (const c of body.conditions.slice(0, 10)) {
+        const field = String(c?.field || '').trim();
+        if (!VALID_RULE_FIELDS.has(field)) return { error: 'Trường lọc không hợp lệ' };
+        const operator = String(c?.operator || (field === 'has_attachment' ? 'is' : 'contains')).trim();
+        if (!VALID_RULE_OPERATORS.has(operator)) return { error: 'Toán tử điều kiện không hợp lệ' };
+        const val = field === 'has_attachment' ? (String(c?.value ?? 'true').trim() || 'true') : String(c?.value ?? '').trim();
+        if (!val) return { error: 'Điều kiện lọc thiếu giá trị khớp' };
+        conditions.push({ field, operator, value: val });
+      }
+      if (conditions.length === 0) return { error: 'Quy tắc cần ít nhất một điều kiện lọc' };
+    } else if (body.match_field !== undefined || body.match_value !== undefined) {
+      const f = String(body.match_field || existing?.match_field || 'subject').trim();
+      if (!VALID_RULE_FIELDS.has(f)) return { error: 'Trường lọc không hợp lệ' };
+      const v = String(body.match_value !== undefined ? body.match_value : (existing?.match_value || '')).trim();
+      if (!v) return { error: 'Quy tắc cần có tên và từ khóa khớp' };
+      conditions = [{ field: f, operator: f === 'has_attachment' ? 'is' : 'contains', value: v }];
+    } else if (existing) {
+      const norm = normalizeMailRuleRow(existing);
+      conditions = norm?.conditions || [];
+    } else {
+      return { error: 'Quy tắc cần có điều kiện lọc' };
+    }
+
+    let actions;
+    if (Array.isArray(body.actions)) {
+      actions = [];
+      for (const a of body.actions.slice(0, 10)) {
+        const type = String(a?.type || '').trim();
+        if (!VALID_RULE_ACTIONS.has(type)) return { error: 'Hành động không hợp lệ' };
+        actions.push({ type, value: String(a?.value ?? '').trim() });
+      }
+      if (actions.length === 0) return { error: 'Quy tắc cần ít nhất một hành động' };
+    } else if (body.action_type !== undefined || body.action_value !== undefined) {
+      const at = String(body.action_type || existing?.action_type || 'label').trim();
+      if (!VALID_RULE_ACTIONS.has(at)) return { error: 'Hành động không hợp lệ' };
+      const av = String(body.action_value !== undefined ? body.action_value : (existing?.action_value || '')).trim();
+      actions = [{ type: at, value: av }];
+    } else if (existing) {
+      const norm = normalizeMailRuleRow(existing);
+      actions = norm?.actions || [];
+    } else {
+      actions = [{ type: 'label', value: '' }];
+    }
+
+    return {
+      matchMode,
+      conditions,
+      actions,
+      primaryField: conditions[0]?.field || 'subject',
+      primaryValue: conditions[0]?.value || '',
+      primaryActionType: actions[0]?.type || 'label',
+      primaryActionValue: actions[0]?.value || '',
+    };
+  }
 
   router.get('/mail/rules', requireAuth, (req, res) => {
     const rows = db
       .prepare('SELECT * FROM email_rules WHERE org_id = ? AND user_id = ? ORDER BY created_at DESC')
       .all(getUserOrgId(req), req.user.id)
-      .map((r) => ({ ...r, enabled: Boolean(r.enabled) }));
+      .map(normalizeMailRuleRow);
     res.json(rows);
   });
 
   router.post('/mail/rules', requireNonGuest, (req, res) => {
-    const { name, match_field = 'subject', match_value, action_type = 'label', action_value = '' } = req.body || {};
-    if (!String(name || '').trim() || !String(match_value || '').trim()) {
-      return res.status(400).json({ error: 'Quy tắc cần có tên và từ khóa khớp' });
-    }
-    if (!VALID_RULE_FIELDS.has(match_field)) {
-      return res.status(400).json({ error: 'Trường lọc không hợp lệ' });
-    }
-    if (!VALID_RULE_ACTIONS.has(action_type)) {
-      return res.status(400).json({ error: 'Hành động không hợp lệ' });
-    }
+    const name = String(req.body?.name || '').trim();
+    if (!name) return res.status(400).json({ error: 'Quy tắc cần có tên và điều kiện khớp' });
+    const spec = parseIncomingRuleSpec(req.body || {});
+    if (spec.error) return res.status(400).json({ error: spec.error });
+
     const id = `erul-${uuid().slice(0, 8)}`;
     const now = new Date().toISOString();
     db.prepare(
-      'INSERT INTO email_rules (id, org_id, user_id, name, match_field, match_value, action_type, action_value, enabled, created_at) VALUES (?,?,?,?,?,?,?,?,1,?)',
+      'INSERT INTO email_rules (id, org_id, user_id, name, match_field, match_value, action_type, action_value, match_mode, conditions_json, actions_json, enabled, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,1,?)',
     ).run(
       id,
       getUserOrgId(req),
       req.user.id,
-      String(name).trim(),
-      match_field,
-      String(match_value).trim(),
-      action_type,
-      String(action_value || '').trim(),
+      name,
+      spec.primaryField,
+      spec.primaryValue,
+      spec.primaryActionType,
+      spec.primaryActionValue,
+      spec.matchMode,
+      JSON.stringify(spec.conditions),
+      JSON.stringify(spec.actions),
       now,
     );
     const created = db.prepare('SELECT * FROM email_rules WHERE id = ?').get(id);
-    res.status(201).json({ ...created, enabled: Boolean(created.enabled) });
+    res.status(201).json(normalizeMailRuleRow(created));
   });
 
   router.patch('/mail/rules/:id', requireNonGuest, (req, res) => {
@@ -408,24 +481,25 @@ export function createCommsProRouter({ db, broadcast }) {
       .get(req.params.id, orgId, req.user.id);
     if (!existing) return res.status(404).json({ error: 'Không tìm thấy quy tắc lọc' });
     const b = req.body || {};
-    const nextField = b.match_field !== undefined ? b.match_field : existing.match_field;
-    const nextAction = b.action_type !== undefined ? b.action_type : existing.action_type;
-    if (!VALID_RULE_FIELDS.has(nextField) || !VALID_RULE_ACTIONS.has(nextAction)) {
-      return res.status(400).json({ error: 'Trường lọc hoặc hành động không hợp lệ' });
-    }
+    const spec = parseIncomingRuleSpec(b, existing);
+    if (spec.error) return res.status(400).json({ error: spec.error });
+
     db.prepare(
-      'UPDATE email_rules SET name=?, match_field=?, match_value=?, action_type=?, action_value=?, enabled=? WHERE id=?',
+      'UPDATE email_rules SET name=?, match_field=?, match_value=?, action_type=?, action_value=?, match_mode=?, conditions_json=?, actions_json=?, enabled=? WHERE id=?',
     ).run(
       b.name !== undefined ? String(b.name).trim() || existing.name : existing.name,
-      nextField,
-      b.match_value !== undefined ? String(b.match_value).trim() || existing.match_value : existing.match_value,
-      nextAction,
-      b.action_value !== undefined ? String(b.action_value || '').trim() : existing.action_value,
+      spec.primaryField,
+      spec.primaryValue,
+      spec.primaryActionType,
+      spec.primaryActionValue,
+      spec.matchMode,
+      JSON.stringify(spec.conditions),
+      JSON.stringify(spec.actions),
       b.enabled !== undefined ? (b.enabled ? 1 : 0) : existing.enabled,
       existing.id,
     );
     const updated = db.prepare('SELECT * FROM email_rules WHERE id = ?').get(existing.id);
-    res.json({ ...updated, enabled: Boolean(updated.enabled) });
+    res.json(normalizeMailRuleRow(updated));
   });
 
   router.post('/mail/rules/apply', requireNonGuest, (req, res) => {

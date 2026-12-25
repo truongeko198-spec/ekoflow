@@ -199,6 +199,99 @@ export function searchEmailsWithOperators(db, { orgId = 'org-ekotech', userId, r
   return rows;
 }
 
+export const VALID_RULE_FIELDS = new Set(['subject', 'sender', 'to', 'body', 'has_attachment', 'attachment_name']);
+export const VALID_RULE_OPERATORS = new Set(['contains', 'not_contains', 'equals', 'is']);
+export const VALID_RULE_ACTIONS = new Set(['label', 'archive', 'star', 'mark_read', 'pin', 'spam', 'folder']);
+
+export function normalizeMailRuleRow(r) {
+  if (!r || typeof r !== 'object') return null;
+  const matchMode = r.match_mode === 'any' ? 'any' : 'all';
+  const rawConds = parseJson(r.conditions_json, []);
+  const conditions = Array.isArray(rawConds) && rawConds.length > 0
+    ? rawConds
+        .filter((c) => c && VALID_RULE_FIELDS.has(c.field))
+        .map((c) => ({
+          field: c.field,
+          operator: VALID_RULE_OPERATORS.has(c.operator) ? c.operator : (c.field === 'has_attachment' ? 'is' : 'contains'),
+          value: String(c.value ?? '').trim(),
+        }))
+    : r.match_field && VALID_RULE_FIELDS.has(r.match_field) && String(r.match_value ?? '').trim() !== ''
+      ? [{
+          field: r.match_field,
+          operator: r.match_field === 'has_attachment' ? 'is' : 'contains',
+          value: String(r.match_value ?? '').trim(),
+        }]
+      : [];
+
+  const rawActions = parseJson(r.actions_json, []);
+  const actions = Array.isArray(rawActions) && rawActions.length > 0
+    ? rawActions
+        .filter((a) => a && VALID_RULE_ACTIONS.has(a.type))
+        .map((a) => ({ type: a.type, value: String(a.value ?? '').trim() }))
+    : r.action_type && VALID_RULE_ACTIONS.has(r.action_type)
+      ? [{ type: r.action_type, value: String(r.action_value ?? '').trim() }]
+      : [];
+
+  return {
+    ...r,
+    match_mode: matchMode,
+    conditions,
+    actions,
+    enabled: Boolean(r.enabled),
+  };
+}
+
+export function evaluateMailRuleConditions(rule, row) {
+  const conds = Array.isArray(rule?.conditions) ? rule.conditions : [];
+  if (conds.length === 0) return false;
+
+  const subjectFold = foldVi(row.subject || '');
+  const senderFold = foldVi(`${row.from_name || ''} ${row.from_email || ''}`);
+  const toFold = foldVi(`${row.to_emails_json || ''} ${row.cc_emails_json || ''}`);
+  const bodyFold = foldVi(row.body || '');
+  const attachments = parseJson(row.attachments_json, []);
+  const cloudFiles = parseJson(row.cloud_files_json, []);
+  const allAttachmentNames = [
+    ...(Array.isArray(attachments) ? attachments : []).map((a) => String(a?.original_name || a?.filename || a?.name || '')),
+    ...(Array.isArray(cloudFiles) ? cloudFiles : []).map((f) => String(f?.name || f?.original_name || '')),
+  ].filter(Boolean);
+  const hasAtt = allAttachmentNames.length > 0 || (Array.isArray(attachments) && attachments.length > 0) || (Array.isArray(cloudFiles) && cloudFiles.length > 0);
+  const attNamesFold = foldVi(allAttachmentNames.join(' '));
+
+  const checkOne = (c) => {
+    const field = c.field;
+    const op = c.operator || 'contains';
+    const rawVal = String(c.value ?? '').trim();
+    const needle = foldVi(rawVal);
+
+    if (field === 'has_attachment') {
+      const wantYes = !['false', '0', 'no', 'none'].includes(rawVal.toLowerCase());
+      return op === 'not_contains' ? hasAtt !== wantYes : hasAtt === wantYes;
+    }
+    if (!needle) return false;
+
+    let haystack = subjectFold;
+    if (field === 'sender') haystack = senderFold;
+    else if (field === 'to') haystack = toFold;
+    else if (field === 'body') haystack = bodyFold;
+    else if (field === 'attachment_name') haystack = attNamesFold;
+
+    if (op === 'not_contains') return !haystack.includes(needle);
+    if (op === 'equals') {
+      if (field === 'sender') {
+        return foldVi(row.from_email || '').trim() === needle || foldVi(row.from_name || '').trim() === needle || haystack.trim() === needle;
+      }
+      if (field === 'attachment_name') {
+        return allAttachmentNames.some((n) => foldVi(n).trim() === needle);
+      }
+      return haystack.trim() === needle;
+    }
+    return haystack.includes(needle);
+  };
+
+  return rule.match_mode === 'any' ? conds.some(checkOne) : conds.every(checkOne);
+}
+
 export function applyMailRulesToEmail(db, { orgId = 'org-ekotech', userId, emailId }) {
   const oid = orgId || 'org-ekotech';
   if (!userId || !emailId) return { changed: false, email: null };
@@ -208,12 +301,12 @@ export function applyMailRulesToEmail(db, { orgId = 'org-ekotech', userId, email
     .get(emailId, oid, userId);
   if (!row) return { changed: false, email: null };
 
-  const rules = db
+  const rawRules = db
     .prepare(
       "SELECT * FROM email_rules WHERE COALESCE(org_id, 'org-ekotech') = ? AND user_id = ? AND enabled = 1 ORDER BY created_at ASC",
     )
     .all(oid, userId);
-  if (rules.length === 0) return { changed: false, email: serializeEmail(row) };
+  if (rawRules.length === 0) return { changed: false, email: serializeEmail(row) };
 
   const labels = [...parseJson(row.labels_json, [])];
   let nextFolder = row.folder;
@@ -223,56 +316,46 @@ export function applyMailRulesToEmail(db, { orgId = 'org-ekotech', userId, email
   let nextCustomFolder = row.custom_folder_id || null;
   let changed = false;
 
-  const subjectFold = foldVi(row.subject || '');
-  const senderFold = foldVi(`${row.from_name || ''} ${row.from_email || ''}`);
-  const toFold = foldVi(`${row.to_emails_json || ''} ${row.cc_emails_json || ''}`);
-  const bodyFold = foldVi(row.body || '');
-
   const now = new Date().toISOString();
 
-  for (const r of rules) {
-    const needle = foldVi(r.match_value || '').trim();
-    if (!needle) continue;
-    let haystack = subjectFold;
-    if (r.match_field === 'sender') haystack = senderFold;
-    else if (r.match_field === 'to') haystack = toFold;
-    else if (r.match_field === 'body') haystack = bodyFold;
+  for (const rawRule of rawRules) {
+    const rule = normalizeMailRuleRow(rawRule);
+    if (!rule || !evaluateMailRuleConditions(rule, row)) continue;
 
-    if (!haystack.includes(needle)) continue;
-
-    if (r.action_type === 'label' && r.action_value) {
-      const labelName = String(r.action_value).trim();
-      if (labelName && !labels.some((l) => foldVi(l) === foldVi(labelName))) {
-        labels.push(labelName);
-        changed = true;
-      }
-      if (labelName) {
+    for (const act of rule.actions) {
+      const actionType = act.type;
+      const actionValue = String(act.value || '').trim();
+      if (actionType === 'label' && actionValue) {
+        if (!labels.some((l) => foldVi(l) === foldVi(actionValue))) {
+          labels.push(actionValue);
+          changed = true;
+        }
         db.prepare(
           'INSERT OR IGNORE INTO mail_labels (id, org_id, user_id, name, color, created_at) VALUES (?,?,?,?,?,?)',
-        ).run(`mlbl-${uuid().slice(0, 8)}`, oid, userId, labelName.slice(0, 40), '#0052FF', now);
-      }
-    } else if (r.action_type === 'archive' && nextFolder === 'inbox') {
-      nextFolder = 'archive';
-      changed = true;
-    } else if (r.action_type === 'spam' && nextFolder === 'inbox') {
-      nextFolder = 'spam';
-      changed = true;
-    } else if (r.action_type === 'star' && !nextStarred) {
-      nextStarred = 1;
-      changed = true;
-    } else if (r.action_type === 'mark_read' && !nextRead) {
-      nextRead = 1;
-      changed = true;
-    } else if (r.action_type === 'pin' && !nextPinned) {
-      nextPinned = 1;
-      changed = true;
-    } else if (r.action_type === 'folder' && r.action_value) {
-      const fld = db
-        .prepare("SELECT id FROM mail_folders WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ? AND user_id = ?")
-        .get(String(r.action_value).trim(), oid, userId);
-      if (fld && nextCustomFolder !== fld.id) {
-        nextCustomFolder = fld.id;
+        ).run(`mlbl-${uuid().slice(0, 8)}`, oid, userId, actionValue.slice(0, 40), '#0052FF', now);
+      } else if (actionType === 'archive' && nextFolder === 'inbox') {
+        nextFolder = 'archive';
         changed = true;
+      } else if (actionType === 'spam' && nextFolder === 'inbox') {
+        nextFolder = 'spam';
+        changed = true;
+      } else if (actionType === 'star' && !nextStarred) {
+        nextStarred = 1;
+        changed = true;
+      } else if (actionType === 'mark_read' && !nextRead) {
+        nextRead = 1;
+        changed = true;
+      } else if (actionType === 'pin' && !nextPinned) {
+        nextPinned = 1;
+        changed = true;
+      } else if (actionType === 'folder' && actionValue) {
+        const fld = db
+          .prepare("SELECT id FROM mail_folders WHERE id = ? AND COALESCE(org_id, 'org-ekotech') = ? AND user_id = ?")
+          .get(actionValue, oid, userId);
+        if (fld && nextCustomFolder !== fld.id) {
+          nextCustomFolder = fld.id;
+          changed = true;
+        }
       }
     }
   }

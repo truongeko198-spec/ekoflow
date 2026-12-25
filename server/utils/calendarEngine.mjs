@@ -224,6 +224,8 @@ export function parseRrule(rawRrule) {
     byDay: [],
     byMonthDay: [],
     byMonth: [],
+    bySetPos: [],
+    wkst: 'MO',
   };
 
   for (const part of parts) {
@@ -272,6 +274,14 @@ export function parseRrule(rawRrule) {
       const items = val.split(',').map(Number);
       if (items.some((n) => !Number.isInteger(n) || n < 1 || n > 12)) return null;
       rule.byMonth = items;
+    } else if (key === 'BYSETPOS') {
+      const items = val.split(',').map(Number);
+      if (items.length === 0 || items.some((n) => !Number.isInteger(n) || n === 0 || n < -366 || n > 366)) return null;
+      rule.bySetPos = items;
+    } else if (key === 'WKST') {
+      const code = val.toUpperCase();
+      if (!WEEKDAY_CODES.includes(code)) return null;
+      rule.wkst = code;
     }
   }
 
@@ -324,6 +334,20 @@ function daysInMonthUtc(year, month) {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
+function applyBySetPos(sortedItems, bySetPos) {
+  if (!Array.isArray(bySetPos) || bySetPos.length === 0 || sortedItems.length === 0) {
+    return sortedItems;
+  }
+  const selected = new Set();
+  for (const pos of bySetPos) {
+    const idx = pos > 0 ? pos - 1 : sortedItems.length + pos;
+    if (idx >= 0 && idx < sortedItems.length) {
+      selected.add(sortedItems[idx]);
+    }
+  }
+  return Array.from(selected).sort((a, b) => a - b);
+}
+
 function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOccurrences = 1000, tz = DEFAULT_TIME_ZONE) {
   // Occurrences repeat on the event's own wall clock, so 09:00 stays 09:00 across DST.
   const rule = parseRrule(rruleStr);
@@ -354,26 +378,32 @@ function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOc
 
   if (rule.freq === 'WEEKLY') {
     const byDays = rule.byDay.length > 0 ? rule.byDay.map((d) => d.replace(/^[+-]?\d+/, '')) : [baseVn.weekdayCode];
-    // Find Monday of baseVn's week
-    const dowMon0 = (baseVn.dow + 6) % 7; // Mon=0 .. Sun=6
-    const baseMonDate = addVnDays(baseVn.date, -dowMon0);
+    const wkstDow = Math.max(0, WEEKDAY_CODES.indexOf(rule.wkst || 'MO'));
+    const offsetFromWkst = (baseVn.dow - wkstDow + 7) % 7;
+    const baseWeekStartDate = addVnDays(baseVn.date, -offsetFromWkst);
 
     for (let weekIdx = 0; results.length < maxOccurrences && weekIdx < 520; weekIdx += rule.interval) {
-      const weekMonDate = addVnDays(baseMonDate, weekIdx * 7);
-      const weekStartMs = vnLocalToUtcMs(weekMonDate, '00:00', tz);
+      const weekStartDate = addVnDays(baseWeekStartDate, weekIdx * 7);
+      const weekStartMs = vnLocalToUtcMs(weekStartDate, '00:00', tz);
       if (weekStartMs > untilCap) break;
 
+      const periodMatches = [];
       for (let dOffset = 0; dOffset < 7; dOffset += 1) {
-        const dStr = addVnDays(weekMonDate, dOffset);
+        const dStr = addVnDays(weekStartDate, dOffset);
         const occMs = vnLocalToUtcMs(dStr, timeStr, tz);
-        if (!Number.isFinite(occMs) || occMs < masterStartMs) continue;
-        if (occMs > untilCap) return results;
+        if (!Number.isFinite(occMs)) continue;
         const p = utcIsoToVnParts(occMs, tz);
         if (p && byDays.includes(p.weekdayCode)) {
-          results.push(occMs);
-          if (rule.count !== null && results.length >= rule.count) return results;
-          if (results.length >= maxOccurrences) return results;
+          periodMatches.push(occMs);
         }
+      }
+      const filteredMatches = applyBySetPos(periodMatches, rule.bySetPos);
+      for (const occMs of filteredMatches) {
+        if (occMs < masterStartMs) continue;
+        if (occMs > untilCap) return results;
+        results.push(occMs);
+        if (rule.count !== null && results.length >= rule.count) return results;
+        if (results.length >= maxOccurrences) return results;
       }
     }
     return results;
@@ -416,7 +446,7 @@ function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOc
         }
       }
 
-      const sortedDays = Array.from(candidateDays).sort((a, b) => a - b);
+      const sortedDays = applyBySetPos(Array.from(candidateDays).sort((a, b) => a - b), rule.bySetPos);
       for (const d of sortedDays) {
         const dStr = `${pad4(targetYear)}-${pad2(targetMonth)}-${pad2(d)}`;
         const occMs = vnLocalToUtcMs(dStr, timeStr, tz);
@@ -434,20 +464,51 @@ function generateRuleOccurrenceStarts(masterStartMs, rruleStr, rangeEndMs, maxOc
     const months = rule.byMonth.length > 0 ? rule.byMonth : [baseVn.month];
     for (let yOffset = 0; results.length < maxOccurrences && yOffset < 50; yOffset += rule.interval) {
       const targetYear = baseVn.year + yOffset;
+      const yearCandidates = new Set();
       for (const targetMonth of months) {
         const maxD = daysInMonthUtc(targetYear, targetMonth);
-        const daysList = rule.byMonthDay.length > 0 ? rule.byMonthDay : [baseVn.day];
-        for (const rawD of daysList) {
-          const d = rawD > 0 ? rawD : maxD + 1 + rawD;
-          if (d < 1 || d > maxD) continue;
-          const dStr = `${pad4(targetYear)}-${pad2(targetMonth)}-${pad2(d)}`;
-          const occMs = vnLocalToUtcMs(dStr, timeStr, tz);
-          if (!Number.isFinite(occMs) || occMs < masterStartMs) continue;
-          if (occMs > untilCap) return results;
-          results.push(occMs);
-          if (rule.count !== null && results.length >= rule.count) return results;
-          if (results.length >= maxOccurrences) return results;
+        if (rule.byDay.length > 0) {
+          for (const token of rule.byDay) {
+            const m = token.match(/^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$/);
+            if (!m) continue;
+            const nth = m[1] ? Number(m[1]) : null;
+            const targetDow = WEEKDAY_CODES.indexOf(m[2]);
+            const matchingDays = [];
+            for (let d = 1; d <= maxD; d += 1) {
+              if (new Date(Date.UTC(targetYear, targetMonth - 1, d)).getUTCDay() === targetDow) {
+                matchingDays.push(d);
+              }
+            }
+            const pickDays =
+              nth === null
+                ? matchingDays
+                : nth > 0 && nth <= matchingDays.length
+                  ? [matchingDays[nth - 1]]
+                  : nth < 0 && matchingDays.length + nth >= 0
+                    ? [matchingDays[matchingDays.length + nth]]
+                    : [];
+            for (const d of pickDays) {
+              const occMs = vnLocalToUtcMs(`${pad4(targetYear)}-${pad2(targetMonth)}-${pad2(d)}`, timeStr, tz);
+              if (Number.isFinite(occMs)) yearCandidates.add(occMs);
+            }
+          }
+        } else {
+          const daysList = rule.byMonthDay.length > 0 ? rule.byMonthDay : [baseVn.day];
+          for (const rawD of daysList) {
+            const d = rawD > 0 ? rawD : maxD + 1 + rawD;
+            if (d < 1 || d > maxD) continue;
+            const occMs = vnLocalToUtcMs(`${pad4(targetYear)}-${pad2(targetMonth)}-${pad2(d)}`, timeStr, tz);
+            if (Number.isFinite(occMs)) yearCandidates.add(occMs);
+          }
         }
+      }
+      const sortedYearOccs = applyBySetPos(Array.from(yearCandidates).sort((a, b) => a - b), rule.bySetPos);
+      for (const occMs of sortedYearOccs) {
+        if (occMs < masterStartMs) continue;
+        if (occMs > untilCap) return results;
+        results.push(occMs);
+        if (rule.count !== null && results.length >= rule.count) return results;
+        if (results.length >= maxOccurrences) return results;
       }
     }
     return results;

@@ -205,11 +205,26 @@
       "createTitle": "Create automatic mail rule",
       "namePlaceholder": "Rule name (e.g., Label Invoices)",
       "fields": {
-        "subject": "Subject contains",
-        "sender": "Sender contains",
-        "to": "Recipient contains",
-        "body": "Body contains"
+        "subject": "Subject",
+        "sender": "Sender",
+        "to": "Recipient",
+        "body": "Body",
+        "has_attachment": "Has attachment",
+        "attachment_name": "Attachment name"
       },
+      "matchModeLabel": "Match:",
+      "matchModeAll": "All conditions (AND)",
+      "matchModeAny": "Any condition (OR)",
+      "operators": {
+        "contains": "contains",
+        "not_contains": "does not contain",
+        "equals": "equals"
+      },
+      "attachmentYes": "Has attachment",
+      "attachmentNo": "No attachment",
+      "addCondition": "+ Add condition",
+      "addAction": "+ Add action",
+      "removeRow": "Remove",
       "valuePlaceholder": "Keyword...",
       "actions": {
         "label": "Apply label",
