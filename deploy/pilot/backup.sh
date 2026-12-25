@@ -53,7 +53,15 @@ if [[ -n "$RCLONE_REMOTE" ]]; then
   if [[ -d "${STAGING_DIR}/uploads-latest" ]]; then
     rclone sync "${STAGING_DIR}/uploads-latest" "${RCLONE_REMOTE}/uploads-latest" --transfers 4 --fast-list
   fi
+  if [[ -d "${STAGING_DIR}/cloud-store-latest" ]]; then
+    rclone sync "${STAGING_DIR}/cloud-store-latest" "${RCLONE_REMOTE}/cloud-store-latest" --transfers 4 --fast-list
+  fi
   echo "[backup] Off-machine rclone sync completed."
 else
-  echo "[backup] RCLONE_REMOTE is empty — kept local staging snapshot only."
+  echo "[backup] RCLONE_REMOTE is empty, skipping rclone sync."
+fi
+
+if [[ -n "${EKOFLOW_BACKUP_S3_BUCKET:-}" ]]; then
+  echo "[backup] Encrypted upload to S3-compatible storage..."
+  node "${APP_DIR}/server/utils/offsiteBackup.mjs" backup --db "$DB_PATH" --data-root "$DATA_ROOT"
 fi

@@ -320,7 +320,7 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
       {/* Pilot Host Server Health Strip (uptime, RAM, disk, last backup) */}
       {serverStatus && (
         <div
-          className="studio-card rounded-xl p-3.5 grid grid-cols-2 lg:grid-cols-4 gap-3 text-[11px]"
+          className="studio-card rounded-xl p-3.5 grid grid-cols-2 lg:grid-cols-5 gap-3 text-[11px]"
           data-testid="platform-server-status"
         >
           <div className="flex items-center gap-2">
@@ -352,6 +352,25 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
               {serverStatus.last_backup
                 ? `${serverStatus.last_backup.status === 'ok' ? 'OK' : serverStatus.last_backup.status} · ${formatBytes(serverStatus.last_backup.size_bytes || 0)}`
                 : t('serverStatus.noBackup')}
+            </div>
+          </div>
+          <div data-testid="platform-offsite-backup">
+            <div style={{ color: 'var(--text-muted)' }}>{t('serverStatus.offsiteLabel')}</div>
+            <div
+              className={`font-bold text-xs truncate ${
+                serverStatus.offsite_backup?.last_run?.status === 'failed' || (serverStatus.offsite_backup?.configured && !serverStatus.offsite_backup?.encryption_key_set)
+                  ? 'text-[#DC2626]'
+                  : ''
+              }`}
+              title={serverStatus.offsite_backup?.destination || ''}
+            >
+              {!serverStatus.offsite_backup?.configured
+                ? t('serverStatus.offsiteOff')
+                : !serverStatus.offsite_backup.encryption_key_set
+                ? t('serverStatus.offsiteNoKey')
+                : serverStatus.offsite_backup.last_run
+                ? `${serverStatus.offsite_backup.last_run.status === 'ok' ? 'OK' : t('serverStatus.offsiteFailed')} · ${new Date(serverStatus.offsite_backup.last_run.started_at).toLocaleString()}`
+                : t('serverStatus.offsiteNever')}
             </div>
           </div>
         </div>

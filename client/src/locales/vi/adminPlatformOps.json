@@ -27,7 +27,12 @@
     "diskLabel": "Dung lượng ổ trống",
     "lastBackupLabel": "Backup gần nhất",
     "unknown": "Chưa rõ",
-    "noBackup": "Chưa có bản backup"
+    "noBackup": "Chưa có bản backup",
+    "offsiteLabel": "Sao lưu ngoài máy chủ",
+    "offsiteOff": "Chưa cấu hình",
+    "offsiteNoKey": "Thiếu khóa mã hóa",
+    "offsiteFailed": "Lỗi",
+    "offsiteNever": "Chưa chạy lần nào"
   },
   "orgsTable": {
     "title": "Danh sách Brand & Startup đối tác đang vận hành ({{count}})",

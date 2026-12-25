@@ -27,7 +27,12 @@
     "diskLabel": "Free Disk Space",
     "lastBackupLabel": "Latest Backup",
     "unknown": "Unknown",
-    "noBackup": "No backup yet"
+    "noBackup": "No backup yet",
+    "offsiteLabel": "Off-server backup",
+    "offsiteOff": "Not set up",
+    "offsiteNoKey": "Encryption key missing",
+    "offsiteFailed": "Failed",
+    "offsiteNever": "Not run yet"
   },
   "orgsTable": {
     "title": "Hosted Partner Brands & Startups ({{count}})",

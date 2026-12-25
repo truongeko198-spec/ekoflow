@@ -130,6 +130,7 @@ import { createChannelInvitesRouter } from './routes/channelInvites.mjs';
 import { createKnowledgeProRouter, docAccessLevel, docBroadcastMeta, sheetAccessLevel, autoLinkEntities } from './routes/knowledgePro.mjs';
 import { createPlatformEnterpriseRouter } from './routes/platformEnterprise.mjs';
 import { getDiskStatus, getLatestBackupRun } from './utils/pilotBackup.mjs';
+import { startOffsiteBackupScheduler } from './utils/offsiteBackup.mjs';
 import { getRuntimeMetrics, startEventLoopMonitor } from './utils/runtimeMetrics.mjs';
 import { createMeetingsRouter } from './routes/meetings.mjs';
 import { createSystemDiagnosticsRouter } from './routes/systemDiagnostics.mjs';
@@ -10308,6 +10309,8 @@ server.listen(PORT, LISTEN_HOST, () => {
   const infraHandles = initReadyInfrastructure({ db, dataDir: DATA_DIR, ensureVapidKeys });
   if (infraHandles?.backupTimer) activeIntervals.push(infraHandles.backupTimer);
   if (infraHandles?.optimizeTimer) activeIntervals.push(infraHandles.optimizeTimer);
+  const offsiteTimer = startOffsiteBackupScheduler({ db, dataDir: path.dirname(UPLOADS_DIR) });
+  if (offsiteTimer) activeIntervals.push(offsiteTimer);
   activeIntervals.push(startEventLoopMonitor());
   startMailBackgroundWorker(db, broadcast, createNotification);
   startNotificationScheduler(db, broadcast, createNotification);

@@ -14,6 +14,7 @@ import { getInfraReadinessReport, performRollingBackup } from '../utils/infraBoo
 import { applyPaidSubscription, PRICE_ANNUAL_USD } from './billing.mjs';
 import { FREE_STORAGE_QUOTA_BYTES, getPlanCallLimits, vnMonthKey } from '../utils/planConfig.mjs';
 import { getDiskStatus, getLatestBackupRun } from '../utils/pilotBackup.mjs';
+import { offsiteBackupStatus } from '../utils/offsiteBackup.mjs';
 import { getPilotMailDriverStatus, sendPilotOtpMail } from '../utils/pilotMailer.mjs';
 import { hashOtpCode } from '../utils/otpSecret.mjs';
 import { getClientIp } from '../utils/clientIp.mjs';
@@ -338,6 +339,7 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
         memory_mb: Math.round(process.memoryUsage().rss / 1048576),
         disk: getDiskStatus(DATA_DIR),
         last_backup: getLatestBackupRun(db),
+        offsite_backup: offsiteBackupStatus(db),
       },
     });
   });

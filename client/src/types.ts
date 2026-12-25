@@ -1818,6 +1818,13 @@ export interface PlatformOverviewPayload {
       free_bytes: number;
       free_pct: number;
     } | null;
+    offsite_backup?: {
+      configured: boolean;
+      encryption_key_set: boolean;
+      destination: string | null;
+      schedule_hour_vn: number | null;
+      last_run: { id: string; started_at: string; finished_at?: string; status: string; size_bytes?: number; file_count?: number; message?: string } | null;
+    };
     last_backup?: {
       id: string;
       started_at: string;
