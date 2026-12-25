@@ -18,6 +18,10 @@ on:
         description: Default server the apps connect to
         required: false
         default: ''
+      draft_release:
+        description: Attach the builds to a private draft release (visible only to maintainers)
+        type: boolean
+        default: false
 
 concurrency:
   group: app-builds-${{ github.ref }}
@@ -27,7 +31,7 @@ permissions:
   contents: read
 
 env:
-  EKOFLOW_DEFAULT_SERVER: ${{ inputs.server_url || vars.EKOFLOW_DEFAULT_SERVER || 'https://app.ekoflow.vn' }}
+  EKOFLOW_DEFAULT_SERVER: ${{ inputs.server_url || vars.EKOFLOW_DEFAULT_SERVER || 'https://app.ekotech.io.vn' }}
 
 jobs:
   desktop:
@@ -171,7 +175,7 @@ jobs:
 
   publish:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.draft_release)
     needs: [desktop, android]
     runs-on: ubuntu-latest
     permissions:
@@ -186,7 +190,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "EkoFlow $GITHUB_REF_NAME" \
-            --generate-notes
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "EkoFlow $GITHUB_REF_NAME" \
+              --generate-notes
+          else
+            gh release create "test-build-$GITHUB_RUN_NUMBER" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "EkoFlow test build $GITHUB_RUN_NUMBER" \
+              --notes "Bản thử nội bộ từ $GITHUB_SHA, máy chủ mặc định $EKOFLOW_DEFAULT_SERVER." \
+              --draft
+          fi

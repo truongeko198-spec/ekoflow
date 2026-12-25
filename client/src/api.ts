@@ -74,7 +74,7 @@ if (typeof window !== 'undefined') {
 export function getDefaultServerUrl(): string {
   const embedded = typeof __EKOFLOW_DEFAULT_SERVER__ !== 'undefined' ? String(__EKOFLOW_DEFAULT_SERVER__ || '').trim() : '';
   const envBase = String((import.meta as any)?.env?.VITE_API_BASE_URL || '').trim();
-  const raw = embedded || envBase || 'https://app.ekoflow.vn';
+  const raw = embedded || envBase || 'https://app.ekotech.io.vn';
   return raw.replace(/\/+$/, '');
 }
 

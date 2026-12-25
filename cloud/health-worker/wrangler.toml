@@ -6,7 +6,7 @@ compatibility_date = "2026-01-15"
 crons = ["*/5 * * * *"]
 
 [vars]
-HEALTH_URL = "https://app.ekoflow.vn/api/health"
+HEALTH_URL = "https://app.ekotech.io.vn/api/health"
 
 # Create KV namespace via: wrangler kv namespace create HEALTH_STATE
 [[kv_namespaces]]

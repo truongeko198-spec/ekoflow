@@ -167,11 +167,11 @@ async function run() {
 
   try {
     await test('Unit: Electron media & screen permissions enforce exact configured server origin', async () => {
-      const allowedOrigin = 'https://app.ekoflow.vn';
+      const allowedOrigin = 'https://app.ekotech.io.vn';
       assert.equal(
         desktopHelpers.isMediaPermissionAllowed({
           permission: 'media',
-          requestingOrigin: 'https://app.ekoflow.vn/calls',
+          requestingOrigin: 'https://app.ekotech.io.vn/calls',
           allowedOrigin,
           appPermissions: { camera: 'granted', microphone: 'granted' },
           details: { mediaTypes: ['audio', 'video'] },
@@ -190,7 +190,7 @@ async function run() {
       );
       assert.equal(
         desktopHelpers.isDisplayCaptureAllowed({
-          requestingOrigin: 'https://app.ekoflow.vn/',
+          requestingOrigin: 'https://app.ekotech.io.vn/',
           allowedOrigin,
           screenPermission: 'granted',
         }),
@@ -198,7 +198,7 @@ async function run() {
       );
       assert.equal(
         desktopHelpers.isDisplayCaptureAllowed({
-          requestingOrigin: 'https://app.ekoflow.vn/',
+          requestingOrigin: 'https://app.ekotech.io.vn/',
           allowedOrigin,
           screenPermission: 'denied',
         }),

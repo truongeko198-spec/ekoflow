@@ -17,7 +17,7 @@ Worker chạy miễn phí trên Cloudflare Workers (Cron Trigger `*/5 * * * *`) 
    cd cloud/health-worker
    npx wrangler kv namespace create HEALTH_STATE
    ```
-3. Cập nhật `HEALTH_URL` trong `wrangler.toml` sang domain của bạn (ví dụ `https://app.ekoflow.vn/api/health`).
+3. Cập nhật `HEALTH_URL` trong `wrangler.toml` sang domain của bạn (ví dụ `https://app.ekotech.io.vn/api/health`).
 4. Thiết lập secret Telegram:
    ```bash
    npx wrangler secret put TELEGRAM_BOT_TOKEN

@@ -21,7 +21,7 @@ const VALID_NAV_TABS = new Set([
   'admin',
 ]);
 
-const DEFAULT_REMOTE_SERVER_URL = 'https://app.ekoflow.vn';
+const DEFAULT_REMOTE_SERVER_URL = 'https://app.ekotech.io.vn';
 
 function normalizeServerUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return null;

@@ -115,8 +115,8 @@ async function run() {
         assert.equal(getPublicOrigin(req({ host: 'a.b', 'x-forwarded-host': 'bad host/x' })), 'http://a.b');
         assert.equal(getPublicOrigin(req({ host: 'a.b', 'x-forwarded-proto': 'javascript' })), 'http://a.b');
         assert.equal(getPublicOrigin(req({ host: 'x"><script>' })), 'http://localhost:3840');
-        process.env.PUBLIC_BASE_URL = 'https://app.ekoflow.vn/';
-        assert.equal(getPublicOrigin(spoof), 'https://app.ekoflow.vn');
+        process.env.PUBLIC_BASE_URL = 'https://app.ekotech.io.vn/';
+        assert.equal(getPublicOrigin(spoof), 'https://app.ekotech.io.vn');
       } finally {
         if (saved.pub === undefined) delete process.env.PUBLIC_BASE_URL;
         else process.env.PUBLIC_BASE_URL = saved.pub;

@@ -249,7 +249,7 @@ async function run() {
         PUBLIC_BASE_URL: APP_BASE,
         RESEND_API_KEY: 're_diag_secret_key',
         RESEND_API_BASE_URL: okMock.url,
-        MAIL_FROM: 'EkoFlow <noreply@ekoflow.vn>',
+        MAIL_FROM: 'EkoFlow <noreply@ekotech.io.vn>',
         GOOGLE_CLIENT_ID: '987654-diag.apps.googleusercontent.com',
         GOOGLE_CLIENT_SECRET: 'google-diag-secret',
         EKOFLOW_ICE_SERVERS_JSON: JSON.stringify([{ urls: 'turn:turn.diag.test:3478', username: 'u', credential: 'turn-diag-secret' }]),
