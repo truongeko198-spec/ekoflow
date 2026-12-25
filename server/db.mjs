@@ -5779,7 +5779,7 @@ function loadBootstrapTasks(currentUser, activeOrgId) {
   return { items: rows.map(serializeTask), done_cursor: doneCursor };
 }
 
-export function getBootstrapData(currentUser = null, permissions = []) {
+export function getBootstrapData(currentUser = null, permissions = [], opts = {}) {
   const isGuest = currentUser?.role_key === 'guest';
   if (currentUser && !currentUser.active_org_id) {
     const memberOrgs = db
@@ -5859,7 +5859,11 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     .prepare("SELECT * FROM task_projects WHERE COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at ASC")
     .all(activeOrgId);
   const taskPage = loadBootstrapTasks(currentUser, activeOrgId);
-  const tasks = taskPage.items;
+  const allBootTasks = taskPage.items;
+  const hasExplicitTasksLimit = opts?.tasksLimit !== undefined || Boolean(process.env.EKOFLOW_BOOTSTRAP_TASKS_LIMIT);
+  const rawTasksLimit = opts?.tasksLimit !== undefined ? Number(opts.tasksLimit) : Number(process.env.EKOFLOW_BOOTSTRAP_TASKS_LIMIT);
+  const tasksLimit = hasExplicitTasksLimit && Number.isFinite(rawTasksLimit) ? Math.max(1, Math.min(1000, Math.round(rawTasksLimit))) : null;
+  const tasks = tasksLimit !== null ? allBootTasks.slice(0, tasksLimit) : allBootTasks;
   const docs = isGuest
     ? []
     : db
@@ -6042,6 +6046,13 @@ export function getBootstrapData(currentUser = null, permissions = []) {
     projects,
     tasks,
     tasks_done_cursor: taskPage.done_cursor,
+    tasks_meta: {
+      total: allBootTasks.length,
+      loaded: tasks.length,
+      limit: tasksLimit ?? tasks.length,
+      has_more: tasks.length < allBootTasks.length || Boolean(taskPage.done_cursor),
+      next_offset: tasks.length,
+    },
     docs,
     files,
     standups,

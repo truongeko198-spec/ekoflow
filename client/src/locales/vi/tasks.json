@@ -64,7 +64,21 @@
     "coOwnersProgress": "{{done}}/{{total}} xong",
     "subtaskCount": "{{done}}/{{total}} mục",
     "addedToColumn": "Đã thêm vào \"{{column}}\"",
-    "quickAddPlaceholder": "+ Thêm nhanh, nhấn Enter..."
+    "quickAddPlaceholder": "+ Thêm nhanh, nhấn Enter...",
+    "swimlaneLabel": "Chia hàng:",
+    "swimlaneNone": "Không chia",
+    "swimlaneAssignee": "Theo người phụ trách",
+    "swimlanePriority": "Theo độ ưu tiên",
+    "unassignedLane": "Chưa giao",
+    "collapseCol": "Thu gọn cột",
+    "expandCol": "Mở rộng cột",
+    "wipLimitTitle": "Giới hạn WIP cột",
+    "wipLimitPrompt": "Đặt giới hạn số việc cho cột {{column}} (0 = không giới hạn):",
+    "wipExceededWarning": "Cột \"{{column}}\" vượt giới hạn WIP ({{count}}/{{limit}})",
+    "touchDragHint": "Kéo thẻ",
+    "loadMore": "Tải thêm việc ({{loaded}}/{{total}})",
+    "loadingMore": "Đang tải thêm...",
+    "loadedAll": "Đã tải {{loaded}}/{{total}} việc"
   },
   "undo": {
     "completedBanner": "Đã hoàn thành “{{title}}”",

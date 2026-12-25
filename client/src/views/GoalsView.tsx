@@ -174,7 +174,7 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
   const [ownerDept, setOwnerDept] = useState(() => t('defaults.executiveDept'));
   const [quarter, setQuarter] = useState(() => getCurrentVnQuarter());
   const [okrStatus, setOkrStatus] = useState<OkrStatus>('on_track');
-  const [progressMode, setProgressMode] = useState<'manual' | 'auto_tasks'>('manual');
+  const [progressMode, setProgressMode] = useState<'manual' | 'auto_tasks' | 'auto_points' | 'auto_hours'>('manual');
   const [okrWeight, setOkrWeight] = useState('1');
   const [parentOkrId, setParentOkrId] = useState('');
   const [krDrafts, setKrDrafts] = useState<KrDraft[]>([emptyKrDraft()]);
@@ -263,7 +263,11 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
     setOwnerDept(okr.owner_dept || t('defaults.generalDept'));
     setQuarter(okr.quarter || cyclesData.current || getCurrentVnQuarter());
     setOkrStatus((okr.status as OkrStatus) || 'on_track');
-    setProgressMode(okr.progress_mode === 'auto_tasks' ? 'auto_tasks' : 'manual');
+    setProgressMode(
+      okr.progress_mode === 'auto_tasks' || okr.progress_mode === 'auto_points' || okr.progress_mode === 'auto_hours'
+        ? okr.progress_mode
+        : 'manual',
+    );
     setOkrWeight(String(okr.weight ?? 1));
     setParentOkrId(okr.parent_okr_id || '');
     const krs = (okr.key_results || []).map((kr: any) => ({
@@ -1360,6 +1364,8 @@ export const GoalsView: React.FC<GoalsViewProps> = ({
               <select value={progressMode} onChange={(e) => setProgressMode(e.target.value as any)} className="studio-input w-full rounded-xl px-3 py-2">
                 <option value="manual">{t('modal.progressModeManual')}</option>
                 <option value="auto_tasks">{t('modal.progressModeAutoTasks')}</option>
+                <option value="auto_points">{t('modal.progressModeAutoPoints')}</option>
+                <option value="auto_hours">{t('modal.progressModeAutoHours')}</option>
               </select>
             </div>
             <div>

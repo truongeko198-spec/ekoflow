@@ -28,6 +28,7 @@ import type {
   StorageNode,
   SupportTicketItem,
   SystemDiagnostics,
+  TaskItem,
   User,
   ChannelInvite,
   ChatMessage,
@@ -976,6 +977,24 @@ export const api = {
   duplicateTask: (id: string) => request<any>(`/api/tasks/${id}/duplicate`, { method: 'POST' }),
   bulkUpdateTasks: (body: { ids: string[]; action: 'status' | 'priority' | 'assignee' | 'delete'; value?: string }) =>
     request<{ ok: boolean; affected: number }>('/api/tasks/bulk', { method: 'POST', body: JSON.stringify(body) }),
+  getTasksPage: (params: { limit?: number; offset?: number; status?: string; project_id?: string; assignee_id?: string; priority?: string; q?: string } = {}) => {
+    const sp = new URLSearchParams({ paginated: '1' });
+    if (params.limit !== undefined) sp.set('limit', String(params.limit));
+    if (params.offset !== undefined) sp.set('offset', String(params.offset));
+    if (params.status && params.status !== 'all') sp.set('status', params.status);
+    if (params.project_id && params.project_id !== 'all') sp.set('project_id', params.project_id);
+    if (params.assignee_id && params.assignee_id !== 'all') sp.set('assignee_id', params.assignee_id);
+    if (params.priority && params.priority !== 'all') sp.set('priority', params.priority);
+    if (params.q?.trim()) sp.set('q', params.q.trim());
+    return request<{ items: TaskItem[]; total: number; limit: number; offset: number; has_more: boolean; next_offset: number }>(
+      `/api/tasks?${sp.toString()}`,
+    );
+  },
+  reorderTasks: (items: Array<{ id: string; status?: TaskItem['status']; custom_status_id?: string | null; position: number }>) =>
+    request<{ ok: boolean; updated: TaskItem[] }>('/api/tasks/reorder', {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    }),
   deleteTask: (id: string) =>
     request<{ ok: boolean; id: string; trash_id: string; removed_ids: string[]; detached_ids: string[]; retention_days: number }>(`/api/tasks/${id}`, {
       method: 'DELETE',

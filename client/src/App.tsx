@@ -914,6 +914,9 @@ function MainWorkspaceApp() {
           tasks={ws.tasks}
           hasOlderDoneTasks={ws.hasOlderDoneTasks}
           onLoadOlderDoneTasks={ws.loadOlderDoneTasks}
+          tasksMeta={ws.tasksMeta}
+          loadingMoreTasks={ws.loadingMoreTasks}
+          onLoadMoreTasks={ws.loadMoreTasks}
           projects={ws.projects}
           channels={ws.channels}
           cloudFiles={ws.cloudFiles}

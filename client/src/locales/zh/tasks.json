@@ -64,7 +64,21 @@
     "coOwnersProgress": "{{done}}/{{total}} 已完成",
     "subtaskCount": "{{done}}/{{total}} 项",
     "addedToColumn": "已添加到「{{column}}」",
-    "quickAddPlaceholder": "+ 快速添加，按回车..."
+    "quickAddPlaceholder": "+ 快速添加，按回车...",
+    "swimlaneLabel": "泳道分组：",
+    "swimlaneNone": "不分组",
+    "swimlaneAssignee": "按负责人",
+    "swimlanePriority": "按优先级",
+    "unassignedLane": "未分配",
+    "collapseCol": "折叠列",
+    "expandCol": "展开列",
+    "wipLimitTitle": "列在制品 (WIP) 上限",
+    "wipLimitPrompt": "设置「{{column}}」列的 WIP 上限（0 = 不限制）：",
+    "wipExceededWarning": "列「{{column}}」已超出 WIP 上限（{{count}}/{{limit}}）",
+    "touchDragHint": "拖动卡片",
+    "loadMore": "加载更多任务 ({{loaded}}/{{total}})",
+    "loadingMore": "加载中...",
+    "loadedAll": "已加载 {{loaded}}/{{total}} 项任务"
   },
   "undo": {
     "completedBanner": "已完成「{{title}}」",
