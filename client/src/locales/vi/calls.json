@@ -167,6 +167,9 @@
     "recNeedsMedia": "Cần bật micro, camera hoặc chia sẻ màn hình trước khi ghi hình",
     "recSaved": "Đã lưu bản ghi cuộc họp",
     "recSaveFailed": "Không thể lưu bản ghi lên máy chủ",
-    "recStartFailed": "Không thể khởi động trình ghi hình"
+    "recStartFailed": "Không thể khởi động trình ghi hình",
+    "sfuReconnecting": "Đang kết nối lại máy chủ họp...",
+    "sfuDisconnected": "Mất kết nối với máy chủ họp",
+    "sfuConnectFailed": "Không kết nối được máy chủ họp, chuyển sang kết nối trực tiếp (tối đa 5 người)"
   }
 }

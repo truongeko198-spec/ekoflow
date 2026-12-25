@@ -184,7 +184,10 @@
     "livekitUrlPlaceholder": "SFU WebSocket URL (wss://sfu.ekotech.io.vn - tùy chọn)",
     "saveBtn": "Lưu cấu hình Call mặc định",
     "saveSuccess": "Đã lưu cấu hình WebRTC TURN/SFU mặc định toàn hệ thống",
-    "saveError": "Lỗi lưu cấu hình WebRTC"
+    "saveError": "Lỗi lưu cấu hình WebRTC",
+    "livekitKeyPlaceholder": "LiveKit API key",
+    "livekitSecretPlaceholder": "LiveKit API secret",
+    "livekitSecretKeepPlaceholder": "LiveKit API secret (để trống nếu giữ nguyên)"
   },
   "oauth": {
     "title": "Ứng dụng Kết nối 1 chạm OAuth2 Toàn sàn (Gmail & Outlook)",

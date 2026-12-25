@@ -167,6 +167,9 @@
     "recNeedsMedia": "录制前请先打开麦克风、摄像头或屏幕共享",
     "recSaved": "会议录制已保存",
     "recSaveFailed": "无法将录制上传到服务器",
-    "recStartFailed": "无法启动录制"
+    "recStartFailed": "无法启动录制",
+    "sfuReconnecting": "正在重新连接会议服务器...",
+    "sfuDisconnected": "与会议服务器的连接已断开",
+    "sfuConnectFailed": "无法连接会议服务器，改用直连（最多 5 人）"
   }
 }

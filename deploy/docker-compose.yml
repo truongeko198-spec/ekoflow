@@ -20,6 +20,9 @@ services:
       EKOFLOW_TURN_USER: ${EKOFLOW_TURN_USER:-ekoflow}
       EKOFLOW_TURN_PASS: ${EKOFLOW_TURN_PASS:-change-me-strong-turn-secret}
       EKOFLOW_PLATFORM_OPS_KEY: ${EKOFLOW_PLATFORM_OPS_KEY:-}
+      EKOFLOW_LIVEKIT_URL: ${EKOFLOW_LIVEKIT_URL:-}
+      EKOFLOW_LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      EKOFLOW_LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     volumes:
       - ekoflow_data:/data
     networks:
@@ -37,6 +40,8 @@ services:
       - "443:443/udp"
     environment:
       EKOFLOW_DOMAIN: ${EKOFLOW_DOMAIN:?Set EKOFLOW_DOMAIN}
+    extra_hosts:
+      - host.docker.internal:host-gateway
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -62,6 +67,18 @@ services:
       - --user=${EKOFLOW_TURN_USER:-ekoflow}:${EKOFLOW_TURN_PASS:-change-me-strong-turn-secret}
       - --external-ip=${TURN_PUBLIC_IP:-127.0.0.1}
       - --no-cli
+
+  livekit:
+    image: livekit/livekit-server:v1.8
+    container_name: ekoflow-livekit
+    restart: unless-stopped
+    profiles: ["sfu"]
+    network_mode: host
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?Set LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET:?Set LIVEKIT_API_SECRET}"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
 
 volumes:
   ekoflow_data:

@@ -73,6 +73,9 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
   const [rtcTurnPass, setRtcTurnPass] = useState('');
   const [rtcHasTurnPass, setRtcHasTurnPass] = useState(false);
   const [rtcLivekitUrl, setRtcLivekitUrl] = useState('');
+  const [rtcLivekitKey, setRtcLivekitKey] = useState('');
+  const [rtcLivekitSecret, setRtcLivekitSecret] = useState('');
+  const [rtcHasLivekitSecret, setRtcHasLivekitSecret] = useState(false);
 
   // R18: Global 1-Click Mail OAuth2 Credentials (Google & Microsoft)
   const [opsOAuthApps, setOpsOAuthApps] = useState<Record<string, any>>({});
@@ -111,6 +114,9 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
         setRtcTurnUser(rtcGlobal.turn_user || '');
         setRtcHasTurnPass(Boolean(rtcGlobal.has_turn_pass));
         setRtcLivekitUrl(rtcGlobal.livekit_url || '');
+        setRtcLivekitKey(rtcGlobal.livekit_api_key || '');
+        setRtcHasLivekitSecret(Boolean(rtcGlobal.has_livekit_api_secret));
+        setRtcLivekitSecret('');
         setRtcTurnPass('');
       }
       if (bOps) {
@@ -1135,11 +1141,16 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
               turn_user: rtcTurnUser.trim(),
               turn_pass: rtcTurnPass.trim() || undefined,
               livekit_url: rtcLivekitUrl.trim(),
+              livekit_api_key: rtcLivekitKey.trim(),
+              livekit_api_secret: rtcLivekitSecret.trim() || undefined,
             });
             setRtcTurnUrl(res.turn_url || '');
             setRtcTurnUser(res.turn_user || '');
             setRtcHasTurnPass(Boolean(res.has_turn_pass));
             setRtcLivekitUrl(res.livekit_url || '');
+            setRtcLivekitKey(res.livekit_api_key || '');
+            setRtcHasLivekitSecret(Boolean(res.has_livekit_api_secret));
+            setRtcLivekitSecret('');
             setRtcTurnPass('');
             onNotice(t('rtc.saveSuccess'));
           } catch (err: any) {
@@ -1180,6 +1191,23 @@ export const AdminPlatformOpsSection: React.FC<AdminPlatformOpsSectionProps> = (
             onChange={(e) => setRtcTurnPass(e.target.value)}
             placeholder={rtcHasTurnPass ? t('rtc.turnPassKeepPlaceholder') : t('rtc.turnPassPlaceholder')}
             className="studio-input px-2.5 py-1.5 rounded-[6px]"
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input
+            value={rtcLivekitKey}
+            onChange={(e) => setRtcLivekitKey(e.target.value)}
+            placeholder={t('rtc.livekitKeyPlaceholder')}
+            autoComplete="off"
+            className="studio-input px-2.5 py-1.5 rounded-[6px] font-mono text-[11px]"
+          />
+          <input
+            type="password"
+            value={rtcLivekitSecret}
+            onChange={(e) => setRtcLivekitSecret(e.target.value)}
+            placeholder={rtcHasLivekitSecret ? t('rtc.livekitSecretKeepPlaceholder') : t('rtc.livekitSecretPlaceholder')}
+            autoComplete="new-password"
+            className="studio-input px-2.5 py-1.5 rounded-[6px] font-mono text-[11px]"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

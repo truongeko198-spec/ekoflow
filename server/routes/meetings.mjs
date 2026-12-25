@@ -10,6 +10,7 @@ import { assertOrgStorageQuota } from '../cloud.mjs';
 import { autoLinkEntities, docBroadcastMeta } from './knowledgePro.mjs';
 import { canAccessHuddle, requireHuddleMember, requireOrgRow } from '../utils/guards.mjs';
 import { getPlanCallLimits, vnMonthKey, vnMonthStartIso } from '../utils/planConfig.mjs';
+import { createLivekitToken, livekitClientUrl } from '../utils/livekitToken.mjs';
 import {
   countUnseenMissedCalls,
   ensureCallInvitesTable,
@@ -23,6 +24,8 @@ import {
 
 const DEFAULT_WORKPLACE_FAVORITES = ['approvals', 'attendance', 'tasks', 'goals'];
 const ALLOWED_REACTIONS = new Set(['👍', '👏', '❤️', '😂', '🎉', '🔥']);
+// Peer-to-peer calls send every stream to every participant, so they stop at five people.
+// Larger calls need the SFU.
 export const MAX_MEETING_PARTICIPANTS = 5;
 export const MAX_MEETING_DURATION_MINUTES = 45;
 
@@ -174,7 +177,8 @@ export function createMeetingsRouter({
     return {
       plan: limits.plan,
       tier: limits.tier,
-      max_participants: limits.maxParticipants,
+      max_participants: effectiveCallCap(orgId, limits.maxParticipants),
+      plan_max_participants: limits.maxParticipants,
       max_duration_minutes: limits.maxMinutes,
       monthly_minutes: limits.monthlyMinutes,
       used_minutes: used,
@@ -443,7 +447,7 @@ export function createMeetingsRouter({
       1,
       now,
       expiresAt,
-      callLimits.maxParticipants,
+      effectiveCallCap(orgId, callLimits.maxParticipants),
       callLimits.maxMinutes,
       meetingCode,
       JSON.stringify(initialStates),
@@ -549,6 +553,32 @@ export function createMeetingsRouter({
     const updated = enrichHuddle(db.prepare('SELECT * FROM huddles WHERE id = ?').get(match.id));
     broadcast('huddle:updated', updated, null, { orgId });
     res.json(updated);
+  });
+
+  // Token for the SFU room of a call the user has already joined.
+  router.post('/api/huddles/:id/sfu-token', requireAuth, (req, res) => {
+    const existing = getOrgHuddle(req, req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy phòng họp' });
+    const access = canAccessHuddle(db, existing, req.user, canAccessChannel, parseJson);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+    if (!existing.active || isHuddleExpired(existing)) return res.status(410).json({ error: expiredMessage(existing) });
+    const participants = parseJson(existing.participants_json, []);
+    if (!participants.includes(req.user.id)) return res.status(403).json({ error: 'Bạn cần vào phòng họp trước', code: 'NOT_IN_CALL' });
+    const orgId = existing.org_id || 'org-ekotech';
+    const sfu = resolveSfuConfig(orgId);
+    if (!sfu) return res.status(409).json({ error: 'Công ty chưa cấu hình máy chủ họp nhiều người', code: 'SFU_NOT_CONFIGURED' });
+    const remainingSec = existing.expires_at ? Math.floor((new Date(existing.expires_at).getTime() - Date.now()) / 1000) : 6 * 3600;
+    const room = `${orgId}--${existing.id}`;
+    const token = createLivekitToken({
+      apiKey: sfu.apiKey,
+      apiSecret: sfu.apiSecret,
+      identity: req.user.id,
+      name: req.user.name || req.user.email || req.user.id,
+      room,
+      ttlSeconds: Math.min(12 * 3600, Math.max(60, remainingSec + 60)),
+      metadata: JSON.stringify({ user_id: req.user.id }),
+    });
+    res.json({ url: sfu.url, token, room });
   });
 
   // Join call by ID (org-isolated, ACL checked, max 5 participants & 60 min cap)
@@ -1177,14 +1207,52 @@ export function createMeetingsRouter({
         })
       : '';
     const livekitUrl = readRtcSetting(orgId, 'rtc_livekit_url').trim();
+    const livekitKey = readRtcSetting(orgId, 'rtc_livekit_api_key').trim();
+    const encSecretEntry = readRtcSettingEntry(orgId, 'rtc_livekit_api_secret');
+    let livekitSecret = '';
+    if (encSecretEntry.value) {
+      try {
+        livekitSecret = decryptSecret(encSecretEntry.value, {
+          db,
+          orgId: orgId || 'org-ekotech',
+          context: 'vault:rtc-livekit',
+          aad: secretAad('bot_settings', 'value', encSecretEntry.key),
+        });
+      } catch {
+        livekitSecret = '';
+      }
+    }
     return {
       turn_url: turnUrl,
       turn_user: turnUser,
       turn_pass: turnPass,
       has_turn_pass: Boolean(encPass),
       livekit_url: livekitUrl,
+      livekit_api_key: livekitKey,
+      livekit_api_secret: livekitSecret,
+      has_livekit_api_secret: Boolean(encSecretEntry.value),
     };
   };
+
+  // The SFU a company's calls use: its own LiveKit settings, else the platform's, else the
+  // server environment. Without a URL, key and secret, calls stay peer-to-peer.
+  const resolveSfuConfig = (orgId) => {
+    for (const saved of [loadSavedRtcConfig(orgId), loadSavedRtcConfig('platform-global')]) {
+      if (saved.livekit_url && saved.livekit_api_key && saved.livekit_api_secret) {
+        return { url: livekitClientUrl(saved.livekit_url), apiKey: saved.livekit_api_key, apiSecret: saved.livekit_api_secret };
+      }
+    }
+    const url = String(process.env.EKOFLOW_LIVEKIT_URL || '').trim();
+    const apiKey = String(process.env.EKOFLOW_LIVEKIT_API_KEY || '').trim();
+    const apiSecret = String(process.env.EKOFLOW_LIVEKIT_API_SECRET || '').trim();
+    return url && apiKey && apiSecret ? { url: livekitClientUrl(url), apiKey, apiSecret } : null;
+  };
+  const configuredSfuUrl = (orgId) => {
+    const raw = loadSavedRtcConfig(orgId).livekit_url || loadSavedRtcConfig('platform-global').livekit_url || String(process.env.EKOFLOW_LIVEKIT_URL || '').trim();
+    return raw ? livekitClientUrl(raw) : '';
+  };
+  // The plan's participant limit applies only when calls go through an SFU.
+  const effectiveCallCap = (orgId, planMax) => (resolveSfuConfig(orgId) ? planMax : Math.min(planMax, MAX_MEETING_PARTICIPANTS));
 
   // Cloudflare Realtime TURN (free tier): short-lived per-user credentials minted server-side.
   // The key never reaches the client. Without CF_TURN_KEY_ID / CF_TURN_API_TOKEN we stay on STUN.
@@ -1279,7 +1347,8 @@ export function createMeetingsRouter({
         ? 'Công ty đã dùng hết hạn mức lưu lượng gọi qua máy chủ trung gian (TURN) tháng này; cuộc gọi chuyển sang kết nối trực tiếp (STUN).'
         : null,
       relay_usage: relayUsage,
-      sfu_url: saved.livekit_url || process.env.EKOFLOW_LIVEKIT_URL || '',
+      sfu_url: configuredSfuUrl(orgId),
+      sfu_enabled: Boolean(resolveSfuConfig(orgId)),
       constraints: {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
@@ -1337,6 +1406,8 @@ export function createMeetingsRouter({
       turn_user: saved.turn_user,
       has_turn_pass: saved.has_turn_pass,
       livekit_url: saved.livekit_url,
+      livekit_api_key: saved.livekit_api_key,
+      has_livekit_api_secret: saved.has_livekit_api_secret,
     });
   });
 
@@ -1358,6 +1429,24 @@ export function createMeetingsRouter({
     upsertRtcSetting(orgId, 'rtc_turn_url', turnUrl, nowIso);
     upsertRtcSetting(orgId, 'rtc_turn_user', turnUser, nowIso);
     upsertRtcSetting(orgId, 'rtc_livekit_url', livekitUrl, nowIso);
+    const livekitKey = String(req.body?.livekit_api_key ?? '').trim().slice(0, 200);
+    const livekitSecretRaw = req.body?.livekit_api_secret;
+    upsertRtcSetting(orgId, 'rtc_livekit_api_key', livekitUrl ? livekitKey : '', nowIso);
+    if (!livekitUrl) {
+      upsertRtcSetting(orgId, 'rtc_livekit_api_secret', '', nowIso);
+    } else if (typeof livekitSecretRaw === 'string' && livekitSecretRaw.trim()) {
+      upsertRtcSetting(
+        orgId,
+        'rtc_livekit_api_secret',
+        encryptSecret(livekitSecretRaw.trim(), {
+          db,
+          orgId,
+          context: 'vault:rtc-livekit',
+          aad: secretAad('bot_settings', 'value', rtcSettingKey(orgId, 'rtc_livekit_api_secret')),
+        }),
+        nowIso,
+      );
+    }
 
     if (!turnUrl) {
       upsertRtcSetting(orgId, 'rtc_turn_pass', '', nowIso);
@@ -1382,6 +1471,7 @@ export function createMeetingsRouter({
         has_turn_url: Boolean(updated.turn_url),
         has_turn_pass: updated.has_turn_pass,
         has_livekit_url: Boolean(updated.livekit_url),
+        has_livekit_api_secret: updated.has_livekit_api_secret,
       },
     });
     res.json({
@@ -1390,6 +1480,8 @@ export function createMeetingsRouter({
       turn_user: updated.turn_user,
       has_turn_pass: updated.has_turn_pass,
       livekit_url: updated.livekit_url,
+      livekit_api_key: updated.livekit_api_key,
+      has_livekit_api_secret: updated.has_livekit_api_secret,
     });
   });
 

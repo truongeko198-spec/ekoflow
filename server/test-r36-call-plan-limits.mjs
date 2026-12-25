@@ -150,7 +150,8 @@ async function run() {
       setPlan('Standard F3');
       const a = await start('Hop plan standard');
       assert.ok(a.status === 200 || a.status === 201, a.text);
-      assert.equal(a.data.max_participants, 10);
+      // No SFU is configured here, so peer-to-peer calls keep the cap of 5.
+      assert.equal(a.data.max_participants, 5);
       assert.equal(a.data.max_duration_minutes, 120);
       const mins = (Date.parse(a.data.expires_at) - Date.parse(a.data.started_at)) / 60000;
       assert.ok(Math.abs(mins - 120) < 1, `expires after ${mins} minutes`);
@@ -158,7 +159,7 @@ async function run() {
 
       setPlan('Enterprise');
       const b = await start('Hop plan enterprise');
-      assert.equal(b.data.max_participants, 50);
+      assert.equal(b.data.max_participants, 5);
       assert.equal(b.data.max_duration_minutes, 480);
       await leave(b.data.id);
     });
