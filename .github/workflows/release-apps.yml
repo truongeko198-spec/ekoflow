@@ -1,0 +1,192 @@
+name: App builds
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - desktop/**
+      - client/android/**
+      - client/capacitor.config.ts
+      - package.json
+      - package-lock.json
+      - tools/app-version.mjs
+      - .github/workflows/release-apps.yml
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: Default server the apps connect to
+        required: false
+        default: ''
+
+concurrency:
+  group: app-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  EKOFLOW_DEFAULT_SERVER: ${{ inputs.server_url || vars.EKOFLOW_DEFAULT_SERVER || 'https://app.ekoflow.vn' }}
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            builder: --win
+          - os: macos
+            runner: macos-latest
+            builder: --mac
+          - os: linux
+            runner: ubuntu-latest
+            builder: --linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+            client/package-lock.json
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --omit=dev --prefix server
+          npm ci --no-audit --no-fund --prefix client
+
+      - name: Set version
+        shell: bash
+        run: node tools/app-version.mjs --write
+
+      - name: Build client
+        shell: bash
+        run: |
+          node tools/write-desktop-config.mjs
+          npm --prefix client run build
+
+      - name: Embedded server starts under Electron's Node
+        if: matrix.os == 'linux'
+        shell: bash
+        run: |
+          export ELECTRON_RUN_AS_NODE=1 PORT=3999 EKOFLOW_HOST=127.0.0.1
+          export EKOFLOW_DATA_ROOT="$RUNNER_TEMP/ekoflow-smoke" EKOFLOW_CLIENT_DIST="$PWD/client/dist"
+          mkdir -p "$EKOFLOW_DATA_ROOT"
+          npx electron server/index.mjs > "$RUNNER_TEMP/server.log" 2>&1 &
+          SERVER_PID=$!
+          for i in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:3999/api/health >/dev/null; then echo "server ok"; kill "$SERVER_PID"; exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/server.log"
+          exit 1
+
+      - name: Package
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder ${{ matrix.builder }} --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekoflow-desktop-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install client dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: client
+
+      - name: Build web bundle and sync native project
+        working-directory: client
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Signing key
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.EKOFLOW_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "keystore=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK
+        working-directory: client/android
+        env:
+          EKOFLOW_ANDROID_KEYSTORE: ${{ steps.signing.outputs.keystore }}
+          EKOFLOW_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.EKOFLOW_ANDROID_KEYSTORE_PASSWORD }}
+          EKOFLOW_ANDROID_KEY_ALIAS: ${{ secrets.EKOFLOW_ANDROID_KEY_ALIAS }}
+          EKOFLOW_ANDROID_KEY_PASSWORD: ${{ secrets.EKOFLOW_ANDROID_KEY_PASSWORD }}
+        run: |
+          read -r CODE NAME < <(node ../../tools/app-version.mjs)
+          TASK=assembleDebug
+          if [ -n "$EKOFLOW_ANDROID_KEYSTORE" ]; then TASK=assembleRelease; fi
+          ./gradlew --no-daemon "$TASK" -PekoflowVersionCode="$CODE" -PekoflowVersionName="$NAME"
+          mkdir -p ../../release
+          for apk in $(find app/build/outputs/apk -name '*.apk'); do
+            case "$apk" in *-release*) kind=release ;; *) kind=debug ;; esac
+            cp "$apk" "../../release/EkoFlow-$NAME-android-$kind.apk"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekoflow-android
+          if-no-files-found: error
+          path: release/*.apk
+
+  publish:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "EkoFlow $GITHUB_REF_NAME" \
+            --generate-notes

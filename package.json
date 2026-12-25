@@ -7,15 +7,15 @@
   "description": "EkoFlow — EkoTech Internal Super App OS (Web + PWA + Electron Desktop + Capacitor Mobile)",
   "scripts": {
     "dev:server": "node server/index.mjs",
-    "dev:client": "npm.cmd --prefix client run dev",
-    "dev:ops": "npm.cmd --prefix client run dev:ops",
-    "build": "npm.cmd --prefix client run build",
-    "build:ops": "npm.cmd --prefix client run build:ops",
+    "dev:client": "npm --prefix client run dev",
+    "dev:ops": "npm --prefix client run dev:ops",
+    "build": "npm --prefix client run build",
+    "build:ops": "npm --prefix client run build:ops",
     "start": "node server/index.mjs",
-    "desktop:dev": "npx.cmd electron desktop/main.cjs",
-    "ops:desktop": "npx.cmd electron desktop/ops-main.cjs",
-    "desktop:build": "node tools/write-desktop-config.mjs && npm.cmd --prefix client run build && npx.cmd electron-builder --win",
-    "mobile:sync": "npm.cmd --prefix client run build && npx.cmd --prefix client cap sync",
+    "desktop:dev": "npx electron desktop/main.cjs",
+    "ops:desktop": "npx electron desktop/ops-main.cjs",
+    "desktop:build": "node tools/write-desktop-config.mjs && npm --prefix client run build && npx electron-builder --publish never",
+    "mobile:sync": "npm --prefix client run build && npm --prefix client exec cap sync android",
     "test:api": "node server/test.mjs"
   },
   "build": {
@@ -60,6 +60,10 @@
       {
         "from": "desktop/icon.ico",
         "to": "icon.ico"
+      },
+      {
+        "from": "desktop/icon.png",
+        "to": "icon.png"
       }
     ],
     "win": {
@@ -82,7 +86,34 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "EkoFlow"
+      "shortcutName": "EkoFlow",
+      "artifactName": "EkoFlow-${version}-win-${arch}-setup.${ext}"
+    },
+    "artifactName": "EkoFlow-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "client/public/brand/icon-512.png",
+      "category": "public.app-category.productivity",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "client/public/brand/icon-512.png",
+      "category": "Office",
+      "synopsis": "EkoFlow workspace"
+    },
+    "portable": {
+      "artifactName": "EkoFlow-${version}-win-${arch}-portable.${ext}"
     }
   },
   "devDependencies": {

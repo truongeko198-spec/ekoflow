@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EkoFlow</string>
+    <string name="title_activity_main">EkoFlow</string>
+    <string name="package_name">vn.ekotech.ekoflow</string>
+    <string name="custom_url_scheme">vn.ekotech.ekoflow</string>
+</resources>
