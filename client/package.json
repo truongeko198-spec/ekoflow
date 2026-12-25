@@ -25,6 +25,9 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@tailwindcss/vite": "^4.0.9",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.10",

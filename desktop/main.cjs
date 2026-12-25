@@ -311,9 +311,8 @@ function stopLocalServer() {
 }
 
 function getIconPath() {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, 'icon.ico')
-    : path.join(__dirname, 'icon.ico');
+  const file = process.platform === 'win32' ? 'icon.ico' : 'icon.png';
+  return app.isPackaged ? path.join(process.resourcesPath, file) : path.join(__dirname, file);
 }
 
 function focusMainWindow(target, targetId) {
@@ -402,7 +401,8 @@ function setupTray() {
   try {
     const iconPath = getIconPath();
     if (!fs.existsSync(iconPath)) return;
-    const img = nativeImage.createFromPath(iconPath);
+    let img = nativeImage.createFromPath(iconPath);
+    if (process.platform === 'darwin') img = img.resize({ width: 18, height: 18 });
     tray = new Tray(img);
     tray.setToolTip('EkoFlow — EkoTech Workspace OS');
     rebuildTrayMenu();
