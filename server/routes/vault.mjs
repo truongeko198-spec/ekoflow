@@ -279,6 +279,7 @@ export function createVaultRouter({ db }) {
       messages: 0,
       docs: 0,
       doc_revisions: 0,
+      org_sso_configs: 0,
       mesh_manifests: 0,
     };
     const failedItems = [];
@@ -337,7 +338,7 @@ export function createVaultRouter({ db }) {
 
     // 1. bot_settings (scoped orgId:* + legacy global keys when orgId === 'org-ekotech')
     const selectBotBatch = db.prepare(
-      "SELECT key, value FROM bot_settings WHERE (substr(key, 1, length(?)) = ? OR (? = 'org-ekotech' AND key IN ('gemini_api_key', 'rtc_turn_pass', 'push_vapid_private', 'vapid_private_key'))) AND value != '' AND key > ? ORDER BY key ASC LIMIT ?",
+      "SELECT key, value FROM bot_settings WHERE (substr(key, 1, length(?)) = ? OR (? = 'org-ekotech' AND key IN ('gemini_api_key', 'rtc_turn_pass', 'rtc_livekit_api_secret', 'push_vapid_private', 'vapid_private_key'))) AND value != '' AND key > ? ORDER BY key ASC LIMIT ?",
     );
     const orgKeyPrefix = `${orgId}:`;
     const updBot = db.prepare('UPDATE bot_settings SET value = ?, updated_at = ? WHERE key = ?');
@@ -349,7 +350,11 @@ export function createVaultRouter({ db }) {
         const isGemini = row.key === 'gemini_api_key' || row.key === `${orgId}:gemini_api_key`;
         if (!isGemini && !String(row.value).startsWith('ekov1:')) return;
         const context =
-          row.key === 'rtc_turn_pass' || row.key.endsWith(':rtc_turn_pass') ? 'vault:rtc-turn' : 'vault:secrets';
+          row.key === 'rtc_turn_pass' || row.key.endsWith(':rtc_turn_pass')
+            ? 'vault:rtc-turn'
+            : row.key === 'rtc_livekit_api_secret' || row.key.endsWith(':rtc_livekit_api_secret')
+              ? 'vault:rtc-livekit'
+              : 'vault:secrets';
         try {
           const aad = secretAad('bot_settings', 'value', row.key);
           const plain = decryptSecret(row.value, { db, orgId, context, aad });
@@ -452,6 +457,48 @@ export function createVaultRouter({ db }) {
         }
       },
     );
+
+    // 4b. org_sso_configs (OIDC SSO client secret, PR #146)
+    try {
+      const hasSsoTable = Boolean(
+        db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'org_sso_configs'").get(),
+      );
+      if (hasSsoTable) {
+        const selectSsoBatch = db.prepare(
+          "SELECT org_id, client_secret_enc FROM org_sso_configs WHERE org_id = ? AND COALESCE(client_secret_enc, '') != '' AND org_id > ? ORDER BY org_id ASC LIMIT ?",
+        );
+        const updSso = db.prepare('UPDATE org_sso_configs SET client_secret_enc = ?, updated_at = ? WHERE org_id = ?');
+        runBatchedCursor(
+          'org_sso_configs',
+          (cursor, limit) => selectSsoBatch.all(orgId, cursor, limit),
+          'org_id',
+          (row) => {
+            try {
+              const aad = secretAad('org_sso_configs', 'client_secret_enc', row.org_id);
+              const plain = decryptSecret(row.client_secret_enc, {
+                db,
+                orgId: row.org_id,
+                context: 'vault:secrets',
+                aad,
+              });
+              if (!plain) return;
+              const reEnc = encryptSecret(plain, {
+                db,
+                orgId: row.org_id,
+                context: 'vault:secrets',
+                aad,
+              });
+              updSso.run(reEnc, now, row.org_id);
+              breakdown.org_sso_configs++;
+            } catch (err) {
+              recordFailure('org_sso_configs', 'client_secret_enc', row.org_id, err);
+            }
+          },
+        );
+      }
+    } catch (err) {
+      recordFailure('org_sso_configs', '*', orgId, err);
+    }
 
     // 5. r2_buffer_configs & users.totp_secret_enc (org-ekotech only)
     if (orgId === 'org-ekotech') {
