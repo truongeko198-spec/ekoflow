@@ -175,7 +175,12 @@ jobs:
 
   publish:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.draft_release)
+    # A tagged release needs every build. A draft test build ships whatever finished, so a
+    # shortage of hosted macOS runners does not hold back the Windows and Android files.
+    if: >-
+      always() && needs.android.result == 'success' &&
+      ((startsWith(github.ref, 'refs/tags/v') && needs.desktop.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.draft_release))
     needs: [desktop, android]
     runs-on: ubuntu-latest
     permissions:
