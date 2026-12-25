@@ -103,7 +103,21 @@
       "docxSuccess": "Đã nhập nội dung từ \"{{name}}\""
     },
     "toasts": {
-      "docSaved": "Đã lưu tài liệu"
+      "docSaved": "Đã lưu tài liệu",
+      "invalidLinkUrl": "Đường dẫn không hợp lệ (chỉ hỗ trợ https://, http://, mailto:, /)"
+    },
+    "inline": {
+      "bold": "In đậm (Ctrl+B)",
+      "italic": "In nghiêng (Ctrl+I)",
+      "underline": "Gạch chân (Ctrl+U)",
+      "code": "Mã nội tuyến",
+      "color": "Màu chữ",
+      "colorDefault": "Mặc định",
+      "link": "Chèn liên kết",
+      "linkPlaceholder": "https://...",
+      "linkApply": "Gắn link",
+      "linkRemove": "Gỡ link",
+      "clear": "Xóa định dạng"
     },
     "offline": {
       "savedPending": "Đã lưu ngoại tuyến — chờ có mạng để đồng bộ",

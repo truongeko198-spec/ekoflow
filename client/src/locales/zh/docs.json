@@ -103,7 +103,21 @@
       "docxSuccess": "已从“{{name}}”导入内容"
     },
     "toasts": {
-      "docSaved": "文档已保存"
+      "docSaved": "文档已保存",
+      "invalidLinkUrl": "链接地址无效（仅支持 https://、http://、mailto: 或 /）"
+    },
+    "inline": {
+      "bold": "加粗 (Ctrl+B)",
+      "italic": "斜体 (Ctrl+I)",
+      "underline": "下划线 (Ctrl+U)",
+      "code": "行内代码",
+      "color": "字体颜色",
+      "colorDefault": "默认",
+      "link": "插入链接",
+      "linkPlaceholder": "https://...",
+      "linkApply": "应用",
+      "linkRemove": "移除链接",
+      "clear": "清除格式"
     },
     "offline": {
       "savedPending": "已离线保存 — 联网后同步",

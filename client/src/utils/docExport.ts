@@ -1,3 +1,5 @@
+import { runsToMarkdown, runsToSafeHtml } from './docInline.ts';
+
 export interface DocHeadingItem {
   id: string;
   level: 1 | 2 | 3;
@@ -76,30 +78,32 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || typeof b !== 'object') continue;
     const text = String(b.text || '');
+    const mdText = runsToMarkdown(text, b.runs);
     switch (b.type) {
       case 'h1':
-        lines.push(`# ${text}`, '');
+        lines.push(`# ${mdText}`, '');
         break;
       case 'h2':
-        lines.push(`## ${text}`, '');
+        lines.push(`## ${mdText}`, '');
         break;
       case 'h3':
-        lines.push(`### ${text}`, '');
+        lines.push(`### ${mdText}`, '');
         break;
       case 'bullet':
-        lines.push(`- ${text}`);
+        lines.push(`- ${mdText}`);
         break;
+      case 'number':
       case 'numbered':
-        lines.push(`1. ${text}`);
+        lines.push(`1. ${mdText}`);
         break;
       case 'todo':
-        lines.push(`- [${b.checked ? 'x' : ' '}] ${text}`);
+        lines.push(`- [${b.checked ? 'x' : ' '}] ${mdText}`);
         break;
       case 'quote':
-        lines.push(`> ${text}`, '');
+        lines.push(`> ${mdText}`, '');
         break;
       case 'callout':
-        lines.push(`> **Ghi chú:** ${text}`, '');
+        lines.push(`> **Ghi chú:** ${mdText}`, '');
         break;
       case 'code':
         lines.push('```' + String(b.lang || ''), String(b.code || text), '```', '');
@@ -108,7 +112,7 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
         lines.push('---', '');
         break;
       case 'toggle':
-        lines.push(`**${text}**`, ...(b.details ? [String(b.details)] : []), '');
+        lines.push(`**${mdText}**`, ...(b.details ? [String(b.details)] : []), '');
         break;
       case 'table': {
         const rows: string[][] = Array.isArray(b.rows) ? b.rows : [];
@@ -134,7 +138,7 @@ export function blocksToMarkdown(title: string, blocks: any[]): string {
         lines.push(`[${text || b.url || 'Liên kết'}](${b.url || ''})`, '');
         break;
       default:
-        lines.push(text, '');
+        lines.push(mdText, '');
         break;
     }
   }
@@ -148,7 +152,7 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
 
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || typeof b !== 'object') continue;
-    const t = escapeHtml(b.text || '');
+    const t = runsToSafeHtml(b.text || '', b.runs);
     switch (b.type) {
       case 'h1':
         bodyParts.push(`<h1>${t}</h1>`);
@@ -160,6 +164,7 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
         bodyParts.push(`<h3>${t}</h3>`);
         break;
       case 'bullet':
+      case 'number':
       case 'numbered':
         bodyParts.push(`<ul><li>${t}</li></ul>`);
         break;
@@ -220,6 +225,8 @@ export function buildPrintableDocHtml(title: string, blocks: any[], authorName =
     th { background: #f8fafc; font-weight: 700; }
     .todo { margin: 4px 0; }
     hr { border: none; border-top: 1px solid #e2e8f0; margin: 18px 0; }
+    code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.9em; }
+    a { color: #0052FF; text-decoration: underline; }
     @media print { body { margin: 0; padding: 12px; } }
   </style>
 </head>

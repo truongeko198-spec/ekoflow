@@ -4,6 +4,7 @@ import mammoth from 'mammoth';
 import {
   BorderStyle,
   Document,
+  ExternalHyperlink,
   HeadingLevel,
   ImageRun,
   Packer,
@@ -12,6 +13,7 @@ import {
   TableCell,
   TableRow,
   TextRun,
+  UnderlineType,
   WidthType,
 } from 'docx';
 import { v4 as uuid } from 'uuid';
@@ -81,6 +83,64 @@ function readBlockImageBuffer({ db, block, uploadsDir, viewer, orgId, canReadClo
   return null;
 }
 
+function cleanDocxColor(rawColor) {
+  const c = String(rawColor || '').trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{6}$/.test(c)) return c.toUpperCase();
+  if (/^[0-9a-fA-F]{3}$/.test(c)) return `${c[0]}${c[0]}${c[1]}${c[1]}${c[2]}${c[2]}`.toUpperCase();
+  return undefined;
+}
+
+function safeExternalUrl(rawHref) {
+  const s = String(rawHref || '').trim();
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    if (['http:', 'https:', 'mailto:'].includes(u.protocol.toLowerCase())) return u.href;
+  } catch {}
+  return null;
+}
+
+function buildDocxChildrenFromBlock(block, baseStyle = {}, prefixRuns = []) {
+  const text = String(block?.text ?? '');
+  const rawRuns = Array.isArray(block?.runs) ? block.runs : null;
+  const runsMatch = rawRuns && rawRuns.length > 0 && rawRuns.map((r) => String(r?.text ?? '')).join('') === text;
+  const sourceRuns = runsMatch ? rawRuns : [{ text }];
+
+  const out = [...prefixRuns];
+  for (const r of sourceRuns) {
+    const rText = String(r?.text ?? '');
+    if (!rText && sourceRuns.length > 1) continue;
+    const color = cleanDocxColor(r?.color);
+    const href = safeExternalUrl(r?.href);
+    const runOpts = {
+      text: rText,
+      bold: Boolean(r?.bold || baseStyle.bold),
+      italics: Boolean(r?.italic || baseStyle.italics),
+      ...(r?.underline ? { underline: { type: UnderlineType.SINGLE } } : {}),
+      ...(r?.strike ? { strike: true } : {}),
+      ...(r?.code ? { font: 'Consolas' } : {}),
+      ...(color ? { color } : {}),
+    };
+    if (href) {
+      out.push(
+        new ExternalHyperlink({
+          link: href,
+          children: [
+            new TextRun({
+              ...runOpts,
+              color: color || '0052FF',
+              underline: { type: UnderlineType.SINGLE },
+            }),
+          ],
+        }),
+      );
+    } else {
+      out.push(new TextRun(runOpts));
+    }
+  }
+  return out.length > 0 ? out : [new TextRun('')];
+}
+
 export async function exportDocToDocxBuffer({ db, doc, uploadsDir, viewer, orgId, canReadCloudFile, canReadUpload }) {
   const title = String(doc?.title || 'Tài liệu không có tiêu đề').trim();
   const blocks = Array.isArray(doc?.blocks) ? doc.blocks : [];
@@ -97,30 +157,30 @@ export async function exportDocToDocxBuffer({ db, doc, uploadsDir, viewer, orgId
     const text = String(b.text || '');
     switch (b.type) {
       case 'h1':
-        children.push(new Paragraph({ text, heading: HeadingLevel.HEADING_1, spacing: { before: 200, after: 120 } }));
+        children.push(new Paragraph({ children: buildDocxChildrenFromBlock(b), heading: HeadingLevel.HEADING_1, spacing: { before: 200, after: 120 } }));
         break;
       case 'h2':
-        children.push(new Paragraph({ text, heading: HeadingLevel.HEADING_2, spacing: { before: 160, after: 100 } }));
+        children.push(new Paragraph({ children: buildDocxChildrenFromBlock(b), heading: HeadingLevel.HEADING_2, spacing: { before: 160, after: 100 } }));
         break;
       case 'h3':
-        children.push(new Paragraph({ text, heading: HeadingLevel.HEADING_3, spacing: { before: 120, after: 80 } }));
+        children.push(new Paragraph({ children: buildDocxChildrenFromBlock(b), heading: HeadingLevel.HEADING_3, spacing: { before: 120, after: 80 } }));
         break;
       case 'bullet':
-        children.push(new Paragraph({ text, bullet: { level: 0 } }));
+        children.push(new Paragraph({ children: buildDocxChildrenFromBlock(b), bullet: { level: 0 } }));
         break;
       case 'number':
       case 'numbered':
         children.push(
           new Paragraph({
             numbering: { reference: 'ekodocs-num', level: 0 },
-            children: [new TextRun(text)],
+            children: buildDocxChildrenFromBlock(b),
           }),
         );
         break;
       case 'todo':
         children.push(
           new Paragraph({
-            children: [new TextRun({ text: `${b.checked ? '☑' : '☐'} ${text}` })],
+            children: buildDocxChildrenFromBlock(b, {}, [new TextRun(`${b.checked ? '☑' : '☐'} `)]),
             spacing: { after: 80 },
           }),
         );
@@ -133,12 +193,11 @@ export async function exportDocToDocxBuffer({ db, doc, uploadsDir, viewer, orgId
             border: {
               left: { color: '0052FF', space: 12, style: BorderStyle.SINGLE, size: 12 },
             },
-            children: [
-              new TextRun({
-                text: b.type === 'callout' ? `Ghi chú: ${text}` : text,
-                italics: b.type === 'quote',
-              }),
-            ],
+            children: buildDocxChildrenFromBlock(
+              b,
+              { italics: b.type === 'quote' },
+              b.type === 'callout' ? [new TextRun({ text: 'Ghi chú: ', bold: true })] : [],
+            ),
             spacing: { before: 100, after: 100 },
           }),
         );
@@ -160,7 +219,7 @@ export async function exportDocToDocxBuffer({ db, doc, uploadsDir, viewer, orgId
         );
         break;
       case 'toggle':
-        children.push(new Paragraph({ children: [new TextRun({ text: `▸ ${text}`, bold: true })] }));
+        children.push(new Paragraph({ children: buildDocxChildrenFromBlock(b, { bold: true }, [new TextRun({ text: '▸ ', bold: true })]) }));
         if (b.childrenText || b.details) {
           children.push(new Paragraph({ text: String(b.childrenText || b.details), indent: { left: 360 } }));
         }
@@ -234,7 +293,7 @@ export async function exportDocToDocxBuffer({ db, doc, uploadsDir, viewer, orgId
         break;
       }
       default:
-        children.push(new Paragraph({ text, spacing: { after: 100 } }));
+        children.push(new Paragraph({ children: buildDocxChildrenFromBlock(b), spacing: { after: 100 } }));
         break;
     }
   }
@@ -270,10 +329,109 @@ function stripTags(html) {
   return decodeHtmlEntities(String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ''));
 }
 
+function decodeHtmlRaw(str) {
+  return String(str || '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+}
+
+function parseInlineHtmlToRuns(innerHtml) {
+  const tokenRe = /<(\/?)([a-zA-Z0-9]+)([^>]*)>|([^<]+)/g;
+  const stack = [];
+  const rawRuns = [];
+
+  const currentMarks = () => {
+    const m = {};
+    for (const entry of stack) {
+      if (entry.bold) m.bold = true;
+      if (entry.italic) m.italic = true;
+      if (entry.underline) m.underline = true;
+      if (entry.strike) m.strike = true;
+      if (entry.code) m.code = true;
+      if (entry.color) m.color = entry.color;
+      if (entry.href) m.href = entry.href;
+    }
+    return m;
+  };
+
+  let match;
+  while ((match = tokenRe.exec(String(innerHtml || ''))) !== null) {
+    if (match[4] !== undefined) {
+      const textChunk = decodeHtmlRaw(match[4]);
+      if (textChunk) {
+        rawRuns.push({ text: textChunk, ...currentMarks() });
+      }
+      continue;
+    }
+    const isClose = match[1] === '/';
+    const tag = String(match[2] || '').toLowerCase();
+    const attrs = String(match[3] || '');
+    if (tag === 'br') {
+      rawRuns.push({ text: '\n', ...currentMarks() });
+      continue;
+    }
+    if (isClose) {
+      for (let i = stack.length - 1; i >= 0; i -= 1) {
+        if (stack[i].tag === tag) {
+          stack.splice(i, 1);
+          break;
+        }
+      }
+      continue;
+    }
+    const selfClosing = attrs.trim().endsWith('/');
+    if (selfClosing) continue;
+    const entry = { tag };
+    if (tag === 'strong' || tag === 'b') entry.bold = true;
+    if (tag === 'em' || tag === 'i') entry.italic = true;
+    if (tag === 'u') entry.underline = true;
+    if (tag === 's' || tag === 'del' || tag === 'strike') entry.strike = true;
+    if (tag === 'code') entry.code = true;
+    if (tag === 'a') {
+      const hrefM = /\bhref=["']([^"']+)["']/i.exec(attrs);
+      const valid = hrefM ? safeExternalUrl(decodeHtmlRaw(hrefM[1])) : null;
+      if (valid) entry.href = valid;
+    }
+    const colorM = /\bcolor\s*:\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/i.exec(attrs);
+    if (colorM) entry.color = `#${colorM[1].toUpperCase()}`;
+    stack.push(entry);
+  }
+
+  // Merge adjacent runs with identical marks
+  const merged = [];
+  for (const r of rawRuns) {
+    if (!r.text) continue;
+    const prev = merged[merged.length - 1];
+    const sig = JSON.stringify({ ...r, text: '' });
+    const prevSig = prev ? JSON.stringify({ ...prev, text: '' }) : '';
+    if (prev && sig === prevSig) {
+      prev.text += r.text;
+    } else {
+      merged.push(r);
+    }
+  }
+
+  // Trim leading/trailing overall whitespace consistently with stripTags
+  while (merged.length > 0 && !merged[0].text.trim()) merged.shift();
+  if (merged.length > 0) merged[0].text = merged[0].text.replace(/^\s+/, '');
+  while (merged.length > 0 && !merged[merged.length - 1].text.trim()) merged.pop();
+  if (merged.length > 0) merged[merged.length - 1].text = merged[merged.length - 1].text.replace(/\s+$/, '');
+
+  const text = merged.map((r) => r.text).join('');
+  const hasMarks = merged.some((r) => r.bold || r.italic || r.underline || r.strike || r.code || r.color || r.href);
+  return { text, runs: hasMarks ? merged : undefined };
+}
+
 export async function importDocxBufferToBlocks({ buffer, filename = 'Tai-lieu.docx' }) {
   const result = await mammoth.convertToHtml(
     { buffer },
     {
+      styleMap: ['u => u'],
       convertImage: mammoth.images.imgElement(async (image) => {
         const b64 = await image.read('base64');
         return { src: `data:${image.contentType || 'image/png'};base64,${b64}` };
@@ -321,9 +479,14 @@ export async function importDocxBufferToBlocks({ buffer, filename = 'Tai-lieu.do
     if (rawTag === 'ul' || rawTag === 'ol') {
       const liMatches = inner.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi);
       for (const li of liMatches) {
-        const txt = stripTags(li[1]);
-        if (txt) {
-          blocks.push({ id: `imp-${uuid().slice(0, 6)}`, type: rawTag === 'ul' ? 'bullet' : 'number', text: txt });
+        const inline = parseInlineHtmlToRuns(li[1]);
+        if (inline.text) {
+          blocks.push({
+            id: `imp-${uuid().slice(0, 6)}`,
+            type: rawTag === 'ul' ? 'bullet' : 'number',
+            text: inline.text,
+            ...(inline.runs ? { runs: inline.runs } : {}),
+          });
         }
       }
       continue;
@@ -331,13 +494,19 @@ export async function importDocxBufferToBlocks({ buffer, filename = 'Tai-lieu.do
 
     // Check embedded images inside <p>
     const embeddedImgs = Array.from(inner.matchAll(/<img\b[^>]*src="([^"]+)"[^>]*\/?>/gi));
-    const txt = stripTags(inner);
+    const inlineParsed = parseInlineHtmlToRuns(inner);
+    const txt = inlineParsed.text || stripTags(inner);
     if (embeddedImgs.length > 0) {
       for (const im of embeddedImgs) {
         blocks.push({ id: `imp-${uuid().slice(0, 6)}`, type: 'image', text: txt, imageUrl: im[1] });
       }
       if (txt && embeddedImgs.length > 1) {
-        blocks.push({ id: `imp-${uuid().slice(0, 6)}`, type: 'p', text: txt });
+        blocks.push({
+          id: `imp-${uuid().slice(0, 6)}`,
+          type: 'p',
+          text: txt,
+          ...(inlineParsed.runs ? { runs: inlineParsed.runs } : {}),
+        });
       }
       continue;
     }
@@ -346,9 +515,19 @@ export async function importDocxBufferToBlocks({ buffer, filename = 'Tai-lieu.do
 
     if (rawTag === 'h1' || rawTag === 'h2' || rawTag === 'h3' || rawTag === 'h4') {
       const bType = rawTag === 'h4' ? 'h3' : rawTag;
-      blocks.push({ id: `imp-${uuid().slice(0, 6)}`, type: bType, text: txt });
+      blocks.push({
+        id: `imp-${uuid().slice(0, 6)}`,
+        type: bType,
+        text: txt,
+        ...(inlineParsed.runs ? { runs: inlineParsed.runs } : {}),
+      });
     } else if (rawTag === 'blockquote') {
-      blocks.push({ id: `imp-${uuid().slice(0, 6)}`, type: 'quote', text: txt });
+      blocks.push({
+        id: `imp-${uuid().slice(0, 6)}`,
+        type: 'quote',
+        text: txt,
+        ...(inlineParsed.runs ? { runs: inlineParsed.runs } : {}),
+      });
     } else if (rawTag === 'pre') {
       blocks.push({ id: `imp-${uuid().slice(0, 6)}`, type: 'code', text: txt, code: txt });
     } else {
@@ -361,7 +540,12 @@ export async function importDocxBufferToBlocks({ buffer, filename = 'Tai-lieu.do
           checked: txt.startsWith('☑ '),
         });
       } else {
-        blocks.push({ id: `imp-${uuid().slice(0, 6)}`, type: 'p', text: txt });
+        blocks.push({
+          id: `imp-${uuid().slice(0, 6)}`,
+          type: 'p',
+          text: txt,
+          ...(inlineParsed.runs ? { runs: inlineParsed.runs } : {}),
+        });
       }
     }
   }
