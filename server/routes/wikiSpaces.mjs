@@ -2,7 +2,9 @@ import express from 'express';
 import { v4 as uuid } from 'uuid';
 import { getUserOrgId, requireAuth, requireNonGuest, writeAudit } from '../auth.mjs';
 import { encryptField } from '../cryptoVault.mjs';
-import { docAccessLevel } from './knowledgePro.mjs';
+import { docAccessLevel, docBroadcastMeta } from './knowledgePro.mjs';
+import { serializeDoc } from '../db.mjs';
+import { resetDocYjsRoom } from '../ws.mjs';
 import { getWikiSpace, SPACE_ROLES, wikiParentError, wikiSpaceRole } from '../utils/wikiSpaces.mjs';
 
 const SUBJECT_TYPES = new Set(['user', 'department', 'group']);
@@ -280,8 +282,21 @@ export function createWikiSpacesRouter({ db, broadcast = () => {} }) {
       now,
       loaded.space.id,
     );
+    db.prepare('INSERT INTO doc_revisions (id,doc_id,version_num,title,blocks_json,editor_id,summary,created_at) VALUES (?,?,?,?,?,?,?,?)').run(
+      `rev-${uuid().slice(0, 8)}`,
+      id,
+      1,
+      title,
+      blocks,
+      req.user.id,
+      'Khởi tạo tài liệu',
+      now,
+    );
+    resetDocYjsRoom({ db, orgId: loaded.space.org_id, docId: id, title, blocks: [] });
     if (!loaded.space.home_page_id) db.prepare('UPDATE wiki_spaces SET home_page_id = ? WHERE id = ?').run(id, loaded.space.id);
     writeAudit(db, { actor_id: req.user.id, org_id: loaded.space.org_id, action: 'wiki.page_create', target_type: 'doc', target_id: id, detail: { space_id: loaded.space.id, parent_id: parentId } });
+    const rawDoc = db.prepare('SELECT * FROM docs WHERE id = ?').get(id);
+    broadcast('doc:created', docBroadcastMeta(serializeDoc(rawDoc)), null, { orgId: loaded.space.org_id, docRow: rawDoc });
     res.status(201).json({ id, title, parent_id: parentId, wiki_space_id: loaded.space.id });
   });
 

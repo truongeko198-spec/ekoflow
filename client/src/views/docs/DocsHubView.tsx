@@ -25,7 +25,8 @@ import {
 } from 'lucide-react';
 import { formatDateShort, formatTimeShort, uploadToCloudChunked } from '../../api';
 import { DOC_STARTER_TEMPLATES, type DocStarterTemplate } from './docTemplates';
-import type { DocItem, NavTab, User } from '../../types';
+import type { Department, DocItem, NavTab, User } from '../../types';
+import { WikiSpacesView } from './WikiSpacesView';
 import { useTranslation } from 'react-i18next';
 
 interface DocsHubViewProps {
@@ -41,6 +42,9 @@ interface DocsHubViewProps {
   onDeleteDoc: (doc: DocItem) => Promise<void>;
   onNavigateTab: (tab: NavTab) => void;
   onQuickCreate: (kind: 'mail' | 'sheet' | 'base' | 'doc' | 'task') => void;
+  users?: User[];
+  departments?: Department[];
+  onNotice?: (msg: string, tone?: 'ok' | 'err') => void;
 }
 
 export const DocsHubView: React.FC<DocsHubViewProps> = ({
@@ -56,6 +60,9 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
   onDeleteDoc,
   onNavigateTab,
   onQuickCreate,
+  users = [],
+  departments = [],
+  onNotice = () => {},
 }) => {
   const { t } = useTranslation('docs');
   const [space, setSpace] = useState<'home' | 'wiki'>('home');
@@ -267,7 +274,24 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
         </div>
       )}
 
-      {/* Main Hub Canvas matching Image 2 */}
+      {space === 'wiki' ? (
+        <div className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-7 flex flex-col gap-4">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="lg:hidden p-1.5 rounded-lg border cursor-pointer"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+              {t('hub.wiki')}
+            </h1>
+          </div>
+          <WikiSpacesView docs={docs} users={users} departments={departments} canWrite={canWrite} onOpenDoc={onOpenDoc} onNotice={onNotice} />
+        </div>
+      ) : (
       <div className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-7 space-y-6">
         <div className="max-w-5xl mx-auto space-y-6">
           <div className="flex items-center justify-between gap-2">
@@ -281,7 +305,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
                 <Menu className="w-4 h-4" />
               </button>
               <h1 className="text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                {space === 'wiki' ? t('hub.wiki') : t('hub.home')}
+                {t('hub.home')}
               </h1>
             </div>
           </div>
@@ -649,6 +673,7 @@ export const DocsHubView: React.FC<DocsHubViewProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* Template Gallery Modal */}
       {templateModalOpen && (

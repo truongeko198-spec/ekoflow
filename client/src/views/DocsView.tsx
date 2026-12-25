@@ -274,6 +274,9 @@ export const DocsView: React.FC<DocsViewProps> = ({
           onDeleteDoc={handleDeleteDoc}
           onNavigateTab={onNavigateTab}
           onQuickCreate={onQuickCreate}
+          users={users}
+          departments={departments}
+          onNotice={flash}
         />
       )}
     </div>
