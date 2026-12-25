@@ -12,6 +12,11 @@
     Referrer-Policy "strict-origin-when-cross-origin"
   }
 
+  # LiveKit SFU (docker compose --profile sfu), reached as wss://<domain>/sfu
+  handle_path /sfu/* {
+    reverse_proxy host.docker.internal:7880
+  }
+
   # API, WebSocket (/ws & Yjs CRDT collab), and static PWA bundles
   reverse_proxy ekoflow:3840 {
     flush_interval -1

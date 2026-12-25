@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { LocalTrackPublication, Room } from 'livekit-client';
 import { api } from '../api';
 import i18n from '../i18n';
 
@@ -105,6 +106,12 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     >
   >(new Map());
   const iceServersRef = useRef<RTCIceServer[]>([{ urls: 'stun:stun.l.google.com:19302' }]);
+  // SFU mode (LiveKit): one connection to the server instead of one per participant.
+  const sfuRoomRef = useRef<Room | null>(null);
+  const sfuModuleRef = useRef<typeof import('livekit-client') | null>(null);
+  const sfuPubsRef = useRef<Map<'audio' | 'video', LocalTrackPublication>>(new Map());
+  const sfuPeersRef = useRef<Map<string, { userId: string; name: string; stream: MediaStream; muted: boolean; camOn: boolean; screenOn: boolean }>>(new Map());
+  const sfuQueueRef = useRef<Promise<void>>(Promise.resolve());
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRafRef = useRef<number | null>(null);
 
@@ -258,7 +265,30 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
     [stopAudioMeter],
   );
 
+  const syncTrackToSfu = useCallback((kind: 'audio' | 'video', track: MediaStreamTrack | null) => {
+    sfuQueueRef.current = sfuQueueRef.current
+      .then(async () => {
+        const room = sfuRoomRef.current;
+        const lk = sfuModuleRef.current;
+        if (!room || !lk) return;
+        const current = sfuPubsRef.current.get(kind);
+        if (current?.track) {
+          if (track && current.track.mediaStreamTrack === track) return;
+          await room.localParticipant.unpublishTrack(current.track, false);
+          sfuPubsRef.current.delete(kind);
+        }
+        if (!track) return;
+        const isScreen = kind === 'video' && screenStreamRef.current?.getVideoTracks()[0] === track;
+        const source = kind === 'audio' ? lk.Track.Source.Microphone : isScreen ? lk.Track.Source.ScreenShare : lk.Track.Source.Camera;
+        const pub = await room.localParticipant.publishTrack(track, { source });
+        if (kind === 'audio' && !track.enabled) await pub.mute();
+        sfuPubsRef.current.set(kind, pub);
+      })
+      .catch((err) => console.warn('SFU publish failed', err));
+  }, []);
+
   const syncTrackToPeers = useCallback((kind: 'audio' | 'video', track: MediaStreamTrack | null) => {
+    if (sfuRoomRef.current) syncTrackToSfu(kind, track);
     for (const entry of peersRef.current.values()) {
       const sender = entry.pc.getSenders().find((s) => s.track?.kind === kind);
       if (sender) {
@@ -268,7 +298,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         if (stream) entry.pc.addTrack(track, stream);
       }
     }
-  }, []);
+  }, [syncTrackToSfu]);
 
   const flushPeerRelayStats = useCallback(
     async (
@@ -317,7 +347,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   const syncRemoteList = useCallback(() => {
     setRemoteStreams((prev) => {
       const stateByPeer = new Map(prev.map((p) => [p.peerId, p]));
-      return Array.from(peersRef.current.entries()).map(([peerId, item]) => ({
+      const mesh = Array.from(peersRef.current.entries()).map(([peerId, item]) => ({
         peerId,
         userId: item.userId,
         name: item.name,
@@ -326,8 +356,108 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         camOn: stateByPeer.get(peerId)?.camOn,
         screenOn: stateByPeer.get(peerId)?.screenOn,
       }));
+      const sfu = Array.from(sfuPeersRef.current.entries()).map(([peerId, item]) => ({
+        peerId,
+        userId: item.userId,
+        name: item.name,
+        stream: item.stream,
+        muted: item.muted,
+        camOn: item.camOn,
+        screenOn: item.screenOn,
+      }));
+      return [...mesh, ...sfu];
     });
   }, []);
+
+  const connectSfu = useCallback(
+    async (roomHuddleId: string, isActive: () => boolean) => {
+      const lk = await import('livekit-client');
+      const grant = await api.getSfuToken(roomHuddleId);
+      if (!isActive()) return;
+      sfuModuleRef.current = lk;
+      const room = new lk.Room({ adaptiveStream: true, dynacast: true });
+
+      const peerFor = (participant: { identity: string; name?: string }) => {
+        let entry = sfuPeersRef.current.get(participant.identity);
+        if (!entry) {
+          entry = { userId: participant.identity, name: participant.name || participant.identity, stream: new MediaStream(), muted: true, camOn: false, screenOn: false };
+          sfuPeersRef.current.set(participant.identity, entry);
+        }
+        return entry;
+      };
+      const refreshFlags = (participant: any) => {
+        const entry = peerFor(participant);
+        const mic = participant.getTrackPublication(lk.Track.Source.Microphone);
+        const cam = participant.getTrackPublication(lk.Track.Source.Camera);
+        const screen = participant.getTrackPublication(lk.Track.Source.ScreenShare);
+        entry.muted = !mic || mic.isMuted;
+        entry.camOn = Boolean(cam && !cam.isMuted);
+        entry.screenOn = Boolean(screen && !screen.isMuted);
+      };
+
+      room
+        .on(lk.RoomEvent.ParticipantConnected, (participant) => {
+          peerFor(participant);
+          syncRemoteList();
+        })
+        .on(lk.RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+          const entry = peerFor(participant);
+          if (!entry.stream.getTracks().includes(track.mediaStreamTrack)) entry.stream.addTrack(track.mediaStreamTrack);
+          refreshFlags(participant);
+          syncRemoteList();
+        })
+        .on(lk.RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {
+          const entry = sfuPeersRef.current.get(participant.identity);
+          if (entry) entry.stream.removeTrack(track.mediaStreamTrack);
+          refreshFlags(participant);
+          syncRemoteList();
+        })
+        .on(lk.RoomEvent.TrackMuted, (_pub, participant) => {
+          if (participant.identity === room.localParticipant.identity) return;
+          refreshFlags(participant);
+          syncRemoteList();
+        })
+        .on(lk.RoomEvent.TrackUnmuted, (_pub, participant) => {
+          if (participant.identity === room.localParticipant.identity) return;
+          refreshFlags(participant);
+          syncRemoteList();
+        })
+        .on(lk.RoomEvent.ParticipantDisconnected, (participant) => {
+          sfuPeersRef.current.delete(participant.identity);
+          syncRemoteList();
+        })
+        .on(lk.RoomEvent.Reconnecting, () => onNoticeRef.current?.(i18n.t('calls:rtc.sfuReconnecting')))
+        .on(lk.RoomEvent.Disconnected, (reason) => {
+          if (sfuRoomRef.current !== room) return;
+          sfuRoomRef.current = null;
+          sfuPeersRef.current.clear();
+          sfuPubsRef.current.clear();
+          syncRemoteList();
+          if (reason !== lk.DisconnectReason.CLIENT_INITIATED) {
+            const msg = i18n.t('calls:rtc.sfuDisconnected');
+            setLastError(msg);
+            onNoticeRef.current?.(msg);
+          }
+        });
+
+      await room.connect(grant.url, grant.token, { autoSubscribe: true });
+      if (!isActive()) {
+        await room.disconnect();
+        return;
+      }
+      sfuRoomRef.current = room;
+      room.remoteParticipants.forEach((participant) => {
+        peerFor(participant);
+        refreshFlags(participant);
+      });
+      syncRemoteList();
+      const audioTrack = audioStreamRef.current?.getAudioTracks()[0] || null;
+      const videoTrack = screenStreamRef.current?.getVideoTracks()[0] || videoStreamRef.current?.getVideoTracks()[0] || null;
+      if (audioTrack) syncTrackToSfu('audio', audioTrack);
+      if (videoTrack) syncTrackToSfu('video', videoTrack);
+    },
+    [syncRemoteList, syncTrackToSfu],
+  );
 
   const createPeerConnection = useCallback(
     (peerId: string, userId: string, name: string, roomHuddleId: string) => {
@@ -436,6 +566,7 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
   useEffect(() => {
     if (!open || !huddleId) return;
     let active = true;
+    let useSfu = false;
 
     api
       .getRtcConfig()
@@ -444,13 +575,24 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         if (Array.isArray(cfg?.iceServers) && cfg.iceServers.length > 0) {
           iceServersRef.current = cfg.iceServers;
         }
-        if (cfg?.relay_quota_exceeded) {
+        if (cfg?.relay_quota_exceeded && !cfg?.sfu_enabled) {
           onNoticeRef.current?.(cfg.relay_notice || i18n.t('calls:relayQuotaExceeded'));
         }
+        useSfu = Boolean(cfg?.sfu_enabled);
       })
       .catch((err: unknown) => { console.warn('ice servers fetch failed', err); })
       .finally(() => {
-        if (active) emitWs('rtc:join', { huddleId });
+        if (!active) return;
+        if (!useSfu) {
+          emitWs('rtc:join', { huddleId });
+          return;
+        }
+        connectSfu(huddleId, () => active).catch((err: unknown) => {
+          if (!active) return;
+          console.warn('SFU connect failed, using direct connections', err);
+          onNoticeRef.current?.(i18n.t('calls:rtc.sfuConnectFailed'));
+          emitWs('rtc:join', { huddleId });
+        });
       });
 
     const statsInterval = window.setInterval(() => {
@@ -538,9 +680,14 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         } catch {}
       }
       peersRef.current.clear();
+      const room = sfuRoomRef.current;
+      sfuRoomRef.current = null;
+      sfuPeersRef.current.clear();
+      sfuPubsRef.current.clear();
+      if (room) void room.disconnect();
       setRemoteStreams([]);
     };
-  }, [open, huddleId, createPeerConnection, syncRemoteList, flushPeerRelayStats]);
+  }, [open, huddleId, createPeerConnection, syncRemoteList, flushPeerRelayStats, connectSfu]);
 
   // Adaptive video quality for 0-cost 5-user P2P Mesh (720p for 1-1, 480p@24fps for 3-5 peers)
   useEffect(() => {
@@ -718,6 +865,8 @@ export function useWebRtcRoom({ open, huddleId, onNotice, onRoomClosed }: UseWeb
         t.enabled = !nextMuted;
       });
     }
+    const micPub = sfuPubsRef.current.get('audio');
+    if (micPub) void (nextMuted ? micPub.mute() : micPub.unmute()).catch(() => { /* room closing */ });
     if (nextMuted) {
       setAudioLevel(0);
     } else if (audioStreamRef.current && !audioCtxRef.current) {

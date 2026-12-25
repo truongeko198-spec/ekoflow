@@ -725,9 +725,9 @@ export const api = {
     }),
   adminCloudGc: () => request<any>('/api/admin/cloud/gc', { method: 'POST' }),
   getAdminRtcConfig: () =>
-    request<{ turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string }>('/api/admin/rtc-config'),
-  updateAdminRtcConfig: (body: { turn_url: string; turn_user: string; turn_pass?: string; livekit_url: string }) =>
-    request<{ ok: boolean; turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string }>(
+    request<{ turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string; livekit_api_key?: string; has_livekit_api_secret?: boolean }>('/api/admin/rtc-config'),
+  updateAdminRtcConfig: (body: { turn_url: string; turn_user: string; turn_pass?: string; livekit_url: string; livekit_api_key?: string; livekit_api_secret?: string }) =>
+    request<{ ok: boolean; turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string; livekit_api_key?: string; has_livekit_api_secret?: boolean }>(
       '/api/admin/rtc-config',
       { method: 'PUT', body: JSON.stringify(body) },
     ),
@@ -1243,8 +1243,11 @@ export const api = {
       relay_notice?: string | null;
       relay_usage?: { month_key: string; used_bytes: number; quota_bytes: number | null; remaining_bytes: number | null; exceeded: boolean };
       sfu_url?: string;
+      sfu_enabled?: boolean;
       constraints: any;
     }>('/api/rtc/config'),
+  getSfuToken: (huddleId: string) =>
+    request<{ url: string; token: string; room: string }>(`/api/huddles/${huddleId}/sfu-token`, { method: 'POST' }),
   reportRtcRelayUsage: (body: { huddle_id?: string | null; bytes_sent: number; bytes_received: number }) =>
     request<{ ok: boolean; used_bytes: number; quota_bytes: number | null; remaining_bytes: number | null; exceeded: boolean }>(
       '/api/rtc/relay-usage',
@@ -2070,9 +2073,9 @@ export const api = {
   platformDeleteAd: (id: string) =>
     request<{ ok: boolean }>(`/api/platform/ads/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   platformGetRtcConfig: () =>
-    request<{ turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string }>('/api/platform/rtc-config'),
-  platformUpdateRtcConfig: (body: { turn_url: string; turn_user?: string; turn_pass?: string; livekit_url?: string }) =>
-    request<{ ok: boolean; turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string }>(
+    request<{ turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string; livekit_api_key?: string; has_livekit_api_secret?: boolean }>('/api/platform/rtc-config'),
+  platformUpdateRtcConfig: (body: { turn_url: string; turn_user?: string; turn_pass?: string; livekit_url?: string; livekit_api_key?: string; livekit_api_secret?: string }) =>
+    request<{ ok: boolean; turn_url: string; turn_user: string; has_turn_pass: boolean; livekit_url: string; livekit_api_key?: string; has_livekit_api_secret?: boolean }>(
       '/api/platform/rtc-config',
       { method: 'PUT', body: JSON.stringify(body) },
     ),

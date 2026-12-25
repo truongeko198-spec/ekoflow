@@ -961,6 +961,8 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
       turn_user: readVal('rtc_turn_user') || process.env.EKOFLOW_TURN_USER || '',
       has_turn_pass: hasTurnPass,
       livekit_url: readVal('rtc_livekit_url') || process.env.EKOFLOW_LIVEKIT_URL || '',
+      livekit_api_key: readVal('rtc_livekit_api_key') || process.env.EKOFLOW_LIVEKIT_API_KEY || '',
+      has_livekit_api_secret: Boolean(readVal('rtc_livekit_api_secret') || process.env.EKOFLOW_LIVEKIT_API_SECRET),
     });
   });
 
@@ -989,6 +991,21 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
     upsertGlobal('rtc_turn_url', turnUrl);
     upsertGlobal('rtc_turn_user', turnUser);
     upsertGlobal('rtc_livekit_url', livekitUrl);
+    upsertGlobal('rtc_livekit_api_key', livekitUrl ? String(req.body?.livekit_api_key ?? '').trim().slice(0, 200) : '');
+    const livekitSecretRaw = req.body?.livekit_api_secret;
+    if (!livekitUrl) {
+      upsertGlobal('rtc_livekit_api_secret', '');
+    } else if (typeof livekitSecretRaw === 'string' && livekitSecretRaw.trim()) {
+      upsertGlobal(
+        'rtc_livekit_api_secret',
+        encryptSecret(livekitSecretRaw.trim(), {
+          db,
+          orgId: 'platform-global',
+          context: 'vault:rtc-livekit',
+          aad: secretAad('bot_settings', 'value', 'platform-global:rtc_livekit_api_secret'),
+        }),
+      );
+    }
     if (!turnUrl) {
       upsertGlobal('rtc_turn_pass', '');
     } else if (typeof turnPassRaw === 'string' && turnPassRaw.trim()) {
@@ -1016,6 +1033,8 @@ export function createPlatformOpsRouter({ db, broadcast, createNotification }) {
       turn_user: turnUser,
       has_turn_pass: Boolean(turnPassEnc || process.env.EKOFLOW_TURN_PASS),
       livekit_url: livekitUrl,
+      livekit_api_key: db.prepare("SELECT value FROM bot_settings WHERE key = 'platform-global:rtc_livekit_api_key'").get()?.value || '',
+      has_livekit_api_secret: Boolean(db.prepare("SELECT value FROM bot_settings WHERE key = 'platform-global:rtc_livekit_api_secret'").get()?.value),
     });
   });
 

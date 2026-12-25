@@ -167,6 +167,9 @@
     "recNeedsMedia": "Turn on the mic, camera or screen share before recording",
     "recSaved": "Meeting recording saved",
     "recSaveFailed": "Could not upload the recording",
-    "recStartFailed": "Could not start recording"
+    "recStartFailed": "Could not start recording",
+    "sfuReconnecting": "Reconnecting to the meeting server...",
+    "sfuDisconnected": "Lost connection to the meeting server",
+    "sfuConnectFailed": "Could not reach the meeting server, using direct connections (up to 5 people)"
   }
 }

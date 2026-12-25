@@ -184,7 +184,10 @@
     "livekitUrlPlaceholder": "SFU WebSocket URL (wss://sfu.ekotech.io.vn - optional)",
     "saveBtn": "Save Default Call Config",
     "saveSuccess": "Saved global default WebRTC TURN/SFU configuration",
-    "saveError": "Failed to save WebRTC configuration"
+    "saveError": "Failed to save WebRTC configuration",
+    "livekitKeyPlaceholder": "LiveKit API key",
+    "livekitSecretPlaceholder": "LiveKit API secret",
+    "livekitSecretKeepPlaceholder": "LiveKit API secret (leave blank to keep)"
   },
   "oauth": {
     "title": "Platform-Wide 1-Click OAuth2 Apps (Gmail & Outlook)",
