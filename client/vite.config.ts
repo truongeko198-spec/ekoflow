@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-const DEFAULT_EKOFLOW_SERVER = String(process.env.EKOFLOW_DEFAULT_SERVER || 'https://app.ekoflow.vn').trim().replace(/\/+$/, '');
+const DEFAULT_EKOFLOW_SERVER = String(process.env.EKOFLOW_DEFAULT_SERVER || 'https://app.ekotech.io.vn').trim().replace(/\/+$/, '');
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

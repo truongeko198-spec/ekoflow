@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-const rawServer = String(process.env.EKOFLOW_DEFAULT_SERVER || 'https://app.ekoflow.vn').trim();
+const rawServer = String(process.env.EKOFLOW_DEFAULT_SERVER || 'https://app.ekotech.io.vn').trim();
 let parsed;
 try {
   parsed = new URL(rawServer);

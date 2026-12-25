@@ -1,5 +1,7 @@
 # EkoFlow VPS Production Deployment (Docker + Caddy HTTPS + coturn WebRTC)
 
+Chạy trên một laptop Windows qua Cloudflare Tunnel thay vì VPS: xem `docs/windows-laptop-host.md`.
+
 Stack chạy hoàn chỉnh gồm 3 dịch vụ:
 1. **ekoflow** (Node 24 + SQLite FTS5 + WebSocket Yjs CRDT + API + Vite SPA/PWA)
 2. **caddy** (Reverse proxy tự động cấp SSL/TLS Let's Encrypt HTTPS + HTTP/2 + WebSocket upgrade)

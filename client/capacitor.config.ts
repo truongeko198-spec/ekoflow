@@ -1,4 +1,4 @@
-const defaultServerUrl = String(process.env.EKOFLOW_DEFAULT_SERVER || 'https://app.ekoflow.vn')
+const defaultServerUrl = String(process.env.EKOFLOW_DEFAULT_SERVER || 'https://app.ekotech.io.vn')
   .trim()
   .replace(/\/+$/, '');
 const useCleartext = defaultServerUrl.startsWith('http://');

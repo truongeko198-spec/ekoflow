@@ -184,7 +184,7 @@
 
     <label class="field-label" for="serverInput" id="serverLabel">Địa chỉ máy chủ EkoFlow</label>
     <div class="input-row">
-      <input id="serverInput" type="url" placeholder="https://app.ekoflow.vn" />
+      <input id="serverInput" type="url" placeholder="https://app.ekotech.io.vn" />
       <button type="button" class="secondary" id="saveServerBtn">Lưu URL</button>
     </div>
 
@@ -238,7 +238,7 @@
     const params = new URLSearchParams(window.location.search);
     const detected = (params.get('lang') || navigator.language || 'vi').slice(0, 2).toLowerCase();
     let lang = COPY[detected] ? detected : 'vi';
-    const rawFailedUrl = params.get('url') || 'https://app.ekoflow.vn';
+    const rawFailedUrl = params.get('url') || 'https://app.ekotech.io.vn';
     const rawErr = params.get('error') || '';
     const attemptCount = Math.max(0, Number.parseInt(params.get('attempt') || '0', 10) || 0);
 

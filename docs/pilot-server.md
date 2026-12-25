@@ -54,7 +54,7 @@ Mở tệp cấu hình:
 sudo nano /etc/ekoflow/ekoflow.env
 ```
 Điền đầy đủ:
-- `PUBLIC_BASE_URL=https://app.ekoflow.vn` (đổi sang domain thật của bạn)
+- `PUBLIC_BASE_URL=https://app.ekotech.io.vn` (đổi sang domain thật của bạn)
 - `EKOFLOW_BEHIND_CLOUDFLARE=1`
 - `RESEND_API_KEY` + `MAIL_FROM` (để gửi OTP đăng nhập)
 - `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (xem [`docs/google-oauth.md`](google-oauth.md))
@@ -85,13 +85,13 @@ curl -fsS http://127.0.0.1:3840/api/health
    credentials-file: /etc/cloudflared/<TUNNEL_UUID>.json
 
    ingress:
-     - hostname: app.ekoflow.vn
+     - hostname: app.ekotech.io.vn
        service: http://127.0.0.1:3840
      - service: http_status:404
    ```
 4. Trỏ DNS tự động và cài `cloudflared` thành service:
    ```bash
-   sudo cloudflared tunnel route dns ekoflow-pilot app.ekoflow.vn
+   sudo cloudflared tunnel route dns ekoflow-pilot app.ekotech.io.vn
    sudo cloudflared service install
    sudo systemctl enable --now cloudflared
    ```

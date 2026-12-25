@@ -309,14 +309,14 @@ async function main() {
         EKOFLOW_BEHIND_CLOUDFLARE: '1',
         RESEND_API_KEY: 're_mock_test_key',
         RESEND_API_BASE_URL: mocks.resendBaseUrl,
-        MAIL_FROM: 'EkoFlow <noreply@ekoflow.vn>',
+        MAIL_FROM: 'EkoFlow <noreply@ekotech.io.vn>',
         GOOGLE_CLIENT_ID: 'mock-google-client-id',
         GOOGLE_CLIENT_SECRET: 'mock-google-client-secret',
         GOOGLE_AUTH_URL: 'https://accounts.google.com/o/oauth2/v2/auth',
         GOOGLE_TOKEN_URL: mocks.googleTokenUrl,
         GOOGLE_JWKS_URL: mocks.googleJwksUrl,
         EKOFLOW_OTP_EMAIL_LIMIT: '2',
-        PUBLIC_BASE_URL: 'https://app.ekoflow.vn',
+        PUBLIC_BASE_URL: 'https://app.ekotech.io.vn',
       },
     });
     await waitForHealth(serverMain, BASE_MAIN);
@@ -328,7 +328,7 @@ async function main() {
       const prov = await client.req('GET', '/api/auth/providers');
       assert.equal(prov.data.otp_configured, true);
       assert.equal(prov.data.google_configured, true);
-      assert.equal(prov.data.default_server_url, 'https://app.ekoflow.vn');
+      assert.equal(prov.data.default_server_url, 'https://app.ekotech.io.vn');
 
       const rNew = await client.req('POST', '/api/auth/otp/request', { email: 'otp-vi@pilot.vn', locale: 'vi' });
       const rExist = await client.req('POST', '/api/auth/otp/request', { email: 'trantruong@ekotech.io.vn', locale: 'en' });
@@ -868,7 +868,7 @@ async function main() {
     await test('P5: Desktop helpers default remote server mode, --local-server, deep link, origin allowlist', async () => {
       const defCfg = desktopHelpers.resolveDesktopLaunchConfig({ argv: [], env: {} });
       assert.equal(defCfg.mode, 'remote');
-      assert.equal(defCfg.serverUrl, 'https://app.ekoflow.vn');
+      assert.equal(defCfg.serverUrl, 'https://app.ekotech.io.vn');
 
       const flagCfg = desktopHelpers.resolveDesktopLaunchConfig({ argv: ['--local-server'], env: {} });
       assert.equal(flagCfg.mode, 'local');
@@ -880,8 +880,8 @@ async function main() {
       assert.equal(dl.target_type, 'auth_code');
       assert.equal(dl.auth_code, 'one-time-xyz');
 
-      assert.equal(desktopHelpers.isAllowedAppOrigin('https://app.ekoflow.vn/chat', 'https://app.ekoflow.vn'), true);
-      assert.equal(desktopHelpers.isAllowedAppOrigin('https://evil.example.com/chat', 'https://app.ekoflow.vn'), false);
+      assert.equal(desktopHelpers.isAllowedAppOrigin('https://app.ekotech.io.vn/chat', 'https://app.ekotech.io.vn'), true);
+      assert.equal(desktopHelpers.isAllowedAppOrigin('https://evil.example.com/chat', 'https://app.ekotech.io.vn'), false);
     });
 
     await test('P6: Random persisted OTP secret file & Cloudflare CF-Connecting-IP per-client isolation', async () => {

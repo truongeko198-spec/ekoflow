@@ -1,6 +1,6 @@
 # EkoFlow: đóng gói Web, PWA, Desktop (Electron) và Mobile (Capacitor)
 
-Máy chủ mặc định mà app kết nối lấy từ biến `EKOFLOW_DEFAULT_SERVER` (mặc định `https://app.ekoflow.vn`).
+Máy chủ mặc định mà app kết nối lấy từ biến `EKOFLOW_DEFAULT_SERVER` (mặc định `https://app.ekotech.io.vn`).
 Người dùng vẫn đổi được máy chủ ở màn hình đăng nhập.
 
 ## 1. Web và PWA
@@ -30,7 +30,7 @@ Workflow `.github/workflows/release-apps.yml` build:
   git tag v3.2.0 && git push origin v3.2.0
   ```
 
-- Chạy tay ở tab Actions (**App builds → Run workflow**) để chọn máy chủ mặc định khác, hoặc đặt biến repo `EKOFLOW_DEFAULT_SERVER`.
+- Chạy tay ở tab Actions (**App builds → Run workflow**) để chọn máy chủ mặc định khác, hoặc đặt biến repo `EKOFLOW_DEFAULT_SERVER`. Tick **draft_release** để gắn các file vào một bản phát hành nháp chỉ người quản lý repo thấy, tiện tải về dùng thử.
 
 GitHub Actions miễn phí cho repo công khai.
 

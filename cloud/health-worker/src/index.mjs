@@ -44,7 +44,7 @@ async function sendTelegramAlert(fetchFn, env, text) {
  * Evaluate EkoFlow /api/health endpoint, alerting on 2 consecutive failures and recovery.
  */
 export async function checkHealthAndAlert({ fetchFn = fetch, stateStore = null, env = {}, now = new Date() } = {}) {
-  const healthUrl = String(env?.HEALTH_URL || 'https://app.ekoflow.vn/api/health').trim();
+  const healthUrl = String(env?.HEALTH_URL || 'https://app.ekotech.io.vn/api/health').trim();
   const state = await readState(stateStore || env?.HEALTH_STATE);
   const nowIso = now.toISOString();
   const alertsSent = [];

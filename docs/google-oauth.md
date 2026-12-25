@@ -15,7 +15,7 @@ EkoFlow sử dụng **Google OAuth 2.0 Authorization Code Flow + PKCE** ở phí
    - Application type: **Web application**
    - Name: `EkoFlow Server`
    - **Authorized redirect URIs**:
-     - Production / Pilot domain: `https://app.ekoflow.vn/api/auth/google/callback` (thay bằng domain của bạn)
+     - Production / Pilot domain: `https://app.ekotech.io.vn/api/auth/google/callback` (thay bằng domain của bạn)
      - Local development: `http://localhost:3840/api/auth/google/callback`
 
 ## 2. Cấu hình biến môi trường trên máy chủ EkoFlow
@@ -23,7 +23,7 @@ EkoFlow sử dụng **Google OAuth 2.0 Authorization Code Flow + PKCE** ở phí
 ```env
 GOOGLE_CLIENT_ID=1234567890-xxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxxxxxxxxxx
-EKOFLOW_PUBLIC_URL=https://app.ekoflow.vn
+EKOFLOW_PUBLIC_URL=https://app.ekotech.io.vn
 ```
 
 - `EKOFLOW_PUBLIC_URL`: URL công khai của máy chủ (khuyến nghị đặt tường minh khi chạy sau reverse proxy Nginx/Caddy/Cloudflare để `redirect_uri` khớp chính xác với Google Console).

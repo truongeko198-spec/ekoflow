@@ -76,7 +76,7 @@ export async function sendPilotMail({ to, subject, text, html }) {
     throw err;
   }
 
-  const from = String(process.env.MAIL_FROM || 'EkoFlow <noreply@ekoflow.vn>').trim();
+  const from = String(process.env.MAIL_FROM || 'EkoFlow <noreply@ekotech.io.vn>').trim();
 
   if (status.driver === 'resend') {
     const apiBase = String(process.env.RESEND_API_BASE_URL || 'https://api.resend.com').replace(/\/+$/, '');

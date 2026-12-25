@@ -282,7 +282,7 @@ async function run() {
         EKOFLOW_BEHIND_CLOUDFLARE: '1',
         RESEND_API_KEY: 're_mock_ops_key',
         RESEND_API_BASE_URL: mockResend.baseUrl,
-        MAIL_FROM: 'EkoFlow <noreply@ekoflow.vn>',
+        MAIL_FROM: 'EkoFlow <noreply@ekotech.io.vn>',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
