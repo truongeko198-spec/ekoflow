@@ -729,6 +729,7 @@ export interface DocBlock {
 
 export interface DocItem {
   id: string;
+  wiki_space_id?: string | null;
   title: string;
   emoji: string;
   category: string;
@@ -2190,4 +2191,40 @@ export interface OrgScimSettings {
   created_at: string | null;
   last_used_at: string | null;
   base_url: string;
+}
+
+export type WikiSpaceRole = 'view' | 'edit' | 'admin';
+
+export interface WikiSpace {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  visibility: 'org' | 'private';
+  default_access: 'view' | 'edit';
+  home_page_id: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  page_count: number;
+  my_role: WikiSpaceRole;
+}
+
+export interface WikiPageNode {
+  id: string;
+  title: string;
+  emoji: string;
+  parent_id: string | null;
+  visibility: string;
+  author_id: string;
+  updated_at: string;
+  my_access: 'owner' | 'edit' | 'comment' | 'view';
+}
+
+export interface WikiSpaceMember {
+  subject_type: 'user' | 'department' | 'group';
+  subject_id: string;
+  role: WikiSpaceRole;
+  label: string | null;
+  created_at: string;
 }

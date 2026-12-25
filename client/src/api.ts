@@ -1068,6 +1068,28 @@ export const api = {
   },
 
   getDocs: () => request<DocItem[]>('/api/docs'),
+  getWikiSpaces: () => request<{ spaces: import('./types').WikiSpace[] }>('/api/wiki/spaces'),
+  createWikiSpace: (body: Partial<Pick<import('./types').WikiSpace, 'name' | 'icon' | 'description' | 'visibility' | 'default_access'>>) =>
+    request<import('./types').WikiSpace>('/api/wiki/spaces', { method: 'POST', body: JSON.stringify(body) }),
+  updateWikiSpace: (
+    id: string,
+    body: Partial<Pick<import('./types').WikiSpace, 'name' | 'icon' | 'description' | 'visibility' | 'default_access' | 'home_page_id'>>,
+  ) => request<import('./types').WikiSpace>(`/api/wiki/spaces/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteWikiSpace: (id: string) => request<{ ok: boolean }>(`/api/wiki/spaces/${id}`, { method: 'DELETE' }),
+  getWikiPages: (id: string) =>
+    request<{ space: import('./types').WikiSpace; pages: import('./types').WikiPageNode[] }>(`/api/wiki/spaces/${id}/pages`),
+  createWikiPage: (id: string, body: { title?: string; parent_id?: string | null }) =>
+    request<{ id: string; title: string; parent_id: string | null; wiki_space_id: string }>(`/api/wiki/spaces/${id}/pages`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  moveWikiPage: (pageId: string, body: { parent_id?: string | null; space_id?: string | null }) =>
+    request<{ ok: boolean; moved: number }>(`/api/wiki/pages/${pageId}/move`, { method: 'POST', body: JSON.stringify(body) }),
+  getWikiMembers: (id: string) => request<{ members: import('./types').WikiSpaceMember[] }>(`/api/wiki/spaces/${id}/members`),
+  setWikiMember: (id: string, body: { subject_type: 'user' | 'department' | 'group'; subject_id: string; role: import('./types').WikiSpaceRole }) =>
+    request<{ ok: boolean }>(`/api/wiki/spaces/${id}/members`, { method: 'PUT', body: JSON.stringify(body) }),
+  removeWikiMember: (id: string, type: string, subjectId: string) =>
+    request<{ ok: boolean }>(`/api/wiki/spaces/${id}/members/${type}/${encodeURIComponent(subjectId)}`, { method: 'DELETE' }),
   createDoc: (body: any) => request<any>('/api/docs', { method: 'POST', body: JSON.stringify(body) }),
   patchDoc: (id: string, body: any) => request<any>(`/api/docs/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteDoc: (id: string) => request(`/api/docs/${id}`, { method: 'DELETE' }),
