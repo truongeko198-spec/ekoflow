@@ -262,7 +262,12 @@ export function evaluateCheckinPolicy(db, user, payload = {}, nowIso = new Date(
 
   const hasPhoto = Boolean(String(payload.photo_url || '').trim());
   if (group.require_photo && !hasPhoto) {
-    return { ok: false, status: 400, error: 'Nhóm chấm công yêu cầu chụp ảnh xác thực khi chấm công' };
+    return {
+      ok: false,
+      status: 400,
+      code: 'ATTENDANCE_PHOTO_REQUIRED',
+      error: 'Nhóm chấm công yêu cầu chụp ảnh xác thực khi chấm công',
+    };
   }
 
   // Out-of-office or business trip policy exemption when policy permits
@@ -291,10 +296,13 @@ export function evaluateCheckinPolicy(db, user, payload = {}, nowIso = new Date(
     payload.gps_accuracy !== '' &&
     !Number.isNaN(Number(payload.gps_accuracy));
   if (group.gps_enabled && hasGpsCoords && hasAccuracy && Number(payload.gps_accuracy) > 100) {
+    const accuracy = Math.round(Number(payload.gps_accuracy));
     return {
       ok: false,
       status: 400,
-      error: `Độ chính xác GPS kém (${Math.round(Number(payload.gps_accuracy))}m > 100m). Vui lòng bật vị trí chính xác cao và thử lại.`,
+      code: 'ATTENDANCE_GPS_ACCURACY',
+      params: { accuracy },
+      error: `Độ chính xác GPS kém (${accuracy}m > 100m). Vui lòng bật vị trí chính xác cao và thử lại.`,
     };
   }
   if (group.gps_enabled && hasGpsCoords && (group.gps_locations || []).length > 0) {
@@ -327,6 +335,7 @@ export function evaluateCheckinPolicy(db, user, payload = {}, nowIso = new Date(
       return {
         ok: false,
         status: 400,
+        code: 'ATTENDANCE_OUT_OF_RANGE',
         error: 'Vị trí GPS, Wi-Fi hoặc IP hiện tại không nằm trong phạm vi chấm công được phép',
       };
     }

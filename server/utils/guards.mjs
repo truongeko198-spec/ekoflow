@@ -343,8 +343,9 @@ export function runScheduledOkrReminders({
       user_id: row.owner_id,
       org_id: okrOrg,
       type: 'okr_checkin_reminder',
-      title: 'Nhắc check-in OKR tuần này',
-      body: `OKR "${row.objective}" cần cập nhật tiến độ định kỳ hàng tuần.`,
+      title_key: 'notifications.okrReminderTitle',
+      body_key: 'notifications.okrReminderBody',
+      body_params: { objective: row.objective },
       target_tab: 'goals',
       target_id: row.id,
     });

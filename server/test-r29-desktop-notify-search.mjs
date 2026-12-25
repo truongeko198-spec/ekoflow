@@ -836,7 +836,7 @@ try {
   // ==================== C2. Desktop Main & Preload Syntax + Security/Tray/AutoStart Checks ====================
   await test('C2. Desktop main.cjs & preload.cjs pass syntax check and wire tray mute, sandbox, deep-link & badge', async () => {
     const rootDir = path.resolve(__dirname, '..');
-    for (const rel of ['desktop/main.cjs', 'desktop/preload.cjs', 'desktop/ops-main.cjs', 'desktop/desktopHelpers.cjs']) {
+    for (const rel of ['desktop/main.cjs', 'desktop/preload.cjs', 'desktop/ops-main.cjs', 'desktop/desktopHelpers.cjs', 'desktop/desktopI18n.cjs']) {
       execFileSync(process.execPath, ['--check', path.join(rootDir, rel)]);
     }
     const mainSrc = fs.readFileSync(path.join(rootDir, 'desktop/main.cjs'), 'utf8');
@@ -848,7 +848,8 @@ try {
     assert.ok(mainSrc.includes('setLoginItemSettings'));
     assert.ok(mainSrc.includes('setOverlayIcon'));
     assert.ok(mainSrc.includes('flashFrame'));
-    assert.ok(mainSrc.includes('Tắt thông báo 1 giờ'));
+    const desktopI18nSrc = fs.readFileSync(path.join(rootDir, 'desktop/desktopI18n.cjs'), 'utf8');
+    assert.ok(mainSrc.includes('tray.muteOneHour') && desktopI18nSrc.includes('Tắt thông báo 1 giờ'));
     assert.ok(mainSrc.includes('ev.preventDefault();') && mainSrc.includes('mainWindow.hide();'));
 
     const preloadSrc = fs.readFileSync(path.join(rootDir, 'desktop/preload.cjs'), 'utf8');

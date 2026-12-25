@@ -486,7 +486,7 @@ export function attachUser(db) {
 
 export function requireAuth(req, res, next) {
   if (!req.user) {
-    return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục' });
+    return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục', code: 'AUTH_REQUIRED' });
   }
   const p = String(req.originalUrl || req.url || '');
   if (req.activeOrgStatus === 'suspended' && !req.user.is_platform_admin) {
@@ -499,6 +499,7 @@ export function requireAuth(req, res, next) {
     ) {
       return res.status(403).json({
         error: 'Tổ chức đang tạm ngưng hoạt động — vui lòng liên hệ EkoTech Support',
+        code: 'ORG_SUSPENDED',
       });
     }
   }
@@ -514,10 +515,10 @@ export function requireAuth(req, res, next) {
 
 export function requireNonGuest(req, res, next) {
   if (!req.user) {
-    return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục' });
+    return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục', code: 'AUTH_REQUIRED' });
   }
   if (req.user.role_key === 'guest') {
-    return res.status(403).json({ error: 'Tài khoản Khách không có quyền thực hiện thao tác ghi này' });
+    return res.status(403).json({ error: 'Tài khoản Khách không có quyền thực hiện thao tác ghi này', code: 'GUEST_FORBIDDEN' });
   }
   next();
 }
@@ -525,10 +526,10 @@ export function requireNonGuest(req, res, next) {
 export function requirePermission(db, perm) {
   return (req, res, next) => {
     if (!req.user) {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục' });
+      return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục', code: 'AUTH_REQUIRED' });
     }
     if (!hasPermission(db, req.user, perm)) {
-      return res.status(403).json({ error: `Không đủ quyền (${perm}) để thực hiện thao tác này` });
+      return res.status(403).json({ error: `Không đủ quyền (${perm}) để thực hiện thao tác này`, code: 'PERMISSION_DENIED', params: { perm } });
     }
     next();
   };
@@ -557,10 +558,10 @@ export function isPlatformOperator(req) {
 
 export function requirePlatformOperator(req, res, next) {
   if (!req.user) {
-    return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục' });
+    return res.status(401).json({ error: 'Vui lòng đăng nhập để tiếp tục', code: 'AUTH_REQUIRED' });
   }
   if (!isPlatformOperator(req)) {
-    return res.status(403).json({ error: 'Quyền vận hành hạ tầng nền tảng bị hạn chế' });
+    return res.status(403).json({ error: 'Quyền vận hành hạ tầng nền tảng bị hạn chế', code: 'PERMISSION_DENIED' });
   }
   next();
 }

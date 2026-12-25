@@ -30,6 +30,9 @@ const {
   isMediaPermissionAllowed,
   isDisplayCaptureAllowed,
 } = require('./desktopHelpers.cjs');
+const { normalizeDesktopLocale, tDesktop } = require('./desktopI18n.cjs');
+
+let desktopLocale = 'vi';
 
 let activePort = null;
 let activeLaunchConfig = { mode: 'remote', serverUrl: DEFAULT_REMOTE_SERVER_URL, source: 'default_remote' };
@@ -378,16 +381,16 @@ function rebuildTrayMenu() {
   if (!tray || tray.isDestroyed()) return;
   const muted = trayMutedUntil > Date.now();
   const muteLabel = muted
-    ? `Bật lại thông báo (đang tắt đến ${formatMuteUntilTime(trayMutedUntil)})`
-    : 'Tắt thông báo 1 giờ';
+    ? tDesktop(desktopLocale, 'tray.unmuteWithTime', { time: formatMuteUntilTime(trayMutedUntil) })
+    : tDesktop(desktopLocale, 'tray.muteOneHour');
   const menu = Menu.buildFromTemplate([
-    { label: 'Mở EkoFlow', click: () => focusMainWindow() },
+    { label: tDesktop(desktopLocale, 'tray.openApp'), click: () => focusMainWindow() },
     { label: muteLabel, click: () => setTrayMuteForOneHour(!muted) },
-    { label: 'Chấm công', click: () => focusMainWindow('attendance') },
-    { label: 'Cuộc họp Video', click: () => focusMainWindow('meetings') },
+    { label: tDesktop(desktopLocale, 'tray.attendance'), click: () => focusMainWindow('attendance') },
+    { label: tDesktop(desktopLocale, 'tray.meetings'), click: () => focusMainWindow('meetings') },
     { type: 'separator' },
     {
-      label: 'Thoát EkoFlow',
+      label: tDesktop(desktopLocale, 'tray.quit'),
       click: () => {
         isQuitting = true;
         app.quit();
@@ -404,7 +407,7 @@ function setupTray() {
     let img = nativeImage.createFromPath(iconPath);
     if (process.platform === 'darwin') img = img.resize({ width: 18, height: 18 });
     tray = new Tray(img);
-    tray.setToolTip('EkoFlow — EkoTech Workspace OS');
+    tray.setToolTip(tDesktop(desktopLocale, 'tray.tooltip'));
     rebuildTrayMenu();
     tray.on('click', () => focusMainWindow());
   } catch {}
@@ -524,11 +527,26 @@ function registerDesktopIpc() {
     isPackaged: app.isPackaged,
   }), { allowOffline: true });
 
+  handleTrusted('desktop:get-locale', () => ({ locale: desktopLocale }), { allowOffline: true });
+
+  handleTrusted('desktop:set-locale', (_ev, nextLocale) => {
+    const normalized = normalizeDesktopLocale(nextLocale);
+    desktopLocale = normalized;
+    const cur = loadDesktopConfig() || {};
+    saveDesktopConfig({ ...cur, locale: desktopLocale });
+    if (tray && !tray.isDestroyed()) {
+      tray.setToolTip(tDesktop(desktopLocale, 'tray.tooltip'));
+      rebuildTrayMenu();
+    }
+    return { ok: true, locale: desktopLocale };
+  }, { allowOffline: true });
+
   handleTrusted('desktop:set-server-config', async (_ev, payload = {}) => {
     const requestedMode = payload?.mode === 'local' ? 'local' : 'remote';
     const bundledDefault = getDefaultServerFromBundle();
     const nextRemoteUrl = normalizeServerUrl(payload?.serverUrl || '') || normalizeServerUrl(activeLaunchConfig.serverUrl) || bundledDefault;
-    const saved = { mode: requestedMode, serverUrl: nextRemoteUrl };
+    const curCfg = loadDesktopConfig() || {};
+    const saved = { ...curCfg, mode: requestedMode, serverUrl: nextRemoteUrl, locale: desktopLocale };
     saveDesktopConfig(saved);
 
     if (requestedMode === 'local') {
@@ -710,8 +728,8 @@ function registerDesktopIpc() {
         meta: payload?.meta,
       };
       const n = new Notification({
-        title: String(payload?.title || 'EkoFlow'),
-        body: String(payload?.body || ''),
+        title: String(payload?.title || tDesktop(desktopLocale, 'notifications.defaultTitle')),
+        body: String(payload?.body || tDesktop(desktopLocale, 'notifications.defaultBody')),
         icon: fs.existsSync(getIconPath()) ? getIconPath() : undefined,
       });
       n.on('click', () => focusMainWindow(normalizedTarget));
@@ -800,7 +818,7 @@ function registerDesktopIpc() {
         isPackaged: app.isPackaged,
         feedConfigured: false,
         updateAvailable: false,
-        message: `EkoFlow Desktop v${currentVersion} đang chạy ổn định (chưa cấu hình URL update server).`,
+        message: tDesktop(desktopLocale, 'updates.noFeed', { currentVersion }),
       };
     }
     try {
@@ -811,7 +829,7 @@ function registerDesktopIpc() {
           isPackaged: app.isPackaged,
           feedConfigured: true,
           updateAvailable: false,
-          message: `Không thể kiểm tra cập nhật (HTTP ${resp.status}).`,
+          message: tDesktop(desktopLocale, 'updates.httpError', { status: resp.status }),
         };
       }
       const data = await resp.json();
@@ -840,8 +858,8 @@ function registerDesktopIpc() {
         latestVersion,
         downloadUrl: data?.downloadUrl || data?.url || null,
         message: isNewer
-          ? `Có bản cập nhật mới v${latestVersion} (hiện tại v${currentVersion}).`
-          : `Bạn đang dùng phiên bản mới nhất v${currentVersion}.`,
+          ? tDesktop(desktopLocale, 'updates.available', { latestVersion, currentVersion })
+          : tDesktop(desktopLocale, 'updates.upToDate', { currentVersion }),
       };
     } catch {
       return {
@@ -849,7 +867,7 @@ function registerDesktopIpc() {
         isPackaged: app.isPackaged,
         feedConfigured: true,
         updateAvailable: false,
-        message: 'Không kết nối được máy chủ kiểm tra phiên bản.',
+        message: tDesktop(desktopLocale, 'updates.connectError'),
       };
     }
   });
@@ -1012,12 +1030,13 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     try {
+      const savedConfig = loadDesktopConfig();
+      desktopLocale = normalizeDesktopLocale(savedConfig?.locale || app.getLocale());
       configurePermissionsAndMedia();
       registerDesktopIpc();
       setupTray();
 
       const bundledDefault = getDefaultServerFromBundle();
-      const savedConfig = loadDesktopConfig();
       activeLaunchConfig = resolveDesktopLaunchConfig({
         argv: process.argv,
         env: process.env,

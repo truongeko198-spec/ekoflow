@@ -28,6 +28,7 @@ import { getCloudStats } from '../cloud.mjs';
 import { pageAuditLogs } from '../utils/auditPaging.mjs';
 import { disconnectRevokedSessions } from '../ws.mjs';
 import { dispatchWebPush } from '../pushEngine.mjs';
+import { getUserLocale, translateNotificationFields } from '../utils/i18n.mjs';
 
 function inferTargetType(targetTab, type, targetId) {
   if (targetTab === 'chat') return 'message';
@@ -61,8 +62,12 @@ export function createNotification(
     user_id,
     org_id = null,
     type = 'info',
-    title,
+    title = '',
     body = '',
+    title_key = null,
+    title_params = {},
+    body_key = null,
+    body_params = {},
     target_tab = 'home',
     target_type = null,
     target_id = null,
@@ -72,7 +77,7 @@ export function createNotification(
     group = null,
   },
 ) {
-  if (!user_id || !title) return null;
+  if (!user_id || (!title && !title_key)) return null;
   const now = new Date().toISOString();
   if (dedup_key) {
     const insDedup = db
@@ -81,6 +86,15 @@ export function createNotification(
     if (insDedup.changes === 0) return null;
   }
 
+  const recipientLocale = getUserLocale(db, user_id);
+  const localized = translateNotificationFields(recipientLocale, {
+    title,
+    body,
+    title_key,
+    title_params,
+    body_key,
+    body_params,
+  });
   // Grouped chat notifications: while one for the same chat is still unread, fold the new
   // message into it ("5 tin nhắn mới trong #team") instead of adding another row.
   if (group?.key) {
@@ -96,10 +110,10 @@ export function createNotification(
       const prevMeta = parseJson(prev.meta_json, {});
       const count = Number(prevMeta.grouped_count || 1) + 1;
       const nextMeta = { ...prevMeta, ...(meta && typeof meta === 'object' ? meta : {}), grouped_count: count };
-      const nextTitle = typeof group.titleMany === 'function' ? String(group.titleMany(count)) : String(title);
+      const nextTitle = typeof group.titleMany === 'function' ? String(group.titleMany(count)) : String(localized.title);
       db.prepare('UPDATE notifications SET title = ?, body = ?, meta_json = ?, created_at = ? WHERE id = ?').run(
         nextTitle,
-        String(body || ''),
+        String(localized.body || ''),
         JSON.stringify(nextMeta),
         now,
         prev.id,
@@ -107,6 +121,7 @@ export function createNotification(
       const row = db.prepare('SELECT * FROM notifications WHERE id = ?').get(prev.id);
       const formattedGroup = {
         ...row,
+        locale: recipientLocale,
         is_read: false,
         urgent: Boolean(row.urgent),
         snoozed_until: row.snoozed_until || null,
@@ -133,8 +148,8 @@ export function createNotification(
     resolvedOrgId,
     user_id,
     type,
-    String(title),
-    String(body || ''),
+    String(localized.title),
+    String(localized.body || ''),
     target_tab,
     resolvedTargetType,
     target_id,
@@ -148,6 +163,7 @@ export function createNotification(
   const created = db.prepare('SELECT * FROM notifications WHERE id = ?').get(id);
   const formatted = {
     ...created,
+    locale: recipientLocale,
     target_type: created.target_type || resolvedTargetType,
     is_read: false,
     urgent: Boolean(created.urgent),

@@ -11,6 +11,7 @@ import { autoLinkEntities, docBroadcastMeta } from './knowledgePro.mjs';
 import { canAccessHuddle, requireHuddleMember, requireOrgRow } from '../utils/guards.mjs';
 import { getPlanCallLimits, vnMonthKey, vnMonthStartIso } from '../utils/planConfig.mjs';
 import { createLivekitToken, livekitClientUrl } from '../utils/livekitToken.mjs';
+import { getRequestLocale, t as tServer } from '../utils/i18n.mjs';
 import {
   countUnseenMissedCalls,
   ensureCallInvitesTable,
@@ -94,8 +95,10 @@ export function createMeetingsRouter({
             user_id: r.callee_id,
             org_id: orgId,
             type: 'call',
-            title: `Cuộc gọi nhỡ từ ${callerName}`,
-            body: r.title || 'Cuộc gọi',
+            title_key: 'notifications.missedCallTitle',
+            title_params: { caller: callerName },
+            body_key: 'notifications.missedCallBody',
+            body_params: { title: r.title || 'EkoFlow Call' },
             target_tab: 'meetings',
             target_id: r.huddle_id,
             urgent: false,
@@ -189,8 +192,10 @@ export function createMeetingsRouter({
       relay_exceeded: relay.exceeded,
     };
   };
-  const expiredMessage = (row) =>
-    `Cuộc họp đã hết thời lượng tối đa ${Number(row?.max_duration_minutes || MAX_MEETING_DURATION_MINUTES)} phút`;
+  const expiredMessage = (row, locale = 'vi') =>
+    tServer(locale, 'meetings.expiredLimit', {
+      maxMinutes: Number(row?.max_duration_minutes || MAX_MEETING_DURATION_MINUTES),
+    });
 
   const isHuddleExpired = (row) => {
     if (!row) return false;
@@ -201,7 +206,8 @@ export function createMeetingsRouter({
   };
   const closeExpiredHuddle = (row, reason = null) => {
     if (!row) return;
-    reason = reason || `Cuộc họp đã đạt giới hạn tối đa ${Number(row.max_duration_minutes || MAX_MEETING_DURATION_MINUTES)} phút`;
+    const maxMinutes = Number(row.max_duration_minutes || MAX_MEETING_DURATION_MINUTES);
+    reason = reason || tServer('vi', 'meetings.reachedLimit', { maxMinutes });
     const nowIso = new Date().toISOString();
     const orgId = row.org_id || 'org-ekotech';
     db.prepare('UPDATE huddles SET active = 0, ended_at = COALESCE(ended_at, ?) WHERE id = ?').run(nowIso, row.id);
@@ -525,7 +531,8 @@ export function createMeetingsRouter({
     if (!access.ok) return res.status(access.status).json({ error: access.error });
     if (isHuddleExpired(match)) {
       closeExpiredHuddle(match);
-      return res.status(410).json({ error: expiredMessage(match) });
+      const maxMinutes = Number(match.max_duration_minutes || MAX_MEETING_DURATION_MINUTES);
+      return res.status(410).json({ error: expiredMessage(match, getRequestLocale(req, db)), code: 'CALL_EXPIRED', params: { maxMinutes } });
     }
 
     const participants = parseJson(match.participants_json, []);
@@ -535,6 +542,7 @@ export function createMeetingsRouter({
         return res.status(403).json({
           code: 'CALL_ROOM_FULL',
           max_participants: maxCap,
+          params: { limit: maxCap },
           error: `Phòng họp đã đạt giới hạn tối đa ${maxCap}/${maxCap} người tham gia.`,
         });
       }
@@ -589,7 +597,8 @@ export function createMeetingsRouter({
     if (!access.ok) return res.status(access.status).json({ error: access.error });
     if (!existing.active || isHuddleExpired(existing)) {
       if (existing.active) closeExpiredHuddle(existing);
-      return res.status(410).json({ error: expiredMessage(existing) });
+      const maxMinutes = Number(existing.max_duration_minutes || MAX_MEETING_DURATION_MINUTES);
+      return res.status(410).json({ error: expiredMessage(existing, getRequestLocale(req, db)), code: 'CALL_EXPIRED', params: { maxMinutes } });
     }
     const orgId = existing.org_id || 'org-ekotech';
     const participants = parseJson(existing.participants_json, []);
@@ -599,6 +608,7 @@ export function createMeetingsRouter({
         return res.status(403).json({
           code: 'CALL_ROOM_FULL',
           max_participants: maxCap,
+          params: { limit: maxCap },
           error: `Phòng họp đã đạt giới hạn tối đa ${maxCap}/${maxCap} người tham gia.`,
         });
       }

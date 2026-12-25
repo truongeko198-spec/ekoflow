@@ -197,9 +197,22 @@ export const resources = {
   },
 } as const;
 
+function syncDesktopLocale(loc: AppLocale) {
+  try {
+    if (typeof window !== 'undefined' && window.ekoflowDesktop?.setLocale) {
+      window.ekoflowDesktop.setLocale(loc).catch(() => {
+        /* ignore desktop IPC error outside Electron runtime */
+      });
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 const initialLocale = detectInitialLocale();
 setActiveLocaleMemory(initialLocale);
 applyDocumentLang(initialLocale);
+syncDesktopLocale(initialLocale);
 
 if (!i18next.isInitialized) {
   void i18next.use(initReactI18next).init({
@@ -223,6 +236,7 @@ export function setAppLocale(raw: string | AppLocale): AppLocale {
   setActiveLocaleMemory(next);
   persistLocaleStorage(next);
   applyDocumentLang(next);
+  syncDesktopLocale(next);
   if (i18next.language !== next) {
     void i18next.changeLanguage(next);
   }

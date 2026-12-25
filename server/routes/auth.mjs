@@ -34,6 +34,7 @@ import { countOrgActiveUsers, FREE_SEAT_LIMIT } from './billing.mjs';
 import { buildAuthorizeUrl, discoverOidc, emailFromClaims, exchangeOidcCode, verifyOidcIdToken } from '../utils/oidc.mjs';
 import { belongsOnlyTo, emailDomain, findSsoOrgForEmail, isVerifiedSsoDomain, readClientSecret, ssoRequiredFor } from '../utils/orgSso.mjs';
 import { ssoRedirectUri } from './orgSso.mjs';
+import { getRequestLocale } from '../utils/i18n.mjs';
 
 export function createAuthRouter({ db }) {
   const router = express.Router();
@@ -54,7 +55,7 @@ export function createAuthRouter({ db }) {
     const passwordOk = verifyPassword(String(password), user?.password_hash || DUMMY_PASSWORD_HASH);
     if (!user || !user.active || !passwordOk) {
       loginLimiter.recordFailure(req);
-      return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác' });
+      return res.status(401).json({ error: 'Email hoặc mật khẩu không chính xác', code: 'AUTH_INVALID_CREDENTIALS' });
     }
     const ssoRule = ssoRequiredFor(db, user);
     if (ssoRule) {
@@ -67,11 +68,11 @@ export function createAuthRouter({ db }) {
       });
       const code = String(totp_code || '').trim();
       if (!code) {
-        return res.status(401).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', requires_2fa: true });
+        return res.status(401).json({ error: 'Vui lòng nhập mã xác thực 2FA (6 chữ số)', code: 'AUTH_2FA_REQUIRED', requires_2fa: true });
       }
       if (!secret || !verifyTotpCode(secret, code)) {
         loginLimiter.recordFailure(req);
-        return res.status(401).json({ error: 'Mã xác thực 2FA không hợp lệ', requires_2fa: true });
+        return res.status(401).json({ error: 'Mã xác thực 2FA không hợp lệ', code: 'AUTH_2FA_INVALID', requires_2fa: true });
       }
     }
     loginLimiter.clearFailures(req);
@@ -159,14 +160,14 @@ export function createAuthRouter({ db }) {
     const policies = getOrgPolicies(req.user?.active_org_id || 'org-ekotech');
     const minLen = Number(policies.min_password_length || 6);
     if (String(new_password).length < minLen) {
-      return res.status(400).json({ error: `Mật khẩu mới phải có ít nhất ${minLen} ký tự` });
+      return res.status(400).json({ error: `Mật khẩu mới phải có ít nhất ${minLen} ký tự`, code: 'AUTH_PASSWORD_TOO_SHORT', params: { minLen } });
     }
     const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
     if (!userRow) return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
     const hasPw = userRow.has_password === undefined ? true : Boolean(userRow.has_password);
     const resetViaOtp = isRecentOtpResetSession(req.session);
     if (hasPw && !resetViaOtp && !verifyPassword(String(current_password), userRow.password_hash)) {
-      return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng' });
+      return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng', code: 'AUTH_CURRENT_PASSWORD_INVALID' });
     }
     db.prepare('UPDATE users SET password_hash = ?, must_change_password = 0, has_password = 1 WHERE id = ?').run(
       hashPassword(String(new_password)),
@@ -872,8 +873,14 @@ export function createAuthRouter({ db }) {
   router.post('/otp/request', async (req, res) => {
     try {
       const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
-      const rawLocale = String(req.body?.locale || req.headers['accept-language'] || 'vi').trim().toLowerCase();
-      const locale = rawLocale.startsWith('zh') ? 'zh' : rawLocale.startsWith('en') ? 'en' : 'vi';
+      const rawBodyLocale = String(req.body?.locale || '').trim().toLowerCase();
+      const locale = rawBodyLocale.startsWith('zh')
+        ? 'zh'
+        : rawBodyLocale.startsWith('en')
+          ? 'en'
+          : rawBodyLocale.startsWith('vi')
+            ? 'vi'
+            : getRequestLocale(req, db);
 
       if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         return res.status(400).json({ error: 'Địa chỉ email không hợp lệ', code: 'INVALID_EMAIL' });

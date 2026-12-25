@@ -26,6 +26,8 @@ if (originAllowed) {
     consumePendingDeepLink: () => ipcRenderer.invoke('desktop:consume-pending-deep-link'),
     getServerConfig: () => ipcRenderer.invoke('desktop:get-server-config'),
     setServerConfig: (payload) => ipcRenderer.invoke('desktop:set-server-config', payload || {}),
+    getLocale: () => ipcRenderer.invoke('desktop:get-locale'),
+    setLocale: (locale) => ipcRenderer.invoke('desktop:set-locale', locale),
     retryConnection: () => ipcRenderer.invoke('desktop:retry-connection'),
     openExternalAuth: (url) => ipcRenderer.invoke('desktop:open-external-auth', url),
     onOpenNotification: (callback) => {

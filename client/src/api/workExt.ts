@@ -1,17 +1,22 @@
 import i18n from '../i18n';
-import { apiUrl, getAuthToken } from '../api';
+import { apiUrl, formatApiErrorMessage, getAcceptLanguageHeader, getAuthToken } from '../api';
 
 async function extReq<T>(url: string, options?: RequestInit): Promise<T> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'Accept-Language': getAcceptLanguageHeader(),
     ...((options?.headers as Record<string, string>) || {}),
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(apiUrl(url), { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || i18n.t('common:api.status', { status: res.status }));
+    const errorObj: any = new Error(formatApiErrorMessage(res.status, err, i18n.t('common:api.status', { status: res.status })));
+    errorObj.status = res.status;
+    if (err?.code) errorObj.code = err.code;
+    if (err?.params) errorObj.params = err.params;
+    throw errorObj;
   }
   return res.json();
 }

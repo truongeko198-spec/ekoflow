@@ -7,6 +7,7 @@ import { cloudFileAccessLevel } from './utils/cloudAcl.mjs';
 import { filterVisibleTasks } from './utils/taskAccess.mjs';
 import { canViewApproval } from './db.mjs';
 import { getOrgGeminiKeyRow } from './utils/orgAiSettings.mjs';
+import { getUserLocale, normalizeLocale, t as tServer } from './utils/i18n.mjs';
 
 export function shouldTriggerBot(channel, content = '') {
   if (!channel) return false;
@@ -25,11 +26,16 @@ function cleanPrompt(text = '') {
   return text.replace(/(@bot|@ekobot|^\/bot)\b[:\s]*/gi, '').trim();
 }
 
-async function tryGeminiReply(apiKey, prompt, contextText) {
+function formatBotTime(iso, locale = 'vi') {
+  const intl = locale === 'zh' ? 'zh-CN' : locale === 'en' ? 'en-US' : 'vi-VN';
+  return new Date(iso).toLocaleTimeString(intl, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
+async function tryGeminiReply(apiKey, prompt, contextText, locale = 'vi') {
   try {
     return await generateGeminiText({
       apiKey,
-      prompt: `Bạn là @EkoBot, trợ lý nội bộ của EkoTech Agency trong ứng dụng EkoFlow. Trả lời ngắn gọn, thực chiến bằng tiếng Việt dựa trên dữ liệu thực tế sau:\n${contextText}\n\nYêu cầu của nhân sự: ${prompt}`,
+      prompt: tServer(locale, 'bot.geminiSystemPrompt', { context: contextText, prompt }),
     });
   } catch {
     return null;
@@ -37,6 +43,7 @@ async function tryGeminiReply(apiKey, prompt, contextText) {
 }
 
 export async function handleBotReply(db, { channelId, user, content, broadcast }) {
+  const locale = user?.id ? getUserLocale(db, user.id) : normalizeLocale(user?.locale) || 'vi';
   const prompt = cleanPrompt(content);
   const lower = prompt.toLowerCase();
   const botChRow = channelId ? db.prepare('SELECT org_id FROM channels WHERE id = ?').get(channelId) : null;
@@ -45,109 +52,152 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
   const isGuest = scopedUser?.role_key === 'guest';
   const isPersonal = orgId === 'personal';
 
-  let title = 'EkoBot';
+  let title = tServer(locale, 'bot.defaultTitle');
   let summary = '';
   let items = [];
-  let actions = [
-    { label: 'Tóm tắt kênh', cmd: '@bot tóm tắt kênh' },
-    { label: 'Thống kê Cloud', cmd: '@bot thống kê cloud' },
-    { label: 'Ai chưa chấm công?', cmd: '@bot ai chưa chấm công' },
-    { label: 'Việc cần làm', cmd: '@bot việc cần làm' },
+  const actions = [
+    { label: tServer(locale, 'bot.actions.summarize'), cmd: '@bot tóm tắt kênh' },
+    { label: tServer(locale, 'bot.actions.cloudStats'), cmd: '@bot thống kê cloud' },
+    { label: tServer(locale, 'bot.actions.attendanceCheck'), cmd: '@bot ai chưa chấm công' },
+    { label: tServer(locale, 'bot.actions.openTasks'), cmd: '@bot việc cần làm' },
   ];
+  const denyAccess = (scopeKey) => {
+    title = tServer(locale, 'bot.denied.accessTitle');
+    summary = tServer(locale, `bot.denied.${scopeKey}`);
+  };
 
-  // 1. Tạo task trực tiếp: "@bot tạo task <tiêu đề>"
-  if (/^(tạo|thêm|giao)\s+task\s+(.+)/i.test(prompt)) {
+  // 1. Tạo task trực tiếp: "@bot tạo task <tiêu đề>" / "@bot create task <title>" / "@bot 创建任务 <标题>"
+  if (/^(?:tạo|thêm|giao)\s+task\s+(.+)/i.test(prompt) || /^(?:create|add)\s+task\s+(.+)/i.test(prompt) || /^(?:创建|新建)任务\s+(.+)/i.test(prompt)) {
     if (isPersonal || isGuest) {
-      title = 'Không có quyền thực hiện lệnh này';
-      summary = isPersonal ? 'Lệnh tạo công việc chỉ khả dụng trong kênh công ty.' : 'Tài khoản khách không thể tạo công việc qua @EkoBot.';
+      title = tServer(locale, 'bot.denied.commandTitle');
+      summary = tServer(locale, isPersonal ? 'bot.denied.taskPersonal' : 'bot.denied.taskGuest');
     } else {
-      const m = prompt.match(/^(?:tạo|thêm|giao)\s+task\s+(.+)/i);
-      const taskTitle = m?.[1]?.trim() || 'Công việc từ EkoBot';
+      const m =
+        prompt.match(/^(?:tạo|thêm|giao)\s+task\s+(.+)/i) ||
+        prompt.match(/^(?:create|add)\s+task\s+(.+)/i) ||
+        prompt.match(/^(?:创建|新建)任务\s+(.+)/i);
+      const taskTitle = m?.[1]?.trim() || tServer(locale, 'bot.task.defaultTitle');
       const taskId = `task-${uuid().slice(0, 8)}`;
       const now = new Date().toISOString();
       db.prepare(
         `INSERT INTO tasks (id,org_id,title,description,status,priority,assignee_id,created_by,due_date,tags_json,subtasks_json,source_channel_id,source_message_id,estimate_hours,position,created_at)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      ).run(taskId, orgId, taskTitle, `Tạo nhanh qua @EkoBot bởi ${user.name}`, 'todo', 'high', user.id, user.id, new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), JSON.stringify(['EkoBot']), '[]', channelId, null, 2, 0, now);
+      ).run(taskId, orgId, taskTitle, tServer(locale, 'bot.task.descCreatedBy', { name: user.name }), 'todo', 'high', user.id, user.id, new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10), JSON.stringify(['EkoBot']), '[]', channelId, null, 2, 0, now);
       const createdTask = db.prepare('SELECT * FROM tasks WHERE id = ?').get(taskId);
       broadcast('task:created', { ...createdTask, tags: ['EkoBot'], subtasks: [] }, null, {
         orgId,
       });
 
-      title = 'Đã tạo công việc';
-      summary = `Đã giao việc "${taskTitle}" cho ${user.name} (ưu tiên cao).`;
+      title = tServer(locale, 'bot.task.replyTitle');
+      summary = tServer(locale, 'bot.task.replySummary', { title: taskTitle, name: user.name });
+      items = [
+        tServer(locale, 'bot.task.itemId', { id: taskId }),
+        tServer(locale, 'bot.task.itemChannel', { channelId }),
+        tServer(locale, 'bot.task.itemSync'),
+      ];
     }
   }
-  // 2. Đặt nhắc việc: "@bot nhắc <nội dung>"
-  else if (/^nhắc(\s+việc)?\s+(.+)/i.test(prompt)) {
-    const m = prompt.match(/^nhắc(?:\s+việc)?\s+(.+)/i);
-    const remText = m?.[1]?.trim() || 'Kiểm tra công việc';
+  // 2. Đặt nhắc việc: "@bot nhắc <nội dung>" / "@bot remind <text>" / "@bot 提醒 <内容>"
+  else if (/^nhắc(?:\s+việc)?\s+(.+)/i.test(prompt) || /^remind(?:\s+me)?\s+(.+)/i.test(prompt) || /^提醒\s+(.+)/i.test(prompt)) {
+    const m =
+      prompt.match(/^nhắc(?:\s+việc)?\s+(.+)/i) ||
+      prompt.match(/^remind(?:\s+me)?\s+(.+)/i) ||
+      prompt.match(/^提醒\s+(.+)/i);
+    const remText = m?.[1]?.trim() || tServer(locale, 'bot.reminder.defaultText');
     const remId = `rem-${uuid().slice(0, 8)}`;
     const remindAt = new Date(Date.now() + 3600000).toISOString();
     db.prepare('INSERT INTO reminders (id,user_id,org_id,channel_id,text,remind_at,done,created_at) VALUES (?,?,?,?,?,?,?,?)')
       .run(remId, user.id, orgId, channelId, remText, remindAt, 0, new Date().toISOString());
 
-    title = 'Đã đặt nhắc việc';
-    summary = `EkoBot sẽ nhắc ${user.name}: "${remText}" sau 1 giờ.`;
-    items = [`Nội dung: ${remText}`, `Thời gian nhắc: ${new Date(remindAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`];
+    title = tServer(locale, 'bot.reminder.replyTitle');
+    summary = tServer(locale, 'bot.reminder.replySummary', { name: user.name, text: remText });
+    items = [
+      tServer(locale, 'bot.reminder.itemText', { text: remText }),
+      tServer(locale, 'bot.reminder.itemTime', { time: formatBotTime(remindAt, locale) }),
+    ];
   }
   // 3. Tóm tắt kênh
-  else if (lower.includes('tóm tắt') || lower.includes('recap') || lower.includes('summary')) {
+  else if (lower.includes('tóm tắt') || lower.includes('recap') || lower.includes('summary') || lower.includes('总结') || lower.includes('汇总')) {
     const msgs = db.prepare('SELECT * FROM messages WHERE channel_id = ? AND recalled = 0 ORDER BY created_at DESC LIMIT 40').all(channelId);
     const participants = new Set(msgs.filter((m) => m.sender_id !== 'u-ekobot').map((m) => m.sender_id));
     const pinnedCount = msgs.filter((m) => m.is_pinned).length;
     const urgentCount = msgs.filter((m) => m.is_urgent).length;
     const fileCount = msgs.reduce((acc, m) => acc + formatJsonSafe(m.attachments_json, []).length + formatJsonSafe(m.cloud_files_json, []).length, 0);
+    const memberFallback = tServer(locale, 'bot.summary.memberFallback');
     const recentTexts = msgs
       .filter((m) => m.msg_type === 'user' && m.content?.trim())
       .slice(0, 4)
       .reverse()
       .map((m) => {
         const u = db.prepare('SELECT name FROM users WHERE id = ?').get(m.sender_id);
-        return `${u?.name || 'Thành viên'}: ${m.content.slice(0, 85)}`;
+        return `${u?.name || memberFallback}: ${m.content.slice(0, 85)}`;
       });
 
-    title = 'Tóm tắt thảo luận kênh';
-    summary = `${msgs.length} tin nhắn gần nhất, ${participants.size} người tham gia.`;
+    title = tServer(locale, 'bot.summary.replyTitle');
+    summary = tServer(locale, 'bot.summary.replySummary', { msgCount: msgs.length, participantCount: participants.size });
     items = [
-      `Tin ghim: ${pinnedCount} · Tin khẩn: ${urgentCount} · Tệp: ${fileCount}`,
+      tServer(locale, 'bot.summary.itemStats', { pinned: pinnedCount, urgent: urgentCount, files: fileCount }),
       ...recentTexts,
     ];
   }
   // 4. Thống kê Local Cloud / Tìm file
-  else if (lower.includes('cloud') || lower.includes('tìm file') || lower.includes('file') || lower.includes('tệp') || lower.includes('lưu trữ')) {
+  else if (
+    lower.includes('cloud') ||
+    lower.includes('drive') ||
+    lower.includes('tìm file') ||
+    lower.includes('find file') ||
+    lower.includes('file') ||
+    lower.includes('tệp') ||
+    lower.includes('lưu trữ') ||
+    lower.includes('云盘') ||
+    lower.includes('找文件')
+  ) {
     if (isPersonal || isGuest) {
-      title = 'Không có quyền truy cập';
-      summary = 'Lệnh EkoDrive chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
+      denyAccess('cloud');
     } else {
       const stats = getCloudStats(db, orgId);
       const accessibleFiles = db
         .prepare("SELECT * FROM cloud_files WHERE trashed = 0 AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY updated_at DESC")
         .all(orgId)
         .filter((f) => cloudFileAccessLevel(db, f, scopedUser, orgId) !== null);
-      const searchMatch = prompt.match(/tìm\s+(?:file|tệp)\s+(.+)/i);
+      const searchMatch = prompt.match(/(?:tìm\s+(?:file|tệp)|find\s+file|找文件)\s+(.+)/i);
       if (searchMatch?.[1]) {
         const q = searchMatch[1].trim().toLowerCase();
         const matched = accessibleFiles.filter((f) => f.name.toLowerCase().includes(q));
-        title = `Kết quả tìm tệp "${searchMatch[1].trim()}"`;
-        summary = `Tìm thấy ${matched.length} tệp bạn có quyền xem trên EkoDrive.`;
+        title = tServer(locale, 'bot.cloud.searchTitle', { query: searchMatch[1].trim() });
+        summary = tServer(locale, 'bot.cloud.searchSummary', { count: matched.length });
         items = matched.slice(0, 6).map((f) => `${f.name} · v${f.current_version_num} · ${formatBytesBot(f.size_bytes)}`);
       } else {
         const latest = accessibleFiles.slice(0, 4);
-        title = 'Thống kê lưu trữ EkoDrive';
-        summary = `Công ty đang lưu ${stats.file_count} tệp.`;
+        title = tServer(locale, 'bot.cloud.statsTitle');
+        summary = tServer(locale, 'bot.cloud.statsSummary', { files: stats.file_count, versions: stats.version_count });
         items = [
-          `Dung lượng đã dùng: ${formatBytesBot(stats.physical_bytes)}`,
-          ...latest.map((f) => `Mới cập nhật: ${f.name} (v${f.current_version_num})`),
+          tServer(locale, 'bot.cloud.itemTotal', {
+            logical: formatBytesBot(stats.logical_bytes),
+            physical: formatBytesBot(stats.physical_bytes),
+          }),
+          tServer(locale, 'bot.cloud.itemDedup', {
+            saved: formatBytesBot(stats.saved_bytes),
+            ratio: stats.dedup_ratio_pct,
+          }),
+          ...latest.map((f) => tServer(locale, 'bot.cloud.itemLatest', { name: f.name, version: f.current_version_num })),
         ];
       }
     }
   }
   // 5. Chấm công / Điểm danh
-  else if (lower.includes('chấm công') || lower.includes('check-in') || lower.includes('checkin') || lower.includes('ai chưa') || lower.includes('điểm danh')) {
+  else if (
+    lower.includes('chấm công') ||
+    lower.includes('check-in') ||
+    lower.includes('checkin') ||
+    lower.includes('attendance') ||
+    lower.includes('ai chưa') ||
+    lower.includes('điểm danh') ||
+    lower.includes('考勤') ||
+    lower.includes('打卡')
+  ) {
     if (isPersonal || isGuest) {
-      title = 'Không có quyền truy cập';
-      summary = 'Lệnh chấm công chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
+      denyAccess('attendance');
     } else {
       const internalUsers = db
         .prepare(
@@ -163,45 +213,57 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
       const checkedUsers = internalUsers.filter((u) => checkedIds.has(u.id));
       const missingUsers = internalUsers.filter((u) => !checkedIds.has(u.id));
 
-      title = 'Chấm công hôm nay';
-      summary = `${checkedUsers.length}/${internalUsers.length} người đang trong ca.`;
+      title = tServer(locale, 'bot.attendance.replyTitle');
+      summary = tServer(locale, 'bot.attendance.replySummary', {
+        checked: checkedUsers.length,
+        total: internalUsers.length,
+      });
       items = [
-        `Đã check-in: ${checkedUsers.map((u) => u.name).join(', ') || 'Chưa có'}`,
-        `Chưa check-in: ${missingUsers.map((u) => u.name).join(', ') || 'Đầy đủ 100%'}`,
+        tServer(locale, 'bot.attendance.itemChecked', {
+          names: checkedUsers.map((u) => u.name).join(', ') || tServer(locale, 'bot.attendance.noneChecked'),
+        }),
+        tServer(locale, 'bot.attendance.itemMissing', {
+          names: missingUsers.map((u) => u.name).join(', ') || tServer(locale, 'bot.attendance.allPresent'),
+        }),
       ];
     }
   }
   // 6. Việc cần làm / Task trễ hạn
-  else if (lower.includes('task') || lower.includes('việc') || lower.includes('trễ') || lower.includes('tiến độ')) {
+  else if (lower.includes('task') || lower.includes('việc') || lower.includes('trễ') || lower.includes('tiến độ') || lower.includes('任务')) {
     if (isPersonal || isGuest) {
-      title = 'Không có quyền truy cập';
-      summary = 'Lệnh công việc chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
+      denyAccess('tasks');
     } else {
       const rawOpen = db
         .prepare("SELECT * FROM tasks WHERE status != 'done' AND COALESCE(org_id, 'org-ekotech') = ? ORDER BY created_at DESC")
         .all(orgId);
       const openTasks = filterVisibleTasks(db, scopedUser, rawOpen);
       const urgent = openTasks.filter((t) => t.priority === 'urgent' || t.priority === 'high');
-      title = `Công việc đang mở (${openTasks.length})`;
-      summary = `${urgent.length} việc ưu tiên cao hoặc khẩn.`;
+      title = tServer(locale, 'bot.tasks.replyTitle', { count: openTasks.length });
+      summary = tServer(locale, 'bot.tasks.replySummary', { urgent: urgent.length });
+      const unassigned = tServer(locale, 'bot.tasks.unassigned');
+      const noDue = tServer(locale, 'bot.tasks.noDueDate');
       items = openTasks.slice(0, 5).map((t) => {
         const u = db.prepare('SELECT name FROM users WHERE id = ?').get(t.assignee_id);
-        return `[${t.status}] ${t.title} — ${u?.name || 'Chưa giao'} (Hạn: ${t.due_date || 'Chưa đặt'})`;
+        return tServer(locale, 'bot.tasks.itemDue', {
+          status: t.status,
+          title: t.title,
+          assignee: u?.name || unassigned,
+          due: t.due_date || noDue,
+        });
       });
     }
   }
   // 7. Phê duyệt
-  else if (lower.includes('duyệt') || lower.includes('đề xuất')) {
+  else if (lower.includes('duyệt') || lower.includes('đề xuất') || lower.includes('approval') || lower.includes('审批')) {
     if (isPersonal || isGuest) {
-      title = 'Không có quyền truy cập';
-      summary = 'Lệnh phê duyệt chỉ khả dụng cho thành viên nội bộ trong kênh công ty.';
+      denyAccess('approvals');
     } else {
       const pending = db
         .prepare("SELECT * FROM approvals WHERE status = 'pending' AND COALESCE(org_id, 'org-ekotech') = ?")
         .all(orgId)
         .filter((a) => canViewApproval(scopedUser, a));
-      title = `Đơn đang chờ duyệt (${pending.length})`;
-      summary = pending.length ? 'Các đơn đang chờ xử lý:' : 'Hiện không có phiếu nào chờ duyệt.';
+      title = tServer(locale, 'bot.approvals.replyTitle', { count: pending.length });
+      summary = pending.length ? tServer(locale, 'bot.approvals.hasPending') : tServer(locale, 'bot.approvals.nonePending');
       items = pending.map((a) => `${a.title} (${a.type})`);
     }
   }
@@ -210,7 +272,7 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
     const geminiKeyRow = !isPersonal && !isGuest ? getOrgGeminiKeyRow(db, orgId) : null;
     const geminiCipher = geminiKeyRow?.value || '';
     let aiText = null;
-    if (geminiCipher && prompt && !lower.includes('help') && !lower.includes('hướng dẫn')) {
+    if (geminiCipher && prompt && !lower.includes('help') && !lower.includes('hướng dẫn') && !lower.includes('帮助')) {
       const stats = getCloudStats(db, orgId);
       const taskCount = db.prepare("SELECT COUNT(*) as c FROM tasks WHERE status != 'done' AND COALESCE(org_id, 'org-ekotech') = ?").get(orgId)?.c || 0;
       const plainKey = decryptSecret(geminiCipher, {
@@ -221,23 +283,19 @@ export async function handleBotReply(db, { channelId, user, content, broadcast }
       aiText = await tryGeminiReply(
         plainKey,
         prompt,
-        `Cloud: ${stats.file_count} tệp, tiết kiệm ${stats.dedup_ratio_pct}%. Tasks đang mở: ${taskCount}. Người hỏi: ${user.name} (${user.role}).`,
+        `Cloud: ${stats.file_count} files, dedup ${stats.dedup_ratio_pct}%. Open tasks: ${taskCount}. Requester: ${user.name} (${user.role}).`,
+        locale,
       );
     }
 
     if (aiText) {
-      title = 'EkoBot';
+      title = tServer(locale, 'bot.help.geminiTitle');
       summary = aiText;
     } else {
-      title = 'Các lệnh của EkoBot';
-      summary = 'Gõ một trong các lệnh sau:';
-      items = [
-        '@bot tóm tắt kênh — Tóm tắt trao đổi gần đây',
-        '@bot thống kê cloud | tìm file <tên> — Xem và tìm tệp trên EkoDrive',
-        '@bot ai chưa chấm công — Xem nhân sự đã/chưa check-in',
-        '@bot tạo task <tên việc> — Tạo công việc mới',
-        '@bot nhắc <nội dung> — Đặt nhắc việc sau 1 giờ',
-      ];
+      title = tServer(locale, 'bot.help.replyTitle');
+      summary = tServer(locale, 'bot.help.replySummary');
+      const helpItems = tServer(locale, 'bot.help.items');
+      items = Array.isArray(helpItems) ? helpItems : [];
     }
   }
 
