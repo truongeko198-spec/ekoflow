@@ -27,7 +27,12 @@
     "diskLabel": "剩余磁盘空间",
     "lastBackupLabel": "最近一次备份",
     "unknown": "未知",
-    "noBackup": "暂无备份记录"
+    "noBackup": "暂无备份记录",
+    "offsiteLabel": "异地备份",
+    "offsiteOff": "未配置",
+    "offsiteNoKey": "缺少加密密钥",
+    "offsiteFailed": "失败",
+    "offsiteNever": "尚未运行"
   },
   "orgsTable": {
     "title": "租户管理：运行中的品牌与初创团队 ({{count}})",

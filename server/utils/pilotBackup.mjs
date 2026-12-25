@@ -177,6 +177,12 @@ export function runPilotBackup({
       copyTreeIncremental(uploadsDir, path.join(destRoot, 'uploads-latest'));
     }
 
+    // EkoDrive chunks are content-addressed and never change, so one mirror is enough.
+    const cloudStoreDir = path.join(path.dirname(uploadsDir || ''), 'cloud-store');
+    const cloudStats = uploadsDir && fs.existsSync(cloudStoreDir)
+      ? copyTreeIncremental(cloudStoreDir, path.join(destRoot, 'cloud-store-latest'))
+      : { fileCount: 0, totalBytes: 0 };
+
     const totalSize = dbBytes + uploadsStats.totalBytes;
     const manifest = {
       id,
@@ -188,6 +194,7 @@ export function runPilotBackup({
       db_sha256: dbSha256,
       upload_files: uploadsStats.fileCount,
       upload_bytes: uploadsStats.totalBytes,
+      cloud_store_files: cloudStats.fileCount,
       total_bytes: totalSize,
     };
     fs.writeFileSync(path.join(snapDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
